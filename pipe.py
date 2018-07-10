@@ -1065,6 +1065,8 @@ class Project(object):
         '''
         if self.testing:
             return 'fake_path.txt'
+        if isinstance(file, str):
+            return False
         basename = os.path.basename(file[0])
         # ER output
         likely_paths = glob.glob(os.path.dirname(file[0]).replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio') + '/' + basename)
@@ -1080,6 +1082,7 @@ class Project(object):
         delivery_compbio_paths = list(itertools.chain.from_iterable(delivery_compbio_paths))
         likely_paths += delivery_compbio_paths
         if len(likely_paths) > 0:
+            print(likely_paths)
             return [likely_paths[0]]
         if not fast:
             # Run slower but low-mem search if path cannot be found
