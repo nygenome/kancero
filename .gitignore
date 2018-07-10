@@ -1,0 +1,13 @@
+*.pyc
+*.sidx
+somatic/reports/*html
+somatic/reports/*pdf
+somatic/reports/*aux
+somatic/reports/*log
+somatic/reports/*text
+somatic/reports/figures/*
+somatic/reports/figures
+somatic/kanceroc
+*~
+#*
+somatic/data/interval_lists/TESLA_EXOME_REGIONS*
