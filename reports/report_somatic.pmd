@@ -1,0 +1,704 @@
+% New York Geneome Center Somatic pipeline report
+% NYGC Computational Biology Group
+% 2018
+
+# Introduction
+
+Somatic calling summary based on variant calling using :
+
+ - Strelka2 [Kim et al. 2017]('https://www.biorxiv.org/content/early/2017/09/23/192872')
+ - Manta [Chen et al. 2016]('https://www.ncbi.nlm.nih.gov/pubmed/26647377')
+ - Lancet [Narzisi et al. 2017]('https://www.biorxiv.org/content/biorxiv/early/2017/09/30/196311.full.pdf')
+ - Mutect2 [Cibulskis et al. 2013]('https://www.ncbi.nlm.nih.gov/pubmed/23396013')
+
+Note: Strelka2 results are split by variant type. Strelka2 INDELs are referred to as strelka_i and Strelka2 SNPs are labeled strelka_s.
+
+
+```{python, echo=False, name='load_libraries'}
+import sys
+import matplotlib
+#print(matplotlib.__version__)
+import json
+import logging as log
+from pylab import *
+import scipy.signal as signal
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import pandas as pd
+import vcf
+import pyupset as pyu
+from matplotlib_venn import venn2, venn2_circles , venn3_circles, venn3
+import warnings
+warnings.simplefilter(action='ignore', category=FutureWarning)
+
+```
+
+
+```{python, echo=False, name='define_variables'}
+#  ============================
+#  Read filenames, etc
+#  ============================
+
+
+def read_template(report_info_file):
+    '''
+        Read in JSON template of analysis steps in dictionary form.
+    '''
+    with open(report_info_file) as report_infos:
+        report_info = json.load(report_infos)
+        if len(report_info) == 0:
+            log.error('report_info file missing options or not able to load: '
+                      '{0}'.format(report_info_file))
+            sys.exit(1)
+    return report_info
+
+report_info_file = 'report_somatic.json'
+
+report_info = read_template(report_info_file)
+analyst = report_info['analyst']
+project = report_info['project']
+project_name = report_info['project_name']
+tumor = report_info['tumor']
+normal = report_info['normal']
+strelka_vcf_indel = report_info['strelka_vcf_indel']
+strelka_vcf_snv = report_info['strelka_vcf_snv']
+#pindel_vcf = report_info['pindel_vcf']
+lancet_vcf = report_info['lancet_vcf']
+manta_vcf = report_info['manta_vcf']
+mutect2_vcf = report_info['mutect2_vcf']
+chrom_lengths = report_info['chrom_lengths']
+
+print('REPORT DETAILS')
+print('ANALYST: ' + analyst)
+print('PROJECT: ' + project_name)
+print('TUMOR: ' + tumor)
+print('NORMAL: ' + normal)
+```
+
+
+```{python, echo=False, name='create_functions'}
+
+
+def load_vcf(vcf_in):
+    '''
+        Load a VCF file as an object.
+        '''
+    vcf_reader = vcf.Reader(vcf_in)
+    return vcf_reader
+
+
+def get_pindel(record):
+    '''
+         Type VCF calls.
+    '''
+    var_type = record.INFO['SVTYPE']
+    return var_type
+
+
+def get_manta(record):
+    '''
+        Type VCF calls.
+    '''
+    var_type = record.INFO['SVTYPE']
+    return var_type
+
+
+def get_lancet(record):
+    '''
+        Type VCF calls.
+        '''
+    var_type = record.INFO['TYPE']
+    return var_type
+
+
+def get_generic(record):
+    '''
+        Type VCF calls.
+    '''
+    if len(record.REF) == len(record.ALT[0]):
+        var_type = 'SNV'
+    elif len(record.REF) > len(record.ALT[0]):
+        var_type = 'DEL'
+    else:
+        var_type = 'INS'
+    return var_type
+
+
+def prep_vcf(vcf, tool_name):
+    '''
+        Import VCF calls. Use when type is not described in VCF.
+    '''
+    if vcf == 'NA':
+        return False, False
+    else:
+        determine_type = {'pindel' : get_pindel,
+            'strelka_s' : get_generic,
+            'strelka_i' : get_generic,
+            'lancet' : get_lancet,
+            'manta' : get_manta,
+            'mutect2' : get_generic}
+        var_type = []
+        var_key = []
+        filter = []
+        tool = []
+        reason = []
+        reason_tool = []
+        with open(vcf) as vcf_in:
+            vcf_reader = load_vcf(vcf_in)
+            for record in vcf_reader:
+                if len(record.ALT) < 2:
+                    type = determine_type[tool_name](record)
+                    var_type.append(type.upper())
+                    tool.append(tool_name)
+                    key = '_'.join(map(str,
+                                       [record.CHROM,
+                                        record.POS,
+                                        record.REF,
+                                        record.ALT[0]]))
+                    var_key.append(key)
+                    if len(record.FILTER) == 0:
+                        filter.append('PASS')
+                    else:
+                        filter.append('FAIL')
+                        for current_reason in record.FILTER:
+                            reason.append(current_reason)
+                            reason_tool.append(tool_name)
+        data = pd.DataFrame({'var_key' : var_key,
+                            'var_type' : var_type,
+                            'filtered' : filter,
+                            'tool': tool})
+        filter_data = pd.DataFrame({'reason' : reason,
+                                   'tool': reason_tool})
+    return data, filter_data
+
+
+def join_dataframe(tool_results):
+    '''
+        Combine results from all callers into one dataframe.
+        Return dataframe with all callers now included.
+    '''
+    all = pd.concat(tool_results)
+    return all
+
+
+def plot_variants_by_caller(data, filter=True):
+    '''
+        Plot sample-level summary of variants split by type.
+    '''
+    tools = data.tool.unique()
+    palette = sns.color_palette('Set2') * 8
+    # get best plot dimensions
+    var_types = data.var_type.unique()
+    window_count = len(var_types)
+    col_count = 2
+    row_count = float(window_count) / col_count
+    if row_count % 1 == 0.5:
+        row_count = int(row_count) + 1
+    else:
+        row_count = int(row_count)
+    fig, ax = plt.subplots(nrows=row_count, ncols=col_count,
+                           figsize=(14, 10))
+    plt.subplots_adjust(hspace=0.5, wspace=0.5)
+    #  ============================
+    #  multiple bar plots
+    #  ============================
+    indices = []
+    col_values = list(range(col_count))
+    col_values.reverse()
+    row_values = list(range(row_count))
+    row_values.reverse()
+    for i in row_values:
+        for j in col_values:
+            indices.append([i,j])
+    if filter:
+        data = data[(data.filtered == 'PASS')].copy()
+    remainder = 0
+    if len(var_types) <= (row_count * col_count):
+        remainder = (row_count * col_count) - len(var_types)
+    for i, var_type in enumerate(var_types):
+        # Find the right spot on the plot
+        i = (row_count * col_count) - i - 1 # reverse plot cycle
+        try:
+            current_ax = ax[indices[i][0], indices[i][1]]
+        except TypeError:
+            current_ax = ax
+        # Plot the lineplot in color
+        var_type_results = data[(data.var_type == var_type)].copy()
+        ax_plot = sns.countplot(x="tool", color=palette[i],
+                                data=var_type_results,
+                                ax=current_ax, order=tools)
+        ax_plot.set_ylabel('Variants called')
+        ax_plot.set_xlabel('Callers')
+        ax_plot.set_title(var_type, color=palette[i], fontsize=20)
+        ax_plot.tick_params(labelsize=15)
+    #  ============================
+    #  remaining blank plots
+    #  ============================
+    if remainder > 0:
+        for i in list(range(remainder)):
+            i = (row_count * col_count) - remainder + i # continue cycle
+            i = (row_count * col_count) - i - 1 # reverse plot cycle
+            current_ax = ax[indices[i][0], indices[i][1]]
+            current_ax.axes.get_xaxis().set_visible(False)
+            current_ax.axes.get_yaxis().set_visible(False)
+            for child in current_ax.get_children():
+                if isinstance(child, matplotlib.spines.Spine):
+                    child.set_color('#ffffff')
+
+
+def plot_filters_by_caller(data):
+    '''
+        Plot sample-level summary of variants split by type.
+    '''
+    tools = data.tool.unique()
+    filter_types = data.reason.unique()
+    palette = sns.color_palette('Set2') * 8
+    # get best plot dimensions
+    window_count = len(tools)
+    col_count = 2
+    row_count = float(window_count) / col_count
+    if row_count % 1 == 0.5:
+        row_count = int(row_count) + 1
+    else:
+        row_count = int(row_count)
+    fig, ax = plt.subplots(nrows=row_count, ncols=col_count,
+                           figsize=(14, 10))
+    plt.subplots_adjust(hspace=0.5, wspace=0.5)
+    #  ============================
+    #  multiple bar plots
+    #  ============================
+    indices = []
+    col_values = list(range(col_count))
+    col_values.reverse()
+    row_values = list(range(row_count))
+    row_values.reverse()
+    for i in row_values:
+        for j in col_values:
+            indices.append([i,j])
+    remainder = 0
+    if len(tools) <= (row_count * col_count):
+        remainder = (row_count * col_count) - len(tools)
+    for i, tool in enumerate(tools):
+        # Find the right spot on the plot
+        i = (row_count * col_count) - i - 1 # reverse plot cycle
+        try:
+            current_ax = ax[indices[i][0], indices[i][1]]
+        except TypeError:
+            current_ax = ax
+        # Plot the lineplot in color
+        tool_results = data[(data.tool == tool)].copy()
+        ax_plot = sns.barplot(x="percent", y="reason",
+                              data=tool_results,
+                              orient="h",
+                              ax=current_ax,
+                              color=palette[i])
+        ax_plot.set_ylabel('Variant filter')
+        ax_plot.set_xlabel('Percent filtered')
+        ax_plot.set_title(tool, color=palette[i], fontsize=20)
+        ax_plot.set_xlim([0, 100])
+        ax_plot.tick_params(labelsize=15)
+    #  ============================
+    #  remaining blank plots
+    #  ============================
+    if remainder > 0:
+        for i in list(range(remainder)):
+            i = (row_count * col_count) - remainder + i # continue cycle
+            i = (row_count * col_count) - i - 1 # reverse plot cycle
+            current_ax = ax[indices[i][0], indices[i][1]]
+            current_ax.axes.get_xaxis().set_visible(False)
+            current_ax.axes.get_yaxis().set_visible(False)
+            for child in current_ax.get_children():
+                if isinstance(child, matplotlib.spines.Spine):
+                    child.set_color('#ffffff')
+
+
+def prep_data_pyupset(mutect2,
+                      manta,
+                      lancet,
+                      strelka_s,
+                      strelka_i):
+    '''
+        Create dictionary of dataframes for pyupset.
+    '''
+    multi_tool_dict = {}
+    tool_data = {'strelka_s' : strelka_s,
+                'strelka_i' : strelka_i,
+                'mutect2' : mutect2,
+                'manta' : manta,
+                'lancet' : lancet}
+    for tool in tool_data:
+        if not isinstance(tool_data[tool], bool):
+            multi_tool_dict[tool] = tool_data[tool][(tool_data[tool].filtered == 'PASS')].copy()
+    return multi_tool_dict
+
+
+def split_by_type(multi_tool_dict, var_type, tools):
+    '''
+        Split dataframe by varient type.
+        '''
+    var_type_results = {}
+    for tool in tools:
+        var_type_results[tool] = multi_tool_dict[tool][(multi_tool_dict[tool].var_type == var_type)]
+    return var_type_results
+
+
+def plot_overlaps(multi_tool_dict, var_type):
+    '''
+        Plot upset plot for variant calls.
+    '''
+    type_map = {'SNV' : ('strelka_s', 'mutect2', 'lancet'),
+                'DEL' : ('strelka_i', 'mutect2', 'manta', 'lancet'),
+                'INS' : ('strelka_i', 'mutect2', 'manta', 'lancet'),
+                'BND' : ('manta'),
+                'DUP' : ('manta'),
+                'INV' : ('manta')}
+    if var_type in type_map:
+        tools = [tool for tool in type_map[var_type] if tool in multi_tool_dict]
+        query = tuple(tools)
+        if isinstance(query, str) or \
+                len(query) == 1:
+            tools = False # skip variants only called by one caller
+        else:
+            tools = list(query)
+    else:
+        tools = [tool for tool in multi_tool_dict]
+        query = tuple(tools)
+    if tools:
+        var_type_results = split_by_type(multi_tool_dict, var_type, tools)
+        pyu.plot(var_type_results, unique_keys = ['var_key'],
+                 query = [query])
+        plt.title('Caller agreement :' + str(var_type), fontsize=20)
+    return True
+
+
+def plot_overlap_venn(multi_tool_dict, var_types):
+    '''
+        Plot Venn diagrams in separate windows
+    '''
+    palette = sns.color_palette('Set2') * 8
+    good_var_types = [count_tools_in_overlaps(multi_tool_dict, var_type) for var_type in var_types if count_tools_in_overlaps(multi_tool_dict, var_type)]
+    window_count = len(good_var_types)
+    col_count = 2
+    row_count = float(window_count) / col_count
+    if row_count % 1 == 0.5:
+        row_count = int(row_count) + 1
+    else:
+        row_count = int(row_count)
+
+    remainder = 0
+    if len(good_var_types) <= (row_count * col_count):
+        remainder = (row_count * col_count) - len(good_var_types)
+    fig, ax = plt.subplots(nrows=row_count, ncols=col_count,
+                           figsize=(14, 14))
+    #  ============================
+    #  multiple bar plots
+    #  ============================
+    indices = []
+    col_values = list(range(col_count))
+    col_values.reverse()
+    row_values = list(range(row_count))
+    row_values.reverse()
+    for i in row_values:
+        for j in col_values:
+            indices.append([i,j])
+    for i, var_type in enumerate(good_var_types):
+        # Find the right spot on the plot
+        i = (row_count * col_count) - i - 1 # reverse plot cycle
+        venn_version, subsets, set_labels = prep_overlap_venn(multi_tool_dict,
+                                                              var_type)
+        try:
+            current_ax = ax[indices[i][0], indices[i][1]]
+        except (TypeError, IndexError) as e:
+            if len(ax.shape) == 1 and ax.shape[0]:
+                current_ax = ax[i,] # for plots with only one row when matplot leaves second value blank
+            else:
+                current_ax = ax
+        # set_colors can be added
+        if venn_version:
+            ax_plot = venn_version(subsets=subsets,
+                                   set_labels=set_labels,
+                                   alpha=0.6,
+                                   ax=current_ax)
+            for text in ax_plot.set_labels:
+                text.set_fontsize(16)
+            for text in ax_plot.subset_labels:
+                text.set_fontsize(14)
+#           ax_plot= venn3(subsets, set_labels,
+#                 set_colors, alpha, normalize_to, ax, subset_label_formatter)
+            try:
+                ax_plot.set_title(var_type,
+                                  color=palette[i], fontsize=20)
+                ax_plot.tick_params(labelsize=15)
+            except:
+                current_ax.set_title(var_type,
+                                     color=palette[i], fontsize=20)
+    #  ============================
+    #  remaining blank plots
+    #  ============================
+    if remainder > 0:
+        for i in list(range(remainder)):
+            i = (row_count * col_count) - remainder + i # continue cycle
+            i = (row_count * col_count) - i - 1 # reverse plot cycle
+            try:
+                current_ax = ax[indices[i][0], indices[i][1]]
+            except (TypeError, IndexError) as e:
+                if len(ax.shape) == 1 and ax.shape[0]:
+                    current_ax = ax[i,] # for plots with only one row when matplot leaves second value blank
+                else:
+                    current_ax = ax
+            current_ax.axes.get_xaxis().set_visible(False)
+            current_ax.axes.get_yaxis().set_visible(False)
+            for child in current_ax.get_children():
+                if isinstance(child, matplotlib.spines.Spine):
+                    child.set_color('#ffffff')
+
+    return True
+
+
+def count_tools_in_overlaps(multi_tool_dict, var_type):
+    '''
+        List variants that you can make a venn diagram of
+    '''
+    tools_count = False
+    type_map = {'SNV' : ('strelka_s', 'mutect2', 'lancet'),
+                'DEL' : ('strelka_i', 'mutect2', 'lancet'),
+                'INS' : ('strelka_i', 'mutect2', 'lancet'),
+                'BND' : ('manta'),
+                'DUP' : ('manta'),
+                'INV' : ('manta')}
+    if var_type in type_map:
+        query = type_map[var_type]
+        if isinstance(type_map[var_type], str):
+            tools_count = False # skip variants only called by one caller
+        else:
+            tools = list(type_map[var_type])
+            if len(tools) > 1:
+                return var_type
+    return tools_count
+
+
+def prep_overlap_venn(multi_tool_dict, var_type):
+    '''
+        Plot Venn plot for variant calls.
+    '''
+    type_map = {'SNV' : ('strelka_s', 'mutect2', 'lancet'),
+                'DEL' : ('strelka_i', 'mutect2', 'lancet'),
+                'INS' : ('strelka_i', 'mutect2', 'lancet'),
+                'BND' : ('manta'),
+                'DUP' : ('manta'),
+                'INV' : ('manta')}
+    if var_type in type_map:
+        query = type_map[var_type]
+        if isinstance(type_map[var_type], str):
+            tools = False # skip variants only called by one caller
+        else:
+            tools = list(type_map[var_type])
+    else:
+        print('ERROR: var_type not in type_map ' + var_type)
+    if tools:
+        if len(tools) == 2:
+            venn_version = venn2
+            Ab = len(a.difference(b))
+            aB = len(b.difference(a))
+            AB = len(a.intersection(b))
+            subsets=(Ab, aB, AB)
+            set_labels=type_map[var_type]
+#            venn2(subsets=(Ab, aB, AB),
+#                  set_labels=type_map[var_type])
+            return venn_version, subsets, set_labels
+        elif len(tools) == 3:
+            venn_version = venn3
+            a = set(multi_tool_dict[tools[0]][(multi_tool_dict[tools[0]].var_type == var_type)].var_key.unique())
+            b = set(multi_tool_dict[tools[1]][(multi_tool_dict[tools[1]].var_type == var_type)].var_key.unique())
+            c = set(multi_tool_dict[tools[2]][(multi_tool_dict[tools[2]].var_type == var_type)].var_key.unique())
+            
+            # Abc
+            Ab = a.difference(b)
+            Ac = a.difference(c)
+            Abc = len(Ab.intersection(Ac))
+            Ab = len(Ab)
+            Ac = len(Ac)
+            # aBc
+            aB = b.difference(a)
+            Bc = b.difference(c)
+            aBc = len(aB.intersection(Bc))
+            aB = len(aB)
+            Bc = len(Bc)
+            # ABc
+            ABc = len(a.intersection(b))
+            # abC
+            aC = c.difference(a)
+            bC = c.difference(b)
+            abC = len(aC.intersection(bC))
+            aC = len(aC)
+            bC = len(bC)
+            # AbC
+            AbC = len(a.intersection(c))
+            # aBC
+            aBC = len(b.intersection(c))
+            # ABC
+            ABC = len(a & b & c)
+            subsets=(Abc, aBc, ABc,
+                     abC, AbC, aBC,
+                     ABC)
+            set_labels=type_map[var_type]
+#            venn3(subsets=(Abc, aBc, ABc,
+#                  abC, AbC, aBC,
+#                  ABC),
+#                  set_labels = type_map[var_type])
+            return venn_version, subsets, set_labels
+    return False, False, False
+
+
+```
+
+
+
+## Raw call counts
+
+Below unfiltered variant calls are plotted for each tool. The unfiltered (raw)
+count is plotted on the y-axis and the tool-defined variant type is plotted on
+the x-axis. Bar color indicates variant calling tool.
+
+
+```{python, echo=False, name='raw_calls'}
+#  =================
+#  Parse data
+#  =================
+strelka_s, filter_strelka_s = prep_vcf(strelka_vcf_snv, tool_name='strelka_s')
+strelka_i, filter_strelka_i = prep_vcf(strelka_vcf_indel, tool_name='strelka_i')
+#pindel, filter_pindel = prep_vcf(pindel_vcf, tool_name='pindel')
+mutect2, filter_mutect2 = prep_vcf(mutect2_vcf, tool_name='mutect2')
+manta, filter_manta = prep_vcf(manta_vcf, tool_name='manta')
+lancet, filter_lancet = prep_vcf(lancet_vcf, tool_name='lancet')
+#  =================
+#  Plot calls
+#  =================
+tool_data_list = [tool_data for tool_data in [mutect2, manta, lancet,
+                                              strelka_s, strelka_i] if not isinstance(tool_data, bool)]
+all = join_dataframe(tool_data_list)
+
+var_counts = all.var_type.value_counts()
+#print(var_counts)
+ax_plot = sns.countplot(x="var_type",
+                        hue="tool",
+                        data=all,
+                        palette='Set2')
+quiet = plt.legend(loc=1) # 2, 0
+quiet = ax_plot.set_ylabel('Raw variant count')
+quiet = ax_plot.set_xlabel('Variant type')
+quiet = ax_plot.set_title('Unfiltered variant counts')
+```
+
+## Passing calls
+
+The following plot shows variant counts by type. Results are filtered to keep
+only passing variants. Filtered variant count is plotted on the y-axis and
+the variant calling tool is labeled on the x-axis. Each variant type (as
+defined by a given tool) is plotted in a separate window.
+
+
+```{python, echo=False, name='passing_calls'}
+plot_variants_by_caller(all)
+plt.tight_layout()
+
+```
+
+
+## Filtered calls
+
+Below is a plot of filters used to exclude variants. The filter name is plotted
+on the y-axis. The calls filtered as a percent of total calls for a given tool
+are plotted on the x-axis. All tools are plotted in separate windows.
+
+```{python, echo=False, name='filtered_calls'}
+caller_counts = all.tool.value_counts()
+
+filter_tool_data_list = [tool_data for tool_data in [filter_mutect2,
+                                                     filter_manta,
+                                                     filter_lancet,
+                                                     filter_strelka_s,
+                                                     filter_strelka_i] if not isinstance(tool_data, bool)]
+filter_all = join_dataframe(filter_tool_data_list)
+filter_counts = filter_all.reason.value_counts()
+percent_list = []
+filter_list = []
+tool_list = []
+tools = filter_all.tool.unique()
+for tool in tools:
+    tool_filter_data = filter_all[(filter_all.tool == tool)].copy()
+    tool_filter_counts = tool_filter_data.reason.value_counts()
+    tool_percents = [(filter_count/float(caller_counts[tool])) * 100 for filter_count in tool_filter_counts]
+    tool_filter = [filter for filter in tool_filter_counts.index]
+    tool_tool = [tool for filter in tool_filter_counts.index]
+    percent_list += tool_percents
+    filter_list += tool_filter
+    tool_list += tool_tool
+
+filter_percent_data = pd.DataFrame({'percent' : percent_list,
+                                   'reason' : filter_list,
+                                   'tool': tool_list})
+#print(filter_percent_data)
+plot_filters_by_caller(filter_percent_data)
+plt.tight_layout()
+
+```
+
+## Caller overlap
+
+
+Plots indicate identical calls made by one or more callers. Calls are filtered
+for passing variants.
+
+
+### Venn diagrams
+
+Venn diagrams are plotted for variant types that occur in two to three callers.
+More than three sets are difficult to present in a venn diagram but will be
+presented in the pyupset plots below. Manta calls insertions and deletions but
+the results tend to be at a different scale than Mutect2 and Strelka2. Therefore
+Manta results will not be included in the venn diagrams below. They will be
+included in the pyupset plots below the venn diagrams.
+
+```{python, echo=False, name='call_overlap_venn'}
+var_types = all.var_type.unique()
+
+multi_tool_dict = prep_data_pyupset(mutect2,
+                                    manta,
+                                    lancet,
+                                    strelka_s,
+                                    strelka_i)
+quiet = plot_overlap_venn(multi_tool_dict, var_types)
+print('')
+
+```
+
+### Pyupset plots
+
+Calls made by all callers (that make a given type of call)
+are plotted in purple. Dots indicate which tool or tools are included in each
+intersection. The count of variants in each intersection is plotted in the upper
+barplot. the total number of variants called by each caller are plotted in the
+horizontal barplot on the margin of the plot.
+
+
+
+
+```{python, echo=False, name='call_overlap'}
+var_types = all.var_type.unique()
+#print(var_types)
+
+multi_tool_dict = prep_data_pyupset(mutect2,
+                                    manta,
+                                    lancet,
+                                    strelka_s,
+                                    strelka_i)
+for number, var_type in enumerate(var_types):
+    plot_overlaps(multi_tool_dict, var_type)
+#    plt.tight_layout() # can't do tight layout on possibly empty plot (plot empty for single tool groups)
+    print('')
+```
+
+
+

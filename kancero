@@ -1,0 +1,1805 @@
+#!/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin/python2.7
+# conda execute
+# env:
+#  - python >=2.7
+#  - pysam >= 0.11.2.1
+#  - vcf
+
+#    usage: kancero [-h] [--project PROJECT]
+#                   [--other_projects [OTHER_PROJECTS [OTHER_PROJECTS ...]]] [-c]
+#                   [--driverless] [--recordless]
+#                   {qc,pipeline,conpair} ...
+#
+# DESCRIPTION: Command line interface for cancer analysis.
+# Variables are first gathered from the commandline.
+# Values missing are filled in by about (if avaliable from an earlier run).
+# Still missing values are then requested interactively from the user.
+# The user will be shown the complete command at a final checkpoint.
+# Then the command will be logged, the about object will be updated
+# and the command will be executed (e.g. indel analysis will begin).
+#
+# ================== COPYRIGHT ================================================
+# New York Genome Center
+# SOFTWARE COPYRIGHT NOTICE AGREEMENT
+# This software and its documentation are copyright (2018) by the New York
+# Genome Center. All rights are reserved. This software is supplied without
+# any warranty or guaranteed support whatsoever. The New York Genome Center
+# cannot be responsible for its use, misuse, or functionality.
+#
+# Version 3.0 2018
+#    Jennifer M Shelton (jshelton@nygenome.org)
+#    Ewa Grabowska (egrabowska@nygenome.org)
+#    and Vladimir Vacic (vvacic@nygenome.org)
+#
+# ================== /COPYRIGHT ===============================================
+import argparse
+import glob
+import json
+import os
+import pysam
+import sys
+import re
+import time
+#import Delivery
+import Conpair_beta
+import Request
+from util import general
+import shelve
+import Class
+import pprint
+import logging as log
+import Pre_process
+import DNA_qc
+import gzip
+import PipelineSNV_beta
+import SlideDeck
+import Report
+import QC_report
+import pipe
+parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__)))
+util_dir = os.path.abspath(parent_dir + '/util')
+sys.path.append(util_dir)
+import uge_resource_summary
+import uge_resource
+import Contamination
+#log.basicConfig(format='%(levelname)s:  %(message)s', level=log.DEBUG)
+log.basicConfig(format='%(levelname)s:  %(message)s', level=log.INFO)
+# =============================================================================
+# Fixed variable
+# =============================================================================
+
+PROJECT_LIST = 'data/cancer_projects.txt'
+DNA_GENOMES_LIST = 'config/dna_genome_references.json'
+RNA_GENOMES_LIST = 'config/rna_genome_references.json'
+PIPELINES_LIST = 'config/pipelines.json'
+INTERVAL_LISTS = 'data/interval_lists/*.interval_list'
+PROJECT_MANAGERS_LIST = 'config/project_managers.json'
+
+ANALYSIS_DIR = '/data/analysis'
+R = '/data/NYGC/Software/R/R-3.0.2/bin/R'
+available_projects = ['compbio', 'ccdg', 'taxi', 'p_pipeline',
+                      'mgtl', 'clinical', 'tcga', 'limited']
+
+class ArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_help(sys.stderr)
+        self.exit(2, '\n%s: ERROR: %s\n\n' % (self.prog, message))
+# =============================================================================
+# Interactive menus (used if values are not set by commandline arguments)
+# =============================================================================
+# ====================================
+# Project level information for the
+# Kancero class object (about).
+# ====================================
+
+def observe_read_length_fastq(fastq, testing):
+    '''
+        Reports the maxium read length obsevered in the first 10000 FASTQ reads.
+    '''
+    if not testing:
+        lengths = []
+        with gzip.open(fastq, 'rb') as fastq_lines:
+            for num, line in enumerate(fastq_lines):
+                if num >= 10000:
+                    break
+                seq = fastq_lines.next()
+                second_header = fastq_lines.next()
+                qual = fastq_lines.next()
+                lengths.append(len(seq))
+        read_length = max(lengths)
+        return(str(read_length))
+    else:
+        return('100') # value to use in tests
+
+
+def observe_read_length_bam(bam, testing):
+    '''
+        Reports the maxium read length obsevered in the first 10000 BAM reads.
+    '''
+    if not testing:
+        lengths = []
+        sam = pysam.AlignmentFile(bam, 'rb')
+        for num, record in enumerate(sam):
+            if num >= 10000:
+                break
+            lengths.append(len(record.query_sequence))
+        read_length = max(lengths)
+        return(str(read_length))
+    else:
+        return('100') # value to use in tests
+
+
+def overwrite_warning(flag, old, new):
+    '''
+        Warn if the old value of the about record is being overwritten by the
+        new command.
+    '''
+    conflict = False
+    if old and old != new:
+        conflict = True
+        log.warning("command value(s) for {0} from project's about record: "
+                    "{1} conflicts with value in kancero call {2}. Quit and "
+                    "drop the commandline flag value to defer to the recorded "
+                    "value.".format(flag, old, new))
+    return(conflict)
+
+
+def populate_about(about, args):
+    '''
+        Initializes or updates the persistent record of project information.
+        This includes things that are mostly invariate (project name, library
+        type, reference genome). It is generally not used to store information
+        that varies from one program call to another (e.g. which q_project to run
+        jobs on, whether to filter variants.)
+    '''
+    about.get_project_name()
+    about.get_about_file()
+    # ONLY one pipeline of each type can be run using commandline option!!
+#    if 'conpair_menu' not in args:  # conpair is basicaly 5th analysis
+    if 'library' in args:
+        about.update_library(args['library'])
+    if 'analyses' in args:
+        about.update_analyses(args['analyses'])
+    if 'out_dir' in args:
+        about.out_dir = args['out_dir']
+    if 'pipeline_name' in args and args['pipeline_name'] is not None:
+        overwrite_warning('pipeline_name', about.pipeline_name,
+                          args['pipeline_name'])
+        about.update_pipelines(args['pipeline_name'])
+    if 'genome' in args and args['genome'] is not None:
+        overwrite_warning('genome', about.genome, args['genome'])
+        about.genome = args['genome']
+    if 'TN_file' in args:
+        overwrite_warning('TN_file', about.TN_file, get_TN_file(args,
+                                                            about.project))
+        about.TN_file = get_TN_file(args, about.project)
+    return(about)
+
+
+def use_about(about, args):
+    '''
+        Update MISSING args with values from about. Commandline arguments will
+        overwrite about information. Use these to change pipeline version etc.
+    '''
+    for flag in args:
+        if args[flag] == None:
+            if flag in about.__dict__:
+                if about.__dict__[flag] != '' \
+                        and about.__dict__[flag] != {'SNV': None, 'INDEL': None,'SV': None,'CNV': None} \
+                        and about.__dict__[flag] != []:
+                    log.warning("command value(s) for {0} taken from project's "
+                                "about record: {1}. Use --recordless to wipe "
+                                "entire record or explicitly define the flag value "
+                                "at the commandline.".format(flag,
+                                                             about.__dict__[flag]))
+                    args[flag] = about.__dict__[flag]
+    return(args)
+
+
+def write_about(about):
+    '''
+        Write a timestamped shelve file to the project's log directory.
+        This file can be loaded whenever the project is worked on again.
+        '''
+    from time import strftime  # custom module
+    from datetime import datetime, timedelta
+    time_stamp = strftime("%Y-%m-%dT%H:%M:%S")
+    about.last_modified = time_stamp  # time stamp update
+    meta_data_dir = os.path.dirname(about.about_file)
+    general.mk_out_sub_directory(meta_data_dir)
+    shelf_file = about.about_file
+    if os.path.isfile(shelf_file):
+        os.remove(shelf_file)
+    about_shelf = shelve.open(shelf_file)
+    about_shelf[about.project] = about
+    about_shelf.close()
+    return(shelf_file)
+# ====================================
+# Sanity check runs
+# ====================================
+
+
+def check_command(args, about, program=os.path.abspath(__file__),
+                  kancero=True, driverless=False):
+    '''
+        Sanity check full commandline version of command. Returns true after
+        the job is started and the log is written.
+    '''
+    log.info('Ready to launch jobs.')
+    command = general.reconstruct_commandline(args=args, argv=all_flags,
+                                              program=program, kancero=kancero,
+                                              store_true_flags=store_true_flags
+                                              )
+    sys.stdout.write(command)
+    # ===========================
+    # Record project info
+    # ===========================
+    yes_no_continue_exit(driverless=driverless)  # info correct?
+    populate_about(about, args)
+    about.about_file = args['out_dir'] + '/compbio/metadata/' + about.name + '_about'
+    write_about(about)  # log about project
+    if 'out_dir' in args:
+        out_dir = args['out_dir']
+    else:
+        out_dir = args['project']
+    commit, tag, uniq_tag, branch = general.git_log(program)  # log command
+    log_record = ('\n'.join(['Command', command, 'Commit', commit,
+                             'Git tag: ' + tag,
+                             'Unique git tag: ' + uniq_tag,
+                             'Branch: ' + branch]))
+    recorded = general.write_log(log_record, out_dir)
+    return(recorded)
+# ====================================
+# General questioning
+# ====================================
+
+
+def yes_no_continue_exit(driverless=False):
+    '''
+        Simple pre-evaluate/review-before-next step menu. Skipped if driverless
+        option is used.
+    '''
+    if driverless:
+        pass
+    else:
+        while True:
+            log.info('Do you wish to continue? [y/n] ')
+            choice = raw_input().lower()
+            try:
+                if 'y' == choice[0]:
+                    break
+                elif 'n' == choice[0]:
+                    sys.exit(1)
+                else:
+                    log.info('Please answer yes or no.')
+            except IndexError:
+                log.info('Please answer yes or no.')
+
+
+def multiple_choice(options, header, message, return_boolean=False):
+    '''
+        Simple multiple choice menu. Returns a boolean value if requested.
+    '''
+    # =======================
+    # Sanity check arguments
+    # =======================
+    if return_boolean and len(options) != 2:
+        log.error('boolean question requires two options. Given {0} options '
+                  'for question : {1}.\n'.format(len(options), message))
+        sys.exit(1)
+    # =======================
+    # Exit is missing options
+    # =======================
+    if len(options) == 0:
+        log.error('no options exist for {0}.'.format(header))
+        sys.exit(1)
+    # =======================
+    # Skip lists with one option (automatically take only option)
+    # =======================
+    if len(options) == 1:
+        log.info('{0} taken for {1}.'.format(options[0], header))
+        return options[0]  # return only option
+    # =======================
+    # Ask question
+    # =======================
+    while True:
+        log.info('{0}:\n'.format(header))
+        for i in range(len(options)):
+            print('  {0}\t{1}'.format(i, options[i]))
+
+        log.info('{0} [0 - {1}] '.format(message, len(options)-1))
+        choice = raw_input().lower()
+
+        try:
+            num_choice = int(choice)
+            if num_choice in range(len(options)):
+                break
+            else:
+                log.warning('Please answer [0 - {0}]'.format(len(options)-1))
+        except:
+            log.warning('Please answer [0 - {0}]'.format(len(options)-1))
+    # =======================
+    # Return answer
+    # =======================
+    if return_boolean is False:
+        return options[num_choice]  # return selection
+    return bool(num_choice)  # return true or false
+
+
+def choose(options_keys, args, flag, driverless=False):
+    '''
+        Form question to determine pipeline, reference genome, script version,
+        etc from a commandline flag or a multiple choice question.
+    '''
+    commandline_choice = args[flag]
+    if flag not in args or commandline_choice is None:
+        if driverless:
+            log.error('missing : {0}'.format(flag))
+            sys.exit(1)
+        else:
+            choice = multiple_choice(sorted(options_keys), flag,
+                                     'Which {0}?'.format(flag))
+            args[flag] = choice
+    else:
+        if commandline_choice not in options_keys and flag != 'q_project':
+            log.error('Unknown {0} : {1}.'.format(flag, commandline_choice))
+            log.error('Options are:'
+                      '\n {0}'.format('\n'.join(list(options_keys))))
+            sys.exit(1)
+        else:
+            choice = commandline_choice
+    return(choice, args)
+
+
+def choose_boolean(options_keys, args, flag, question, driverless=False):
+    '''
+        Gets word true or false and converts to a boolean from the commandline
+        or asks T/F question and converts the answer to a boolean. Choosing the
+        first choice always = False and the second choice always = True.
+        Records the answer in the args dictionary and returns the boolean
+        choice.
+    '''
+    boolean_dict = {"true": True, "false": False}
+    commandline_choice = args[flag]
+    if flag not in args or commandline_choice is None:
+        if driverless:
+            log.error('missing : {0}'.format(flag))
+            sys.exit(1)
+        else:
+            choice = multiple_choice(options_keys, flag, question,
+                                     return_boolean=True)
+            args[flag] = choice
+    else:
+        try:
+            choice = commandline_choice.lower()
+            if choice not in ['true', 'false']:
+                log.error('{0} must be either True or False.\n'.format(flag))
+                sys.exit(1)
+            choice = boolean_dict[choice]
+        except AttributeError:
+            choice = commandline_choice # if boolean value was taken from metadata
+    return(choice, args)
+# ====================================
+# T/N pairs file
+# ====================================
+
+
+def get_TN_file(args, PROJECT_DIR):
+    '''
+        Get T/N file path from a user-specified or default file.
+    '''
+    if 'TN_file' not in args or args['TN_file'] is None:
+        TN_file = os.path.join(PROJECT_DIR, 'compbio/metadata',
+                               'tumor_normal_pairs.txt')
+        args['TN_file'] = TN_file
+    else:
+        TN_file = args['TN_file']
+    general.path_check(TN_file)
+    return(TN_file)
+
+
+def get_file_time(file):
+    '''
+        Returns time stmap for a file.
+    '''
+    file_time_stamp = time.strftime('%y-%m-%d',
+                                    time.gmtime(os.path.getmtime(file)))
+    return(file_time_stamp)
+# =============================================================================
+#
+# Command line interface submenus
+#
+# =============================================================================
+
+
+def parse_args():
+    '''
+        When run from commandline this module populates args from the 
+        commandline call.
+    '''
+    # ====================================
+    # Initialize argument parser
+    # ====================================
+    parser = ArgumentParser(prog='kancero',
+                            description='Command line interface for cancer '
+                            'analysis.', epilog='')
+    parser.add_argument('--project', help='Project name or directory.')
+    parser.add_argument('--other_projects', help='Additional project name or \
+                        directories for delivered work.',
+                        nargs='*')
+    parser.add_argument('-c', '--not-colorized',
+                        help='Undoes default color in log reports. \
+                        Use less -R to view long outputs',
+                        action='store_true', dest='not_colorized')
+    parser.add_argument('--driverless',
+                        help='Runs kancero without waiting for user input. '
+                        'Exits if missing flags.', action='store_true',
+                        dest='driverless')
+    parser.add_argument('--recordless',
+                        help='Deletes prior project "about" record.',
+                        action='store_true')
+
+
+    subparsers = parser.add_subparsers(help='Additional commands.')
+    # ====================================
+    # Initialize parent parsers
+    # ====================================
+    parent_parser_project = argparse.ArgumentParser(add_help=False)
+    parent_parser_project_info = argparse.ArgumentParser(add_help=False)
+    parent_parser_project_info.add_argument('--genome')
+    parent_parser_project_info.add_argument('--TN_file')
+    parent_parser_project_info.add_argument('--library', choices=['WGS',
+                                                                  'Exome',
+                                                                  'RNA',
+                                                                  'Targeted'],
+                                            required=True
+                                            )
+    parent_parser_pipeline_script = argparse.ArgumentParser(add_help=False)
+    parent_parser_pipeline_script.add_argument('--pipeline-name')
+    
+    parent_parser_pipeline_beta = argparse.ArgumentParser(add_help=False)
+    parent_parser_pipeline_beta.add_argument('--pipeline-name')
+
+    parent_parser_target_info = argparse.ArgumentParser(add_help=False)
+    parent_parser_target_info.add_argument('--interval-list',
+                                           help='File basename')
+    parent_parser_target_info.add_argument('--padding')
+    # ====================================
+    # Quality control menu
+    # ====================================
+    qc = subparsers.add_parser('qc', help='Quality control commands.')
+    qc_sub = qc.add_subparsers(dest='qc_menu',
+                               help='Quality control commands.')
+    # ====================================
+    # pre-calling menus
+    # ====================================
+    qc_pre_calling = qc_sub.add_parser('pre-calling',
+                                       help='MISSING: BAM file QC metrics.',
+                                       parents=[parent_parser_project])
+    qc_pre_calling.add_argument('--TN_file')
+    qc_pre_calling.add_argument('--library',
+                                choices=['WGS', 'Exome', 'RNA', 'Targeted'],
+                                required=True)
+    # ====================================
+    # Contamination estimation
+    # ====================================
+    qc_contamination = qc_sub.add_parser('contamination',
+                                      help='Contamination estimate from GATK4.',
+                                      parents=[])
+    qc_contamination.add_argument('--q_project',
+                                help='Project name for cluster',
+                                default='compbio')
+    qc_contamination.add_argument('--out_dir',
+                                   help='Project name for output on cluster',
+                                   default=False)
+    qc_contamination.add_argument('--genome', choices=['Human_GRCh37',
+                                                   'Human_GRCh37_decoy',
+                                                   'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                                   'Mouse_GRCm38_mm10'])
+    qc_contamination.add_argument('--TN_file')
+    qc_contamination.add_argument('--library', choices=['WGS',
+                                                        'Exome',
+                                                        'RNA',
+                                                        'Targeted'],
+                                  required=True)
+    # ====================================
+    # post-call menus
+    # ====================================
+    qc_post_calling = qc_sub.add_parser('post-calling',
+                                        help='MISSING: Variant call QC metrics.',
+                                        parents=[parent_parser_project_info,
+                                                 parent_parser_pipeline_script])
+    qc_post_calling.add_argument('--q_project',
+                                 help='Project name for cluster',
+                                 default='compbio')
+    qc_post_calling.add_argument('--two-plus',
+                                 help='Two or more callers required for a call',
+                                 default='False', dest='two_plus')
+    # ====================================
+    # Pipelines menu
+    # ====================================
+    pipeline = subparsers.add_parser('pipeline', help='Pipelines menu.')
+    pipeline_sub = pipeline.add_subparsers(dest='pipeline_menu',
+                                           help='Pipeline commands.')
+    # ====================================
+    # Generate help menu
+    # ====================================
+    pipeline_sub.add_parser('genomes', help='List all available genomes.')
+    pipeline_sub.add_parser('intervals',
+                            help='List all available interval files.')
+    # ====================================
+    # Run a pipeline project menu (v6 beta)
+    # ====================================
+    pipeline_run_beta = pipeline_sub.add_parser('run_beta',
+                                           help='Run v6 pipeline on a project.',
+                                           parents=[parent_parser_project_info,
+                                                    parent_parser_pipeline_beta,
+                                                    parent_parser_target_info])
+    pipeline_run_beta.add_argument('-p', '--port',
+                                   help='Create a log to using when porting',
+                                   action='store_true', dest='port')
+    pipeline_run_beta.add_argument('--remove_known_germline_variants')
+    pipeline_run_beta.add_argument('--two-plus', help='Two or more callers required for a call',
+                               default='False', dest='two_plus')
+    pipeline_run_beta.add_argument('--q_project',
+                              help='Project name for input on cluster',
+                              default='compbio')
+    pipeline_run_beta.add_argument('--out_dir',
+                                   help='Project name for output on cluster',
+                                   default=False)
+    # ====================================
+    # Summarize pipeline usage (v6 beta)
+    # ====================================
+    pipeline_usage = pipeline_sub.add_parser('usage',
+                                             help='Summarize v6+ usage for a pipeline run.',
+                                             parents=[])
+    pipeline_usage.add_argument('--q_project',
+                             help='Project name for input on cluster',
+                             default='compbio')
+    pipeline_usage.add_argument('--out_dir',
+                             help='Project name for output on cluster',
+                             default=False)
+    # ====================================
+    # Run a pipeline slide deck
+    # ====================================
+    pipeline_slide_deck = pipeline_sub.add_parser('slide_deck',
+                                           help='Make a slide deck for a project.',
+                                           parents=[parent_parser_project_info,
+                                                    parent_parser_pipeline_beta,
+                                                    parent_parser_target_info])
+    pipeline_slide_deck.add_argument('--two-plus',
+                                     help='Two or more callers required for a call',
+                                     default='False', dest='two_plus')
+    pipeline_slide_deck.add_argument('--sort_qc',
+                                    help='Order samples by y values ("magnitude") or "pairing" order [magnitude]',
+                                    default='magnitude', dest='sort_qc',
+                                    choices=['magnitude', 'pairing'])
+    pipeline_slide_deck.add_argument('--sort_results',
+                                    help='Order samples by y values ("magnitude") or "pairing" order [magnitude]',
+                                    default='pairing', dest='sort_results',
+                                    choices=['magnitude', 'pairing'])
+    pipeline_slide_deck.add_argument('--analyst',
+                                    help='Analyst name',
+                                    default='False', dest='analyst')
+    pipeline_slide_deck.add_argument('--project_name',
+                                    help='Project name',
+                                    required=True, dest='project_name')
+    pipeline_slide_deck.add_argument('--goal_covs',
+                                    help='Comma seperated list of target coverages (default=40,80)',
+                                    default='40,80', dest='goal_covs')
+    pipeline_slide_deck.add_argument('--amp_log2_cutoff',
+                                    help='TLog2 cutoff for amplification (default=0.2)',
+                                    default=0.2, dest='amp_log2_cutoff')
+    pipeline_slide_deck.add_argument('--del_log2_cutoff',
+                                    help='Log2 cutoff for deletion (default=-0.235)',
+                                    default=-0.235, dest='del_log2_cutoff')
+    pipeline_slide_deck.add_argument('--titan_ploidy',
+                                    help='Titan initial ploidy (default=2)',
+                                    default=2, dest='titan_ploidy')
+    pipeline_slide_deck.add_argument('--cbc',
+                                    help='Plot chrom by coverage plots',
+                                    default='False', dest='cbc')
+    pipeline_slide_deck.add_argument('--q_project',
+                                     help='Project name for input on cluster',
+                                     default='compbio')
+    pipeline_slide_deck.add_argument('--out_dir',
+                                     help='Project name for output on cluster',
+                                     default=False)
+    # ====================================
+    # Create reports for the v6 pipeline
+    # ====================================
+    pipeline_create_reports = pipeline_sub.add_parser('create-reports-beta',
+                                           help='Create reports for a v6+ project.',
+                                           parents=[parent_parser_project_info,
+                                                    parent_parser_pipeline_beta])
+    pipeline_create_reports.add_argument('--analyst',
+                                         help='Analyst name',
+                                         default='False', dest='analyst')
+    pipeline_create_reports.add_argument('--project_name',
+                                         help='Project name',
+                                         required=True, dest='project_name')
+    pipeline_create_reports.add_argument('--q_project',
+                                         help='Project name for input on cluster',
+                                         default='compbio')
+    pipeline_create_reports.add_argument('--out_dir',
+                                         help='Project name for output on cluster',
+                                         default=False)
+    # ====================================
+    # Create QC reports for the v6 pipeline
+    # ====================================
+    pipeline_create_qc_reports = pipeline_sub.add_parser('create-qc-reports-beta',
+                                           help='Create QC reports for a v6+ project.',
+                                           parents=[])
+                                           
+    pipeline_create_qc_reports.add_argument('--TN_file')
+    pipeline_create_qc_reports.add_argument('--library', choices=['WGS',
+                                                                  'Exome',
+                                                                  'RNA',
+                                                                  'Targeted',
+                                                                  'Methylome'
+                                                                  ],
+                                            required=True)
+    pipeline_create_qc_reports.add_argument('--genome',
+                                            choices=['Human_GRCh37',
+                                                     'Human_GRCh37_decoy',
+                                                     'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                                     'Mouse_GRCm38_mm10',
+                                                     'Rat_Rnor_6_0'])
+    pipeline_create_qc_reports.add_argument('--analyst',
+                                         help='Analyst name',
+                                         default='False', dest='analyst')
+    pipeline_create_qc_reports.add_argument('--project_name',
+                                         help='Project name',
+                                         required=True, dest='project_name')
+    pipeline_create_qc_reports.add_argument('--q_project',
+                                         help='Project name for input on cluster',
+                                         default='compbio')
+    pipeline_create_qc_reports.add_argument('--out_dir',
+                                         help='Project name for output on cluster',
+                                         default=False)
+    pipeline_create_qc_reports.add_argument('--no-autocorrelation',
+                                         help='Project has no autocorrelation \
+                                            file (e.g. mouse runs) (default=\'False\')',
+                                            choices=['True', 'False'],
+                                            default='False',
+                                            dest='no_autocorrelation')
+    # ====================================
+    # Request a pipeline run menu
+    # ====================================
+    pipeline_request = pipeline_sub.add_parser('request',
+                                                help='Request a pipeline run on a project.',
+                                                parents=[parent_parser_project_info,
+                                                        parent_parser_pipeline_script,
+                                                        parent_parser_target_info])
+    pipeline_request.add_argument('--read_length')
+#    pipeline_request.add_argument('--pipeline', help='Pipeline name.')
+    # ====================================
+    # Pre process menu
+    # ====================================
+    pipeline_pre = pipeline_sub.add_parser('pre-process',
+                                            help='Pre-call alignment.',
+                                            parents=[]
+                                            )
+    pipeline_pre.add_argument('-p', '--port',
+                              help='Create a log to using when porting',
+                              action='store_true', dest='port')
+    pipeline_pre.add_argument('-s', '--spark',
+                              help='Run GATK4 with Spark where possible',
+                              action='store_true', dest='spark')
+    pipeline_pre.add_argument('-g3', '--gatk3',
+                              help='Run GATK3.5 with where possible',
+                              action='store_true', dest='gatk3')
+    pipeline_pre.add_argument('--TN_file')
+    pipeline_pre.add_argument('--genome', choices=['Human_GRCh37',
+                                                   'Human_GRCh37_decoy',
+                                                   'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                                   'Mouse_GRCm38_mm10',
+                                                   'Rat_Rnor_6_0'])
+    pipeline_pre.add_argument('--library', choices=['WGS',
+                                                    'Exome'],
+                                            required=True
+                              )
+    pipeline_pre.add_argument('--interval-list', help='File basename')
+    pipeline_pre.add_argument('--padding',
+                              help='Interval padding [default=200]',
+                              default=200)
+    pipeline_pre.add_argument('--out_dir',
+                              help='Project name for output on cluster',
+                              default=False)
+    pipeline_pre.add_argument('--read_length')
+    pipeline_pre.add_argument('--substr',
+                              help='Substring indicating read one vs 2.'
+                              'Must use 1 or 2 once to indicate read pair. '
+                              'Must also exist in the last section of the '
+                              'filename after spliting the filename at '
+                              'underscores.'
+                              '[default=.R1]',
+                              default='.R1')
+    pipeline_pre.add_argument('--header',
+                              help='Use the header rather than filename '
+                              'for lane and flowcell information [default=False]',
+                              default='False')
+    pipeline_pre.add_argument('--trim',
+                              help='Trim adapters from FASTQ files '
+                              'standard from Exome []')
+    pipeline_pre.add_argument('--pdx',
+                            help='Remove mouse reads from  '
+                            'FASTQ. Use for patient derived xenographs '
+                            '(PDX) projects. [default=False]',
+                              default=False)
+    pipeline_pre.add_argument('--q_project',
+                              help='Project name for cluster',
+                              default='compbio')
+    # ====================================
+    # Create reports menu
+    # ====================================
+    pipeline_report = pipeline_sub.add_parser('create-reports',
+                                          help='Create final pdf reports (one '
+                                          'per TN pair).',
+                                          parents=[parent_parser_project_info,
+                                                   parent_parser_pipeline_script
+                                                   ])
+    pipeline_report.add_argument('--ER_processed')
+    pipeline_report.add_argument('--hide_sample_names',
+                                 default=False, action='store_true')
+    pipeline_report.add_argument('--q_project',
+                                 help='Project name for cluster',
+                                 default='compbio')
+    pipeline_report.add_argument('--two-plus',
+                                 help='Two or more callers required for a call',
+                                 default='False', dest='two_plus')
+    pipeline_report.add_argument('--pipeline', help='Pipeline name.')
+    # ====================================
+    # Filter variants menu
+    # ====================================
+    pipeline_filter = pipeline_sub.add_parser('filter-variants',
+                                              help='Run postprocess_CALLER '
+                                              'scripts: CALLER.vcf -> '
+                                              'CALLER.filtered.vcf',
+                                              parents=[parent_parser_project_info,
+                                                       parent_parser_pipeline_script])
+    pipeline_filter.add_argument('--remove_known_germline_variants')
+    pipeline_filter.add_argument('--q_project',
+                                 help='Project name for cluster',
+                                 default='compbio')
+    pipeline_filter.add_argument('--pipeline', help='Pipeline name.')
+    # ====================================
+    # T/N concordance and contamination (Conpair)
+    # ====================================
+    conpair = subparsers.add_parser('conpair',
+                                    help='Conpair: T/N concordance and '
+                                    'contamination checker menu.')
+    conpair_sub = conpair.add_subparsers(dest='conpair_menu',
+                                         help='Conpair menu.')
+    conpair_project = conpair_sub.add_parser('project',
+                                             help='Run Conpair on a project.',
+                                             parents=[parent_parser_project])
+    conpair_project.add_argument('--out_dir',
+                             help='Project name for output on cluster',
+                             default=False)
+    conpair_project.add_argument('--genome')
+    conpair_project.add_argument('--TN_file')
+    conpair_project.add_argument('--analyses',
+                             choices=['CONPAIR'],
+                             nargs='*', required=False, default='CONPAIR')
+    conpair_project.add_argument('--q_project',
+                                 help='Project name for cluster',
+                                 default='compbio')
+
+    conpair_summary = conpair_sub.add_parser('summary',
+                                             help='Generate a summary report',
+                                             parents=[parent_parser_project])
+    conpair_summary.add_argument('--q_project',
+                                 help='Project name for cluster',
+                                 default='compbio')
+    conpair_summary.add_argument('--out_dir',
+                              help='Project name for output on cluster',
+                              default=False)
+    conpair_summary.add_argument('--genome')
+    conpair_summary.add_argument('--TN_file')
+    conpair_summary.add_argument('--analyses',
+                                choices=['CONPAIR'],
+                                nargs='*', required=False, default='CONPAIR')
+    conpair_sample = conpair_sub.add_parser('sample',
+                                            help='Run Conpair on a RNA or DNA '
+                                            'sample',
+                                            parents=[parent_parser_project])
+    conpair_sample.add_argument('--sample', dest='sample',
+                                help='first sample to compare with',
+                                required=True)
+    conpair_sample.add_argument('--sample2', dest='sample2',
+                                help='other sample to compare to',
+                                required=True)
+    conpair_sample.add_argument('--sample_library', dest='sample_library',
+                                help='library type for the first sample',
+                                choices=['WGS',
+                                         'Exome',
+                                         'RNA'],
+                                required=True)
+    conpair_sample.add_argument('--sample2_library', dest='sample2_library',
+                                help='library type for the second sample',
+                                choices=['WGS',
+                                         'Exome',
+                                         'RNA'],
+                                required=True)
+    conpair_sample.add_argument('--out_dir',
+                             help='Project name for output on cluster',
+                             default=False)
+    conpair_sample.add_argument('--genome')
+    conpair_sample.add_argument('--rna_genome')
+    conpair_sample.add_argument('--q_project',
+                                help='Project name for cluster',
+                                default='compbio')
+    conpair_sample.add_argument('--concordance_only', default=False,
+                                action='store_true')
+    conpair_sample.add_argument('--analyses',
+                                choices=['CONPAIR'],
+                                nargs='*', required=False, default='CONPAIR')
+
+    conpair_CA = conpair_sub.add_parser('CA',
+                                        help='Run Conpair on a Cancer Alliance'
+                                        ' directory structure (WGS, Exome,'
+                                        ' RNA)',
+                                        parents=[parent_parser_project])
+    conpair_CA.add_argument('--sample_name')
+    conpair_CA.add_argument('--out_dir',
+                            help='Project name for output on cluster',
+                            default=False)
+    conpair_CA.add_argument('--genome')
+    conpair_CA.add_argument('--rna_genome')
+    conpair_CA.add_argument('--q_project',
+                            help='Project name for cluster',
+                            default='compbio')
+    conpair_CA.add_argument('--analyses', choices=['CONPAIR'], nargs='*',
+                            required=False, default='CONPAIR')
+    args_namespace = parser.parse_args()
+    if not args_namespace.not_colorized:
+        from util import Colorer
+    if args_namespace.project:
+        args_namespace.project = re.sub('/$', '', args_namespace.project)
+        # remove trailing slash for uniformity
+    if 'out_dir' in args_namespace.__dict__:
+        if not args_namespace.out_dir:
+            args_namespace.out_dir = args_namespace.project
+        else:
+            pass
+    else:
+        args_namespace.out_dir = args_namespace.project
+    # =================================================
+    # Get list of flags regenerate list with
+    # grep "add_parser" somatic/kancero | grep -v "^#" | cut -f 1 -d ' '
+    #
+    # =================================================
+    menus = [project, project_deliver, qc, qc_pre_calling, qc_post_calling,
+             qc_tt_sharing, pipeline, pipeline_run, pipeline_request,
+             pipeline_call, pipeline_pre, pipeline_post, pipeline_report,
+             pipeline_filter, analysis, delivery, delivery_run,
+             delivery_status, conpair, conpair_project, conpair_summary,
+             conpair_sample, conpair_CA, pipeline_run_beta, pipeline_usage]
+    all_flags = set()
+    store_true_flags = set(['--colorized',
+                            '--driverless', '--recordless', '--spark',
+                            '--gatk3', '--port'])
+    # match store_true_flags with util/general reconstruct_commandline()
+    # parent_parser_keys
+    for menu in menus:
+        all_flags.update(menu._option_string_actions.keys())
+        for commandline_flag in menu._option_string_actions.keys():
+            try:
+                if re.match('.*_StoreTrueAction.*',
+                            str(menu._option_string_actions[commandline_flag])):
+                    store_true_flags.update([commandline_flag])
+            except KeyError:
+                pass
+    return(args_namespace.__dict__, all_flags, store_true_flags)
+# =============================================================================
+# Main program
+# =============================================================================
+
+
+def sync_args_about(args):
+    '''
+        Sync about persistant record with args dictionary.
+    '''
+    if ('pipeline_menu' in args and \
+        (args['pipeline_menu'] == 'run_beta' or \
+         args['pipeline_menu'] == 'slide_deck' or \
+        args['pipeline_menu'] == 'create-reports-beta' or \
+         args['pipeline_menu'] == 'create-qc-reports-beta')) or \
+        ('qc_menu' in args and  args['qc_menu'] == 'contamination'):
+        class_name = Class.Kancero2
+    else:
+        class_name = Class.Kancero
+    if 'pipeline_menu' in args and ('genomes' == args['pipeline_menu'] or
+                                      'intervals' == args['pipeline_menu']):
+        return(args, '')
+    elif 'project' not in args or args['project'] is None:
+        log.error('missing project dir!')
+        sys.exit(1)
+    elif not os.path.isdir(args['project']):
+        log.error('project dir not a directory!')
+        sys.exit(1)
+    if not os.path.isdir(args['out_dir']):
+        os.makedirs(args['out_dir'], 0770)
+    about_file = class_name(project=args['project']).get_about_file(args['out_dir'])
+    if os.path.isfile(about_file):
+        os.remove(about_file)
+    if os.path.isfile(about_file + '.dat'):
+        try:
+            if args['recordless']:  # delete record and initialize new one
+                log.info('deleting record for: {0}'.format(args['project']))
+                about = shelve.open(about_file)
+                del about[args['project']]
+                about = populate_about(class_name(project=args['project']),
+                                       args)
+                about.about_file = class_name(project=args['project']).get_about_file(args['out_dir'])
+                write_about(about)
+        except KeyError:  # if shelf exists but doesn't have this project yet
+            about = populate_about(class_name(project=args['project']),
+                                   args)
+            about.about_file = class_name(project=args['project']).get_about_file(args['out_dir'])
+            write_about(about)
+        if len(shelve.open(about_file)) == 0:
+            about = populate_about(class_name(project=args['project']), args)
+            about.about_file = class_name(project=args['project']).get_about_file(args['out_dir'])
+            write_about(about)
+        elif args['project'] not in shelve.open(about_file):
+            about = populate_about(class_name(project=args['project']), args)
+            about.about_file = class_name(project=args['project']).get_about_file(args['out_dir'])
+            write_about(about)
+        else:
+            try:
+                about = shelve.open(about_file)[args['project']]
+                about = populate_about(about, args)
+            except TypeError:
+                about = populate_about(class_name(project=args['project']), args)
+                about.about_file = class_name(project=args['project']).get_about_file(args['out_dir'])
+                write_about(about)
+    else:
+        about = populate_about(class_name(project=args['project']), args)
+        about.about_file = class_name(project=args['project']).get_about_file(args['out_dir'])
+        write_about(about)
+    args = use_about(about, args)  # grab old about info for args
+    return(args, about)
+
+
+def qc_command(args, about, genomes, pipelines, snv_indel_scripts):
+    '''
+        Execute call to kancero qc.
+    '''
+    if 'contamination' == args['qc_menu']:
+        about.genome, args = choose(genomes.keys(), args, 'genome',
+                                    driverless=args['driverless'])
+        # ========================
+        # Sanity check runs
+        # ========================
+        verified = check_command(args, about, driverless=args['driverless'])
+        # ========================
+        # Start runs
+        # ========================
+        run_steps=['calculate_contamination']
+        info = pipe.Project(pipeline_steps=[],
+                            pipe_name='',
+                            out_dir=about.out_dir,
+                            project=about.project,
+                            alternate_project_dirs=args['other_projects'],
+                            library=about.library,
+                            genome_templates_file='config/dna_genome_references.json',
+                            json_templates_file = 'config/Contamination.json',
+                            interval_list='',
+                            resolve=True, # resolve input BAMs in case from ER
+                            reference=about.genome,
+                            TN_file=about.TN_file,
+                            job_type='array',
+                            parent_dir=parent_dir,
+                            q_project=args['q_project'],
+                            run_steps=run_steps,
+                            dry_run=False,
+                            testing=False)
+        Contamination.run_pipeline(info)
+    elif 'pre-calling' == args['qc_menu']:
+        #  ================================
+        #  Section missing for new pipeline
+        #  ================================
+        # should run QC on sample BAMs
+        pass
+    elif 'post-calling' == args['qc_menu']:
+        # ===================
+        # Fill-in if needed
+        # ===================
+        args['q_project'], args = choose(available_projects, args,
+                                         'q_project',
+                                         driverless=args['driverless'])
+        about.genome, args = choose(genomes.keys(), args, 'genome',
+                              driverless=args['driverless'])
+        # ========================
+        # Plot with all or 2+ callers
+        # ========================
+        TWO_PLUS_options = ['No plot all calls',
+                            'YES plot only calls from 2+ callers']
+        TWO_PLUS_question = ['Would you like to filter for two or more callers (2+)?']
+        args['two_plus'], args = choose_boolean(TWO_PLUS_options,
+                                                args, 'two_plus',
+                                                TWO_PLUS_question,
+                                                driverless=args['driverless'])
+        # ========================
+        # Sanity check runs
+        # ========================
+        verified = check_command(args, about, driverless=args['driverless'])
+        # ========================
+        # Start runs
+        # ========================
+        #  ================================
+        #  Section missing for new pipeline
+        #  ================================
+        #  Should filter germline and filter low quality calls
+        pass
+
+    return(True)
+
+
+def delivery_command(args,about, genomes, all_project_managers):
+    '''
+        Complete arguments dictionary for kancero deliver calls.
+    '''
+    if args['delivery_menu'] == 'run':
+        #  ================================
+        #  Section missing for new pipeline
+        #  ================================
+        pass
+        pairs = about.get_pairs()
+        about.genome, args = choose(genomes.keys(), args, 'genome',
+                              driverless=args['driverless'])
+        about.project_manager, args = choose(all_project_managers.keys(),
+                                       args, 'project_manager',
+                                       driverless=args['driverless'])
+        if 'fastq' not in args or args['fastq'] == None or about.fastq == '':
+            FASTQ_options = ['Don\'t deliver FASTQ '
+                              'files (standard)',
+                             'Deliver FASTQ files?']
+            FASTQ_question = ['Add FASTQ files to the delivery?']
+            about.fastq, args = choose_boolean(FASTQ_options,
+                                               args,
+                                               'fastq',
+                                               FASTQ_question,
+                                               driverless=args['driverless'])
+        if 'rejected' not in args or args['rejected'] == None or about.rejected == '':
+            rejected_options = ['Don\'t deliver rejected '
+                                'calls (standard)',
+                                'Deliver rejected calls?']
+            rejected_question = ['Add rejected calls to the delivery?']
+            about.rejected, args = choose_boolean(rejected_options,
+                                                  args,
+                                                  'rejected',
+                                                  rejected_question,
+                                                  driverless=args['driverless'])
+        if 'excavator_fastacalls' not in args or args['excavator_fastacalls'] == None or about.excavator_fastacalls == '':
+            if args['library'] == 'Exome' and \
+                'CNV' in args['analyses']:
+                excavator_options = ['Don\'t deliver Excavator '
+                                  'FastCallResults (standard)',
+                                 'Deliver Excavator FastCallResults?']
+                excavator_question = ['Add Excavator FastCallResults to the delivery?']
+                about.excavator_fastacalls, args = choose_boolean(excavator_options,
+                                                   args,
+                                                   'excavator_fastacalls',
+                                                   excavator_question,
+                                                   driverless=args['driverless'])
+
+    elif args['delivery_menu'] == "status":
+#        Delivery.check_delivery_status(about, args)
+        sys.exit(0)
+    return(args, about)
+
+
+def delivery_execute(args, about, genomes, pipelines,
+                     all_project_managers):
+    '''
+        Launch delivery email writing and sending.
+    '''
+    #  ================================
+    #  Section missing for new pipeline
+    #  ================================
+    pass
+    pairs = about.get_pairs()
+    deliver_args = {'project_dir': args['project'],
+                    'pipe_dict': pipelines[about.pipeline_name],
+                    'ref_genome': genomes[about.genome],
+                    'pairs': pairs,
+                    'project_manager': all_project_managers[about.project_manager],
+                    'fastq' : about.fastq,
+                    'excavator' : about.excavator_fastacalls,
+                    'rejected' : about.rejected,
+                    'library' : about.library}
+#    Delivery.deliver_snv_indel_sv_cnv(**deliver_args)
+    return(True)
+
+
+def conpair_command(args, about, genomes, rna_genomes):
+    '''
+        Execute call to kancero conpair.
+    '''
+    about.genome, args = choose(genomes.keys(), args, 'genome',
+                                driverless=args['driverless'])
+    if about.genome not in ["Human_GRCh37", "Human_GRCh37_decoy", "Human_GRCh38_no_alt",  "Human_GRCh38_full_analysis_set_plus_decoy_hla", "Mouse_GRCm38_mm10"]:
+        log.error('Sorry! This reference genome is not supported yet.\n')
+        sys.exit(1)
+    args['q_project'], args = choose(available_projects, args, 'q_project',
+                                     driverless=args['driverless'])
+    about.TN_file = get_TN_file(args, about.project)
+    if args['conpair_menu'] == "sample":
+        if args['sample_library'] == 'RNA' or \
+                args['sample2_library'] == 'RNA':
+            args['rna_genome'], args = choose(rna_genomes.keys(), args,
+                                              'rna_genome',
+                                              driverless=args['driverless'])
+        # ========================
+        # Sanity check runs
+        # ========================
+        verified = check_command(args, about, driverless=args['driverless'])
+        # ========================
+        # Launch runs
+        # ========================
+        run_steps = ['pileup', 'conpair']
+        info = Conpair_beta.Conpair_sample(about, args, run_steps)
+        log.info("Sample processed as tumor: {0}".format(info.sample))
+        log.info("Sample processed as normal: {0}".format(info.sample2))
+        Conpair_beta.run_conpair(info)
+    elif args['conpair_menu'] == "project":
+        # ========================
+        # Sanity check runs
+        # ========================
+        verified = check_command(args, about, driverless=args['driverless'])
+        # ========================
+        # Launch runs
+        # ========================
+        run_steps=['pileup', 'conpair']
+        info = pipe.Project(pipeline_steps=[],
+                           pipe_name='',
+                           out_dir=about.out_dir,
+                           project=about.project,
+                           alternate_project_dirs=args['other_projects'],
+                           library='WGS',
+                           genome_templates_file='config/dna_genome_references.json',
+                           json_templates_file = 'config/Conpair.json',
+                           interval_list=about.interval_list,
+                           resolve=True, # resolve input BAMs in case from ER
+                           reference=about.genome,
+                           TN_file=about.TN_file,
+                           job_type='array',
+                           parent_dir=parent_dir,
+                           q_project=args['q_project'],
+                           run_steps=run_steps,
+                           dry_run=False,
+                           testing=False)
+        Conpair_beta.run_conpair(info)
+    elif args['conpair_menu'] == "summary":
+        # ========================
+        # Sanity check runs
+        # ========================
+        verified = check_command(args, about, driverless=args['driverless'])
+        # ========================
+        # Launch runs
+        # ========================
+        run_steps=['summary']
+        info = pipe.Project(pipeline_steps=[],
+                           pipe_name='',
+                           out_dir=about.out_dir,
+                           project=about.project,
+                           alternate_project_dirs=args['other_projects'],
+                           library='WGS',
+                           genome_templates_file='config/dna_genome_references.json',
+                           json_templates_file = 'config/Conpair.json',
+                           interval_list=about.interval_list,
+                           resolve=False, # resolve input BAMs in case from ER
+                           reference=about.genome,
+                           TN_file=about.TN_file,
+                           job_type='array',
+                           parent_dir=parent_dir,
+                           q_project=args['q_project'],
+                           run_steps=run_steps,
+                           dry_run=False,
+                           testing=False)
+        Conpair_beta.run_conpair(info)
+    elif args['conpair_menu'] == "CA":
+        if args['sample_name'] is None:
+            log.error('Sorry! You need to specify the sample name '
+                      '(e.g. CA-0003T--CA0003N).\n')
+            sys.exit(1)
+        if args['other_projects'] == None:
+            args['other_projects'] = []
+        sample_name = args['sample_name']
+        tumor_id, normal_id = sample_name.split("--")
+        tumor_id = tumor_id.replace('-D-W','')
+        normal_id = normal_id.replace('-D-W','')
+        wgs_tumor_id = tumor_id + "-D-W"
+        wgs_normal_id = normal_id + "-D-W"
+        exome_tumor_id = tumor_id + "-D-E"
+        exome_normal_id = normal_id + "-D-E"
+        rna_tumor_id = tumor_id + "-R"
+        exome_project_dir = about.project.rstrip(os.sep)[:-7] + "SOM_Exome"
+        rna_project_dir = about.project.rstrip(os.sep)[:-7] + "ESS_RNA"
+        args['rna_genome'], args = choose(rna_genomes.keys(), args,
+                                          'rna_genome',
+                                          driverless=args['driverless'])
+        # ========================
+        # Sanity check runs
+        # ========================
+        verified = check_command(args, about, driverless=args['driverless'])
+        # ========================
+        # Launch runs
+        # ========================
+        run_steps = ['pileup', 'conpair']
+        # Exome to WGS
+        args['concordance_only'] = True
+        args['sample'] = exome_tumor_id
+        args['sample2'] = wgs_normal_id
+        args['sample_library'] = 'Exome'
+        args['sample2_library'] = 'WGS'
+        alternate_project_dirs = list(args['other_projects'])
+        args['other_projects'].append(exome_project_dir)
+        info = Conpair_beta.Conpair_sample(about, args, run_steps)
+        info.out_dir = info.out_dir + '/compbio/CA/Exome_WGS'
+        info.log_dir = info.out_dir + '/compbio/logs/'
+        info.script_dir = info.out_dir + '/compbio/scripts/'
+        if not os.path.isdir(info.log_dir):
+            os.makedirs(info.log_dir)
+        if not os.path.isdir(info.script_dir):
+            os.makedirs(info.script_dir)
+        Conpair_beta.run_conpair(info)
+        # RNA to WGS
+        args['concordance_only'] = False
+        args['sample'] = rna_tumor_id
+        args['sample2'] = wgs_normal_id
+        args['sample_library'] = 'RNA'
+        args['sample2_library'] = 'WGS'
+        args['other_projects'] = alternate_project_dirs + [rna_project_dir]
+        info = Conpair_beta.Conpair_sample(about, args, run_steps)
+        info.out_dir = info.out_dir + '/compbio/CA/RNA_WGS'
+        info.log_dir = info.out_dir + '/compbio/logs/'
+        info.script_dir = info.out_dir + '/compbio/scripts/'
+        if not os.path.isdir(info.log_dir):
+            os.makedirs(info.log_dir)
+        if not os.path.isdir(info.script_dir):
+            os.makedirs(info.script_dir)
+        Conpair_beta.run_conpair(info)
+    return True
+
+
+def pipeline_command(args, about, genomes, pipelines):
+    '''
+        Compose call to kancero pipelines (or print genome or interval options).
+    '''
+    if 'usage' in args['pipeline_menu']:
+        job_ids_files = glob.glob(about.out_dir + '/compbio/logs/*_job_ids.txt')
+        for job_ids_file in job_ids_files:
+            job_ids_file_dir = os.path.dirname(job_ids_file)
+            job_ids_filename_prefix = os.path.basename(job_ids_file).replace('.txt', '')
+            out_prefix = '/'.join([job_ids_file_dir,
+                                   job_ids_filename_prefix])
+            exist = uge_resource.get_results(job_ids_file,
+                                     out_prefix)
+            if exist:
+                results_file = '/'.join([job_ids_file_dir,
+                                         job_ids_filename_prefix + '_results.csv'])
+                uge_resource_summary.run_analysis(results_file,
+                                                  out_prefix)
+    if args['pipeline_menu'] in ['create-qc-reports-beta']:
+        # ========================
+        # Genome references
+        # ========================
+        # QC pipeline is on the uncalled BAM file
+        genomes_keys = []
+        for pipeline in pipelines:
+            genomes_keys += [genome for genome in genomes.keys() if genome in pipelines[pipeline]['supported_genomes']]
+        about.genome, args = choose(genomes_keys, args, 'genome',
+                                    driverless=args['driverless'])
+    if args['pipeline_menu'] in ['slide_deck', 'run_beta', 'create-reports-beta',
+                                 'create-qc-reports-beta']:
+        pipeline_keys = about.possible_pipelines()
+        about.pipeline_name, args = choose(pipeline_keys, args,
+                                           'pipeline_name',
+                                           driverless=args['driverless'])
+        # ========================
+        # Genome references
+        # ========================
+        genomes_keys = [genome for genome in genomes.keys() if genome in pipelines[about.pipeline_name]['supported_genomes']]
+        about.genome, args = choose(genomes_keys, args, 'genome',
+                                    driverless=args['driverless'])
+        # ========================
+        # Select read length for request
+        # ========================
+#        set up _to resolve BAM path...
+        if args['pipeline_menu'] in ['run_beta']:
+            info = pipe.Project(pipeline_steps=[],
+                                pipe_name='',
+                                out_dir=about.out_dir,
+                                project=about.project,
+                                alternate_project_dirs=args['other_projects'],
+                                library=about.library,
+                                genome_templates_file='config/dna_genome_references.json',
+                                json_templates_file = 'config/PipelineSNV_beta.json',
+                                interval_list=about.interval_list,
+                                resolve=True, # resolve input BAMs in case from ER
+                                reference=about.genome,
+                                TN_file=about.TN_file,
+                                job_type='array',
+                                parent_dir=parent_dir,
+                                q_project=args['q_project'],
+                                run_steps=['place_holder'],
+                                dry_run=False,
+                                testing=False)
+            test_pair_name = info.pair_names[0]
+            test_bam = info.pair_info[test_pair_name].tumor_final_bam[0]
+    #        samples = about.get_samples()
+    #        test_bam = about.project + '/Sample_' + samples[0] + '/analysis/' + samples[0] + '.final.bam'
+            observed_read_length = observe_read_length_bam(test_bam, testing=False)
+            args['read_length'] = str(observed_read_length)
+    if 'ls' == args['pipeline_menu']:
+        output = list()
+        for pipeline in pipelines.keys():
+            output.append(pipeline)
+        print('\n'.join(sorted(output)))
+
+    elif 'genomes' == args['pipeline_menu']:
+        output = list()
+        for g in genomes.keys():
+            output.append('{0}\t{1}\t{2}'.format(genomes[g]["organism"], g,
+                                                 genomes[g]["reference"]))
+        print('\n'.join(sorted(output)))
+    elif 'intervals' == args['pipeline_menu']:
+        interval_lists = glob.glob(os.path.join(parent_dir,
+                                                INTERVAL_LISTS))
+        if len(interval_lists) > 0:
+            print('\n'.join(sorted([re.sub('.interval_list', '',
+                                           os.path.basename(f)) for f in
+                                    interval_lists])))
+    elif args['pipeline_menu'] in ['pre-process']:
+        header_options = ['Get sample info from FASTQ filename (standard)',
+                         'Get sample info from FASTQ headers']
+        header_question = ['Get FASTQ info from header?']
+        about.header, args = choose_boolean(header_options,
+                                           args,
+                                           'header',
+                                           header_question,
+                                           driverless=args['driverless'])
+        trim_options = ['Don\'t trim adapters from FASTQ file',
+                         'Trim adapters from FASTQ file (standard for Exome)']
+        trim_question = ['Trim adapters from FASTQ file?']
+        about.trim, args = choose_boolean(trim_options,
+                                           args,
+                                           'trim',
+                                           trim_question,
+                                           driverless=args['driverless'])
+        pdx_options = ['Don\'t remove mouse reads from FASTQ.',
+                         'Remove mouse reads from FASTQ (standard for PDX)']
+        pdx_question = ['Remove mouse reads from FASTQ?']
+        about.pdx, args = choose_boolean(pdx_options,
+                                           args,
+                                           'pdx',
+                                           pdx_question,
+                                           driverless=args['driverless'])
+        # ========================
+        # Genome references
+        # ========================
+        about.genome, args = choose(['Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                     'Human_GRCh37_decoy',
+                                     'Human_GRCh37',
+                                     'Mouse_GRCm38_mm10',
+                                     'Rat_Rnor_6_0'], args, 'genome',
+                                    driverless=args['driverless'])
+        # ========================
+        # Select cluster q_project
+        # ========================
+        args['q_project'], args = choose(available_projects, args, 'q_project',
+                                     driverless=args['driverless'])
+
+        # ========================
+        # Select cluster q_project
+        # ========================
+        if 'request' != args['pipeline_menu']:
+            args['q_project'], args = choose(available_projects, args, 'q_project',
+                                         driverless=args['driverless'])
+        else:
+            # ========================
+            # Select read length for request
+            # ========================
+            about.TN_file = get_TN_file(args, about.project)
+            info = pipe.Project(pipeline_steps=[],
+                                pipe_name='',
+                                out_dir=about.out_dir,
+                                project=about.project,
+                                alternate_project_dirs=args['other_projects'],
+                                library=about.library,
+                                genome_templates_file='config/dna_genome_references.json',
+                                json_templates_file = 'config/PipelineSNV_beta.json',
+                                interval_list=about.interval_list,
+                                resolve=True, # resolve input BAMs in case from ER
+                                reference=about.genome,
+                                TN_file=about.TN_file,
+                                job_type='array',
+                                parent_dir=parent_dir,
+                                q_project=args['q_project'],
+                                run_steps=run_steps,
+                                dry_run=False,
+                                testing=False)
+            test_pair_name = info.pair_names[0]
+            test_bam = info.pair_info[test_pair_name].tumor_final_bam[0]
+            observed_read_length = observe_read_length_bam(test_bam, testing=False)
+            args['read_length'] = observed_read_length
+    if args['pipeline_menu'] == 'pre-process' and \
+            about.library == "WGS":
+        args['padding'] = None
+    # ==============================================================
+    # Settings for WXS and Targeted (remove option to call "Panel")
+    # ==============================================================
+    if 'library' in args:
+        if args['pipeline_menu'] not in ['slide_deck',
+                                         'create-reports-beta',
+                                         'create-qc-reports-beta'] and \
+                about.library in ["Exome", "Targeted", "Panel"]:
+            # ========================
+            # Interval lists
+            # ========================
+            interval_files = glob.glob(os.path.join(parent_dir,
+                                                    INTERVAL_LISTS))
+            interval_lists = sorted([re.sub('.interval_list', '',
+                                            os.path.basename(f))
+                                     for f in interval_files])
+            INTERVAL_LIST_BASENAME, args = choose(interval_lists, args,
+                                            'interval_list',
+                                            driverless=args['driverless'])
+            about.interval_list = INTERVAL_LIST_BASENAME
+            about.interval_list_file  = ''.join([parent_dir,
+                                     '/data/interval_lists/{0}.interval_list'.format(INTERVAL_LIST_BASENAME)])
+            general.path_check(about.interval_list_file)
+            # ========================
+            # Padding
+            # ========================
+            if args['padding'] is not None:
+                about.padding = int(args['padding'])
+            else:
+                try:
+                    about.padding = int(pipelines[about.pipeline_name]['padding'])
+                    question = ''.join(['The default padding for ',
+                                        about.pipeline_name, ' is: ',
+                                        str(about.padding),
+                                        '\n Are you ok with that?'])
+                    answers = ['NO (I want to use a different value)',
+                               'YES (I want to use the default ({0}) '
+                               'value)'.format(str(about.padding))]
+                    HAPPY_WITH_PADDING = multiple_choice(answers, question,
+                                                         'Change it or not?',
+                                                         return_boolean=True)
+                    if HAPPY_WITH_PADDING is False:
+                        interval_padding_list = ['0', '25', '50', '75', '100', '200']
+                        about.padding = int(multiple_choice(interval_padding_list,
+                                                      'Interval padding',
+                                                      'Which interval padding?'
+                                                      ))
+                except:  # WARNING: exception not clear! Guessing a KeyError?
+                    interval_padding_list = ['0', '25', '50', '75', '100', '200']
+                    about.padding = int(multiple_choice(interval_padding_list,
+                                                  'Interval padding',
+                                                  'Which interval padding?'))
+                args['padding'] = about.padding
+    if 'pre-process' == args['pipeline_menu']:
+        log.info('verifying pipeline...')
+        samples = about.get_samples()
+        # ========================
+        # Select read length for request
+        # ========================
+        fastqs = glob.glob(about.project + '/Sample_' + samples[0] + '/fastq/*.fastq.gz')
+        fastqs_compbio = glob.glob(about.project + '/Sample_' + samples[0] + '/compbio/fastq/*.fastq.gz')
+        fastqs += fastqs_compbio
+        fastqs = filter(lambda fastq: 'mmu_filtered' not in fastq, fastqs) # remove processed reads from list
+        fastqs = filter(lambda fastq: 'trimmed' not in fastq, fastqs) # remove processed reads from list
+        observed_read_length = observe_read_length_fastq(fastqs[0], testing=False)
+        args['read_length'] = observed_read_length
+        # ========================
+        # Use FASTQ header (rather than filename)
+        # ========================
+        use_header_options = ['No do not get read metadata from FASTQ headers (best choice for in-house reads)',
+                            'YES get read metadata from fastq headers']
+        use_header_question = ['Would you like to get read metadata from FASTQ headers rather than from the FASTQ filename ?']
+        args['header'], args = choose_boolean(use_header_options,
+                                                args, 'header',
+                                                use_header_question,
+                                                driverless=args['driverless'])
+    return(args, about)
+
+
+def pipeline_execute(args, about, genomes, pipelines):
+    '''
+       Start pipeline runs.
+    '''
+    if 'create-reports-beta' == args['pipeline_menu']:
+        run_steps = ['create_reports']
+        info = pipe.Project(pipeline_steps=[],
+                            pipe_name='',
+                            out_dir=about.out_dir,
+                            project=about.project,
+                            alternate_project_dirs=args['other_projects'],
+                            library=about.library,
+                            genome_templates_file='config/dna_genome_references.json',
+                            json_templates_file = 'config/Report.json',
+                            interval_list='',
+                            resolve=False, # resolve input BAMs in case from ER
+                            reference=about.genome,
+                            TN_file=about.TN_file,
+                            job_type='array',
+                            parent_dir=parent_dir,
+                            q_project=args['q_project'],
+                            run_steps=run_steps,
+                            dry_run=False,
+                            testing=False)
+        info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
+        info.project_name = args['project_name']
+        info.analyst = args['analyst']
+        Report.run_reports(info)
+    elif 'create-qc-reports-beta' == args['pipeline_menu']:
+        run_steps = ['reformat_qc', 'create_reports']
+        info = pipe.Project(pipeline_steps=[],
+                            pipe_name='',
+                            out_dir=about.out_dir,
+                            project=about.project,
+                            alternate_project_dirs=args['other_projects'],
+                            library=about.library,
+                            genome_templates_file='config/dna_genome_references.json',
+                            json_templates_file = 'config/QC_report.json',
+                            interval_list='',
+                            resolve=False, # resolve input BAMs in case from ER
+                            reference=about.genome,
+                            TN_file=about.TN_file,
+                            job_type='array',
+                            parent_dir=parent_dir,
+                            q_project=args['q_project'],
+                            run_steps=run_steps,
+                            dry_run=False,
+                            testing=False)
+        info.project_name = args['project_name']
+        info.analyst = args['analyst']
+        info.no_autocorrelation = args['no_autocorrelation']
+        QC_report.run_reports(info)
+    elif 'slide_deck' == args['pipeline_menu']:
+        run_steps = ['slide_deck']
+        info = pipe.Project(pipeline_steps=[],
+                            pipe_name='',
+                            out_dir=about.out_dir,
+                            project=about.project,
+                            alternate_project_dirs=args['other_projects'],
+                            library=about.library,
+                            genome_templates_file='config/dna_genome_references.json',
+                            json_templates_file = 'config/SlideDeck.json',
+                            interval_list='',
+                            resolve=True, # resolve input BAMs in case from ER
+                            reference=about.genome,
+                            TN_file=about.TN_file,
+                            job_type='array',
+                            parent_dir=parent_dir,
+                            q_project=args['q_project'],
+                            run_steps=run_steps,
+                            dry_run=False,
+                            testing=False)
+        info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
+        info.sort_qc = args['sort_qc']
+        info.sort_results = args['sort_results']
+        info.project_name = args['project_name']
+        info.analyst = args['analyst']
+        info.amp_log2_cutoff = args['amp_log2_cutoff']
+        info.del_log2_cutoff = args['del_log2_cutoff']
+        info.goal_covs = args['goal_covs']
+        info.two_plus = args['two_plus']
+        info.cbc = args['cbc']
+        SlideDeck.run_slide_deck(info)
+    elif 'run_beta' == args['pipeline_menu']:
+#        run_steps=['svaba']
+        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis']
+#        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'haplotypecaller', 'mantis', 'excavator2']
+#        run_steps=['strelka2', 'manta', 'lancet',
+#                   'lancet_post', 'facets', 'excavator2', 'mantis', 'mutect2',
+#                   'mutect2_post', 'haplotypecaller']
+#        run_steps=['strelka2', 'manta', 'lancet',
+#                   'lancet_post', 'lumpy', 'delly2', 'facets']
+        # Interval list
+        if about.library == 'WGS':
+            about.interval_list = 'knownGene_intervals_bed' # add for lancet
+        info = pipe.Project(pipeline_steps=[],
+                            pipe_name='',
+                            out_dir=about.out_dir,
+                            project=about.project,
+                            alternate_project_dirs=args['other_projects'],
+                            library=about.library,
+                            genome_templates_file='config/dna_genome_references.json',
+                            json_templates_file = 'config/PipelineSNV_beta.json',
+                            interval_templates_file = 'config/interval_lists_references.json',
+                            interval_list=about.interval_list,
+                            resolve=True, # resolve input BAMs in case from ER
+                            reference=about.genome,
+                            TN_file=about.TN_file,
+                            job_type='array',
+                            parent_dir=parent_dir,
+                            q_project=args['q_project'],
+                            run_steps=run_steps,
+                            dry_run=False,
+                            port=args['port'],
+                            testing=False)
+        
+        info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
+        info.read_length = str(args['read_length'])
+        info.padding = str(about.padding)
+        PipelineSNV_beta.run_pipeline(info)
+        # ========================
+        # Arange porting requirments doc
+        # ========================
+        # add table pf contents on top of porting requirements
+        if args['port']:
+            filenames = ['porting_requirements.pmdheader',
+                         'porting_requirements.pmd']
+            with open('porting_requirements_final.pmd', 'w') as outfile:
+                for fname in filenames:
+                    with open(fname) as infile:
+                        outfile.write(infile.read())
+            for fname in filenames:
+                os.remove(fname)
+    elif 'request' == args['pipeline_menu']:
+        run_snv_indel = True
+        run_sv_cnv = True
+        Request.compose_and_send(project=about.project,
+                         TN_file=about.TN_file,
+                         run_snv_indel=run_snv_indel,
+                         run_sv_cnv=run_sv_cnv,
+                         interval_list=about.interval_list_file,
+                         interval_padding=about.padding,
+                         read_length=args['read_length'],
+                         library=about.library)
+        sys.exit(0)
+    elif 'pre-process' == args['pipeline_menu']:
+        # ========================
+        # Get metadata
+        # ========================
+        gatk = 'gatk4'
+        if args['gatk3']:
+            gatk = 'gatk3'
+            config_file = 'config/preprocess.json' # GATK3.5
+            if args['spark']:
+                log.error('use either --gatk3, --spark or neither (for GATK 4.0) but not both')
+                sys.exit(0)
+        elif args['spark']:
+            gatk = 'gatk4spark'
+            config_file = 'config/preprocess_spark.json' # GATK4.0 spark
+        else:
+            config_file = 'config/preprocess_beta.json' # GATK4.0
+        run_steps = ['prep_flowcell', 'merge']
+        info = pipe.Project(pipeline_steps=[],
+                            pipe_name='',
+                            out_dir=about.out_dir,
+                            project=about.project,
+                            alternate_project_dirs=args['other_projects'],
+                            library=about.library,
+                            genome_templates_file='config/dna_genome_references.json',
+                            json_templates_file = config_file,
+                            interval_list=about.interval_list,
+                            resolve=False, # resolve input BAMs in case from ER
+                            reference=about.genome,
+                            TN_file=about.TN_file,
+                            job_type='array',
+                            parent_dir=parent_dir,
+                            q_project=args['q_project'],
+                            run_steps=run_steps,
+                            dry_run=False,
+                            port=args['port'],
+                            testing=False)
+        info.read_length = str(args['read_length'])
+        info.read1_substring = args['substr']
+        info.use_header = args['header']
+        info.trim = about.trim
+        info.filter_mouse = about.pdx
+        info.gatk = gatk
+        if args['library'] == 'Exome':
+            info.interval_list = about.interval_list_file
+            info.padding = str(about.padding)
+        job_ids = Pre_process.run_alignment(info)# start Preprocess
+        info.wait_for = list(job_ids)
+        if args['gatk3']:
+            info.json_templates_file = 'config/dna_qc.json' # GATK3.5
+            if args['spark']:
+                log.error('use either --gatk3, --spark or neither (for GATK 4.0) but not both')
+                sys.exit(0)
+        elif args['spark']:
+            info.json_templates_file = 'config/dna_qc_spark.json' # GATK4.0 spark
+        else:
+            info.json_templates_file = 'config/dna_qc_beta.json' # GATK4.0
+        info.run_steps = ['dna_qc',
+                          'calculate_contamination',
+                          'reformat_qc']
+        DNA_qc.run_qc(info) # start QC
+        # ========================
+        # Arange porting requirments doc
+        # ========================
+        # add table pf contents on top of porting requirements
+        if args['port']:
+            filenames = ['porting_requirements.pmdheader',
+                         'porting_requirements.pmd']
+            with open('porting_requirements_final.pmd', 'w') as outfile:
+                for fname in filenames:
+                    with open(fname) as infile:
+                        outfile.write(infile.read())
+            for fname in filenames:
+                os.remove(fname)
+        sys.exit(0)
+    return(True)
+
+
+def main(args, about, all_flags, store_true_flags):
+    '''
+        Run kancero given input.
+    '''
+    # ===============================
+    # Set main variables
+    # which depend on arguments
+    # ===============================
+    pipelines = pipe.read_template(parent_dir,
+                                   PIPELINES_LIST)
+    genomes = pipe.read_template(parent_dir,
+                                 DNA_GENOMES_LIST)
+    rna_genomes = pipe.read_template(parent_dir,
+                                     RNA_GENOMES_LIST)
+    all_project_managers = pipe.read_template(parent_dir,
+                                              PROJECT_MANAGERS_LIST)
+    # ====================================
+    # Quality control
+    # ====================================
+    if 'qc_menu' in args:
+        qc_command(args,about, genomes, pipelines)
+    # ====================================
+    # Delivery
+    # ====================================
+    elif 'delivery_menu' in args:
+        args, about = delivery_command(args, about, genomes,
+                                       all_project_managers)
+        # ========================
+        # Sanity check runs
+        # ========================
+        verified = check_command(args, about, driverless=args['driverless'])
+        # ========================
+        # Launch runs
+        # ========================
+        delivery_execute(args, about, genomes, pipelines,
+                         all_project_managers)
+    # ====================================
+    # Conpair
+    # ====================================
+    elif 'conpair_menu' in args:
+        conpair_command(args, about, genomes, rna_genomes)
+    # ============================
+    # Pipelines
+    # ============================
+    elif 'pipeline_menu' in args:
+        args, about = pipeline_command(args, about, genomes, pipelines)
+        if 'genomes' == args['pipeline_menu'] or \
+                'intervals' == args['pipeline_menu'] or \
+                'usage' == args['pipeline_menu']:
+            pass
+        else:
+            # ========================
+            # Sanity check runs
+            # ========================
+            verified = check_command(args, about,
+                                     driverless=args['driverless'])
+            # ========================
+            # Launch runs
+            # ========================
+            success = pipeline_execute(args, about, genomes, pipelines)
+
+    return(True)
+
+##########################################################################
+#####       Execute main unless script is simply imported     ############
+#####                for individual functions                 ############
+##########################################################################
+if __name__ == '__main__':
+    args_namespace, all_flags, store_true_flags = parse_args()
+    (args, about) = sync_args_about(args_namespace)
+    main(args, about, all_flags, store_true_flags)
+

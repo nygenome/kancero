@@ -1,0 +1,32 @@
+{
+    "slide_deck" :{
+        "name": "slide_deck",
+        "libraries" : ["WGS"],
+        "environment": ["export PATH=/data/NYGC/software/java/jre1.7.0_25/bin/:$PATH"],
+        "input_exist": [["chrom_lengths", "txt"],
+                        ["genome_templates_file", "txt"]],
+        "input_runtime": [["slide_manifest", "txt"],
+                          ["summary_slide_manifest", "txt"]],
+        "program": "create_production_pptx",
+        "version": "'1.0'",
+        "arguments":[["program"],
+                     ["'--genome'", "reference"],
+                     ["'--genome_templates'", "genome_templates_file[0]"],
+                     ["'--parent'", "parent[0]"],
+                     ["'--sort_qc'", "sort_qc"],
+                     ["'--sort_results'", "sort_results"],
+                     ["'--project'", "project"],
+                     ["'--name'", "project_name"],
+                     ["'--analyst'", "'\"' + analyst + '\"'"],
+                     ["'--slide_manifest'", "slide_manifest[0]"],
+                     ["'--summary_slide_manifest'", "summary_slide_manifest[0]"],
+                     ["'--amp_log2_cutoff'", "amp_log2_cutoff"],
+                     ["'--del_log2_cutoff'", "del_log2_cutoff"],
+                     ["'--goal_covs'", "goal_covs"],
+                     ["'--output_prefix'", "output_prefix"],
+                     ["mouse"],
+                     ["cbc"],
+                     ["two_plus"]],
+        "output": [["slide_deck", "txt"]]
+    }
+}

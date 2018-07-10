@@ -1,0 +1,49 @@
+{
+	"SV_CNV_WGS_v3" :  {
+        "pipelines" : { "WGS" : "SV_CNV_WGS_v3",
+            "Exome" : "",
+            "RNA" : "",
+            "Targeted" : "" },
+		"date_created" : "01/06/2016",
+		"calling" :  {
+		},
+		"annotation" : {
+			"plot_venn_2_callers" : "plotting/plot_venn2.sh",
+			"plot_venn_3_callers" : "plotting/plot_venn3.sh",	
+			"plot_venn_4_callers" : "plotting/plot_venn4.sh",
+			"plot_venn_tra_2_callers" : "plotting/plot_venn_tra2.sh",
+			"plot_venn_tra_3_callers" : "plotting/plot_venn_tra3.sh",
+			"plot_venn_tra_4_callers" : "plotting/plot_venn_tra4.sh",
+			"high_conf_svs_disrupt_cc" : "plotting/high_conf_SVs_disrupting_cc.pl",
+			"dels_dups_overlap_cc" : "plotting/dels_dups_overlapping_cc.pl",
+			"plot_circos" : "plotting/make_circos_nbic_with_snv_indel.sh",
+			"plot_cnv_baf_vaf" : "plotting/make_cnv_baf_vaf_by_chr_plots.sh",
+			"make_sample_report" : "plotting/snv_sv_make_sample_report.py",
+			"sv_cnv_annotation_post_process_human" : "plotting/annotation_pipeline_post_processing_v3.sh"
+		}
+    },
+    "SV_CNV_Exome_v1" :  {
+        "pipelines" : { "WGS" : "",
+            "Exome" : "SV_CNV_Exome_v1",
+            "RNA" : "",
+            "Targeted" : "" },
+        "_comment": "WARNING: HACK BECAUSE NO SCRIPTS EXIST???? NOT SURE YET WHY",
+        "date_created" : "01/06/2016",
+        "calling" :  {
+        },
+        "annotation" : {
+            "plot_venn_2_callers" : "plotting/plot_venn2.sh",
+            "plot_venn_3_callers" : "plotting/plot_venn3.sh",
+            "plot_venn_4_callers" : "plotting/plot_venn4.sh",
+            "plot_venn_tra_2_callers" : "plotting/plot_venn_tra2.sh",
+            "plot_venn_tra_3_callers" : "plotting/plot_venn_tra3.sh",
+            "plot_venn_tra_4_callers" : "plotting/plot_venn_tra4.sh",
+            "high_conf_svs_disrupt_cc" : "plotting/high_conf_SVs_disrupting_cc.pl",
+            "dels_dups_overlap_cc" : "plotting/dels_dups_overlapping_cc.pl",
+            "plot_circos" : "plotting/make_circos_nbic_with_snv_indel.sh",
+            "plot_cnv_baf_vaf" : "plotting/make_cnv_baf_vaf_by_chr_plots_exome.sh",
+            "make_sample_report" : "plotting/snv_sv_make_sample_report.py",
+            "sv_cnv_annotation_post_process_human" : "plotting/annotation_pipeline_post_processing_v3.sh"
+        }
+    }
+}

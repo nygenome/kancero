@@ -1,0 +1,40 @@
+{
+    "kwrzeszczynski" : {
+        "name" : "Kazimierz Wrzeszczynski ",
+        "email" : "kwrzeszczynski@nygenome.org"
+    },
+    "dlin" : {
+        "name" : "David Lin",
+        "email" : "dlin@nygenome.org"
+    },
+    "nrobine" : {
+        "name" : "Nicolas Robine",
+        "email" : "nrobine@nygenome.org"
+    },
+    "rsanghvi" : {
+        "name" : "Rashesh Sanghvi",
+        "email" : "rsanghvi@nygenome.org"
+    },
+    "karora" : {
+        "name" : "Kanika Arora",
+        "email" : "karora@nygenome.org"
+    },
+    "mjohnson" : {
+        "name" : "Molly Johnson",
+        "email" : "mjohnson@nygenome.org"
+    },
+    "mshah" : {
+        "name" : "Minita Shah",
+        "email" : "mshah@nygenome.org"
+    },
+    "jshelton" : {
+        "name" : "Jennifer M Shelton",
+        "email" : "jshelton@nygenome.org"
+    },
+    "None testing" : {
+        "name" : "None testing",
+        "email" : "jshelton@nygenome.org"
+    }
+}
+
+    

@@ -1,0 +1,67 @@
+% NYGC Somatic pipeline
+% Jennifer Shelton
+% Mar 15 2018
+
+# Introduction
+
+Read summary based on variant calling using :
+Strelka2 [Kim et al. 2017]('https://www.biorxiv.org/content/early/2017/09/23/192872'),
+Manta [Chen et al. 2016]('https://www.ncbi.nlm.nih.gov/pubmed/26647377'),
+Lancet [Narzisi et al. 2017]('https://www.biorxiv.org/content/biorxiv/early/2017/09/30/196311.full.pdf'),
+Mutect2 [Cibulskis et al. 2013]('https://www.ncbi.nlm.nih.gov/pubmed/23396013')
+
+Note: Strelka2 results are split by variant type. Strelka2 INDELs are referred to as strelka_i and Strelka2 SNPs are labeled strelka_s.
+
+## Calls by caller
+
+```{python, echo=False, name='define_variables'}
+#  ============================
+#  Read filenames
+#  ============================
+import sys
+tumor = sys.argv[1]
+print('TUMOR: ' + tumor)
+project='/gpfs/commons/groups/compbio/jshelton/compare/Project_somatic_GRCh37_with_decoy_WGS'
+parent='/gpfs/commons/home/jshelton/pipelines'
+tumor='CA-0103T-D-W'
+normal='CA-0103N-D-W'
+strelka_vcf_indel = project + '/compbio/Somatic_analysis/' + tumor + '--' + normal + '/strelka2/' + tumor + '--' + normal + '.indel.strelka2.v2.7.1.vcf'
+strelka_vcf_snv = project + '/compbio/Somatic_analysis/' + tumor + '--' + normal + '/strelka2/' + tumor + '--' + normal + '.snv.strelka2.v2.7.1.vcf'
+pindel_vcf = project + '/compbio/Somatic_analysis/' + tumor + '--' + normal + '/pindel/' + tumor + '--' + normal + '.indel.pindel.v0.2.5b9.vcf'
+lancet_vcf = project + '/compbio/Somatic_analysis/' + tumor + '--' + normal + '/lancet/' + tumor + '--' + normal + '.indel.lancet.v1.0.6.vcf'
+manta_vcf = project + '/compbio/Somatic_analysis/' + tumor + '--' + normal + '/manta/' + tumor + '--' + normal + '.sv.manta.v1.1.1.vcf'
+mutect2_vcf = project + '/compbio/Somatic_analysis/' + tumor + '--' + normal + '/mutect2/' + tumor + '--' + normal + '.snv.mutect2.v4.0.0.vcf'
+```
+
+```{python, echo=False, name='load_libraries'}
+import sys
+import matplotlib
+#print(matplotlib.__version__)
+sys.path.append(parent + '/somatic/reports')
+sys.path.append('../*')
+from pylab import *
+import scipy.signal as signal
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import pandas as pd
+import vcf
+import pyupset as pyu
+from matplotlib_venn import venn2, venn2_circles , venn3_circles, venn3
+import warnings
+warnings.simplefilter(action='ignore', category=FutureWarning)
+
+all = {'var_key' : ['chr1_17466_TC_T', 'chr1_19190_GC_G', 'chr1_138497_AGGCAG_GAACAC', 'chr1_138950_GA_G', 'chrX_133754180_TA_T', 'chrX_139596499_GAC_G'], 'var_type' : ['DEL', 'DEL', 'RPL', 'DEL', 'DEL', 'DEL'], 'tool' : ['pindel', 'pindel', 'pindel', 'pindel', 'strelka', 'strelka']}
+sns.countplot(x="tool", palette="Set2", data=all)
+#ylabel('Call counts')
+#xlabel('Caller')
+#title('Calls by caller')
+plt.tight_layout()
+
+```
+
+
+
+
+
+
