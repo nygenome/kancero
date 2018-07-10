@@ -1066,6 +1066,7 @@ class Project(object):
         if self.testing:
             return 'fake_path.txt'
         if isinstance(file, str):
+            log.warning('file is not in a list ' + file)
             return False
         basename = os.path.basename(file[0])
         # ER output

@@ -98,6 +98,9 @@ def test_pipe_resolve():
     non_list = info.resolve_input_path('/gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_WGS_ER/compbio/Somatic_analysia2/FAKE')
     print('non_list', non_list)
     assert not non_list, 'Should reject strings and require lists when resolving paths'
+    non_compbio = info.resolve_input_path(['/gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/Sample_TUMOR/compbio/analysis/TUMOR.final.bam'])
+    print('non_compbio', non_compbio)
+    assert non_compbio[0] == '/gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/Sample_TUMOR/analysis/TUMOR.final.bam', 'Should remove compbio subdirectory when resolving paths'
 
 test_pipe_resolve()
 
