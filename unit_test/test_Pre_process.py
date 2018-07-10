@@ -97,7 +97,7 @@ def test_pipeline_job_ids():
     info.wait_for = list(job_ids)
     run_qc_jobs = DNA_qc.run_qc(info)
     print(run_qc_jobs)
-    assert run_qc_jobs ; 'Failed to run pre-process dry run for Human_GRCh37'
+    assert run_qc_jobs, 'Failed to run pre-process dry run for Human_GRCh37'
 
 test_pipeline_job_ids()
 
