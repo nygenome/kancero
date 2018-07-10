@@ -65,7 +65,8 @@ def run_script(interpreter, script, testing=False):
             return False
 
 
-def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None, job_name=None, h_vmem=None, q_project='compbio', sync="no", additional_args=None, testing=False):
+def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None, job_name=None,
+               h_vmem='1G', q_project='compbio', sync="no", additional_args=None, testing=False):
     '''
         Submit qsubs from scripts, creates a file of qsub commands (and 
         displays them on screen). Writes/appends to a qdel command for 
@@ -117,9 +118,7 @@ def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None, j
                 wait_for = '{}'
         wait_for = "-hold_jid " + wait_for
     if h_vmem is None:
-        h_vmem = ''
-    else:
-        h_vmem = "-l h_vmem=" + h_vmem
+        h_vmem = '1G'
         
     add_args = " ".join(additional_args) # additional args to qsub go here
     ################################
@@ -130,7 +129,7 @@ def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None, j
                     add_args,
                     '-P', q_project,
                     '-pe smp', str(cores),
-                    h_vmem,
+                    '-l', 'h_rss=' + h_vmem,
                     name,
                     '-j', 'yes',
                     '-o', logfile,
@@ -260,7 +259,7 @@ def submit_array_job(script, arg_list,
                     '-tc', '200',
                     '-P', q_project,
                     '-pe smp', str(cores),
-                    '-l h_vmem=' + h_vmem,
+                    '-l', 'h_rss=' + h_vmem,
                     '-N', job_name,
                     '-j', 'yes',
                     '-o', logfile,
