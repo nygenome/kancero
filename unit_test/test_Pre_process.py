@@ -30,26 +30,11 @@ import Colorer
 ##########################################################################
 
 
-#def test_run_reformatting():
-#    '''
-#        Test the generic pipe construction of the first step in a pipeline script.
-#    '''
-#    import reformat_preprocess_qc
-#    # =================================
-#    # create fake flagstat step
-#    # =================================
-#    samples = ['TCGA-CV-6960-10A-01D-2317-26']
-#    project_dir = '/nethome/jshelton/pipelines/somatic/unit_test/data'
-#    reformatted = reformat_preprocess_qc.reformatted = reformat_flagstat(flagstat_out, sample, reformatted)
-#    correct_first_command = ['sample\ttotal\tQC\tfailure\tduplicates\tmapped\tpaired in sequencing\tread1\tread2\tproperly paired\twith itself and mate mapped\tsingletons\twith mate mapped to a different chr\twith mate mapped to a different chr (mapQ>=5)\n',
-#                              'test\t78781796\t0\t6094795\t78369021\t78781796\t39413793\t39368003\t74517773\t77905103\t463918\t1269983\t1266945\n']
-#    assert correct_first_command == new_step.command, 'fail' + correct_first_command
-#    return(True)
-
 def test_pipeline_job_ids():
     '''
         Test a basic preprocess run. Will test paths of reference file and the
-        paths of the example FASTQ files.
+        paths of the example FASTQ files. No paths will be resolved (they will 
+        just be recorded as fake_path.txt)
     '''
     import Pre_process
     import DNA_qc
