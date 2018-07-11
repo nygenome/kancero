@@ -39,16 +39,6 @@ def get_options(suffix, parent_dir=parent_dir):
     options = pipe.read_template(parent_dir, suffix)
     return(options)
 
-all_pipelines = {'SNV': None, 'INDEL': None,'SV': None,'CNV': None}
-all_pipelines['SNV'] = get_options('config/snv_indel_pipelines.json')
-all_pipelines['INDEL'] = get_options('config/snv_indel_pipelines.json')
-all_pipelines['SV'] = get_options('config/sv_cnv_pipelines.json')
-all_pipelines['CNV'] = get_options('config/sv_cnv_pipelines.json')
-all_scripts = {'SNV': None, 'INDEL': None,'SV': None,'CNV': None}
-all_scripts['SNV'] = get_options('config/snv_indel_scripts.json')
-all_scripts['INDEL'] = get_options('config/snv_indel_scripts.json')
-all_scripts['SV'] = get_options('config/sv_cnv_scripts.json')
-all_scripts['CNV'] = get_options('config/sv_cnv_scripts.json')
 all_project_managers = get_options('config/project_managers.json')
 
 

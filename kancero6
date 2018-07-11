@@ -49,6 +49,7 @@ import Class
 import pprint
 import logging as log
 import Pre_process
+import Post_process
 import DNA_qc
 import gzip
 import PipelineSNV_beta
@@ -420,7 +421,7 @@ def parse_args():
     # ====================================
     # Initialize argument parser
     # ====================================
-    parser = ArgumentParser(prog='kancero',
+    parser = ArgumentParser(prog='kancero6',
                             description='Command line interface for cancer '
                             'analysis.', epilog='')
     parser.add_argument('--project', help='Project name or directory.')
@@ -528,7 +529,7 @@ def parse_args():
     pipeline_sub.add_parser('intervals',
                             help='List all available interval files.')
     # ====================================
-    # Run a pipeline project menu (v6 beta)
+    # Run a pipeline menu (v6 beta)
     # ====================================
     pipeline_run_beta = pipeline_sub.add_parser('run_beta',
                                            help='Run v6 pipeline on a project.',
@@ -541,6 +542,24 @@ def parse_args():
     pipeline_run_beta.add_argument('--remove_known_germline_variants')
     pipeline_run_beta.add_argument('--two-plus', help='Two or more callers required for a call',
                                default='False', dest='two_plus')
+    pipeline_run_beta.add_argument('--q_project',
+                              help='Project name for input on cluster',
+                              default='compbio')
+    pipeline_run_beta.add_argument('--out_dir',
+                                   help='Project name for output on cluster',
+                                   default=False)
+    # ====================================
+    # Run a post-processing  menu (v6 beta)
+    # ====================================
+    pipeline_run_beta = pipeline_sub.add_parser('post-process',
+                                           help='Run filtering and merging.',
+                                           parents=[parent_parser_project_info,
+                                                    parent_parser_pipeline_beta,
+                                                    parent_parser_target_info])
+    pipeline_run_beta.add_argument('-p', '--port',
+                                   help='Create a log to using when porting',
+                                   action='store_true', dest='port')
+    pipeline_run_beta.add_argument('--remove_known_germline_variants')
     pipeline_run_beta.add_argument('--q_project',
                               help='Project name for input on cluster',
                               default='compbio')
@@ -731,25 +750,6 @@ def parse_args():
                               help='Project name for cluster',
                               default='compbio')
     # ====================================
-    # Create reports menu
-    # ====================================
-    pipeline_report = pipeline_sub.add_parser('create-reports',
-                                          help='Create final pdf reports (one '
-                                          'per TN pair).',
-                                          parents=[parent_parser_project_info,
-                                                   parent_parser_pipeline_script
-                                                   ])
-    pipeline_report.add_argument('--ER_processed')
-    pipeline_report.add_argument('--hide_sample_names',
-                                 default=False, action='store_true')
-    pipeline_report.add_argument('--q_project',
-                                 help='Project name for cluster',
-                                 default='compbio')
-    pipeline_report.add_argument('--two-plus',
-                                 help='Two or more callers required for a call',
-                                 default='False', dest='two_plus')
-    pipeline_report.add_argument('--pipeline', help='Pipeline name.')
-    # ====================================
     # Filter variants menu
     # ====================================
     pipeline_filter = pipeline_sub.add_parser('filter-variants',
@@ -870,15 +870,14 @@ def parse_args():
     # grep "add_parser" somatic/kancero | grep -v "^#" | cut -f 1 -d ' '
     #
     # =================================================
-    menus = [project, project_deliver, qc, qc_pre_calling, qc_post_calling,
-             qc_tt_sharing, pipeline, pipeline_run, pipeline_request,
-             pipeline_call, pipeline_pre, pipeline_post, pipeline_report,
-             pipeline_filter, analysis, delivery, delivery_run,
-             delivery_status, conpair, conpair_project, conpair_summary,
-             conpair_sample, conpair_CA, pipeline_run_beta, pipeline_usage]
+    menus = [qc, qc_pre_calling, qc_contamination, qc_post_calling, pipeline,
+             pipeline_run_beta, pipeline_run_beta, pipeline_usage,
+             pipeline_slide_deck, pipeline_create_reports,
+             pipeline_create_qc_reports, pipeline_request, pipeline_pre,
+             pipeline_filter, conpair, conpair_project, conpair_summary,
+             conpair_sample, conpair_CA]
     all_flags = set()
-    store_true_flags = set(['--colorized',
-                            '--driverless', '--recordless', '--spark',
+    store_true_flags = set(['--driverless', '--recordless', '--spark',
                             '--gatk3', '--port'])
     # match store_true_flags with util/general reconstruct_commandline()
     # parent_parser_keys
@@ -901,15 +900,7 @@ def sync_args_about(args):
     '''
         Sync about persistant record with args dictionary.
     '''
-    if ('pipeline_menu' in args and \
-        (args['pipeline_menu'] == 'run_beta' or \
-         args['pipeline_menu'] == 'slide_deck' or \
-        args['pipeline_menu'] == 'create-reports-beta' or \
-         args['pipeline_menu'] == 'create-qc-reports-beta')) or \
-        ('qc_menu' in args and  args['qc_menu'] == 'contamination'):
-        class_name = Class.Kancero2
-    else:
-        class_name = Class.Kancero
+    class_name = Class.Kancero2
     if 'pipeline_menu' in args and ('genomes' == args['pipeline_menu'] or
                                       'intervals' == args['pipeline_menu']):
         return(args, '')
@@ -1295,7 +1286,7 @@ def pipeline_command(args, about, genomes, pipelines):
         about.genome, args = choose(genomes_keys, args, 'genome',
                                     driverless=args['driverless'])
     if args['pipeline_menu'] in ['slide_deck', 'run_beta', 'create-reports-beta',
-                                 'create-qc-reports-beta']:
+                                 'create-qc-reports-beta', 'post-process']:
         pipeline_keys = about.possible_pipelines()
         about.pipeline_name, args = choose(pipeline_keys, args,
                                            'pipeline_name',
@@ -1436,7 +1427,8 @@ def pipeline_command(args, about, genomes, pipelines):
     if 'library' in args:
         if args['pipeline_menu'] not in ['slide_deck',
                                          'create-reports-beta',
-                                         'create-qc-reports-beta'] and \
+                                         'create-qc-reports-beta',
+                                         'post-process'] and \
                 about.library in ["Exome", "Targeted", "Panel"]:
             # ========================
             # Interval lists
@@ -1630,7 +1622,74 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.padding = str(about.padding)
         PipelineSNV_beta.run_pipeline(info)
         # ========================
-        # Arange porting requirments doc
+        # Merge files
+        # ========================
+        run_steps = ['merge']
+        info = pipe.Project(pipeline_steps=[],
+                            pipe_name='',
+                            out_dir=about.out_dir,
+                            project=about.out_dir,
+                            alternate_project_dirs=args['other_projects'],
+                            library=about.library,
+                            genome_templates_file='config/dna_genome_references.json',
+                            json_templates_file = 'config/Post_process.json',
+                            interval_templates_file = 'config/interval_lists_references.json',
+                            interval_list=about.interval_list,
+                            resolve=True, # resolve input BAMs in case from ER
+                            reference=about.genome,
+                            TN_file=about.TN_file,
+                            job_type='array',
+                            parent_dir=parent_dir,
+                            q_project=args['q_project'],
+                            run_steps=run_steps,
+                            dry_run=False,
+                            port=args['port'],
+                            testing=False)
+
+        info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
+        Post_process.run_pipeline(info)
+        # ========================
+        # Arrange porting requirments doc
+        # ========================
+        # add table pf contents on top of porting requirements
+        if args['port']:
+            filenames = ['porting_requirements.pmdheader',
+                         'porting_requirements.pmd']
+            with open('porting_requirements_final.pmd', 'w') as outfile:
+                for fname in filenames:
+                    with open(fname) as infile:
+                        outfile.write(infile.read())
+            for fname in filenames:
+                os.remove(fname)
+    elif 'post-process' == args['pipeline_menu']:
+        # ========================
+        # Merge files
+        # ========================
+        run_steps = ['merge']
+        info = pipe.Project(pipeline_steps=[],
+                            pipe_name='',
+                            out_dir=about.out_dir,
+                            project=about.project,
+                            alternate_project_dirs=args['other_projects'],
+                            library=about.library,
+                            genome_templates_file='config/dna_genome_references.json',
+                            json_templates_file = 'config/Post_process.json',
+                            interval_templates_file = 'config/interval_lists_references.json',
+                            interval_list=about.interval_list,
+                            resolve=True, # resolve input BAMs in case from ER
+                            reference=about.genome,
+                            TN_file=about.TN_file,
+                            job_type='array',
+                            parent_dir=parent_dir,
+                            q_project=args['q_project'],
+                            run_steps=run_steps,
+                            dry_run=False,
+                            port=args['port'],
+                            testing=False)
+        info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
+        Post_process.run_pipeline(info)
+        # ========================
+        # Arrange porting requirments doc
         # ========================
         # add table pf contents on top of porting requirements
         if args['port']:
