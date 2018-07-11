@@ -1,31 +1,4 @@
 {
-    "Snv_Indel_CNV_SV_WGS_v5B" :  {
-        "notes" : "only included to write reports",
-        "type" : ["WGS"],
-        "pipeline_version" : "5B",
-        "snv_somatic_callers_priority" : "mutect,lofreq,strelka",
-        "indel_somatic_callers_priority" : "scalpel,pindel,strelka",
-        "sv_somatic_callers" : "delly,breakdancer,crest",
-        "cnv_somatic_callers" : "bicseq",
-        "union_somatic_callers_priority" : "mutect,lofreq,strelka_snv,scalpel,pindel,strelka_indel",
-        "documentation" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/Documents/NYGC_Somatic_Pipelines_v5.pdf",
-        "script_templates" : "None",
-        "supported_genomes" : ["Human_GRCh37"]
-    },
-    "Snv_Indel_CNV_SV_Exome_v5B" :  {
-        "notes" : "only included to write reports",
-        "type" : ["Exome"],
-        "pipeline_version" : "5B",
-        "snv_somatic_callers_priority" : "mutect,lofreq,strelka",
-        "indel_somatic_callers_priority" : "scalpel,pindel,strelka",
-        "sv_somatic_callers" : "",
-        "cnv_somatic_callers" : "excavator",
-        "union_somatic_callers_priority" : "mutect,lofreq,strelka_snv,scalpel,pindel,strelka_indel",
-        "documentation" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/Documents/NYGC_Somatic_Pipelines_v5.pdf",
-        "script_templates" : "None",
-        "supported_genomes" : ["Human_GRCh37"],
-        "padding" : "50"
-    },
     "Snv_Indel_CNV_SV_WGS_v6" :  {
         "type" : ["WGS"],
         "pipeline_version" : "6",
