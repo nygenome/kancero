@@ -575,7 +575,7 @@ class Step(object):
             # =================================
             # Missing files
             # =================================
-            if not isinstance(files, collections.Iterable):
+            if not isinstance(files, str):
                 if not files:
                     return False
             elif len(files) == 0:
@@ -1083,7 +1083,6 @@ class Project(object):
         delivery_compbio_paths = list(itertools.chain.from_iterable(delivery_compbio_paths))
         likely_paths += delivery_compbio_paths
         if len(likely_paths) > 0:
-            print(likely_paths)
             return [likely_paths[0]]
         if not fast:
             # Run slower but low-mem search if path cannot be found
@@ -1166,11 +1165,13 @@ class Project(object):
         return genome_templates
     
     
-    def get_software_version(self, step_name):
+    def get_software_version(self, step_name, json_templates_file=False):
         '''
             Return software version for any step
         '''
-        step_templates = read_template(self.parent_dir, self.json_templates_file) # to get software versions
+        if not json_templates_file:
+            json_templates_file = self.json_templates_file
+        step_templates = read_template(self.parent_dir, json_templates_file) # to get software versions
         version = eval(step_templates[step_name]['version'])
         return version
         
