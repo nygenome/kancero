@@ -1,20 +1,38 @@
 {
+    "reheader_vcf" :{
+        "name": "reheader_vcf",
+        "libraries" : ["WGS", "Exome"],
+        "inhouse" : "False",
+        "dependencies" : [],
+        "environment": [],
+        "input_exist": [["normal_tumor_names", "txt"]],
+        "input_runtime": [["vcf", "txt"]],
+        "program": "'/nfs/sw/bcftools/bcftools-1.4.1/bin/bcftools'",
+        "version": "'1.4.1'",
+        "arguments":[["program"],
+                     ["'reheader'"],
+                     ["'--samples'", "normal_tumor_names[0]"],
+                     ["'-o'", "vcf_corrected[0]"],
+                     ["vcf[0]"]],
+        "output": [["vcf_corrected", "vcf"]]
+    },
     "ref_check" :{
         "name": "ref_check",
         "libraries" : ["WGS", "Exome"],
         "inhouse" : "True",
         "dependencies" : ["py2bit",
                           "pysam >= 0.11.2.1"],
-        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/bin:$PATH"],
-        "input_exist": [],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
+        "input_exist": [["reference_2bit", "txt"]],
         "input_runtime": [["vcf", "vcf"]],
         "program": "ref_check_vcf",
         "version": "'1.0'",
         "arguments":[["'python2.7'"],
                      ["program"],
-                     ["interval_list[0]"],
-                     ["'>'", "bed_file[0]"]],
-        "output": [["bed_file", "txt"]]
+                     ["reference_2bit[0]"],
+                     ["vcf[0]"],
+                     ["vcf_corrected[0]"]],
+        "output": [["vcf_corrected", "vcf"]]
     },
     "merge_vcfs_exome" :{
         "name": "merge_vcfs_exome",
@@ -36,12 +54,12 @@
                      ["'-T'", "'CombineVariants'"],
                      ["'-R'", "reference_fa[0]"],
                      ["'--variant:lancet'", "lancet_vcf[0]"],
-                     ["'--variant:strelka2'", "strelka2_indel[0]"],
-                     ["'--variant:strelka2'", "strelka2_snp_vcf[0]"],
+                     ["'--variant:strelka2_indel'", "strelka2_indel_vcf[0]"],
+                     ["'--variant:strelka2_snv'", "strelka2_snv_vcf[0]"],
                      ["'--variant:mutect2'", "mutect2_vcf[0]"],
                      ["'--variant:svaba'", "svaba_vcf[0]"],
-                     ["'-genotypeMergeOptions'", "'PRIORITIZE'"]
-                     ["'-priority'", "'lancet,strelka2,mutect2,svaba'"]
+                     ["'-genotypeMergeOptions'", "'PRIORITIZE'"],
+                     ["'-priority'", "'lancet,strelka2_snv,strelka2_indel,mutect2,svaba'"],
                      ["'-o'",  "merge_vcf[0]"]],
         "output": [["merge_vcf", "vcf"]]
     },
@@ -65,14 +83,15 @@
                      ["'-jar'", "program"],
                      ["'-T'", "'CombineVariants'"],
                      ["'-R'", "reference_fa[0]"],
+                     ["'--filteredAreUncalled'"],
                      ["'--variant:lancet'", "lancet_vcf[0]"],
-                     ["'--variant:strelka2'", "strelka2_indel[0]"],
-                     ["'--variant:strelka2'", "strelka2_snp_vcf[0]"],
+                     ["'--variant:strelka2_indel'", "strelka2_indel_vcf[0]"],
+                     ["'--variant:strelka2_snv'", "strelka2_snv_vcf[0]"],
                      ["'--variant:mutect2'", "mutect2_vcf[0]"],
                      ["'--variant:svaba'", "svaba_vcf[0]"],
                      ["'--variant:manta'", "manta_vcf[0]"],
-                     ["'-genotypeMergeOptions'", "'PRIORITIZE'"]
-                     ["'-priority'", "'lancet,strelka2,mutect2,svaba,manta'"]
+                     ["'-genotypeMergeOptions'", "'PRIORITIZE'"],
+                     ["'-priority'", "'lancet,strelka2_snv,strelka2_indel,mutect2,svaba,manta'"],
                      ["'-o'",  "merge_vcf[0]"]],
         "output": [["merge_vcf", "vcf"]]
     }
