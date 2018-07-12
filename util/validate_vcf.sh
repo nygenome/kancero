@@ -2,11 +2,14 @@
 # USAGE: validate_vcf.sh vcf
 # DESCRIPTION: returns True if VCF passes validation. Uses EBI validator
 # to determine that VCF matches spec. Allows underscore in mutect2 files for now.
+# Allows slash in Metadata ID for SAMPLE to allow for current Svaba format
 # https://github.com/EBIvariation/vcf-validator
 
 vcf=$1
 # pause because the cluster may report the job done before writting is finished
 sleep 5
+
+# for now svaba puts paths in the sample name so we have to skip SAMPLE=<ID= lines
 
 validator='/nethome/jshelton/vcf_validator'
 if [[ -s ${validator} ]]; then
@@ -20,6 +23,8 @@ if [[ -s ${validator} ]]; then
         | \
         grep \
         -v 'HLA' \
+        | grep \
+        -v 'SAMPLE=<ID=' \
         | \
         ${validator} \
         --level error )
@@ -32,6 +37,8 @@ if [[ -s ${validator} ]]; then
         | \
         grep \
         -v 'HLA' \
+        | grep \
+        -v 'SAMPLE=<ID=' \
         | \
         ${validator} \
         --level error )
