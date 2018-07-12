@@ -570,21 +570,26 @@ class Step(object):
             Make full paths from templates.
         '''
         full_files = []
-        for files, type in files_info:
-            files = eval(files)
-            # =================================
-            # Missing files
-            # =================================
-            if not isinstance(files, str):
-                if not files:
+        try:
+            for files, type in files_info:
+                files = eval(files)
+                # =================================
+                # Missing files
+                # =================================
+                if not isinstance(files, str):
+                    if not files:
+                        return False
+                elif len(files) == 0:
                     return False
-            elif len(files) == 0:
-                return False
-            # =================================
-            # Existing files
-            # =================================
-            for file in files:
-                full_files.append([[file], type])
+                # =================================
+                # Existing files
+                # =================================
+                for file in files:
+                    full_files.append([[file], type])
+        except ValueError:
+            log.error('Files listed for pre and post run checks must be \
+                      in lists within a main list. For example: \
+                      [["list_of_txt_files", "txt"],[["\'a.vcf\'", "\'b.vcf\'"], "vcf"]]')
         return(full_files)
 
 
@@ -920,7 +925,7 @@ class Pair(object):
         self.sample = self.tumor + '--' + self.normal
         self.tumor_dir_in = [self.project + '/Sample_' + tumor + '/compbio'] # directory for  input
         self.tumor_dir = [self.out_dir + '/Sample_' + tumor + '/compbio'] # directory for each sample's output
-        self.temp_dir = [self.tumor_dir[0] + '/analysis/compbio/temp']
+        self.temp_dir = [self.tumor_dir[0] + '/analysis/compbio/tmp']
         self.tumor_qc_dir = [self.tumor_dir[0] + '/qc']
         self.tumor_final_bam = [self.tumor_dir_in[0] + '/analysis/' + self.tumor + '.final.bam']
         self.normal_dir_in = [self.project + '/Sample_' + normal + '/compbio'] # directory for  input
@@ -952,7 +957,8 @@ class Project(object):
                  TN_file, job_type, parent_dir, q_project, run_steps, wait_for=None,
                  script=None, qsub_commands_file=None, cores=1, h_vmem='16G',
                  resolve=False, alternate_project_dirs=False, dry_run=False,
-                 testing=False, port=False, cwl=False, interval_templates_file=False):
+                 testing=False, port=False, cwl=False, interval_templates_file=False,
+                 need_bams=True):
         self.pipeline_steps = pipeline_steps
         self.pipe_name = pipe_name
         self.chain_name = ''
@@ -995,15 +1001,18 @@ class Project(object):
         self.make_dir(self.log_dir)
         self.port = port
         self.cwl = cwl
+        self.need_bams = need_bams
         if not alternate_project_dirs:
             self.alternate_project_dirs = [] # alternate input directories to check
         else:
             self.alternate_project_dirs = alternate_project_dirs
         self.pairs = self.get_pairs(self.TN_file)
         self.pair_names = reduce(lambda pair_names, pair: pair_names + [pair[0] + '--' +  pair[1]], self.pairs, [])
-        self.pair_info = self.get_pair_info(resolve=self.resolve)
         self.samples = reduce(lambda samples, pair: samples + pair, self.pairs)
-        self.sample_info = self.get_sample_info(resolve=self.resolve)
+        self.pair_info = self.get_pair_info(resolve=self.resolve,
+                                            need_bams=self.need_bams)
+        self.sample_info = self.get_sample_info(resolve=self.resolve,
+                                                need_bams=self.need_bams)
         # skip requirments for steps like report writing
         if self.reference != '':
             self.chroms = self.make_chroms(self.reference, self.genome_templates)
@@ -1024,7 +1033,7 @@ class Project(object):
         return True
 
 
-    def get_pair_info(self, resolve=False):
+    def get_pair_info(self, resolve=False, need_bams=True):
         '''
             Get info on filenames for each pair
         '''
@@ -1035,14 +1044,14 @@ class Project(object):
                                         normal=normal,
                                         project=self.project,
                                         out_dir=self.out_dir)
-            if resolve:
+            if resolve and need_bams:
                 pair_info[pair_name].tumor_final_bam = self.resolve_input_path(pair_info[pair_name].tumor_final_bam)
                 pair_info[pair_name].normal_final_bam = self.resolve_input_path(pair_info[pair_name].normal_final_bam)
         return pair_info
 
 
 
-    def get_sample_info(self, resolve=False):
+    def get_sample_info(self, resolve=False, need_bams=True):
         '''
             Get info on filenames for each sample
         '''
@@ -1051,7 +1060,7 @@ class Project(object):
             sample_info[sample] = Sample(sample=sample,
                                          project=self.project,
                                          out_dir=self.out_dir)
-            if resolve:
+            if resolve and need_bams:
                 sample_info[sample].final_bam = self.resolve_input_path(sample_info[sample].final_bam)
         return sample_info
 
@@ -1115,6 +1124,8 @@ class Project(object):
             files that don't match genome.
             Use shared file
         '''
+        if self.interval_list == '':
+            return ''
         if self.interval_list in self.interval_list_templates[self.reference]:
             interval_list_file = self.interval_list_templates[self.reference][self.interval_list]['intervals_list']
             return interval_list_file
