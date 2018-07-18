@@ -5,7 +5,7 @@ bam=$1
 samtools='/data/NYGC/Software/samtools/samtools-1.3.1/bin/samtools'
 
 # pause because the cluster may report the job done before writting is finished
-sleep 5
+#sleep 5
 
 if [[ -x ${samtools} ]]; then
     ${samtools} quickcheck ${bam} && echo 'True' \

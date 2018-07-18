@@ -7,7 +7,7 @@
 
 vcf=$1
 # pause because the cluster may report the job done before writting is finished
-sleep 5
+#sleep 5
 
 # for now svaba puts paths in the sample name so we have to skip SAMPLE=<ID= lines
 

@@ -4,7 +4,7 @@
 pdf=$1
 
 # pause because the cluster may report the job done before writting is finished
-sleep 5
+#sleep 5
 
 if [[ -z ${pdf} ]]; then
     echo 'No file provided'
