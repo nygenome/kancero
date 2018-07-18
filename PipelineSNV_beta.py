@@ -72,7 +72,7 @@ class Parallel_run(object):
             pipe.normal = self.info.pair_info[pair_name].normal
             step_names = []
             final_dir = self.info.pair_info[pair_name].sample_dir[0] + '/' + self.tool
-            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+            tmp_out_prefix = self.info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
             pipe.temp_dir = [tmp_out_prefix]
             if len(self.vcfs_to_merge[pair_name]) > 0:
                 # =================================
@@ -581,6 +581,7 @@ def lancet(info, pipeline_steps):
         Make array jobs for lancet.
         Default lancet padding is 300 so no need to add 300 here
     '''
+    tool = 'lancet'
     pipe.reference_fa = info.reference_fa
     lancet_version = info.get_software_version('lancet_exome')
     info.run_info = Parallel_run(info, tool='lancet',
@@ -595,7 +596,7 @@ def lancet(info, pipeline_steps):
         for chrom in info.chroms:
             step_names = ['lancet_exome']
             pipe.chrom_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed_split_prefix'] + str(chrom) + '.bed']
-            pipe.lancet_chrom_vcf = [pipe.lancet_dir[0] + '/' + str(chrom) + '/' + pair_name + '_' + str(chrom) + '.lancet.v' + lancet_version + '.vcf']
+            pipe.lancet_chrom_vcf = [pipe.lancet_dir[0] + '/' + str(chrom) + '/' + pair_name + '_' + str(chrom) + '.' + tool + '.v' + lancet_version + '.vcf']
             pipe.lancet_exome_vcfs.append(pipe.lancet_chrom_vcf[0])
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
