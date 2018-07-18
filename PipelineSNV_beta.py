@@ -52,6 +52,7 @@ class Parallel_run(object):
         self.type = type
         self.version = self.info.get_software_version(step_name)
         self.vcfs_to_merge = {}
+        self.other_vcfs_to_merge = {} # hash for possible extra VCFs
         for pair_name in self.info.pair_names:
             self.vcfs_to_merge[pair_name] = []
 
@@ -98,6 +99,33 @@ class Parallel_run(object):
                                              info=self.info,
                                              tool=self.tool,
                                              type=self.type)
+            for i in self.other_vcfs_to_merge:
+                # =================================
+                # Merge sort variables
+                # =================================
+                suffix = self.other_vcfs_to_merge[1][pair_name]['suffix']
+                step_name='gatk4_merge_sort_vcf'
+                step_names = [step_name]
+                pipe.temp_chrom_vcfs = self.other_vcfs_to_merge[i][pair_name]['files']
+                pipe.sorted_vcf = [pipe.temp_dir[0] + '/' + pair_name + '.' + self.tool + '.v' + self.version + '.' + suffix + '.sorted.vcf']
+                pipe.sorted_vcf_idx = [pipe.temp_dir[0] + '/' + pair_name + '.' + self.tool + '.v' + self.version + '.' + suffix + '.sorted.vcf.idx']
+                out_vcf = final_dir + '/' + pair_name + '.' + self.tool + '.v' + self.version + '.' + suffix + '.vcf'
+                pipeline_steps += pipe.make_chain(step_names=step_names,
+                                                  sample=pair_name,
+                                                  shell_id=str(i),
+                                                  info=self.info)
+                #  =====================
+                #  add vcf command indel
+                #  =====================
+                pipeline_steps = add_command(in_vcf=pipe.sorted_vcf,
+                                             out_vcf=[out_vcf],
+                                             pipeline_steps=pipeline_steps,
+                                             step_names=alignment_step_names,
+                                             pair_info=self.info.pair_info[pair_name],
+                                             info=self.info,
+                                             tool=self.tool,
+                                             type=self.type,
+                                             shell_id=str(i))
         return pipeline_steps
 
 
@@ -154,7 +182,8 @@ def write_delly_config(tumor, normal, dev):
 
 
 def add_command(in_vcf, out_vcf, pipeline_steps,
-                step_names, pair_info, info, tool, type):
+                step_names, pair_info, info, tool, type,
+                shell_id=''):
     '''
         Add finishing steps to caller output files. 
         Add caller commands.
@@ -163,7 +192,8 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
     #  Test if library matches
     #  =====================
     step_templates = pipe.read_template(info.parent_dir, info.json_templates_file)
-    step_libraries = [step_templates[step_name]['libraries'] for step_name in step_names]
+    step_libraries = [libraries for step_name in step_names
+                      for libraries in step_templates[step_name]['libraries']]
     if info.library in step_libraries:
         lines = {}
         tmp_out_prefix = pair_info.sample_dir[0] + '/' + tool + '/tmp'
@@ -196,7 +226,11 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
         pipeline_steps += pipe.make_chain(step_names=['add_vcf_command'],
                                           sample=pair_info.sample,
                                           new_script_file=False,
+                                          shell_id=shell_id,
                                           info=info)
+    else:
+        print('PASSING ', tool, type)
+        print('library', info.library, step_libraries)
     return pipeline_steps
 
 
@@ -799,6 +833,7 @@ def mutect2(info, pipeline_steps):
                                      step_name='mutect2_exome',
                                      type='snv.indel')
     pipe.mutect2_version = mutect2_version
+    info.run_info.other_vcfs_to_merge[1] = {} # unfiltered variants
     for pair_name in info.pair_names:
         tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
         pipe.temp_dir = [tmp_out_prefix]
@@ -807,7 +842,8 @@ def mutect2(info, pipeline_steps):
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
         pipe.mutect2_dir = [tmp_out_prefix + '/output']
-        pipe.mutect2_vcfs = []
+        mutect2_vcfs = []
+        mutect2_vcfs_unfiltered = []
         for chrom in info.chroms:
             pipe.chrom = chrom
             #  ========================================
@@ -825,12 +861,16 @@ def mutect2(info, pipeline_steps):
             #  ========================================
             step_names += ['mutect2_filter']
             pipe.mutect2_chrom_vcf = [pipe.mutect2_dir[0] + '/' + str(chrom) + '/' + pair_name + '_' + str(chrom) + '.' + tool +  '.v' + mutect2_version + '.vcf']
-            pipe.mutect2_vcfs.append(pipe.mutect2_chrom_vcf[0])
+            mutect2_vcfs.append(pipe.mutect2_chrom_vcf[0])
+            mutect2_vcfs_unfiltered.append(pipe.mutect2_chrom_raw_vcf[0])
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
                                               shell_id=chrom,
                                               info=info)
-        info.run_info.vcfs_to_merge[pair_name] = list(pipe.mutect2_vcfs)
+        info.run_info.vcfs_to_merge[pair_name] = list(mutect2_vcfs)
+        info.run_info.other_vcfs_to_merge[1][pair_name] = {}
+        info.run_info.other_vcfs_to_merge[1][pair_name]['suffix'] = 'unfiltered'
+        info.run_info.other_vcfs_to_merge[1][pair_name]['files'] = list(mutect2_vcfs_unfiltered)
     return pipeline_steps, len(info.pair_names)
 
 
