@@ -585,7 +585,7 @@ def lancet(info, pipeline_steps):
     lancet_version = info.get_software_version('lancet_exome')
     info.run_info = Parallel_run(info, tool='lancet',
                                  step_name='lancet_exome',
-                                 type='indel')
+                                 type='snv.indel')
     for pair_name in info.pair_names:
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
@@ -791,12 +791,12 @@ def mutect2(info, pipeline_steps):
         mutect2_version = info.get_software_version('mutect2_wgs')
         info.run_info = Parallel_run(info, tool=tool,
                                      step_name='mutect2_wgs',
-                                     type='snv')
+                                     type='snv.indel')
     elif info.library == 'Exome':
         mutect2_version = info.get_software_version('mutect2_exome')
         info.run_info = Parallel_run(info, tool=tool,
                                      step_name='mutect2_exome',
-                                     type='snv')
+                                     type='snv.indel')
     pipe.mutect2_version = mutect2_version
     for pair_name in info.pair_names:
         tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
