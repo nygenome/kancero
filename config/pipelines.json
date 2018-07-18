@@ -8,7 +8,7 @@
         "cnv_somatic_callers" : "bicseq2",
         "union_somatic_callers_priority" : "mutect2,strelka2_snv,pindel,strelka2_indel",
         "documentation" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/Documents/NYGC_Somatic_Pipelines_v6.pdf",
-        "script_templates" : "/nethome/jshelton/pipelines/somatic/config/PipelineSNV_beta.json",
+        "script_templates" : "config/PipelineSNV_beta.json",
         "supported_genomes" : ["Human_GRCh37",
                                "Human_GRCh37_decoy",
                                "Human_GRCh38_full_analysis_set_plus_decoy_hla"]
@@ -22,7 +22,7 @@
         "cnv_somatic_callers" : "bicseq2",
         "union_somatic_callers_priority" : "mutect2,strelka2_snv,pindel,strelka2_indel",
         "documentation" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/Documents/NYGC_Somatic_Pipelines_v6.pdf",
-        "script_templates" : "/nethome/jshelton/pipelines/somatic/config/PipelineSNV_beta.json",
+        "script_templates" : "config/PipelineSNV_beta.json",
         "supported_genomes" : ["Human_GRCh37",
                                "Human_GRCh37_decoy",
                                "Human_GRCh38_full_analysis_set_plus_decoy_hla"],
