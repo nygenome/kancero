@@ -427,9 +427,17 @@ def facets(info, pipeline_steps):
             pipe.purity_ploidy = [pipe.facets_dir[0] + '/' + pair_name + '.purity_ploidy.' + tool + '.v' + facets_version + '.txt']
             pipe.facets_table = [pipe.facets_dir[0] + '/' + pair_name + '.' + tool + '.v' + facets_version + '.txt']
             pipe.facets_plot = [pipe.facets_dir[0] + '/' + pair_name + '.' + tool + '.v' + facets_version + '.png']
+            pipe.facets_procSample_jseg = [pipe.facets_dir[0] + '/' + pair_name + '.procSample-jseg.' + tool + '.v' + facets_version + '.txt']
+            pipe.facets_procSample_out = [pipe.facets_dir[0] + '/' + pair_name + '.procSample-out.' + tool + '.v' + facets_version + '.png']
+            #  ============================
+            #  Final output move
+            #  ============================
             pipe.purity_ploidy_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.purity_ploidy.' + tool + '.v' + facets_version + '.txt']
             pipe.facets_table_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.' + tool + '.v' + facets_version + '.txt']
             pipe.facets_plot_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.' + tool + '.v' + facets_version + '.png']
+            pipe.facets_procSample_jseg_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.procSample-jseg.' + tool + '.v' + facets_version + '.txt']
+            pipe.facets_procSample_out_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.procSample-out.' + tool + '.v' + facets_version + '.png']
+            
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
                                               info=info)
@@ -713,7 +721,7 @@ def svaba(info, pipeline_steps):
                                       out_prefix + '.svaba.unfiltered.somatic.indel.vcf.gz.tbi',
                                       out_prefix + '.svaba.unfiltered.somatic.sv.vcf.gz',
                                       out_prefix + '.svaba.unfiltered.somatic.sv.vcf.gz.tbi']
-        if library == 'Exome':
+        if info.library == 'Exome':
             pipe.svaba_internal_input += [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.indel.vcf.gz']
             pipe.svaba_internal_output += [out_prefix + '.svaba.somatic.indel.vcf.gz']
         pipeline_steps += pipe.make_chain(step_names=step_names,

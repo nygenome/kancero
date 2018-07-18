@@ -108,6 +108,22 @@
                    ["excavator2_regioncalls", "vcf"],
                    ["excavator2_windowcalls", "vcf"]]
     },
+    "mv" :{
+        "name": "mv",
+        "libraries" : ["WGS", "Exome"],
+        "inhouse" : "False",
+        "dependencies" : [],
+        "environment": [],
+        "input_exist": [],
+        "input_runtime": [["mv_dir", "dir"],
+                          ["mv_files", "txt"]],
+        "program": "'mv'",
+        "version": "'NA'",
+        "arguments":[["program"],
+                     ["mv_files_list"],
+                     ["mv_dir[0]"]],
+        "output": [["svaba_internal_output", "txt"]]
+    },
     "svaba_wgs" :{
         "name": "svaba_wgs",
         "libraries" : ["WGS"],
@@ -133,7 +149,8 @@
                      ["'-G'", "reference_fa[0]"],
                      ["'-z'", "'on'"]],
         "output": [["svaba_gz", "vcf"],
-                   ["svaba_indel_gz", "vcf"]]
+                   ["svaba_indel_gz", "vcf"],
+                   ["svaba_internal_input", "txt"]]
     },
     "svaba_exome" :{
         "name": "svaba_exome",
@@ -161,7 +178,8 @@
                      ["'-G'", "reference_fa[0]"],
                      ["'-k'", "svaba_bed[0]"],
                      ["'-z'", "'on'"]],
-        "output": [["svaba_indel_gz", "vcf"]]
+        "output": [["svaba_indel_gz", "vcf"],
+                   ["svaba_internal_input", "txt"]]
     },
     "facets_make_bed" :{
         "name": "facets_make_bed",
@@ -228,10 +246,14 @@
                      ["purity_ploidy[0]"],
                      ["facets_table[0]"],
                      ["facets_plot[0]"],
+                     ["facets_procSample_jseg[0]"],
+                     ["facets_procSample_out[0]"],
                      ["facets_dir_final[0]"]],
         "output": [["purity_ploidy_final", "txt"],
                    ["facets_table_final", "txt"],
-                   ["facets_plot_final", "txt"]]
+                   ["facets_plot_final", "txt"],
+                   ["facets_procSample_jseg_final", "txt"],
+                   ["facets_procSample_out_final", "txt"]]
     },
     "delly2_wgs" :{
         "name": "delly2_wgs",
