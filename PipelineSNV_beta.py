@@ -667,6 +667,55 @@ def svaba(info, pipeline_steps):
         pipe.svaba_gz = [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.sv.vcf.gz']
         pipe.svaba_indel_gz = [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.indel.vcf.gz']
         step_names += ['svaba_exome']
+        #  =================
+        #  Internal output
+        #  files to save
+        #  =================
+        pipe.svaba_internal_input = [pipe.svaba_dir[0] + '/' + pair_name + '.alignments.txt.gz',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.bps.txt.gz',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.contigs.bam',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.discordant.txt.gz',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.log',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.germline.indel.vcf.gz',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.germline.indel.vcf.gz.tbi',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.germline.sv.vcf.gz',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.germline.sv.vcf.gz.tbi',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.indel.vcf.gz.tbi',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.sv.vcf.gz.tbi',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.germline.indel.vcf.gz',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.germline.indel.vcf.gz.tbi',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.germline.sv.vcf.gz',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.germline.sv.vcf.gz.tbi',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.indel.vcf.gz',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.indel.vcf.gz.tbi',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.sv.vcf.gz',
+                                     pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.sv.vcf.gz.tbi']
+        pipe.mv_files = list(pipe.svaba_internal_input)
+        pipe.mv_files_list = ' '.join(pipe.mv_files)
+        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name
+        pipe.mv_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/']
+        pipe.svaba_internal_output = [out_prefix + '.alignments.txt.gz',
+                                      out_prefix + '.bps.txt.gz',
+                                      out_prefix + '.contigs.bam',
+                                      out_prefix + '.discordant.txt.gz',
+                                      out_prefix + '.log',
+                                      out_prefix + '.svaba.germline.indel.vcf.gz',
+                                      out_prefix + '.svaba.germline.indel.vcf.gz.tbi',
+                                      out_prefix + '.svaba.germline.sv.vcf.gz',
+                                      out_prefix + '.svaba.germline.sv.vcf.gz.tbi',
+                                      out_prefix + '.svaba.somatic.indel.vcf.gz.tbi',
+                                      out_prefix + '.svaba.somatic.sv.vcf.gz.tbi',
+                                      out_prefix + '.svaba.unfiltered.germline.indel.vcf.gz',
+                                      out_prefix + '.svaba.unfiltered.germline.indel.vcf.gz.tbi',
+                                      out_prefix + '.svaba.unfiltered.germline.sv.vcf.gz',
+                                      out_prefix + '.svaba.unfiltered.germline.sv.vcf.gz.tbi',
+                                      out_prefix + '.svaba.unfiltered.somatic.indel.vcf.gz',
+                                      out_prefix + '.svaba.unfiltered.somatic.indel.vcf.gz.tbi',
+                                      out_prefix + '.svaba.unfiltered.somatic.sv.vcf.gz',
+                                      out_prefix + '.svaba.unfiltered.somatic.sv.vcf.gz.tbi']
+        if library == 'Exome':
+            pipe.svaba_internal_input += [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.indel.vcf.gz']
+            pipe.svaba_internal_output += [out_prefix + '.svaba.somatic.indel.vcf.gz']
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
@@ -681,12 +730,12 @@ def svaba(info, pipeline_steps):
                                      info=info,
                                      tool=tool)
         pipeline_steps = add_command(in_vcf=list(pipe.svaba_indel_gz),
-                                  out_vcf=[final_indel_vcf],
-                                  pipeline_steps=pipeline_steps,
-                                  step_names=['svaba_wgs'],
-                                  pair_info=info.pair_info[pair_name],
-                                  info=info,
-                                  tool=tool)
+                                     out_vcf=[final_indel_vcf],
+                                     pipeline_steps=pipeline_steps,
+                                     step_names=['svaba_wgs'],
+                                     pair_info=info.pair_info[pair_name],
+                                     info=info,
+                                     tool=tool)
     return pipeline_steps, len(info.pair_names)
 
 
