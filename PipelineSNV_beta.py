@@ -654,14 +654,14 @@ def svaba(info, pipeline_steps):
                                      info=info,
                                      tool=tool,
                                      type=type)
-         pipeline_steps = add_command(in_vcf=list(pipe.svaba_indel_gz),
-                                      out_vcf=[final_indel_vcf],
-                                      pipeline_steps=pipeline_steps,
-                                      step_names=['svaba_wgs'],
-                                      pair_info=info.pair_info[pair_name],
-                                      info=info,
-                                      tool=tool,
-                                      type=type)
+        pipeline_steps = add_command(in_vcf=list(pipe.svaba_indel_gz),
+                                  out_vcf=[final_indel_vcf],
+                                  pipeline_steps=pipeline_steps,
+                                  step_names=['svaba_wgs'],
+                                  pair_info=info.pair_info[pair_name],
+                                  info=info,
+                                  tool=tool,
+                                  type=type)
     return pipeline_steps, len(info.pair_names)
 
 
