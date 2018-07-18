@@ -1,0 +1,92 @@
+#PI.short	Project	Cancer.type	Project.type	Comment
+SymerD	SYM_10293_WGS	head and neck cancer	WGS	WGS T/N pairs 40x/80x Nano 350bp
+MorrisL	MOR_10539_Exome_clip	?	Exome	Quality by cycle looks bad. Will be reprepped
+RoussosP	ROU_10148_Exome_clip	not cancer	Exome	none
+IyerG	IYE_01368_WGS	bladder	WGS	2x250 Rapid beta run
+FoundationS	SOH_10498_WGS	neuroblastoma	WGS	tumor only, 4 primary & 1 metastatic
+WiglerM	WIG_10515_WGS	breast cancer	WGS	FFPE, submitted extracted DNA
+AifantisI	AIF_10288_WGS	metastatic melanoma	WGS	NYU
+MorrisL	MOR_10401_Exome_clip	salivary gland cancer	exome	M9963−NL is slightly contaminated (FREEMIX: 0.02955)
+MerghoubT	MER_10455_Exome_clip	medullary thyroid cancer	exome	Alexandra Snyder
+GleesonJ	GLE_10436_Exome_clip	not cancer; tuberous sclerosis complex	Exome	none
+GleesonJ	GLE_10470_Exome_clip	not cancer	exome	coverage is <100x after clipping
+LiberatoreRA	LIB_10415_Exome_clip	 hemangiosarcoma and lymphoma	exome, mouse, mm10	~50% unmapped reads for p53A3232-TAIL
+FoundationS	SOH_10404_WGS	pediatric neuroblastoma (4S)	WGS	Sohn Foundation; Stephen Roberts; collaborative
+FoundationS	SOH_10507_WGS	pediatric leukemia, ALL	WGS	Sohn Foundation; Scott Armstrong; collaborative
+HsiehJJ	HSI_10435_WGS	clear cell renal cell carcinoma	WGS	sutent long term responders. Continuation of HSI_10120_WGS.  Old ticket: http://jira.nygenome.org:8080/browse/AN-57
+MochidaG	MOC_10234_Exome_clip	not cancer, ips and blood samples from same individual	exome	tumor normal + stem cells
+GleesonJ	GLE_10285_Exome_clip	not cancer, focal brain abnormalities with macrocephaly	exome	AKT/mTOR pathway
+MelnickAM	MEL_10175_B03_B_Custom_clip	leukemia, AML	custom panel	some normal only samples
+MelnickAM	MEL_10175_B03_C_Custom_clip	leukemia, AML	custom panel	none	
+MelnickAM	MEL_10175_B03_A_Custom_clip	leukemia, AML	custom panel	PAML−UHU−13−1 was most likely mislabeled since it didn't match its normal
+SymerD	SYM_10189_WGS	head and neck	WGS	none	
+RudinC	WOS_10381_WGS	carcinoid	WGS	fresh frozen (matched FFPE material for testing not in yet)
+HsiehJJ	HSI_10295_WGS	TFE3	WGS	Normal sequenced again on HiSeqX. nano prep, tumor resection
+LevineRL	LEV_10267_Exome	leukemia	exome, mouse, mm10	-
+GoldsteinD	GOL_10210_WGS	liver hepatocellular carcinoma	WGS	1 liver tumor, 2 normal liver samples, 1 blood normal
+GarnerC	GAR_10209_WGS	astrocytoma	WGS	Lot of calls (mostly C>T/G>A). peripheral blood was collected as the participant's germline and the tumor sample (astrocytoma) was collected from the right frontal brain
+GhobrialI	MIS_10200_Exome	multiple myeloma	exome	-
+HinerfeldD	HIN_10184_WGS	ovarian, neuroblastoma, glioblastoma	WGS, mouse PDX	-
+MacchiaG	MAC_10171_WGS	liposarcoma; except 04T036 is lung sarcomatoid carcinoma	WGS	-
+PazK	PAZ_10123_Exome	various	exome, mouse PDX	-
+HsiehJJ	HSI_10120_WGS	clear cell renal cell carcinoma	WGS	suntent long term responders
+LiberatoreRA	LIB_10107_Exome_clip	lymphoma	exome, mouse, mm10	-
+HsiehJJ	HSI_10082_Exome	renal cell carcinoma	exome, mouse, mm10	-
+McFerrinL	MCF_10047_Exome	glioblastoma, GBM	exome	-
+McFerrinL	MCF_10047_WGS	glioblastoma, GBM	WGS	-
+PalomeroT	PAL_10042_WGS	leukemia, ALL	WGS	-
+PazK	PAZ_10016_PDX_Exome	various	exome, mouse PDX	-
+OsmanI	OSM_01407_Exome	melanoma, acral	exome	-
+GreallyJ	GRE_01406_WGS	endometrial	WGS	-
+IyerG	IYE_01404_WGS	cutaneous melanoma of the leg	WGS	-
+RubinMA	RUB_01399_WGS	?	WGS	-
+RubinMA	RUB_01389_WGS	rare sarcoma	WGS	kiss-and-make-up gift genomes
+RubinMA	RUB_01377_WGS	sarcoma	WGS	-
+RubinMA	RUB_01376_WGS	rare sarcoma	WGS	-
+LevineRL	LEV_01374_Mouse_Exome	leukemia, AML	exome, mouse, mm9	-
+IyerG	IYE_01368_WGS	bladder	WGS	-
+LoweS	LOW_01336_WGS	?	WGS	-
+PazK	PAZ_01326_PDX_Exome	various	exome, mouse PDX	-
+IyerG	IYE_01325_Exome	bladder	exome	-
+DarnellR	DAR_01293_FFPE_WGS	ovarian	WGS	FFPE
+LevineRL	LEV_01286_Custom	leukemia, AML	custom panel	-
+PazK	PAZ_01264_PDX_Exome	various	exome, mouse PDX	-
+IyerG	IYE_01254_Exome	germ cell testicular	exome	sensitive vs. refractory
+ReisfilhoJ	REI_01241_Custom	breast	WGS	FFPE
+RubinMA	RUB_01238_WGS	prostate	WGS	-
+DerianoL	DER_01214_WGS	lymphoma, T-cell	WGS, mouse	-
+RubinMA	RUB_01212_WGS	prostate cancer, brain metastasis	WGS	-
+AroraV	ARO_01198_Exome	prostate cancer cell lines	exome, mouse PDX	-
+PatelKN	PAT_01193_Exome	papillary thyroid carcinoma	exome	-
+HinerfeldD	HIN_01186_Exome	glioblastoma, GBM	exome, mouse PDX	-
+ElementoO	ELE_01136_WGS	lymphoma, difuse large B-cell	WGS	one T/N pair not matched
+LevineRL	LEV_01122_xGen_Panel	leukemia, APL	xGen panel	-
+NairM	NAI_01117_TNWGS	lung	WGS	independent tumors
+HollandE	HOL_01110_TNWGS_EXT_020414	glioblastoma, GBM	WGS	external
+HollandE	HOL_01110_TWGS	glioblastoma, GBM	WGS	tumor only
+RubinMA	RUB_01106_TNWGS	benign prostate hyperplasia	WGS	-
+HsiehJJ	HSI_01089_TNWGS	clear cell renal cell carcinoma	WGS	-
+HsiehJJ	HSI_01089_TNWGS_individual	clear cell renal cell carcinoma	WGS	-
+RubinMA	RUB_01081_TNWGS	prostate	WGS	-
+ChiP	CHI_01078_TNWGS	melanoma; anaplastic thyroid	WGS	tumor only
+MellinghoffI	MEL_01075_Exome	lymphoma, primary central nervous system	exome, some PDX	samples with poor quality have very high number of calls
+KrivtsovA	KRI_01074_Nextera_Exome_clip	leukemia, AML	exome, some PDX	-
+KrivtsovA	KRI_01074_Nextera_Exome	leukemia, AML	exome, some mouse PDX	-
+LevineRL	HOP_01072_Nextera_Exome	leukemia, ALL	exome	-
+ThompsonCB	THO_01067_WGS	pediatric ependymoma	WGS	tumor only
+MorrisL	MOR_01057_TNWGS	thyroid	WGS	-
+BergerMF	BER_01054_TNMWGS	colon	WGS	primary/met/normal trios
+MelnickAM	MEL_01050_B07_Exome_clip	leukemia, AML	exome	-
+MelnickAM	MEL_01050_B06_Exome_clip	leukemia, AML	exome	-
+MelnickAM	MEL_01050_B05_Exome_clip	leukemia, AML	exome	-
+MelnickAM	MEL_01050_B04_Exome_clip	leukemia, AML	exome	-
+MelnickAM	MEL_01050_Exome	leukemia, AML	exome	-
+HsiehJJ	HSI_01048_TNWGS	chromophobe renal cell carcinoma	WGS	-
+SimonSM	SIM_01045_WGS	fibrolamellar hepatocellular carcinoma	WGS	-
+LevineRL	LEV_00000_Exome_ALL_EXT	leukemia, ALL	exome	-
+NYGC	NYGC_Pilot_TruSeqNanoBeta	myeloproliferative neoplasm	WGS	low input, Ross Levine's sample
+GBM	GBM_TCGA_WGS	glioblastoma, GBM	WGS	-
+GBM	GBM_TCGA_WXS	glioblastoma, GBM	exome	-
+LAML	LAML_TCGA_WGS	leukemia, AML	WGS	-
+LAML	LAML_TCGA_WXS	leukemia, AML	exome	-
+THCA	THCA_TCGA_WXS	papillary thyroid carcinoma	exome	-

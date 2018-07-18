@@ -974,13 +974,12 @@ class Project(object):
         # skip requirments for steps like report writing
         if self.reference != '':
             self.reference_fa = [self.genome_templates[self.reference]['reference']]
-        self.interval_list = interval_list
-        self.interval_list_file = self.get_interval_list_file()
         self.interval_templates_file = interval_templates_file
         #  ========================================
         #  More robust interval-related file lookup
         #  ========================================
-        if interval_templates_file:
+        self.interval_list = interval_list
+        if self.interval_templates_file:
             self.interval_list_templates = self.get_interval_list_templates()
             self.interval_list_file = self.get_shared_interval_list_file()
         self.TN_file = TN_file
@@ -1107,15 +1106,6 @@ class Project(object):
         if report_missing:
             log.warning('missing file :' + basename)
         return False
-
-
-    def get_interval_list_file(self):
-        '''
-            Get path to interval list.
-        '''
-        interval_list_file  = ''.join([self.parent_dir,
-                                       '/data/interval_lists/{0}.interval_list'.format(self.interval_list)])
-        return interval_list_file
     
     
     def get_shared_interval_list_file(self):
@@ -1127,7 +1117,7 @@ class Project(object):
         if self.interval_list == '':
             return ''
         if self.interval_list in self.interval_list_templates[self.reference]:
-            interval_list_file = self.interval_list_templates[self.reference][self.interval_list]['intervals_list']
+            interval_list_file = self.interval_list_templates[self.reference][self.interval_list]['interval_list']
             return interval_list_file
         else:
             log.error('Genome ,' + self.reference + ', does not match interval list abbreviation, ' + self.interval_list)

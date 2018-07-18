@@ -1433,11 +1433,13 @@ def pipeline_command(args, about, genomes, pipelines):
             # ========================
             # Interval lists
             # ========================
-            interval_files = glob.glob(os.path.join(parent_dir,
-                                                    INTERVAL_LISTS))
-            interval_lists = sorted([re.sub('.interval_list', '',
-                                            os.path.basename(f))
-                                     for f in interval_files])
+            interval_list_templates = pipe.read_template(parent_dir, 'config/interval_lists_references.json')
+            if about.genome not in interval_list_templates:
+                log.error('Genome ,' + self.reference + ', does not match interval list abbreviation, ' + self.interval_list)
+                genomes_options = [genome for genome in interval_list_templates]
+                log.error('Available  genomes:' + '\n'.join(genomes_options))
+                sys.exit(0)
+            interval_lists = [interval_list for interval_list in interval_list_templates[about.genome] if not interval_list in ['knownGene_intervals_bed', 'organism', 'production_key']]
             INTERVAL_LIST_BASENAME, args = choose(interval_lists, args,
                                             'interval_list',
                                             driverless=args['driverless'])

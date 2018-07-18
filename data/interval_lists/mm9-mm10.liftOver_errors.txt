@@ -1,0 +1,60 @@
+#Split in new
+chr2	175593598	175593718	+	covered
+#Partially deleted in new
+chr3	20054796	20054946	+	covered
+#Split in new
+chr4	42249667	42249907	+	covered
+#Split in new
+chr4	42289110	42289470	+	covered
+#Split in new
+chr4	42415731	42416691	+	covered
+#Split in new
+chr4	42418460	42419420	+	covered
+#Split in new
+chr4	42419660	42421460	+	covered
+#Split in new
+chr4	73299162	73299312	+	covered
+#Split in new
+chr4	73300482	73300602	+	covered
+#Split in new
+chr7	8557249	8557489	+	covered
+#Split in new
+chr7	8642627	8642867	+	covered
+#Partially deleted in new
+chr12	22212122	22212362	+	covered
+#Split in new
+chr14	5675356	5675476	+	covered
+#Split in new
+chr14	5678336	5678456	+	covered
+#Split in new
+chr14	5678598	5678718	+	covered
+#Deleted in new
+chr15	8956071	8956221	+	covered
+#Partially deleted in new
+chrX	3994541	3994661	+	covered
+#Split in new
+chrX	30245543	30247463	+	covered
+#Split in new
+chrX	30373981	30374821	+	covered
+#Deleted in new
+chrMT	2869	3709	+	covered
+#Deleted in new
+chrMT	3891	4971	+	covered
+#Deleted in new
+chrMT	5316	6756	+	covered
+#Deleted in new
+chrMT	6993	7713	+	covered
+#Deleted in new
+chrMT	7737	9417	+	covered
+#Deleted in new
+chrMT	9451	9811	+	covered
+#Deleted in new
+chrMT	9831	10431	+	covered
+#Deleted in new
+chrMT	10619	11579	+	covered
+#Deleted in new
+chrMT	11705	14105	+	covered
+#Deleted in new
+chrMT	14115	15315	+	covered
+#Deleted in new
+chrMT	16118	16268	+	covered
