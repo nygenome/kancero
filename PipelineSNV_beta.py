@@ -72,7 +72,7 @@ class Parallel_run(object):
             pipe.normal = self.info.pair_info[pair_name].normal
             step_names = []
             final_dir = self.info.pair_info[pair_name].sample_dir[0] + '/' + self.tool
-            tmp_out_prefix = self.info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+            tmp_out_prefix = self.info.pair_info[pair_name].sample_dir[0] + '/' + self.tool + '/tmp'
             pipe.temp_dir = [tmp_out_prefix]
             if len(self.vcfs_to_merge[pair_name]) > 0:
                 # =================================
