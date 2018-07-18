@@ -294,10 +294,10 @@ def make_mappa_source_file(mappa_source_file, info):
 def excavator2(info, pipeline_steps):
     '''
         Make array jobs for Excavator2.
-        '''
-    tool = 'excavator2'
-    pipe.reference_fa = info.reference_fa
+    '''
     excavator2_version = info.get_software_version('excavator2')
+    tool = 'excavator2.' + excavator2_version
+    pipe.reference_fa = info.reference_fa
     for num, pair_name in enumerate(info.pair_names):
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
@@ -393,7 +393,8 @@ def facets(info, pipeline_steps):
     '''
         Make array jobs for FACETs.
     '''
-    tool = 'facets'
+    facets_version = info.get_software_version('facets_exome')
+    tool = 'facets.' + facets_version
     pipe.reference_fa = info.reference_fa
     facets_version = info.get_software_version('facets_exome')
     pipe.facets_markers = info.add_to_pipe('facets_markers') # only exists for GRCh37 and GRCh38 now
@@ -439,9 +440,9 @@ def delly2(info, pipeline_steps):
     '''
         Make array jobs for Delly2.
     '''
-    tool = 'delly2'
-    pipe.reference_fa = info.reference_fa
     delly_version = info.get_software_version('delly2_wgs')
+    tool = 'delly2.' + delly_version
+    pipe.reference_fa = info.reference_fa
     for pair_name in info.pair_names:
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
@@ -491,9 +492,9 @@ def lumpy(info, pipeline_steps):
     #  SKIP MAKING PRELIM FILES FOR LUMPY IF EXOME
     #  =================
     if info.library == 'WGS':
-        tool = 'lumpy'
-        pipe.reference_fa = info.reference_fa
         lumpy_version = info.get_software_version('lumpy_wgs')
+        tool = 'lumpy.' + lumpy_version
+        pipe.reference_fa = info.reference_fa
         for pair_name in info.pair_names:
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
             pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
@@ -608,9 +609,9 @@ def lancet(info, pipeline_steps):
         Make array jobs for lancet.
         Default lancet padding is 300 so no need to add 300 here
     '''
-    tool = 'lancet'
-    pipe.reference_fa = info.reference_fa
     lancet_version = info.get_software_version('lancet_exome')
+    tool = 'lancet.' + lancet_version
+    pipe.reference_fa = info.reference_fa
     info.run_info = Parallel_run(info, tool='lancet',
                                  step_name='lancet_exome',
                                  type='')
@@ -651,10 +652,9 @@ def svaba(info, pipeline_steps):
     '''
         Make array jobs for svaba.
     '''
-    tool = 'svaba'
-    pipe.reference_fa = info.reference_fa
     svaba_version = info.get_software_version('svaba_wgs')
-    print(info.interval_list)
+    tool = 'svaba.' + svaba_version
+    pipe.reference_fa = info.reference_fa
     pipe.svaba_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed_50']]
     pipe.dbsnp = [info.genome_templates[info.reference]['svaba_dbsnp']]
     for pair_name in info.pair_names:
@@ -694,9 +694,9 @@ def manta(info, pipeline_steps):
     '''
         Make array jobs for manta.
     '''
-    tool = 'manta'
-    pipe.reference_fa = info.reference_fa
     manta_version = info.get_software_version('manta_wgs')
+    tool = 'manta.' + manta_version
+    pipe.reference_fa = info.reference_fa
     pipe.int_h_vmem = info.h_vmem.replace('G', '')
     for pair_name in info.pair_names:
         tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
@@ -725,11 +725,11 @@ def haplotypecaller(info, pipeline_steps):
     '''
         Make array jobs for haplotypecaller.
     '''
-    tool = 'haplotypecaller'
+    haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
+    tool = 'haplotypecaller.' + haplotypecaller_version
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
     pipe.padding = info.padding
-    haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
     for pair_name in info.pair_names:
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
         #  =================
@@ -764,11 +764,11 @@ def mantis(info, pipeline_steps):
     '''
         Make array jobs for mantis.
     '''
-    tool = 'mantis'
+    mantis_version = info.get_software_version('mantis_wgs')
+    tool = 'mantis.' + mantis_version
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
     pipe.mantis_bed = info.add_to_pipe('mantis_bed')
-    mantis_version = info.get_software_version('mantis_wgs')
     for pair_name in info.pair_names:
         step_names = []
         tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
@@ -806,14 +806,16 @@ def mutect2(info, pipeline_steps):
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
     pipe.padding = info.padding
-    tool = 'mutect2'
     if info.library == 'WGS':
         mutect2_version = info.get_software_version('mutect2_wgs')
+    elif info.library == 'Exome':
+        mutect2_version = info.get_software_version('mutect2_exome')
+    tool = 'mutect2.' + mutect2_version
+    if info.library == 'WGS':
         info.run_info = Parallel_run(info, tool=tool,
                                      step_name='mutect2_wgs',
                                      type='')
     elif info.library == 'Exome':
-        mutect2_version = info.get_software_version('mutect2_exome')
         info.run_info = Parallel_run(info, tool=tool,
                                      step_name='mutect2_exome',
                                      type='')
@@ -894,7 +896,8 @@ def strelka2(info, pipeline_steps):
     #  Create Caller pipeline object for
     #  each sample
     #  ========================================
-    tool = 'strelka2'
+    strelka2_version = info.get_software_version('strelka2')
+    tool = 'strelka2.' + strelka2_version
     pipe.mv_temp = info.parent_dir + '/callers/strelka/mv_temp.py'
     pipe.reference_fa = info.reference_fa
     for pair_name in info.pair_names:
@@ -905,7 +908,6 @@ def strelka2(info, pipeline_steps):
         #  strelka2
         #  =================
         step_name = 'strelka2'
-        strelka2_version = info.get_software_version(step_name)
         tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
         pipe.strelka_dir = [tmp_out_prefix + '/output']
         pipe.int_h_vmem = info.h_vmem.replace('G', '')
