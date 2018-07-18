@@ -638,20 +638,30 @@ def svaba(info, pipeline_steps):
         tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
         pipe.svaba_dir = [tmp_out_prefix + '/output']
         pipe.svaba_gz = [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.sv.vcf.gz']
+        pipe.svaba_indel_gz = [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.indel.vcf.gz']
         step_names += ['svaba_exome']
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
         out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name
         final_vcf = out_prefix + '.' + type + '.' + tool + '.v' + svaba_version + '.vcf'
+        final_indel_vcf = out_prefix + '.' + 'indel' + '.' + tool + '.v' + svaba_version + '.vcf'
         pipeline_steps = add_command(in_vcf=list(pipe.svaba_gz),
                                      out_vcf=[final_vcf],
                                      pipeline_steps=pipeline_steps,
-                                     step_names=['svaba_wgs'],
+                                     step_names=['svaba_wgs', 'svaba_exome'],
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
                                      tool=tool,
                                      type=type)
+         pipeline_steps = add_command(in_vcf=list(pipe.svaba_indel_gz),
+                                      out_vcf=[final_indel_vcf],
+                                      pipeline_steps=pipeline_steps,
+                                      step_names=['svaba_wgs'],
+                                      pair_info=info.pair_info[pair_name],
+                                      info=info,
+                                      tool=tool,
+                                      type=type)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -918,7 +928,7 @@ def strelka2(info, pipeline_steps):
         pipeline_steps = add_command(in_vcf=[snv_out_vcf],
                                      out_vcf=[snv_final_vcf],
                                      pipeline_steps=pipeline_steps,
-                                     step_names=['strelka2', 'select_variants'],
+                                     step_names=['strelka2_exome', 'strelka2', 'select_variants'],
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
                                      tool=tool,
@@ -927,7 +937,7 @@ def strelka2(info, pipeline_steps):
         pipeline_steps = add_command(in_vcf=[indel_out_vcf],
                                      out_vcf=[indel_final_vcf],
                                      pipeline_steps=pipeline_steps,
-                                     step_names=['strelka2', 'select_variants'],
+                                     step_names=['strelka2_exome', 'strelka2', 'select_variants'],
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
                                      tool=tool,
