@@ -229,7 +229,9 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
                                           shell_id=shell_id,
                                           info=info)
     else:
-        log.info('PASSING ', tool, info.library, step_libraries)
+        log.info('PASSING calling step named:' + ' '.join([' '.join(step_names),
+                                             'tool: ' + tool, 'current: ' + info.library,
+                                             'required: ' + ' '.join(step_libraries)]))
     return pipeline_steps
 
 
@@ -361,12 +363,16 @@ def excavator2(info, pipeline_steps):
         #  =================
         #  Create EXCAVATORDataAnalysis.txt
         #  =================
-        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name
-        pipe.output = out_prefix
-        pipe.excavator2_HSLMResults = [out_prefix + '/Results/' + tumor + '/HSLMResults_' + tumor + '.txt']
-        pipe.excavator2_fastcalls = [out_prefix + '/Results/' + tumor +  '/FastCallResults_' + tumor + '.txt']
-        pipe.excavator2_regioncalls = [out_prefix + '/Results/' + tumor +  '/EXCAVATORRegionCall_' + tumor + '.vcf']
-        pipe.excavator2_windowcalls = [out_prefix + '/Results/' + tumor +  '/EXCAVATORWindowCall_' + tumor + '.vcf']
+        pipe.tumor = tumor
+        pipe.output = [info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name]
+        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/'
+        pipe.excavator2_HSLMResults = [out_prefix + '/Results/HSLMResults_' + tumor + '.txt']
+        pipe.excavator2_fastcalls = [out_prefix + '/Results/FastCallResults_' + tumor + '.txt']
+        pipe.excavator2_regioncalls = [out_prefix + '/Results/EXCAVATORRegionCall_' + tumor + '.vcf']
+        pipe.excavator2_windowcalls = [out_prefix + '/Results/EXCAVATORWindowCall_' + tumor + '.vcf']
+        pipe.excavator2_plots = []
+        for chrom in info.chroms:
+            pipe.excavator2_plots.append(out_prefix + '/Plots/PlotResults_' + chrom + '.pdf')
         step_names.append('excavator2')
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
