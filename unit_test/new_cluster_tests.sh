@@ -1,4 +1,44 @@
 #  ======================================
+#  Kancero6 calling test
+#  ======================================
+# RUNNING (for new lancet...)
+# Exome
+/nethome/jshelton/stable/kancero/kancero6 \
+--project /data/analysis/test/Project_SomaticV2_GRCh38_WES \
+pipeline run_beta \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_Exome_ER \
+--q_project compbio \
+--library Exome \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
+
+# WGS
+/nethome/jshelton/stable/kancero/kancero6 \
+--project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38 \
+pipeline run_beta \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_WGS_ER \
+--q_project compbio \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
+#  ======================================
+#  Report test
+#  ======================================
+project='/gpfs/internal/analysis/slomai-1454/Project_SLO_13419_B01_PDX_Exome_AnalysisOnly'
+
+~/stable/pipelines/somatic/kancero \
+--colorized \
+--project ${project} \
+pipeline create-reports \
+--TN_file /gpfs/commons/groups/compbio/projects/Project_SLO_13419_B01_PDX_Exome_AnalysisOnly/metadata/tumor_normal_pairs.txt \
+--library Exome \
+--analyses SNV INDEL \
+--genome Human_GRCh37
+
+
+#  ======================================
 #  Data location (tests requiring BAMs)
 #  ======================================
 # WGS:
@@ -16,6 +56,7 @@
 # test merge
 # RUNNING
 /nethome/jshelton/stable/kancero/kancero6 \
+--recordless \
 --project /gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_Exome_ER \
 pipeline post-process \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
