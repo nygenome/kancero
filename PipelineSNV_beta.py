@@ -633,7 +633,7 @@ def lancet(info, pipeline_steps):
     tool_v = 'lancet_' + lancet_version
     pipe.reference_fa = info.reference_fa
     info.run_info = Parallel_run(info, tool=tool,
-                                 tool=tool_v,
+                                 tool_v=tool_v,
                                  step_name='lancet_exome',
                                  type='')
     for pair_name in info.pair_names:
@@ -914,12 +914,12 @@ def mutect2(info, pipeline_steps):
     tool_v = 'mutect2_' + mutect2_version
     if info.library == 'WGS':
         info.run_info = Parallel_run(info, tool=tool,
-                                     tool=tool_v,
+                                     tool_v=tool_v,
                                      step_name='mutect2_wgs',
                                      type='')
     elif info.library == 'Exome':
         info.run_info = Parallel_run(info, tool=tool,
-                                     tool=tool_v,
+                                     tool_v=tool_v,
                                      step_name='mutect2_exome',
                                      type='')
     pipe.mutect2_version = mutect2_version
