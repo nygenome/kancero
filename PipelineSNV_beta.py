@@ -433,19 +433,19 @@ def facets(info, pipeline_steps):
             else:
                 pipe.run_FACETS_R = parent_dir + '/callers/facets/run_FACETS.R'
             pipe.sample = pair_name
-            pipe.purity_ploidy = [pipe.facets_dir[0] + '/' + pair_name + '.purity_ploidy.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_table = [pipe.facets_dir[0] + '/' + pair_name + '.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_plot = [pipe.facets_dir[0] + '/' + pair_name + '.' + tool + '.v' + facets_version + '.png']
-            pipe.facets_procSample_jseg = [pipe.facets_dir[0] + '/' + pair_name + '.procSample-jseg.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_procSample_out = [pipe.facets_dir[0] + '/' + pair_name + '.procSample-out.' + tool + '.v' + facets_version + '.png']
+            pipe.purity_ploidy = [pipe.facets_dir[0] + '/' + pair_name + '.purity_ploidy.cnv.' + tool + '.v' + facets_version + '.txt']
+            pipe.facets_table = [pipe.facets_dir[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.txt']
+            pipe.facets_plot = [pipe.facets_dir[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.png']
+            pipe.facets_procSample_jseg = [pipe.facets_dir[0] + '/' + pair_name + '.procSample-jseg.cnv.' + tool + '.v' + facets_version + '.txt']
+            pipe.facets_procSample_out = [pipe.facets_dir[0] + '/' + pair_name + '.procSample-out.cnv.' + tool + '.v' + facets_version + '.txt']
             #  ============================
             #  Final output move
             #  ============================
-            pipe.purity_ploidy_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.purity_ploidy.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_table_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_plot_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.' + tool + '.v' + facets_version + '.png']
-            pipe.facets_procSample_jseg_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.procSample-jseg.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_procSample_out_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.procSample-out.' + tool + '.v' + facets_version + '.png']
+            pipe.purity_ploidy_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.purity_ploidy.cnv.' + tool + '.v' + facets_version + '.txt']
+            pipe.facets_table_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.txt']
+            pipe.facets_plot_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.png']
+            pipe.facets_procSample_jseg_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.procSample-jseg.cnv.' + tool + '.v' + facets_version + '.txt']
+            pipe.facets_procSample_out_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.procSample-out.cnv.' + tool + '.v' + facets_version + '.txt']
             
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
