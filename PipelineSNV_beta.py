@@ -298,7 +298,7 @@ def excavator2(info, pipeline_steps):
         Make array jobs for Excavator2.
     '''
     excavator2_version = info.get_software_version('excavator2')
-    tool = 'excavator2.' + excavator2_version
+    tool = 'excavator2_' + excavator2_version
     pipe.reference_fa = info.reference_fa
     for num, pair_name in enumerate(info.pair_names):
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -400,7 +400,7 @@ def facets(info, pipeline_steps):
         Make array jobs for FACETs.
     '''
     facets_version = info.get_software_version('facets_exome')
-    tool = 'facets.' + facets_version
+    tool = 'facets_' + facets_version
     pipe.reference_fa = info.reference_fa
     facets_version = info.get_software_version('facets_exome')
     pipe.facets_markers = info.add_to_pipe('facets_markers') # only exists for GRCh37 and GRCh38 now
@@ -455,7 +455,7 @@ def delly2(info, pipeline_steps):
         Make array jobs for Delly2.
     '''
     delly_version = info.get_software_version('delly2_wgs')
-    tool = 'delly2.' + delly_version
+    tool = 'delly2_' + delly_version
     pipe.reference_fa = info.reference_fa
     for pair_name in info.pair_names:
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -507,7 +507,7 @@ def lumpy(info, pipeline_steps):
     #  =================
     if info.library == 'WGS':
         lumpy_version = info.get_software_version('lumpy_wgs')
-        tool = 'lumpy.' + lumpy_version
+        tool = 'lumpy_' + lumpy_version
         pipe.reference_fa = info.reference_fa
         for pair_name in info.pair_names:
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -624,7 +624,7 @@ def lancet(info, pipeline_steps):
         Default lancet padding is 300 so no need to add 300 here
     '''
     lancet_version = info.get_software_version('lancet_exome')
-    tool = 'lancet.' + lancet_version
+    tool = 'lancet_' + lancet_version
     pipe.reference_fa = info.reference_fa
     info.run_info = Parallel_run(info, tool='lancet',
                                  step_name='lancet_exome',
@@ -667,7 +667,7 @@ def svaba(info, pipeline_steps):
         Make array jobs for svaba.
     '''
     svaba_version = info.get_software_version('svaba_wgs')
-    tool = 'svaba.' + svaba_version
+    tool = 'svaba_' + svaba_version
     pipe.reference_fa = info.reference_fa
     pipe.svaba_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed_50']]
     pipe.dbsnp = [info.genome_templates[info.reference]['svaba_dbsnp']]
@@ -758,7 +758,7 @@ def manta(info, pipeline_steps):
         Make array jobs for manta.
     '''
     manta_version = info.get_software_version('manta_wgs')
-    tool = 'manta.' + manta_version
+    tool = 'manta_' + manta_version
     pipe.reference_fa = info.reference_fa
     pipe.int_h_vmem = info.h_vmem.replace('G', '')
     for pair_name in info.pair_names:
@@ -789,7 +789,7 @@ def haplotypecaller(info, pipeline_steps):
         Make array jobs for haplotypecaller.
     '''
     haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
-    tool = 'haplotypecaller.' + haplotypecaller_version
+    tool = 'haplotypecaller_' + haplotypecaller_version
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
     pipe.padding = info.padding
@@ -828,7 +828,7 @@ def mantis(info, pipeline_steps):
         Make array jobs for mantis.
     '''
     mantis_version = info.get_software_version('mantis_wgs')
-    tool = 'mantis.' + mantis_version
+    tool = 'mantis_' + mantis_version
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
     pipe.mantis_bed = info.add_to_pipe('mantis_bed')
@@ -873,7 +873,7 @@ def mutect2(info, pipeline_steps):
         mutect2_version = info.get_software_version('mutect2_wgs')
     elif info.library == 'Exome':
         mutect2_version = info.get_software_version('mutect2_exome')
-    tool = 'mutect2.' + mutect2_version
+    tool = 'mutect2_' + mutect2_version
     if info.library == 'WGS':
         info.run_info = Parallel_run(info, tool=tool,
                                      step_name='mutect2_wgs',
@@ -960,7 +960,7 @@ def strelka2(info, pipeline_steps):
     #  each sample
     #  ========================================
     strelka2_version = info.get_software_version('strelka2')
-    tool = 'strelka2.' + strelka2_version
+    tool = 'strelka2_' + strelka2_version
     pipe.mv_temp = info.parent_dir + '/callers/strelka/mv_temp.py'
     pipe.reference_fa = info.reference_fa
     for pair_name in info.pair_names:
