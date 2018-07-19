@@ -174,7 +174,7 @@ def prep_vcfs(info, pipeline_steps):
             if tool_name in tool_metadata:
                 tool_info = tool_metadata[tool_name]
                 pipe.vcf = [results.final_vcfs[tool_info.tool][tool_info.type][pair_name]]
-                pipe.vcf_corrected = [pipe.temp_dir[0] + '/' + pair_name + tool_info.type + '.' + tool_info.tool + '.v' + tool_info.version + '.reheader.vcf']
+                pipe.vcf_corrected = [pipe.temp_dir[0] + '/' + pair_name  + '.' + tool_info.type + '.' + tool_info.tool + '.v' + tool_info.version + '.reheader.vcf']
                 pipeline_steps += pipe.make_chain(step_names=step_names,
                                                   sample=pair_name,
                                                   split_files=True,
@@ -189,7 +189,7 @@ def prep_vcfs(info, pipeline_steps):
         pipe.reference_2bit = info.add_to_pipe('reference_2bit')
         pipe.ref_check_vcf = parent_dir + '/util/ref_check_vcf.py'
         pipe.vcf = [results.final_vcfs['lancet']['indel'][pair_name]]
-        pipe.vcf_corrected = [results.final_vcfs['lancet']['indel'][pair_name].replace('.vcf', '_corrected.vcf')]
+        pipe.vcf_corrected = [results.final_vcfs['lancet']['indel'][pair_name].replace('.vcf', '.corrected.vcf')]
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           split_files=True,
@@ -215,7 +215,7 @@ def merge(info, pipeline_steps):
         step_names = ['merge_vcfs_exome']
         step_names.append('merge_vcfs_wgs')
         if info.library == 'WGS':
-            pipe.manta_vcf = [info.results.final_vcfs['manta']['indel'][pair_name]]
+            pipe.manta_vcf = [info.results.final_vcfs['manta']['sv'][pair_name]]
         pipe.lancet_vcf = [info.results.final_vcfs['lancet']['indel'][pair_name]]
         pipe.strelka2_indel_vcf = [info.results.final_vcfs['strelka2']['indel'][pair_name]]
         pipe.strelka2_snv_vcf = [info.results.final_vcfs['strelka2']['snv'][pair_name]]
