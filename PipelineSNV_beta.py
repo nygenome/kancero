@@ -45,9 +45,10 @@ class Parallel_run(object):
     '''
         Object for jobs with multiple output files
     '''
-    def __init__(self, info, tool, step_name, type):
+    def __init__(self, info, tool, tool_v, step_name, type):
         self.info = info
         self.tool = tool
+        self.tool_v = tool_v
         self.step_name = step_name
         if type != '':
             self.type = '.' + type
@@ -75,8 +76,8 @@ class Parallel_run(object):
             pipe.tumor = self.info.pair_info[pair_name].tumor
             pipe.normal = self.info.pair_info[pair_name].normal
             step_names = []
-            final_dir = self.info.pair_info[pair_name].sample_dir[0] + '/' + self.tool
-            tmp_out_prefix = self.info.pair_info[pair_name].sample_dir[0] + '/' + self.tool + '/tmp'
+            final_dir = self.info.pair_info[pair_name].sample_dir[0] + '/' + self.tool_v
+            tmp_out_prefix = self.info.pair_info[pair_name].sample_dir[0] + '/' + self.tool_v + '/tmp'
             pipe.temp_dir = [tmp_out_prefix]
             if len(self.vcfs_to_merge[pair_name]) > 0:
                 # =================================
@@ -100,7 +101,7 @@ class Parallel_run(object):
                                              step_names=alignment_step_names,
                                              pair_info=self.info.pair_info[pair_name],
                                              info=self.info,
-                                             tool=self.tool)
+                                             tool=self.tool_v)
             for i in self.other_vcfs_to_merge:
                 # =================================
                 # Merge sort variables
@@ -125,7 +126,7 @@ class Parallel_run(object):
                                              step_names=alignment_step_names,
                                              pair_info=self.info.pair_info[pair_name],
                                              info=self.info,
-                                             tool=self.tool,
+                                             tool=self.tool_v,
                                              shell_id=str(i))
         return pipeline_steps
 
@@ -298,7 +299,8 @@ def excavator2(info, pipeline_steps):
         Make array jobs for Excavator2.
     '''
     excavator2_version = info.get_software_version('excavator2')
-    tool = 'excavator2_' + excavator2_version
+    tool = 'excavator2'
+    tool_v = 'excavator2_' + excavator2_version
     pipe.reference_fa = info.reference_fa
     for num, pair_name in enumerate(info.pair_names):
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -308,7 +310,7 @@ def excavator2(info, pipeline_steps):
         #  =================
         #  make config files
         #  =================
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         excavator2_dir = tmp_out_prefix + '/output'
         excavator2_dir_tumor = excavator2_dir + '/' + tumor
         excavator2_dir_normal = excavator2_dir + '/' + normal
@@ -364,8 +366,8 @@ def excavator2(info, pipeline_steps):
         #  Create EXCAVATORDataAnalysis.txt
         #  =================
         pipe.tumor = tumor
-        pipe.output = [info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name]
-        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/'
+        pipe.output = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name]
+        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/'
         pipe.excavator2_HSLMResults = [out_prefix + '/Results/HSLMResults_' + tumor + '.txt']
         pipe.excavator2_fastcalls = [out_prefix + '/Results/FastCallResults_' + tumor + '.txt']
         pipe.excavator2_regioncalls = [out_prefix + '/Results/EXCAVATORRegionCall_' + tumor + '.vcf']
@@ -384,14 +386,14 @@ def excavator2(info, pipeline_steps):
                                          step_names=['excavator2'],
                                          pair_info=info.pair_info[pair_name],
                                          info=info,
-                                         tool=tool)
+                                         tool=tool_v)
             pipeline_steps = add_command(in_vcf=list(pipe.excavator2_windowcalls),
                                          out_vcf=list(pipe.excavator2_windowcalls),
                                          pipeline_steps=pipeline_steps,
                                          step_names=['excavator2'],
                                          pair_info=info.pair_info[pair_name],
                                          info=info,
-                                         tool=tool)
+                                         tool=tool_v)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -400,7 +402,8 @@ def facets(info, pipeline_steps):
         Make array jobs for FACETs.
     '''
     facets_version = info.get_software_version('facets_exome')
-    tool = 'facets_' + facets_version
+    tool = 'facets'
+    tool_v = 'facets_' + facets_version
     pipe.reference_fa = info.reference_fa
     facets_version = info.get_software_version('facets_exome')
     pipe.facets_markers = info.add_to_pipe('facets_markers') # only exists for GRCh37 and GRCh38 now
@@ -409,9 +412,9 @@ def facets(info, pipeline_steps):
         for pair_name in info.pair_names:
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
             pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
-            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
             pipe.facets_dir = [tmp_out_prefix + '/output']
-            pipe.facets_dir_final = [info.pair_info[pair_name].sample_dir[0] + '/' + tool ]
+            pipe.facets_dir_final = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v ]
             pipe.bed_file = [info.interval_list_templates[info.reference][info.interval_list]['bed']]
             step_name = 'facets_make_bed'
             step_names = [step_name]
@@ -455,12 +458,13 @@ def delly2(info, pipeline_steps):
         Make array jobs for Delly2.
     '''
     delly_version = info.get_software_version('delly2_wgs')
-    tool = 'delly2_' + delly_version
+    tool = 'delly2'
+    tool_v = 'delly2_' + delly_version
     pipe.reference_fa = info.reference_fa
     for pair_name in info.pair_names:
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.delly_dir = [tmp_out_prefix + '/output']
         for sv_type in ['DEL', 'DUP', 'INV', 'BND', 'INS']:
             step_names = ['delly2_wgs']
@@ -507,7 +511,8 @@ def lumpy(info, pipeline_steps):
     #  =================
     if info.library == 'WGS':
         lumpy_version = info.get_software_version('lumpy_wgs')
-        tool = 'lumpy_' + lumpy_version
+        tool = 'lumpy'
+        tool_v = 'lumpy_' + lumpy_version
         pipe.reference_fa = info.reference_fa
         for pair_name in info.pair_names:
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -518,7 +523,7 @@ def lumpy(info, pipeline_steps):
             #  make discordant bams
             #  =================
             step_names = ['get_discordant']
-            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
             pipe.lumpy_dir = [tmp_out_prefix + '/output']
             tumor_discordant_bam = pipe.lumpy_dir[0] + '/' + tumor + '_discordant.bam'
             pipe.final_bam = list(pipe.tumor_final_bam)
@@ -624,15 +629,17 @@ def lancet(info, pipeline_steps):
         Default lancet padding is 300 so no need to add 300 here
     '''
     lancet_version = info.get_software_version('lancet_exome')
-    tool = 'lancet_' + lancet_version
+    tool = 'lancet'
+    tool_v = 'lancet_' + lancet_version
     pipe.reference_fa = info.reference_fa
-    info.run_info = Parallel_run(info, tool='lancet',
+    info.run_info = Parallel_run(info, tool=tool,
+                                 tool=tool_v,
                                  step_name='lancet_exome',
                                  type='')
     for pair_name in info.pair_names:
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.lancet_dir = [tmp_out_prefix + '/output']
         pipe.lancet_exome_vcfs = []
         for chrom in info.chroms:
@@ -667,7 +674,8 @@ def svaba(info, pipeline_steps):
         Make array jobs for svaba.
     '''
     svaba_version = info.get_software_version('svaba_wgs')
-    tool = 'svaba_' + svaba_version
+    tool = 'svaba'
+    tool_v = 'svaba_' + svaba_version
     pipe.reference_fa = info.reference_fa
     pipe.svaba_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed_50']]
     pipe.dbsnp = [info.genome_templates[info.reference]['svaba_dbsnp']]
@@ -676,7 +684,7 @@ def svaba(info, pipeline_steps):
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
         step_names = ['svaba_wgs']
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.svaba_dir = [tmp_out_prefix + '/output']
         pipe.svaba_gz = [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.sv.vcf.gz']
         pipe.svaba_indel_gz = [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.indel.vcf.gz']
@@ -706,8 +714,8 @@ def svaba(info, pipeline_steps):
                                      pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.sv.vcf.gz.tbi']
         pipe.mv_files = list(pipe.svaba_internal_input)
         pipe.mv_files_list = ' '.join(pipe.mv_files)
-        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name
-        pipe.mv_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/']
+        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
+        pipe.mv_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/']
         pipe.svaba_internal_output = [out_prefix + '.alignments.txt.gz',
                                       out_prefix + '.bps.txt.gz',
                                       out_prefix + '.contigs.bam',
@@ -733,7 +741,7 @@ def svaba(info, pipeline_steps):
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
-        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name
+        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
         final_vcf = out_prefix + '.' + 'sv' + '.' + tool + '.v' + svaba_version + '.vcf'
         final_indel_vcf = out_prefix + '.' + 'indel' + '.' + tool + '.v' + svaba_version + '.vcf'
         pipeline_steps = add_command(in_vcf=list(pipe.svaba_gz),
@@ -742,14 +750,14 @@ def svaba(info, pipeline_steps):
                                      step_names=['svaba_wgs', 'svaba_exome'],
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
-                                     tool=tool)
+                                     tool=tool_v)
         pipeline_steps = add_command(in_vcf=list(pipe.svaba_indel_gz),
                                      out_vcf=[final_indel_vcf],
                                      pipeline_steps=pipeline_steps,
                                      step_names=['svaba_wgs'],
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
-                                     tool=tool)
+                                     tool=tool_v)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -758,18 +766,19 @@ def manta(info, pipeline_steps):
         Make array jobs for manta.
     '''
     manta_version = info.get_software_version('manta_wgs')
-    tool = 'manta_' + manta_version
+    tool = 'manta'
+    tool_v = 'manta_' + manta_version
     pipe.reference_fa = info.reference_fa
     pipe.int_h_vmem = info.h_vmem.replace('G', '')
     for pair_name in info.pair_names:
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
         step_names = ['manta_wgs']
         pipe.manta_dir = [tmp_out_prefix + '/output']
         pipe.manta_gz = [pipe.manta_dir[0] + '/results/variants/somaticSV.vcf.gz']
         pipe.runWorkflow = [pipe.manta_dir[0] + '/runWorkflow.py']
-        pipe.final_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool]
+        pipe.final_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v]
         pipe.variants_dir = [pipe.final_dir[0] + '/variants']
         pipe.stats_dir = [pipe.final_dir[0] + '/stats']
         pipe.evidence_dir = [pipe.final_dir[0] + '/evidence']
@@ -797,7 +806,7 @@ def manta(info, pipeline_steps):
                                      step_names=['manta_wgs'],
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
-                                     tool=tool)
+                                     tool=tool_v)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -806,7 +815,8 @@ def haplotypecaller(info, pipeline_steps):
         Make array jobs for haplotypecaller.
     '''
     haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
-    tool = 'haplotypecaller_' + haplotypecaller_version
+    tool = 'haplotypecaller'
+    tool_v = 'haplotypecaller_' + haplotypecaller_version
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
     pipe.padding = info.padding
@@ -815,19 +825,19 @@ def haplotypecaller(info, pipeline_steps):
         #  =================
         #  WGS step
         #  =================
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.temp_dir = [tmp_out_prefix]
         step_names = ['haplotypecaller_wgs']
         #  =================
         #  WGS step
         #  =================
         step_names += ['haplotypecaller_exome']
-        pipe.haplotypecaller_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/output']
+        pipe.haplotypecaller_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/output']
         pipe.haplotypecaller_vcf = [pipe.haplotypecaller_dir[0] + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.vcf']
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
-        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name
+        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
         germ_final_vcf = out_prefix  + '.' + tool + '.v' + haplotypecaller_version + '.vcf'
         pipeline_steps = add_command(in_vcf=list(pipe.haplotypecaller_vcf),
                                      out_vcf=[germ_final_vcf],
@@ -836,7 +846,7 @@ def haplotypecaller(info, pipeline_steps):
                                                  'haplotypecaller_exome'],
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
-                                     tool=tool)
+                                     tool=tool_v)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -845,13 +855,14 @@ def mantis(info, pipeline_steps):
         Make array jobs for mantis.
     '''
     mantis_version = info.get_software_version('mantis_wgs')
-    tool = 'mantis_' + mantis_version
+    tool = 'mantis'
+    tool_v = 'mantis_' + mantis_version
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
     pipe.mantis_bed = info.add_to_pipe('mantis_bed')
     for pair_name in info.pair_names:
         step_names = []
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         mantis_dir = tmp_out_prefix + '/output'
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
@@ -865,7 +876,7 @@ def mantis(info, pipeline_steps):
         #  Mantis Exome
         #  =================
         step_names += ['mantis_exome']
-        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name
+        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
         pipe.mantis_exome_txt = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt']
         pipe.mantis_wxs_status = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt.status']
         pipe.mantis_wxs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts_filtered.txt']
@@ -899,19 +910,22 @@ def mutect2(info, pipeline_steps):
         mutect2_version = info.get_software_version('mutect2_wgs')
     elif info.library == 'Exome':
         mutect2_version = info.get_software_version('mutect2_exome')
-    tool = 'mutect2_' + mutect2_version
+    tool = 'mutect2'
+    tool_v = 'mutect2_' + mutect2_version
     if info.library == 'WGS':
         info.run_info = Parallel_run(info, tool=tool,
+                                     tool=tool_v,
                                      step_name='mutect2_wgs',
                                      type='')
     elif info.library == 'Exome':
         info.run_info = Parallel_run(info, tool=tool,
+                                     tool=tool_v,
                                      step_name='mutect2_exome',
                                      type='')
     pipe.mutect2_version = mutect2_version
     info.run_info.other_vcfs_to_merge[1] = {} # unfiltered variants
     for pair_name in info.pair_names:
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.temp_dir = [tmp_out_prefix]
         pipe.tumor = info.pair_info[pair_name].tumor
         pipe.normal = info.pair_info[pair_name].normal
@@ -986,7 +1000,8 @@ def strelka2(info, pipeline_steps):
     #  each sample
     #  ========================================
     strelka2_version = info.get_software_version('strelka2')
-    tool = 'strelka2_' + strelka2_version
+    tool = 'strelka2'
+    tool_v = 'strelka2_' + strelka2_version
     pipe.mv_temp = info.parent_dir + '/callers/strelka2/mv_temp.py'
     pipe.reference_fa = info.reference_fa
     for pair_name in info.pair_names:
@@ -997,7 +1012,7 @@ def strelka2(info, pipeline_steps):
         #  strelka2
         #  =================
         step_name = 'strelka2'
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp'
+        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.strelka_dir = [tmp_out_prefix + '/output']
         pipe.int_h_vmem = info.h_vmem.replace('G', '')
         pipe.runWorkflow = [pipe.strelka_dir[0] + '/runWorkflow.py']
@@ -1040,7 +1055,7 @@ def strelka2(info, pipeline_steps):
             # no select variant step needed for WGS strelka
             indel_out_vcf = pipe.strelka_gz_indel[0]
             snv_out_vcf = pipe.strelka_gz_snv[0]
-        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name
+        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
         snv_final_vcf = out_prefix + '.snv.strelka2.v' + strelka2_version + '.vcf'
         pipeline_steps = add_command(in_vcf=[snv_out_vcf],
                                      out_vcf=[snv_final_vcf],
@@ -1048,7 +1063,7 @@ def strelka2(info, pipeline_steps):
                                      step_names=['strelka2_exome', 'strelka2', 'select_variants'],
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
-                                     tool=tool)
+                                     tool=tool_v)
         indel_final_vcf = out_prefix + '.indel.strelka2.v' + strelka2_version + '.vcf'
         pipeline_steps = add_command(in_vcf=[indel_out_vcf],
                                      out_vcf=[indel_final_vcf],
@@ -1056,7 +1071,7 @@ def strelka2(info, pipeline_steps):
                                      step_names=['strelka2_exome', 'strelka2', 'select_variants'],
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
-                                     tool=tool)
+                                     tool=tool_v)
     return pipeline_steps, len(info.pair_names)
 
 
