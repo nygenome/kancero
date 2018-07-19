@@ -987,7 +987,7 @@ def strelka2(info, pipeline_steps):
     #  ========================================
     strelka2_version = info.get_software_version('strelka2')
     tool = 'strelka2_' + strelka2_version
-    pipe.mv_temp = info.parent_dir + '/callers/strelka/mv_temp.py'
+    pipe.mv_temp = info.parent_dir + '/callers/strelka2/mv_temp.py'
     pipe.reference_fa = info.reference_fa
     for pair_name in info.pair_names:
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam

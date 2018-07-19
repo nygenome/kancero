@@ -3,7 +3,7 @@
 #  ======================================
 # RUNNING (for new lancet...)
 # Exome
-/nethome/jshelton/stable/kancero/kancero6 \
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --project /data/analysis/test/Project_SomaticV2_GRCh38_WES \
 pipeline run_beta \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
@@ -14,7 +14,7 @@ pipeline run_beta \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
 
 # WGS
-/nethome/jshelton/stable/kancero/kancero6 \
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38 \
 pipeline run_beta \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt \
@@ -55,7 +55,7 @@ pipeline create-reports \
 
 # test merge
 # RUNNING
-/nethome/jshelton/stable/kancero/kancero6 \
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --recordless \
 --project /gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_Exome_ER \
 pipeline post-process \
@@ -69,9 +69,9 @@ pipeline post-process \
 
 # RUNNING (for svaba...)
 # Exome
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
---repository /nethome/jshelton/stable/pipelines/somatic \
+--repository /gpfs/commons/home/jshelton/stable/pipelines/somatic \
 --project /data/analysis/test/Project_SomaticV2_GRCh38_WES \
 pipeline run_beta \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
@@ -83,9 +83,9 @@ pipeline run_beta \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
 
 # WGS
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
---repository /nethome/jshelton/stable/pipelines/somatic \
+--repository /gpfs/commons/home/jshelton/stable/pipelines/somatic \
 --project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38 \
 pipeline run_beta \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt \
@@ -164,13 +164,13 @@ pipeline run_beta \
 project='/gpfs/commons/groups/compbio/projects/Project_cram_compression'
 project='/gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_Exome_ER'
 project='/gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_WGS_ER'
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
 --project ${project} \
 pipeline usage
 
 project='/gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_WGS_ER'
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
 --project ${project} \
 pipeline create-reports-beta \
@@ -188,9 +188,9 @@ pipeline create-reports-beta \
 
 # RUNNING (for svaba...)
 # Exome
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
---repository /nethome/jshelton/stable/pipelines/somatic \
+--repository /gpfs/commons/home/jshelton/stable/pipelines/somatic \
 --project /data/analysis/test/Project_SomaticV2_GRCh38_WES \
 pipeline run_beta \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
@@ -202,9 +202,9 @@ pipeline run_beta \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
 
 # WGS
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
---repository /nethome/jshelton/stable/pipelines/somatic \
+--repository /gpfs/commons/home/jshelton/stable/pipelines/somatic \
 --project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38 \
 pipeline run_beta \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt \
@@ -219,9 +219,9 @@ pipeline run_beta \
 #  Write to East River
 #  ==============================
 # Exome
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
---repository /nethome/jshelton/stable/pipelines/somatic \
+--repository /gpfs/commons/home/jshelton/stable/pipelines/somatic \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
 pipeline run_beta \
 --TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
@@ -234,9 +234,9 @@ pipeline run_beta \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
 
 # WGS
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
---repository /nethome/jshelton/stable/pipelines/somatic \
+--repository /gpfs/commons/home/jshelton/stable/pipelines/somatic \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
 pipeline run_beta \
 --TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
@@ -392,9 +392,9 @@ pipeline run_beta \
 #  Mantis
 #  ==============================
 # Exome
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
---repository /nethome/jshelton/stable/pipelines/somatic \
+--repository /gpfs/commons/home/jshelton/stable/pipelines/somatic \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
 pipeline run_beta \
 --TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
@@ -407,9 +407,9 @@ pipeline run_beta \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
 
 # WGS
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
---repository /nethome/jshelton/stable/pipelines/somatic \
+--repository /gpfs/commons/home/jshelton/stable/pipelines/somatic \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
 pipeline run_beta \
 --TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
@@ -425,7 +425,7 @@ pipeline run_beta \
 #  Port preprocessing to ER
 #  ==============================
 # Exome
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
 pipeline run_beta \
@@ -438,7 +438,7 @@ pipeline run_beta \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
 # WGS
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --colorized \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
 pipeline run_beta \
@@ -454,11 +454,11 @@ pipeline run_beta \
 conda activate pipenv3
 report_prefix='/gpfs/commons/home/jshelton/porting_requirements/porting_requirements_v6_WGS'
 cp /gpfs/commons/home/jshelton/porting_requirements_final.pmd ${report_prefix}.pmd
-/nethome/jshelton/miniconda2/envs/pipenv3/bin/pweave --kernel python3 -f md2html ${report_prefix}.pmd
+/gpfs/commons/home/jshelton/miniconda2/envs/pipenv3/bin/pweave --kernel python3 -f md2html ${report_prefix}.pmd
 
 report_prefix='/gpfs/commons/home/jshelton/porting_requirements/porting_requirements_v6_Exome'
 cp /gpfs/commons/home/jshelton/porting_requirements_final.pmd ${report_prefix}.pmd
-/nethome/jshelton/miniconda2/envs/pipenv3/bin/pweave --kernel python3 -f md2html ${report_prefix}.pmd
+/gpfs/commons/home/jshelton/miniconda2/envs/pipenv3/bin/pweave --kernel python3 -f md2html ${report_prefix}.pmd
 
 report_prefix='/gpfs/commons/home/jshelton/porting_requirements/porting_requirements_excavator2'
 
@@ -550,9 +550,9 @@ pipeline run_beta \
 #  Port preprocessing to ER
 #  ==============================
 # Exome
-/nethome/jshelton/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero \
 --colorized \
---repository /nethome/jshelton/pipelines/somatic \
+--repository /gpfs/commons/home/jshelton/pipelines/somatic \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
 pipeline pre-process \
 --TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting/metadata/tumor_normal_pairs.txt \
@@ -569,9 +569,9 @@ pipeline pre-process \
 --substr .R1 \
 --pdx False
 # WGS
-/nethome/jshelton/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero \
 --colorized \
---repository /nethome/jshelton/pipelines/somatic \
+--repository /gpfs/commons/home/jshelton/pipelines/somatic \
 --other_projects /data/analysis/CLIA/Project_CLIV_10800_B05_SOM_WGS \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
 pipeline pre-process \
@@ -603,7 +603,7 @@ cp ${reformat_manifest} ${final_reformat_manifest}
 cp /gpfs/commons/home/jshelton/pipelines/somatic/reports/report_gatk4_WGS.pmd \
 "${report_prefix}.pmd"
 
-/nethome/jshelton/pipelines/somatic/plotting/reformat_preprocess_qc_beta.py \
+/gpfs/commons/home/jshelton/pipelines/somatic/plotting/reformat_preprocess_qc_beta.py \
 --manifest ${final_reformat_manifest} \
 --out ${project_dir}/compbio/QC_test \
 --library Exome
@@ -620,8 +620,8 @@ grep -vFf - ${in_file} < <(grep -B 1 -A 1 "matplotlib.figure.Figure" ${in_file})
 #  ==============================
 /data/analysis/polyakk-1791/Project_POL_13182_B01_SOM_WGS/QSUB_OUT_ERR/
 # RUN Exome to compare Human_GRCh38_full_analysis_set_plus_decoy_hla (RE-RUNNING) <-
-repo_dir='/nethome/jshelton/stable/pipelines-run-test'
-repo_dir='/nethome/jshelton/pipelines'
+repo_dir='/gpfs/commons/home/jshelton/stable/pipelines-run-test'
+repo_dir='/gpfs/commons/home/jshelton/pipelines'
 ${repo_dir}/somatic/kancero -c \
 --recordless \
 --project /data/analysis/test/Project_SomaticV2_GRCh38_WES  \
@@ -699,7 +699,7 @@ conda activate pipenv3
 
 rm porting_requirements.pmd
 
-/nethome/jshelton/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
 --colorized \
 pipeline pre-process \
@@ -712,9 +712,9 @@ pipeline pre-process \
 
 cat porting_requirements.pmdheader porting_requirements.pmd > porting_requirements_final.pmd
 
-/nethome/jshelton/miniconda2/envs/pipenv3/bin/pweave --kernel python3 -f md2html porting_requirements_final.pmd
+/gpfs/commons/home/jshelton/miniconda2/envs/pipenv3/bin/pweave --kernel python3 -f md2html porting_requirements_final.pmd
 
-/nethome/jshelton/miniconda2/envs/pipenv3/bin/pweave \
+/gpfs/commons/home/jshelton/miniconda2/envs/pipenv3/bin/pweave \
 --kernel python3 \
 -f md2html \
 /gpfs/commons/home/jshelton/porting_requirements/porting_requirements_qc.pmd
@@ -722,7 +722,7 @@ cat porting_requirements.pmdheader porting_requirements.pmd > porting_requiremen
 #  ==============================
 #  PDX check DONE (GOOD)
 #  ==============================
-/nethome/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
 --project /data/analysis/NYGC/Project_preprocess_somatic_GRCh37_PDX_WGS \
 --colorized \
 pipeline pre-process \
@@ -735,7 +735,7 @@ pipeline pre-process \
 --genome Human_GRCh37_decoy \
 --out /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh37_PDX_WGS
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh37_PDX_WGS  \
 pipeline usage
 
@@ -765,11 +765,11 @@ pipeline pre-process \
 --q_project compbio \
 --out /gpfs/commons/groups/compbio/jshelton/Rat_Rnor_6.0/Project_somatic_Rat_Rnor_6_0_WGS_pre-process
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/Rat_Rnor_6.0/Project_somatic_Rat_Rnor_6_0_WGS_pre-process  \
 pipeline usage
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /data/analysis/NYGC/Project_NYGC_mem_PON_GRCh37_with_decoy_WGS  \
 pipeline usage
 
@@ -832,7 +832,7 @@ pipeline pre-process \
 --q_project compbio \
 --out /gpfs/commons/groups/compbio/jshelton/Rat_Rnor_6.0/Project_somatic_Rat_Rnor_6_0_WGS_pre-process
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/Rat_Rnor_6.0/Project_somatic_Rat_Rnor_6_0_WGS_pre-process  \
 pipeline usage
 
@@ -848,7 +848,7 @@ pipeline usage
 #  ==============================
 #  GRCh38: preprocess with gatk 3.5
 #  ==============================
-repo_dir='/nethome/jshelton/stable/pipelines'
+repo_dir='/gpfs/commons/home/jshelton/stable/pipelines'
 ${repo_dir}/somatic/kancero -c \
 --recordless \
 --project /data/analysis/NYGC/Project_preprocess_somatic_GRCh37_Exome  \
@@ -863,7 +863,7 @@ pipeline pre-process \
 project='/gpfs/commons/groups/compbio/jshelton/tests/gatk_3/Project_somatic_GRCh38_Exome_pre-process'
 project='/gpfs/commons/groups/compbio/jshelton/tests/gatk_4_qc_beta/Project_somatic_GRCh38_Exome_pre-process'
 project='/gpfs/commons/groups/compbio/jshelton/tests/gatk_4_spark/Project_somatic_GRCh38_Exome_pre-process'
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/gatk_3/Project_somatic_GRCh38_Exome_pre-process  \
 pipeline usage
 
@@ -871,8 +871,8 @@ pipeline usage
 #  ==============================
 #  GRCh38: preprocess with gatk 4.0
 #  =========================
-repo_dir='/nethome/jshelton/pipelines'
-repo_dir='/nethome/jshelton/stable/pipelines'
+repo_dir='/gpfs/commons/home/jshelton/pipelines'
+repo_dir='/gpfs/commons/home/jshelton/stable/pipelines'
 ${repo_dir}/somatic/kancero -c \
 --recordless \
 --project /data/analysis/NYGC/Project_preprocess_somatic_GRCh37_Exome  \
@@ -894,15 +894,15 @@ pipeline pre-process \
 --q_project compbio \
 --out /gpfs/commons/groups/compbio/jshelton/tests/gatk_4_qc_beta/Project_somatic_GRCh38_Exome_pre-process
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_WGS  \
 pipeline usage
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/gatk_4_qc_beta/Project_somatic_GRCh38_Exome_pre-process  \
 pipeline usage
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/gatk_4_spark/Project_somatic_GRCh38_Exome_pre-process  \
 pipeline usage
 
@@ -924,7 +924,7 @@ pipeline pre-process \
 pipelines/somatic/integrated_analysis/create_production_pptx.r \
 --parent ~/pipelines/somatic/integrated_analysis/ \
 --project /data/analysis/tuvesond-528/Project_TUV_12594_B01_SOM_WGS \
---genome_templates /nethome/jshelton/pipelines/somatic/config/dna_genome_references.json \
+--genome_templates /gpfs/commons/home/jshelton/pipelines/somatic/config/dna_genome_references.json \
 --genome Human_GRCh37 \
 --name TUV_12594_B01_SOM_WGS \
 --analyst "Molly Johnson" \
@@ -937,7 +937,7 @@ pipelines/somatic/integrated_analysis/create_production_pptx.r \
 ~/pipelines/somatic/integrated_analysis/create_production_pptx.r \
 --parent ~/pipelines/somatic/integrated_analysis/ \
 --project /data/analysis/reidb-821/Project_REI_12051_B01_SOM_WGS \
---genome_templates /nethome/jshelton/pipelines/somatic/config/dna_genome_references.json \
+--genome_templates /gpfs/commons/home/jshelton/pipelines/somatic/config/dna_genome_references.json \
 --genome Human_GRCh37 \
 --name REI_12051_B01_SOM_WGS \
 --analyst "Kanika Arora, Minita Shah, Anne-Katrin Emde" \
@@ -950,7 +950,7 @@ pipelines/somatic/integrated_analysis/create_production_pptx.r \
 ~/pipelines/somatic/integrated_analysis/create_production_pptx.r \
 --parent ~/pipelines/somatic/integrated_analysis/ \
 --project /data/analysis/reidb-821/Project_REI_12051_B01_SOM_WGS \
---genome_templates /nethome/jshelton/pipelines/somatic/config/dna_genome_references.json \
+--genome_templates /gpfs/commons/home/jshelton/pipelines/somatic/config/dna_genome_references.json \
 --genome Human_GRCh37 \
 --name REI_12051_B01_SOM_WGS \
 --analyst "Kanika Arora, Minita Shah, Anne-Katrin Emde" \
@@ -962,7 +962,7 @@ pipelines/somatic/integrated_analysis/create_production_pptx.r \
 ~/pipelines/somatic/integrated_analysis/create_production_pptx.r \
 --parent ~/pipelines/somatic/integrated_analysis/ \
 --project /data/analysis/reidb-821/Project_REI_12051_B01_SOM_WGS \
---genome_templates /nethome/jshelton/pipelines/somatic/config/dna_genome_references.json \
+--genome_templates /gpfs/commons/home/jshelton/pipelines/somatic/config/dna_genome_references.json \
 --genome Human_GRCh37 \
 --name REI_12051_B01_SOM_WGS \
 --analyst "Kanika Arora, Minita Shah, Anne-Katrin Emde" \
@@ -983,10 +983,10 @@ conpair CA \
 --analyses CONPAIR \
 --out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_WGS_test_kancero_CA
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_WGS_test_kancero_CA/compbio/CA/Exome_WGS  \
 pipeline usage
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_WGS_test_kancero_CA/compbio/CA/RNA_WGS  \
 pipeline usage
 
@@ -1007,7 +1007,7 @@ conpair project \
 --analyses CONPAIR \
 --out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_WGS_test_kancero_project
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_WGS_test_kancero_project  \
 pipeline usage
 
@@ -1024,11 +1024,11 @@ conpair sample \
 --analyses CONPAIR \
 --out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_WGS_test_kancero_sample_2
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_WGS_test_kancero_sample  \
 pipeline usage
 # qc contamination
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /data/analysis/zhengl-1638/Project_ZHE_12780_B01_SOM_Exome  \
 qc contamination \
 --library Exome \
@@ -1036,7 +1036,7 @@ qc contamination \
 --TN_file  /data/analysis/zhengl-1638/Project_ZHE_12780_B01_SOM_Exome/metadata/tumor_normal_pairs_contaminated.txt \
 --out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_ZHE_12780_B01_SOM_Exome_contamination
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_ZHE_12780_B01_SOM_Exome_contamination  \
 pipeline usage
 #  ==============================
@@ -1054,14 +1054,14 @@ pipeline pre-process \
 --q_project compbio \
 --out /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_WGS_pre-process
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_WGS_pre-process  \
 pipeline usage
 
 # run WGS soon!!!
 # RUN WGS to compare Human_GRCh38_full_analysis_set_plus_decoy_hla (RUNNING)
-repo_dir='/nethome/jshelton/stable/pipelines-run-test'
-repo_dir='/nethome/jshelton/pipelines'
+repo_dir='/gpfs/commons/home/jshelton/stable/pipelines-run-test'
+repo_dir='/gpfs/commons/home/jshelton/pipelines'
 ${repo_dir}/somatic/kancero -c \
 --recordless \
 --project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38  \
@@ -1071,7 +1071,7 @@ pipeline run_beta \
 --analyses SNV INDEL SV CNV \
 --out /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_WGS
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_WGS  \
 pipeline usage
 
@@ -1087,7 +1087,7 @@ pipeline pre-process \
 --q_project compbio \
 --out /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_Exome_pre-process
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_Exome_pre-process  \
 pipeline usage
 
@@ -1102,8 +1102,8 @@ CA-0103N-D-E \
 /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_Exome/compbio/Somatic_analysis/CA-0103T-D-E--CA-0103N-D-E/tmp/excavator2_1.1.2/output/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.bed \
  20000
 # RUN Exome to compare Human_GRCh38_full_analysis_set_plus_decoy_hla (DONE) <-
-repo_dir='/nethome/jshelton/stable/pipelines-run-test'
-repo_dir='/nethome/jshelton/pipelines'
+repo_dir='/gpfs/commons/home/jshelton/stable/pipelines-run-test'
+repo_dir='/gpfs/commons/home/jshelton/pipelines'
 ${repo_dir}/somatic/kancero -c \
 --recordless \
 --project /data/analysis/test/Project_SomaticV2_GRCh38_WES  \
@@ -1123,12 +1123,12 @@ pipeline run_beta \
 --analyses SNV INDEL SV CNV \
 --out /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_Exome
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_Exome  \
 pipeline usage
 
 # test lancet (DONE)
-repo_dir='/nethome/jshelton/pipelines'
+repo_dir='/gpfs/commons/home/jshelton/pipelines'
 ${repo_dir}/somatic/kancero -c \
 --recordless \
 --project /data/analysis/test/Project_SomaticV2_GRCh38_WES  \
@@ -1138,13 +1138,13 @@ pipeline run_beta \
 --analyses SNV INDEL SV CNV \
 --out /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_Exome_lancet
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_Exome_lancet  \
 pipeline usage
 
 # test GRCh37 (DONE)
 
-repo_dir='/nethome/jshelton/pipelines'
+repo_dir='/gpfs/commons/home/jshelton/pipelines'
 ${repo_dir}/somatic/kancero -c \
 --recordless \
 --project /data/analysis/NYGC/Project_preprocess_somatic_GRCh37  \
@@ -1154,13 +1154,13 @@ pipeline run_beta \
 --analyses SNV INDEL SV CNV \
 --out /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh37
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh37  \
 pipeline usage
 
 # test GRCh37 clinical (DONE)
 
-repo_dir='/nethome/jshelton/pipelines'
+repo_dir='/gpfs/commons/home/jshelton/pipelines'
 ${repo_dir}/somatic/kancero -c \
 --recordless \
 --project /data/analysis/CLIA/Project_CLIV_11667_B01_SOM_Exome_ER_v2MEM \
@@ -1170,13 +1170,13 @@ pipeline run_beta \
 --analyses SNV INDEL SV CNV \
 --out /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh37_clia
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh37_clia  \
 pipeline usage
 
 
 # test lancet (RUNNING)
-repo_dir='/nethome/jshelton/stable/pipelines-run-test'
+repo_dir='/gpfs/commons/home/jshelton/stable/pipelines-run-test'
 ${repo_dir}/somatic/kancero -c \
 --recordless \
 --project /data/analysis/test/Project_SomaticV2_GRCh38_WES  \
@@ -1186,20 +1186,20 @@ pipeline run_beta \
 --analyses SNV INDEL SV CNV \
 --out /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_Exome_lancet_2_core
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_Exome_lancet_2_core  \
 pipeline usage
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_Exome_lancet_3_4_core  \
 pipeline usage
 
-/nethome/jshelton/pipelines/somatic/kancero -c \
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_somatic_GRCh38_Exome_lancet  \
 pipeline usage
 
 # small kancero
-repo_dir='/nethome/jshelton/stable/pipelines-run-test'
+repo_dir='/gpfs/commons/home/jshelton/stable/pipelines-run-test'
 ${repo_dir}/somatic/kancero -c \
 --recordless \
 --project /data/analysis/tuvesond-528/Project_TUV_12594_B01_SOM_WGS  \
@@ -1212,7 +1212,7 @@ pipeline slide_deck \
 pipelines/somatic/plotting/create_production_pptx.r \
 --parent ~/pipelines/somatic/integrated_analysis/ \
 --project /data/analysis/tuvesond-528/Project_TUV_12594_B01_SOM_WGS \
---genome_templates /nethome/jshelton/pipelines/somatic/config/dna_genome_references.json \
+--genome_templates /gpfs/commons/home/jshelton/pipelines/somatic/config/dna_genome_references.json \
 --genome Human_GRCh37 \
 --name TUV_12594_B01_SOM_WGS \
 --analyst "Molly Johnson" \
@@ -1228,7 +1228,7 @@ pipelines/somatic/plotting/create_production_pptx.r \
 pipelines/somatic/integrated_analysis/create_production_pptx.r \
 --parent ~/pipelines/somatic/integrated_analysis/ \
 --project /data/analysis/tuvesond-528/Project_TUV_12594_B01_SOM_WGS \
---genome_templates /nethome/jshelton/pipelines/somatic/config/dna_genome_references.json \
+--genome_templates /gpfs/commons/home/jshelton/pipelines/somatic/config/dna_genome_references.json \
 --genome Human_GRCh37 \
 --name TUV_12594_B01_SOM_WGS \
 --analyst "Molly Johnson" \
