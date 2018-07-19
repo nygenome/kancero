@@ -769,10 +769,27 @@ def manta(info, pipeline_steps):
         pipe.manta_dir = [tmp_out_prefix + '/output']
         pipe.manta_gz = [pipe.manta_dir[0] + '/results/variants/somaticSV.vcf.gz']
         pipe.runWorkflow = [pipe.manta_dir[0] + '/runWorkflow.py']
+        pipe.final_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool]
+        pipe.variants_dir = [pipe.final_dir[0] + '/variants']
+        pipe.stats_dir = [pipe.final_dir[0] + '/stats']
+        pipe.evidence_dir = [pipe.final_dir[0] + '/evidence']
+        
+        pipe.candidateSmallIndels = [pipe.manta_dir[0] + '/results/variants/candidateSmallIndels.vcf.gz']
+        pipe.candidateSmallIndels_index = [pipe.manta_dir[0] + '/results/variants/candidateSmallIndels.vcf.gz.tbi']
+        pipe.candidateSV = [pipe.manta_dir[0] + '/results/variants/candidateSV.vcf.gz']
+        pipe.candidateSV_index = [pipe.manta_dir[0] + '/results/variants/candidateSV.vcf.gz.tbi']
+        pipe.diploidSV = [pipe.manta_dir[0] + '/results/variants/diploidSV.vcf.gz']
+        pipe.diploidSV_index = [pipe.manta_dir[0] + '/results/variants/diploidSV.vcf.gz.tbi']
+        pipe.candidateSV = [pipe.manta_dir[0] + '/results/variants/somaticSV.vcf.gz']
+        pipe.candidateSV_index = [pipe.manta_dir[0] + '/results/variants/somaticSV.vcf.gz.tbi']
+        
+        pipe.stats_dir = [pipe.manta_dir[0] + '/results/stats']
+        pipe.evidence_dir = [pipe.manta_dir[0] + '/results/evidence']
+        
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
-        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name
+        out_prefix = pipe.final_dir[0] + '/' + pair_name
         indel_final_vcf = out_prefix + '.' + tool + '.v' + manta_version + '.vcf'
         pipeline_steps = add_command(in_vcf=list(pipe.manta_gz),
                                      out_vcf=[indel_final_vcf],
@@ -850,11 +867,20 @@ def mantis(info, pipeline_steps):
         step_names += ['mantis_exome']
         out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/' + pair_name
         pipe.mantis_exome_txt = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt']
+        pipe.mantis_wxs_status = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt.status']
+        pipe.mantis_wxs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts_filtered.txt']
+        pipe.mantis_wxs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
+        pipe.mantis_wxs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
         #  =================
         #  Mantis WGS
         #  =================
         step_names += ['mantis_wgs']
+        pipe.temp_dir = [mantis_dir]
         pipe.mantis_wgs_txt = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt']
+        pipe.mantis_wgs_status = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt.status']
+        pipe.mantis_wgs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts_filtered.txt']
+        pipe.mantis_wgs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
+        pipe.mantis_wgs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)

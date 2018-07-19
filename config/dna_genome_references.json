@@ -190,7 +190,7 @@
             "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz","/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Homo_sapiens_assembly38.known_indels.vcf.gz"],
             "known_germline_for_bqsr" : ["/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Homo_sapiens_assembly38.dbsnp138.vcf"]
         },
-        "mantis_bed" : "/gpfs/commons/home/rsanghvi/Project_Test_MSI-Tools-20171208/MANTIS/data/mantis_repeatfinder-hg38.bed",
+        "mantis_bed" : "/gpfs/commons/home/jshelton/data/mantis_repeatfinder-hg38.chr.bed",
         "svaba_dbsnp" : "/gpfs/commons/home/mjohnson/scripts/svaba/dbsnp_146.indels.hg38.vcf",
         "excavator2_reference" : "hg38",
         "mappability_bigwig" : {"100" : "/nethome/mshah/data/gem_mappa/GRCh38_full_analysis_set_plus_decoy_hla_100bp/GRCh38_full_analysis_set_plus_decoy_hla_100bp.bw",
