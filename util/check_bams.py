@@ -1,4 +1,4 @@
-#!/nethome/jshelton/miniconda2/bin/python2.7
+#!/gpfs/commons/home/jshelton/miniconda2/bin/python2.7
 #
 #   USAGE: check_bams.py tumor_normal_pairs.txt project_dir > new_tumor_normal_pairs.txt
 #   DESCRIPTION: Filters Pairs if no BAMs exist

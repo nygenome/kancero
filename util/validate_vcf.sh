@@ -11,7 +11,7 @@ vcf=$1
 
 # for now svaba puts paths in the sample name so we have to skip SAMPLE=<ID= lines
 
-validator='/nethome/jshelton/vcf_validator'
+validator='/gpfs/commons/home/jshelton/vcf_validator'
 if [[ -s ${validator} ]]; then
     # ==========================
     #   Gzipped

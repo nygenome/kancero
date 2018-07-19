@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-# USAGE: /opt/uge/bin/lx-amd64/qsub -P compbio -pe smp 8 -l h_vmem=16G -N calculate_contamination_file -j yes -o ~/ -e ~/ /nethome/jshelton/pipelines/somatic/util/get_biallelic.sh
+# USAGE: /opt/uge/bin/lx-amd64/qsub -P compbio -pe smp 8 -l h_vmem=16G -N calculate_contamination_file -j yes -o ~/ -e ~/ /gpfs/commons/home/jshelton/pipelines/somatic/util/get_biallelic.sh
 # DESCRIPTION: Adapted fro https://github.com/broadinstitute/gatk/blob/master/scripts/mutect2_wdl/mutect_resources.wdl
 export PATH=/nfs/sw/java/jdk-1.8.0.45/bin:$PATH
 #  =====================================================================
@@ -16,7 +16,7 @@ input_vcf='/gpfs/commons/datasets/old-nygc-resources/gnomAD/gnomad_data/vcf/GRCh
 output_vcf='/gpfs/commons/datasets/old-nygc-resources/gnomAD/gnomad_data/vcf/GRCh38/gnomad.genomes.r2.0.1.sites.GRCh38.noVEP_af.vcf'
 
 python2.7 \
-/nethome/jshelton/pipelines/somatic/util/stream_vcf.py \
+/gpfs/commons/home/jshelton/pipelines/somatic/util/stream_vcf.py \
 ${input_vcf} \
 ${output_vcf}
 
@@ -69,7 +69,7 @@ SelectVariants \
 #output_vcf='/gpfs/commons/datasets/old-nygc-resources/gnomAD/gnomad_data/vcf/genomes/gnomad.genomes.r2.0.2.sites.coding_only.chr1-22_af.vcf'
 #
 #python2.7 \
-#/nethome/jshelton/pipelines/somatic/util/stream_vcf.py \
+#/gpfs/commons/home/jshelton/pipelines/somatic/util/stream_vcf.py \
 #${input_vcf} \
 #${output_vcf}
 #

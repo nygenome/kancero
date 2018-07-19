@@ -272,8 +272,8 @@ def mk_out_sub_directory(path,warn=False):
 # Unit tests : git_log
 ###########################################
 ## PASS:
-#commit,tag,uniq_tag = git_log('/nethome/jshelton/pipelines/somatic/kancero')
+#commit,tag,uniq_tag = git_log('/gpfs/commons/home/jshelton/pipelines/somatic/kancero')
 #sys.stdout.write('\n'.join([commit,tag,uniq_tag]))
 ## FAIL:
-#commit,tag,uniq_tag = git_log('/nethome/jshelton/blat')
+#commit,tag,uniq_tag = git_log('/gpfs/commons/home/jshelton/blat')
 #sys.stdout.write('\n'.join([commit,tag,uniq_tag]))

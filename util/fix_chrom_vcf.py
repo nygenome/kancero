@@ -77,13 +77,13 @@ if __name__ == "__main__":
 #    python2.7 /gpfs/commons/home/jshelton/pipelines/somatic/util/fix_chrom_vcf.py \
 #    gnomad.genomes.r2.0.2.sites.ALL.liftover.b38.vcf \
 #    gnomad.genomes.r2.0.2.sites.ALL.liftover.b38.chr.vcf \
-#    /nethome/jshelton/Annotation/GRCh38/chrom_lengths.txt
+#    /gpfs/commons/home/jshelton/Annotation/GRCh38/chrom_lengths.txt
     vcf_file = sys.argv[1]
     fixed_vcf = sys.argv[2]
     if len(sys.argv) > 3:
         chrom_list_file = sys.argv[3]
     #    chrom_list_file = '/gpfs/commons/datasets/old-nygc-resources/Annotation/GRCh37/chrom_lengths.txt'
-    #    chrom_list_file = '/nethome/jshelton/Annotation/GRCh38/chrom_lengths.txt'
+    #    chrom_list_file = '/gpfs/commons/home/jshelton/Annotation/GRCh38/chrom_lengths.txt'
     chroms = make_chroms(chrom_list_file)
 #    fix_chrom(vcf_file, fixed_vcf, prefix='chr') # turn off because already ran
     if len(sys.argv) > 3:

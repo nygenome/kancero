@@ -250,7 +250,7 @@
     "plot_bin_cov" :{
         "name": "plot_bin_cov",
         "libraries" : ["WGS"],
-        "environment": ["export PATH=/nethome/jshelton/miniconda2/bin:$PATH"],
+        "environment": ["export PATH=/gpfs/commons/home/jshelton/miniconda2/bin:$PATH"],
         "input_exist": [["genome_templates", "txt"]],
         "input_runtime": [["binest_cov", "txt"]],
         "program": "plot_bin_cov",
@@ -265,7 +265,7 @@
     "plot_bin_cov_py" :{
         "name": "plot_bin_cov_py",
         "libraries" : ["WGS", "Exome"],
-        "environment": ["export PATH=/nethome/jshelton/miniconda2/bin:$PATH"],
+        "environment": ["export PATH=/gpfs/commons/home/jshelton/miniconda2/bin:$PATH"],
         "input_exist": [],
         "input_runtime": [["binest_cov", "txt"]],
         "program": "plot_bin_cov",

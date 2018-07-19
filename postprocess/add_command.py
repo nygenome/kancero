@@ -1,4 +1,4 @@
-#!/nethome/jshelton/miniconda2/bin/conda-execute
+#!/gpfs/commons/home/jshelton/miniconda2/bin/conda-execute
 # conda execute
 # env:
 #  - python >=2.7

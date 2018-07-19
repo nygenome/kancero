@@ -33,9 +33,9 @@
         "mantis_bed" : "/gpfs/commons/home/rsanghvi/Project_Test_MSI-Tools-20171208/MANTIS/data/mantis_repeatfinder-human_g1k_v37.bed",
         "svaba_dbsnp" : "/gpfs/commons/home/mjohnson/scripts/svaba/dbsnp_indel.GRCh37.vcf",
         "excavator2_reference" : "hg19",
-        "mappability_bigwig" : {"100" : "/nethome/mshah/data/gem_mappa/human_g1k_v37_100bp/human_g1k_v37_100bp.bw",
-                                "125" : "/nethome/mshah/data/gem_mappa/human_g1k_v37_125bp/human_g1k_v37_125bp.bw",
-                                "151" : "/nethome/mshah/data/gem_mappa/human_g1k_v37_151bp/human_g1k_v37_151bp.bw"},
+        "mappability_bigwig" : {"100" : "/gpfs/commons/home/mshah/data/gem_mappa/human_g1k_v37_100bp/human_g1k_v37_100bp.bw",
+                                "125" : "/gpfs/commons/home/mshah/data/gem_mappa/human_g1k_v37_125bp/human_g1k_v37_125bp.bw",
+                                "151" : "/gpfs/commons/home/mshah/data/gem_mappa/human_g1k_v37_151bp/human_g1k_v37_151bp.bw"},
         "facets_markers" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/FACETs_v0.5.2/dbsnp_137--1000Gp3.snv.union.uniq.vcf",
         "facets_genome" :"hg19",
         "gnomad_biallelic" : "/gpfs/commons/datasets/old-nygc-resources/gnomAD/gnomad_data/vcf/genomes/gnomad.genomes.r2.0.2.sites.coding_only.chr1-22_biallelic.vcf",
@@ -93,9 +93,9 @@
         "mantis_bed" : "/gpfs/commons/home/rsanghvi/Project_Test_MSI-Tools-20171208/MANTIS/data/mantis_repeatfinder-human_g1k_v37.bed",
         "svaba_dbsnp" : "/gpfs/commons/home/mjohnson/scripts/svaba/dbsnp_indel.GRCh37.vcf",
         "excavator2_reference" : "hg19",
-        "mappability_bigwig" : {"100" : "/nethome/mshah/data/gem_mappa/human_g1k_v37_decoy_100bp/human_g1k_v37_decoy_100bp.bw",
-                                "125" : "/nethome/mshah/data/gem_mappa/human_g1k_v37_decoy_125bp/human_g1k_v37_decoy_125bp.bw",
-                                "151" : "/nethome/mshah/data/gem_mappa/human_g1k_v37_decoy_151bp/human_g1k_v37_decoy_151bp.bw"},
+        "mappability_bigwig" : {"100" : "/gpfs/commons/home/mshah/data/gem_mappa/human_g1k_v37_decoy_100bp/human_g1k_v37_decoy_100bp.bw",
+                                "125" : "/gpfs/commons/home/mshah/data/gem_mappa/human_g1k_v37_decoy_125bp/human_g1k_v37_decoy_125bp.bw",
+                                "151" : "/gpfs/commons/home/mshah/data/gem_mappa/human_g1k_v37_decoy_151bp/human_g1k_v37_decoy_151bp.bw"},
         "facets_markers" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/FACETs_v0.5.2/dbsnp_137--1000Gp3.snv.union.uniq.vcf",
         "facets_genome" :"hg19",
         "gnomad_biallelic" : "/gpfs/commons/datasets/old-nygc-resources/gnomAD/gnomad_data/vcf/genomes/gnomad.genomes.r2.0.2.sites.coding_only.chr1-22_biallelic.vcf",
@@ -106,7 +106,7 @@
         "knownGene_intervals_list" : "data/interval_lists/knownGene_hg19_exons_padding_5_union.list",
         "pdx_reference" : {
             "Mouse": {
-                "reference" : "/nethome/jshelton/pipeline_data/mmuGRCm38.70-hsaGRCh37_decoy.fasta"
+                "reference" : "/gpfs/commons/home/jshelton/pipeline_data/mmuGRCm38.70-hsaGRCh37_decoy.fasta"
             }
         },
         "hs_metrics_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/wgs_capture_intervals/window1kb_step10kb.GRCh37_decoy.interval_list",
@@ -193,22 +193,22 @@
         "mantis_bed" : "/gpfs/commons/home/jshelton/data/mantis_repeatfinder-hg38.chr.bed",
         "svaba_dbsnp" : "/gpfs/commons/home/mjohnson/scripts/svaba/dbsnp_146.indels.hg38.vcf",
         "excavator2_reference" : "hg38",
-        "mappability_bigwig" : {"100" : "/nethome/mshah/data/gem_mappa/GRCh38_full_analysis_set_plus_decoy_hla_100bp/GRCh38_full_analysis_set_plus_decoy_hla_100bp.bw",
-                                "125" : "/nethome/mshah/data/gem_mappa/GRCh38_full_analysis_set_plus_decoy_hla_125bp/GRCh38_full_analysis_set_plus_decoy_hla_125bp.bw",
-                                "151" : "/nethome/mshah/data/gem_mappa/GRCh38_full_analysis_set_plus_decoy_hla_151bp/GRCh38_full_analysis_set_plus_decoy_hla_151bp.bw"},
-        "dbsnp" : "/nethome/jshelton/Annotation/GRCh38/dbsnp_146.hg38.vcf",
+        "mappability_bigwig" : {"100" : "/gpfs/commons/home/mshah/data/gem_mappa/GRCh38_full_analysis_set_plus_decoy_hla_100bp/GRCh38_full_analysis_set_plus_decoy_hla_100bp.bw",
+                                "125" : "/gpfs/commons/home/mshah/data/gem_mappa/GRCh38_full_analysis_set_plus_decoy_hla_125bp/GRCh38_full_analysis_set_plus_decoy_hla_125bp.bw",
+                                "151" : "/gpfs/commons/home/mshah/data/gem_mappa/GRCh38_full_analysis_set_plus_decoy_hla_151bp/GRCh38_full_analysis_set_plus_decoy_hla_151bp.bw"},
+        "dbsnp" : "/gpfs/commons/home/jshelton/Annotation/GRCh38/dbsnp_146.hg38.vcf",
         "cosmic_for_mutect" : "",
         "genomic_intervals" : "/gpfs/commons/datasets/old-nygc-resources/muTect/GRCh38_No_Alt.chrom.intervals",
         "knownGene_intervals_bed" : "data/interval_lists/knownGene_hg20_exons_padding_5_union_chr.bed",
         "knownGene_intervals_list" : "data/interval_lists/knownGene_hg20_exons_padding_5_union_chr.list",
         "pdx_reference" : {
             "Mouse": {
-                "reference" : "/nethome/jshelton/pipeline_data/mmuGRCm38.70-hsaGRCh38_full_analysis_set_plus_decoy_hla.fasta"
+                "reference" : "/gpfs/commons/home/jshelton/pipeline_data/mmuGRCm38.70-hsaGRCh38_full_analysis_set_plus_decoy_hla.fasta"
             }
         },
         "hs_metrics_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/wgs_capture_intervals/window1kb_step10kb.GRCh38.interval_list",
-        "chrom_lengths" : "/nethome/jshelton/Annotation/GRCh38/chrom_lengths.txt",
-        "ref_seq_gene_list" : "/nethome/jshelton/pipelines/somatic/data/annotation/refGene_GRCh38_filt_sort.txt",
+        "chrom_lengths" : "/gpfs/commons/home/jshelton/Annotation/GRCh38/chrom_lengths.txt",
+        "ref_seq_gene_list" : "/gpfs/commons/home/jshelton/pipelines/somatic/data/annotation/refGene_GRCh38_filt_sort.txt",
         "conpair" : {
             "marker" : "Conpair/data/markers/GRCh38.autosomes.phase3_shapeit2_mvncall_integrated.20130502.SNV.genotype.sselect_v4_MAF_0.4_LD_0.8.liftover.bed",
             "txt" : "Conpair/data/markers/GRCh38.autosomes.phase3_shapeit2_mvncall_integrated.20130502.SNV.genotype.sselect_v4_MAF_0.4_LD_0.8.liftover.txt"

@@ -1374,10 +1374,10 @@ add_slide_9 <- function(slide_title, slide_file, mydoc, plot_files, paper_info=F
 
 # Open a power point and add slides and figures to them
 #mydoc <- pptx(title = paste0(project," report"),
-#        template = '/nethome/jshelton/test/NYGC_ColorPresentationTemplate_BasicConfidential-Updated.pptx')
+#        template = '/gpfs/commons/home/jshelton/test/NYGC_ColorPresentationTemplate_BasicConfidential-Updated.pptx')
 sample_count <- length(tumor_normal_pairs$sample) # get size of project
 mydoc <- pptx(title = paste0(project," report"),
-    template = '/nethome/jshelton/pipelines/somatic/plotting/NYGC_ColorPresentationTemplate_BasicConfidential-Updated.pptx')
+    template = '/gpfs/commons/home/jshelton/pipelines/somatic/plotting/NYGC_ColorPresentationTemplate_BasicConfidential-Updated.pptx')
 #[29] "1_No Logo Section Opt. A "
 #[52] "1_Basic Branded Title"
 mydoc <- addSlide( mydoc, slide.layout = as.character(slide.layouts(mydoc)[52]), bookmark=1)

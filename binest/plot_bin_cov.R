@@ -1,5 +1,5 @@
 #!/nfs/sw/R/R-3.2.1/bin/Rscript
-#    Usage: /nethome/jshelton/pipelines/somatic/binest/plot_bin_cov.R [-[-help|h]] [-[-version|v]] [-[-binest_output|b] <character>] [-[-sample|s] <character>] [-[-genome|g] <character>] [-[-genome_templates|t] <character>]
+#    Usage: /gpfs/commons/home/jshelton/pipelines/somatic/binest/plot_bin_cov.R [-[-help|h]] [-[-version|v]] [-[-binest_output|b] <character>] [-[-sample|s] <character>] [-[-genome|g] <character>] [-[-genome_templates|t] <character>]
 #    -h|--help                Print help and exit
 #    -v|--version             Print script version and exit
 #    -b|--binest_output       Binest size output file (reads per 16kb bin)

@@ -28,7 +28,7 @@ import bio_io
 #    gunzip -c /gpfs/commons/datasets/old-nygc-resources/Cosmic/v79_b38/Cosmic_Coding_And_NonCoding.vcf.gz \
 #    | grep -v "^#" \
 #    | grep ${id}
-#done > /nethome/jshelton/Annotation/GRCh38/match_lines.txt
+#done > /gpfs/commons/home/jshelton/Annotation/GRCh38/match_lines.txt
 #
 ##########################################################################
 ##############                     Update                  ############
@@ -68,9 +68,9 @@ def main():
     '''
         Update for annotations.
     '''
-    GRCh37_vcf_file = '/nethome/jshelton/Annotation/GRCh37/Actionable_Mutation_Positions_GRCh37.vcf'
-    GRCh38_vcf_file = '/nethome/jshelton/Annotation/GRCh38/Actionable_Mutation_Positions_GRCh38.vcf'
-    GRCh38_cosmic_file = '/nethome/jshelton/Annotation/GRCh38/match_lines.txt'
+    GRCh37_vcf_file = '/gpfs/commons/home/jshelton/Annotation/GRCh37/Actionable_Mutation_Positions_GRCh37.vcf'
+    GRCh38_vcf_file = '/gpfs/commons/home/jshelton/Annotation/GRCh38/Actionable_Mutation_Positions_GRCh38.vcf'
+    GRCh38_cosmic_file = '/gpfs/commons/home/jshelton/Annotation/GRCh38/match_lines.txt'
     assert os.path.isfile(GRCh37_vcf_file); 'Failed to open reference GRCh37_vcf file'
     assert os.path.isfile(GRCh38_vcf_file); 'Failed to open reference GRCh38_vcf file'
     assert os.path.isfile(GRCh38_cosmic_file); 'Failed to open reference GRCh38_cosmic file'
