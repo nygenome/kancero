@@ -223,7 +223,10 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
             json.dump(lines, outfile)
         pipe.add_vcf_command = info.parent_dir + '/postprocess/add_command.py'
         pipe.in_vcf = list(in_vcf)
-        pipe.out_vcf = list(out_vcf)
+        pipe.out_vcf = [in_vcf[0] + '_w_command.vcf']
+        pipe.reorder_vcf = info.parent_dir + '/postprocess/reorder_vcf.py'
+        pipe.raw_snv_vcf = list(pipe.out_vcf)
+        pipe.unfiltered_snv_vcf = list(out_vcf)
         pipeline_steps += pipe.make_chain(step_names=['add_vcf_command'],
                                           sample=pair_info.sample,
                                           new_script_file=False,

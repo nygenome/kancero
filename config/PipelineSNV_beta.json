@@ -802,7 +802,7 @@
         "name": "reorder_vcf_columns",
         "libraries" : ["Exome", "WGS"],
         "inhouse" : "True",
-        "dependencies" : ["vcf >= 0.6.8"],
+        "dependencies" : ["pandas"],
         "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
         "input_exist": [],
         "input_runtime": [["raw_snv_vcf", "txt"]],
