@@ -4,16 +4,58 @@
 # and 4th arguments
 
 import sys
-import vcf
-import pprint
+import pandas as pd
 
 
-def load_vcf(vcf_in):
+def load_header(vcf_in):
     '''
-        Load a VCF file as an object.
+        Load a VCF file header as a list of lines.
     '''
-    vcf_reader = vcf.Reader(vcf_in)
+    with open(vcf_in) as vcf:
+        header = [line for line in vcf if line.startswith('#')]
+    return header
+
+
+def load_vcf(vcf_in, header, reorder):
+    '''
+        Load a VCF file as an pandas dataframe.
+    '''
+    names = header[-1].rstrip().replace('^#', '').split('\t')
+    
+    if reorder:
+        names = ['#CHROM', 'POS', 'ID', 'REF', 'ALT', 'QUAL', 'FILTER',
+                 'INFO', 'FORMAT', 'Tumor_' + tumor, 'Normal_' + normal]
+    else:
+        names = ['#CHROM', 'POS', 'ID', 'REF', 'ALT', 'QUAL', 'FILTER',
+                 'INFO', 'FORMAT', 'Normal_' + normal, 'Tumor_' + tumor]
+    vcf_reader = pd.read_csv(vcf_in, comment='#',
+                             names=names, sep='\t')
     return vcf_reader
+
+
+def reorder_vcf(vcf_reader, reorder):
+    '''
+        reorder corrected names.
+    '''
+    if reorder:
+        vcf_reader = vcf_reader[['#CHROM', 'POS', 'ID', 'REF', 'ALT', 'QUAL', 'FILTER',
+                                 'INFO', 'FORMAT', 'Normal_' + normal, 'Tumor_' + tumor]]
+    return vcf_reader
+
+
+def order_wrong(last_header, normal, tumor):
+    '''
+        Check if the order is good
+    '''
+    header_parts = last_header.split('\t')
+    if header_parts[9] in [tumor, 'TUMOR'] and \
+            header_parts[10] in [normal, 'NORMAL']:
+        return True
+    elif tumor in header_parts[9] and \
+            normal in header_parts[10]:
+        return True
+    else:
+        return False
 
 
 def reorder_column(vcf_file, vcf_out_file, normal, tumor):
@@ -24,34 +66,25 @@ def reorder_column(vcf_file, vcf_out_file, normal, tumor):
     if vcf_out_file == vcf_file:
         vcf_out_file = vcf_file + '_tmp.vcf'
         rename = True
+    header = load_header(vcf_file)
+    reorder = order_wrong(header[-1], normal, tumor)
+    vcf_reader = load_vcf(vcf_file, header, reorder)
+    vcf_reader = reorder_vcf(vcf_reader, reorder)
+    vcf_writer(header, vcf_reader, vcf_out_file)
+    print(vcf_reader.head())
+    print(order_wrong(header[-1], normal, tumor))
+    print(vcf_reader.iloc[:,-2:].head())
+
+
+def vcf_writer(header, vcf_reader, vcf_out_file):
+    '''
+       Write out the VCF file with corrected information
+    '''
     with open(vcf_out_file, 'w') as vcf_out:
-        with open(vcf_file) as vcf_in:
-            vcf_reader = load_vcf(vcf_in)
-            #  ==============================
-            #  enforce order but allow tool
-            #  to use generic sample names
-            #  ==============================
-            print(vcf_reader.samples)
-            if 'TUMOR' in vcf_reader.samples and \
-                    'NORMAL' in vcf_reader.samples:
-                normal = 'NORMAL'
-                tumor ='TUMOR'
-            #  ==============================
-            #  order Normal, Tumor in header
-            #  ==============================
-            vcf_reader.samples = [normal, tumor]
-            vcf_writer = vcf.Writer(vcf_out, vcf_reader)
-            for record in vcf_reader:
-                #  ==============================
-                #  order Normal, Tumor in record
-                #  ==============================
-                record.samples = [record.samples[record._sample_indexes[normal]],
-                                  record.samples[record._sample_indexes[tumor]]]
-                vcf_writer.write_record(record)
-    if rename:
-        vcf_test_file = vcf_file + '_pre_reorder.vcf'
-        shutil.copy(vcf_file, vcf_test_file) # temp copy to compare
-        shutil.move(vcf_out_file, vcf_file)
+        for line in header[:-1]:
+            vcf_out.write(line)
+    vcf_reader.to_csv(vcf_out_file, sep='\t',
+                      mode='a', index=False)
 
 
 #  =====================
