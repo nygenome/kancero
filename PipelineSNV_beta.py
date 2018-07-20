@@ -376,18 +376,39 @@ def excavator2(info, pipeline_steps):
         for chrom in info.chroms:
             pipe.excavator2_plots.append(out_prefix + '/Plots/PlotResults_' + chrom + '.pdf')
         step_names.append('excavator2')
+        #  =================
+        #  Index file for command
+        #  =================
+        pipe.temp_dir = [tmp_out_prefix]
+        pipe.vcf = list(pipe.excavator2_regioncalls)
+        pipe.vcf_gz = [ excavator2_dir + '/EXCAVATORRegionCall_' + tumor + '.vcf.gz']
+        pipe.RegionCall_vcf_gz = list(pipe.vcf_gz)
+        pipe.vcf_index = [ excavator2_dir + '/EXCAVATORRegionCall_' + tumor + '.vcf.gz.csi']
+        step_names.append('index_vcf')
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
+        #  =================
+        #  Index file for command
+        #  =================
+        pipe.vcf = list(pipe.excavator2_windowcalls)
+        pipe.vcf_gz = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz']
+        pipe.WindowCall_vcf_gz = list(pipe.vcf_gz)
+        pipe.vcf_index = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz.csi']
+        step_names.append('index_vcf')
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          new_script_file=False,
+                                          info=info)
         if info.library == 'Exome':
-            pipeline_steps = add_command(in_vcf=list(pipe.excavator2_regioncalls),
+            pipeline_steps = add_command(in_vcf=list(pipe.RegionCall_vcf_gz),
                                          out_vcf=list(pipe.excavator2_regioncalls),
                                          pipeline_steps=pipeline_steps,
                                          step_names=['excavator2'],
                                          pair_info=info.pair_info[pair_name],
                                          info=info,
                                          tool=tool_v)
-            pipeline_steps = add_command(in_vcf=list(pipe.excavator2_windowcalls),
+            pipeline_steps = add_command(in_vcf=list(pipe.WindowCall_vcf_gz),
                                          out_vcf=list(pipe.excavator2_windowcalls),
                                          pipeline_steps=pipeline_steps,
                                          step_names=['excavator2'],
@@ -712,6 +733,8 @@ def svaba(info, pipeline_steps):
                                      pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.indel.vcf.gz.tbi',
                                      pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.sv.vcf.gz',
                                      pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.sv.vcf.gz.tbi']
+        if info.library == 'Exome':
+            pipe.svaba_internal_input += [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.indel.vcf.gz']
         pipe.mv_files = list(pipe.svaba_internal_input)
         pipe.mv_files_list = ' '.join(pipe.mv_files)
         out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
@@ -736,8 +759,9 @@ def svaba(info, pipeline_steps):
                                       out_prefix + '.svaba.unfiltered.somatic.sv.vcf.gz',
                                       out_prefix + '.svaba.unfiltered.somatic.sv.vcf.gz.tbi']
         if info.library == 'Exome':
-            pipe.svaba_internal_input += [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.indel.vcf.gz']
             pipe.svaba_internal_output += [out_prefix + '.svaba.somatic.indel.vcf.gz']
+        pipe.moved_files = list(pipe.svaba_internal_output)
+        step_names += ['mv']
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
@@ -779,9 +803,9 @@ def manta(info, pipeline_steps):
         pipe.manta_gz = [pipe.manta_dir[0] + '/results/variants/somaticSV.vcf.gz']
         pipe.runWorkflow = [pipe.manta_dir[0] + '/runWorkflow.py']
         pipe.final_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v]
-        pipe.variants_dir = [pipe.final_dir[0] + '/variants']
-        pipe.stats_dir = [pipe.final_dir[0] + '/stats']
-        pipe.evidence_dir = [pipe.final_dir[0] + '/evidence']
+        pipe.variants_dir = [pipe.manta_dir[0] + '/results/variants']
+        pipe.stats_dir = [pipe.manta_dir[0] + '/results/stats']
+        pipe.evidence_dir = [pipe.manta_dir[0] + '/results/evidence']
         
         pipe.candidateSmallIndels = [pipe.manta_dir[0] + '/results/variants/candidateSmallIndels.vcf.gz']
         pipe.candidateSmallIndels_index = [pipe.manta_dir[0] + '/results/variants/candidateSmallIndels.vcf.gz.tbi']
@@ -791,9 +815,6 @@ def manta(info, pipeline_steps):
         pipe.diploidSV_index = [pipe.manta_dir[0] + '/results/variants/diploidSV.vcf.gz.tbi']
         pipe.candidateSV = [pipe.manta_dir[0] + '/results/variants/somaticSV.vcf.gz']
         pipe.candidateSV_index = [pipe.manta_dir[0] + '/results/variants/somaticSV.vcf.gz.tbi']
-        
-        pipe.stats_dir = [pipe.manta_dir[0] + '/results/stats']
-        pipe.evidence_dir = [pipe.manta_dir[0] + '/results/evidence']
         
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
