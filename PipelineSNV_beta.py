@@ -1111,13 +1111,14 @@ def run_pipeline(info):
         Function to run test workflow for Strelka2 from kancero.
     '''
     pipeline_steps = []
-    info.pipe_name = 'excavator2'
-    info.cores = 6
-    info.h_vmem = '16G'
-    pipeline_steps = make_pipelines(info, pipe_segment='excavator2',
-                                    filenamer=excavator2,
-                                    prior_segements=[],
-                                    pipeline_steps=pipeline_steps)
+    if info.library == 'Exome':
+        info.pipe_name = 'excavator2'
+        info.cores = 6
+        info.h_vmem = '16G'
+        pipeline_steps = make_pipelines(info, pipe_segment='excavator2',
+                                        filenamer=excavator2,
+                                        prior_segements=[],
+                                        pipeline_steps=pipeline_steps)
     info.pipe_name = 'strelka2'
     info.cores = 8
     if info.library == 'Exome':
