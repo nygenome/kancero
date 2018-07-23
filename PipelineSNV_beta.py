@@ -386,31 +386,31 @@ def excavator2(info, pipeline_steps):
         for chrom in info.chroms:
             pipe.excavator2_plots.append(out_prefix + '/Plots/PlotResults_' + chrom + '.pdf')
         step_names.append('excavator2')
-        #  =================
-        #  Index file for command
-        #  =================
-        pipe.temp_dir = [tmp_out_prefix]
-        pipe.vcf = list(pipe.excavator2_regioncalls)
-        pipe.vcf_gz = [ excavator2_dir + '/EXCAVATORRegionCall_' + tumor + '.vcf.gz']
-        pipe.RegionCall_vcf_gz = list(pipe.vcf_gz)
-        pipe.vcf_index = [ excavator2_dir + '/EXCAVATORRegionCall_' + tumor + '.vcf.gz.csi']
-        step_names.append('index_vcf')
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
-                                          info=info)
-        #  =================
-        #  Index file for command
-        #  =================
-        pipe.vcf = list(pipe.excavator2_windowcalls)
-        pipe.vcf_gz = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz']
-        pipe.WindowCall_vcf_gz = list(pipe.vcf_gz)
-        pipe.vcf_index = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz.csi']
-        step_names = ['index_vcf']
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
-                                          new_script_file=False,
-                                          info=info)
         if info.library == 'Exome':
+            #  =================
+            #  Index file for command
+            #  =================
+            pipe.temp_dir = [tmp_out_prefix]
+            pipe.vcf = list(pipe.excavator2_regioncalls)
+            pipe.vcf_gz = [ excavator2_dir + '/EXCAVATORRegionCall_' + tumor + '.vcf.gz']
+            pipe.RegionCall_vcf_gz = list(pipe.vcf_gz)
+            pipe.vcf_index = [ excavator2_dir + '/EXCAVATORRegionCall_' + tumor + '.vcf.gz.csi']
+            step_names.append('index_vcf')
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              info=info)
+            #  =================
+            #  Index file for command
+            #  =================
+            pipe.vcf = list(pipe.excavator2_windowcalls)
+            pipe.vcf_gz = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz']
+            pipe.WindowCall_vcf_gz = list(pipe.vcf_gz)
+            pipe.vcf_index = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz.csi']
+            step_names = ['index_vcf']
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              new_script_file=False,
+                                              info=info)
             pipeline_steps = add_command(in_vcf=list(pipe.RegionCall_vcf_gz),
                                          out_vcf=list(pipe.excavator2_regioncalls),
                                          pipeline_steps=pipeline_steps,
