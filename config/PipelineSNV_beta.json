@@ -864,7 +864,8 @@
                      ["mantis_wxs_kmer_counts_final[0]"]],
         "output": [["mantis_exome_txt", "txt"],
                    ["mantis_wxs_kmer_counts_filtered", "txt"],
-                   ["mantis_wxs_status", "txt"]]
+                   ["mantis_wxs_status", "txt"],
+                   ["mantis_wxs_kmer_counts_final", "txt"]]
     },
     "mantis_wgs" :{
         "name": "mantis_wgs",
@@ -898,7 +899,8 @@
                      ["mantis_wgs_kmer_counts_final[0]"]],
         "output": [["mantis_wgs_txt", "txt"],
                    ["mantis_wgs_kmer_counts_filtered", "txt"],
-                   ["mantis_wgs_status", "txt"]]
+                   ["mantis_wgs_status", "txt"],
+                   ["mantis_wgs_kmer_counts_final", "txt"]]
     },
     "mutect2_wgs" :{
         "name": "mutect2_wgs",
