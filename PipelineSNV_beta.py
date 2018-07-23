@@ -221,13 +221,20 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
                 lines[key] = line
         with open(pipe.json_log[0], 'w') as outfile:
             json.dump(lines, outfile)
+        step_names=['add_vcf_command']
         pipe.add_vcf_command = info.parent_dir + '/postprocess/add_command.py'
         pipe.in_vcf = list(in_vcf)
         pipe.out_vcf = [in_vcf[0] + '_w_command.vcf']
-        pipe.reorder_vcf = info.parent_dir + '/postprocess/reorder_vcf.py'
+        #  =====================
+        #  reorder vcf
+        #  =====================
+        step_names.append('reorder_vcf_columns')
+        pipe.reorder_vcf = info.parent_dir + '/util/reorder_vcf.py'
         pipe.raw_snv_vcf = list(pipe.out_vcf)
         pipe.unfiltered_snv_vcf = list(out_vcf)
-        pipeline_steps += pipe.make_chain(step_names=['add_vcf_command'],
+        pipe.normal = pair_info.normal
+        pipe.tumor = pair_info.tumor
+        pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_info.sample,
                                           new_script_file=False,
                                           shell_id=shell_id,
@@ -398,7 +405,7 @@ def excavator2(info, pipeline_steps):
         pipe.vcf_gz = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz']
         pipe.WindowCall_vcf_gz = list(pipe.vcf_gz)
         pipe.vcf_index = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz.csi']
-        step_names.append('index_vcf')
+        step_names = ['index_vcf']
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           new_script_file=False,

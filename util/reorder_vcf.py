@@ -16,16 +16,15 @@ def load_header(vcf_in):
     return header
 
 
-def load_vcf(vcf_in, header, reorder):
+def load_vcf(vcf_in, header, reorder, paired, normal, tumor):
     '''
         Load a VCF file as an pandas dataframe.
     '''
     names = header[-1].rstrip().replace('^#', '').split('\t')
-    
-    if reorder:
+    if paired and reorder:
         names = ['#CHROM', 'POS', 'ID', 'REF', 'ALT', 'QUAL', 'FILTER',
                  'INFO', 'FORMAT', 'Tumor_' + tumor, 'Normal_' + normal]
-    else:
+    elif paired and not reorder:
         names = ['#CHROM', 'POS', 'ID', 'REF', 'ALT', 'QUAL', 'FILTER',
                  'INFO', 'FORMAT', 'Normal_' + normal, 'Tumor_' + tumor]
     vcf_reader = pd.read_csv(vcf_in, comment='#',
@@ -47,7 +46,7 @@ def order_wrong(last_header, normal, tumor):
     '''
         Check if the order is good
     '''
-    header_parts = last_header.split('\t')
+    header_parts = last_header.rstrip().split('\t')
     if header_parts[9] in [tumor, 'TUMOR'] and \
             header_parts[10] in [normal, 'NORMAL']:
         return True
@@ -56,6 +55,16 @@ def order_wrong(last_header, normal, tumor):
         return True
     else:
         return False
+
+
+def check_paired(last_header):
+    '''
+        Return False if VCF has only a single sample
+    '''
+    header_parts = last_header.rstrip().split('\t')
+    if len(header_parts) == 10:
+        return False
+    return True
 
 
 def reorder_column(vcf_file, vcf_out_file, normal, tumor):
@@ -67,13 +76,17 @@ def reorder_column(vcf_file, vcf_out_file, normal, tumor):
         vcf_out_file = vcf_file + '_tmp.vcf'
         rename = True
     header = load_header(vcf_file)
-    reorder = order_wrong(header[-1], normal, tumor)
-    vcf_reader = load_vcf(vcf_file, header, reorder)
-    vcf_reader = reorder_vcf(vcf_reader, reorder)
+    last_header = header[-1]
+    paired = check_paired(last_header)
+    if not paired:
+        reorder = False
+    else:
+        reorder = order_wrong(last_header, normal, tumor)
+    vcf_reader = load_vcf(vcf_file, header, reorder, paired, normal, tumor)
+    if reorder:
+        vcf_reader = reorder_vcf(vcf_reader, reorder)
     vcf_writer(header, vcf_reader, vcf_out_file)
-    print(vcf_reader.head())
-    print(order_wrong(header[-1], normal, tumor))
-    print(vcf_reader.iloc[:,-2:].head())
+    return True
 
 
 def vcf_writer(header, vcf_reader, vcf_out_file):

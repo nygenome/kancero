@@ -125,8 +125,8 @@
                      ["output[0]"]],
         "output": [["excavator2_HSLMResults", "txt"],
                    ["excavator2_fastcalls", "txt"],
-                   ["excavator2_regioncalls", "vcf"],
-                   ["excavator2_windowcalls", "vcf"],
+                   ["excavator2_regioncalls", "txt"],
+                   ["excavator2_windowcalls", "txt"],
                    ["excavator2_plots", "pdf"]]
     },
     "index_vcf" :{
@@ -806,7 +806,7 @@
         "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
         "input_exist": [],
         "input_runtime": [["raw_snv_vcf", "txt"]],
-        "program": "reorder_vcf_columns",
+        "program": "reorder_vcf",
         "version": "'0'",
         "arguments":[["'python2.7'"],
                      ["program"],
