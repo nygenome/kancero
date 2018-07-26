@@ -117,7 +117,7 @@ pipeline post-process \
 # RUNNING (for new lancet...)
 # Exome
 /gpfs/commons/home/jshelton/stable/kancero/kancero6 \
---project /data/analysis/test/Project_SomaticV2_GRCh38_WES \
+--project /gpfs/commons/groups/compbio/jshelton/preprocess/Project_somatic_GRCh38_Exome \
 pipeline run_beta \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
 --out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_Exome_ER \
