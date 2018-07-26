@@ -1,3 +1,51 @@
+# RUNNING
+#Exome
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--recordless \
+--project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
+pipeline run_beta \
+--TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
+--q_project compbio \
+--library Exome \
+--port \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+# RUNNING (for WGS...)
+# WGS
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
+pipeline run_beta \
+--TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
+--q_project compbio \
+--library WGS \
+--port \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+# test merge
+# RUNNING
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--recordless \
+--project /gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_Exome_ER \
+pipeline post-process \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_Exome_ER \
+--q_project compbio \
+--library Exome \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+# RUNNING (for WGS...)
+# WGS
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_WGS_ER \
+pipeline post-process \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_WGS_ER \
+--q_project compbio \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
 #  ======================================
 #  Kancero6 calling test
 #  ======================================
@@ -38,20 +86,52 @@ pipeline create-reports \
 --genome Human_GRCh37
 
 
-#  ======================================
-#  Data location (tests requiring BAMs)
-#  ======================================
+# ======================================
+# Pairs files
+# ======================================
 # WGS:
-/data/analysis/NYGC/Project_preprocess_somatic_GRCh38
+/gpfs/commons/groups/compbio/jshelton/compare/tumor_normal_pairs_WGS_preprocess.txt
+# CA-0103T-D-W	CA-0103N-D-W
+# CA-0103T-D-W	NA12878
+/data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt
+# CA-0103T-D-W	CA-0103N-D-W
+# CA-0105T-D-W	CA-0105N-D-W
+# CA-0105T-D-W	NA12878
 # Exome:
-/data/analysis/test/Project_SomaticV2_GRCh38_WES
-#  ======================================
-#  Data location (tests requiring FASTQs)
-#  ======================================
+/gpfs/commons/groups/compbio/jshelton/compare/tumor_normal_pairs_Exome_preprocess.txt
+# CA-0103T-D-E	CA-0103N-D-E
+# CA-0105T-D-E	CA-0105N-D-E
+/data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt
+# CA-0103T-D-E	CA-0103N-D-E
+# CA-0105T-D-E	CA-0105N-D-E
+# #CA-0105T-D-E	NA12878 # no fastq files found by Lily
+# ======================================
+# Data location (tests requiring BAMs)
+# ======================================
+# WGS:
+# /data/analysis/NYGC/Project_preprocess_somatic_GRCh38
+# OLD: (deleted by sweng)
+/nfs/sweng/validation/data/analysis/NYGC/Project_test_somatic_calling_GRCh38_WGS
+#NEW:
+/gpfs/commons/groups/compbio/jshelton/preprocess/Project_somatic_GRCh38_WGS
+# Exome:
+# /data/analysis/test/Project_SomaticV2_GRCh38_WES
+# OLD: (deleted by sweng)
+/nfs/sweng/validation/data/analysis/NYGC/Project_test_somatic_calling_GRCh38_Exome
+# NEW:
+/gpfs/commons/groups/compbio/jshelton/preprocess/Project_somatic_GRCh38_Exome
+# ======================================
+# Data location (tests requiring FASTQs)
+# ======================================
 # Exome
 /nfs/sweng/validation/data/analysis/NYGC/Project_preprocess_somatic_GRCh38_decoy_Exome
+# PROPOSSED NEW:
+/nfs/sweng/validation/data/analysis/NYGC/Project_test_somatic_preprocess_WGS
 # WGS
 /nfs/sweng/validation/data/analysis/NYGC/Project_preprocess_somatic_GRCh37
+# PROPOSSED NEW:
+/nfs/sweng/validation/data/analysis/NYGC/Project_test_somatic_preprocess_WGS
+
 
 # test merge
 # RUNNING
@@ -74,7 +154,7 @@ pipeline post-process \
 --repository /gpfs/commons/home/jshelton/stable/pipelines/somatic \
 --project /data/analysis/test/Project_SomaticV2_GRCh38_WES \
 pipeline run_beta \
---TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
+--TN_file /gpfs/commons/groups/compbio/jshelton/compare/tumor_normal_pairs_Exome_preprocess.txt \
 --out_dir /gpfs/commons/groups/compbio/jshelton/calling2/Project_somatic_GRCh38_Exome_ER \
 --q_project compbio \
 --library Exome \
@@ -88,7 +168,7 @@ pipeline run_beta \
 --repository /gpfs/commons/home/jshelton/stable/pipelines/somatic \
 --project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38 \
 pipeline run_beta \
---TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt \
+--TN_file /gpfs/commons/groups/compbio/jshelton/compare/tumor_normal_pairs_WGS_preprocess.txt \
 --out_dir /gpfs/commons/groups/compbio/jshelton/calling2/Project_somatic_GRCh38_WGS_ER \
 --q_project compbio \
 --library WGS \
