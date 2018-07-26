@@ -310,7 +310,10 @@ def excavator2(info, pipeline_steps):
     '''
     excavator2_version = info.get_software_version('excavator2')
     tool = 'excavator2'
-    tool_v = 'excavator2_' + excavator2_version
+    if info.port:
+        tool_v = 'excavator2'
+    else:
+        tool_v = 'excavator2_' + excavator2_version
     pipe.reference_fa = info.reference_fa
     for num, pair_name in enumerate(info.pair_names):
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -434,7 +437,10 @@ def facets(info, pipeline_steps):
     '''
     facets_version = info.get_software_version('facets_exome')
     tool = 'facets'
-    tool_v = 'facets_' + facets_version
+    if info.port:
+        tool_v = 'facets'
+    else:
+        tool_v = 'facets_' + facets_version
     pipe.reference_fa = info.reference_fa
     facets_version = info.get_software_version('facets_exome')
     pipe.facets_markers = info.add_to_pipe('facets_markers') # only exists for GRCh37 and GRCh38 now
@@ -490,7 +496,10 @@ def delly2(info, pipeline_steps):
     '''
     delly_version = info.get_software_version('delly2_wgs')
     tool = 'delly2'
-    tool_v = 'delly2_' + delly_version
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + delly_version
     pipe.reference_fa = info.reference_fa
     for pair_name in info.pair_names:
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -543,7 +552,10 @@ def lumpy(info, pipeline_steps):
     if info.library == 'WGS':
         lumpy_version = info.get_software_version('lumpy_wgs')
         tool = 'lumpy'
-        tool_v = 'lumpy_' + lumpy_version
+        if info.port:
+            tool_v = tool
+        else:
+            tool_v = tool + '_' + lumpy_version
         pipe.reference_fa = info.reference_fa
         for pair_name in info.pair_names:
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -661,7 +673,10 @@ def lancet(info, pipeline_steps):
     '''
     lancet_version = info.get_software_version('lancet_exome')
     tool = 'lancet'
-    tool_v = 'lancet_' + lancet_version
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + lancet_version
     pipe.reference_fa = info.reference_fa
     info.run_info = Parallel_run(info, tool=tool,
                                  tool_v=tool_v,
@@ -706,7 +721,10 @@ def svaba(info, pipeline_steps):
     '''
     svaba_version = info.get_software_version('svaba_wgs')
     tool = 'svaba'
-    tool_v = 'svaba_' + svaba_version
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + svaba_version
     pipe.reference_fa = info.reference_fa
     pipe.svaba_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed_50']]
     pipe.dbsnp = [info.genome_templates[info.reference]['svaba_dbsnp']]
@@ -801,7 +819,10 @@ def manta(info, pipeline_steps):
     '''
     manta_version = info.get_software_version('manta_wgs')
     tool = 'manta'
-    tool_v = 'manta_' + manta_version
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + manta_version
     pipe.reference_fa = info.reference_fa
     pipe.int_h_vmem = info.h_vmem.replace('G', '')
     for pair_name in info.pair_names:
@@ -847,7 +868,10 @@ def haplotypecaller(info, pipeline_steps):
     '''
     haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
     tool = 'haplotypecaller'
-    tool_v = 'haplotypecaller_' + haplotypecaller_version
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + haplotypecaller_version
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
     pipe.padding = info.padding
@@ -887,7 +911,10 @@ def mantis(info, pipeline_steps):
     '''
     mantis_version = info.get_software_version('mantis_wgs')
     tool = 'mantis'
-    tool_v = 'mantis_' + mantis_version
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + mantis_version
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
     pipe.mantis_bed = info.add_to_pipe('mantis_bed')
@@ -901,28 +928,33 @@ def mantis(info, pipeline_steps):
         #  combine interval list and bed file
         #  =================
         step_names += ['bedtools_intersect']
-        pipe.interval_list_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed']]
-        pipe.mantis_bed_by_interval_list = [mantis_dir + '/' + os.path.basename(info.interval_list_file) + '_by_' + os.path.basename(pipe.mantis_bed[0]) + '.bed']
+        if info.library == 'Exome':
+            pipe.interval_list_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed']]
+        elif info.library == 'WGS':
+            pipe.interval_list_bed = [info.interval_list_templates[info.reference]['default_interval_list']['bed']]
+        print(pipe.interval_list_bed)
+        pipe.mantis_bed_by_interval_list = [mantis_dir + '/' + os.path.basename(pipe.interval_list_bed[0].replace('.bed', '')) + '_by_' + os.path.basename(pipe.mantis_bed[0]) + '.bed']
         #  =================
         #  Mantis Exome
         #  =================
         step_names += ['mantis_exome']
+        pipe.temp_dir = [mantis_dir]
         out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
-        pipe.mantis_exome_txt = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt']
-        pipe.mantis_wxs_status = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt.status']
-        pipe.mantis_wxs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts_filtered.txt']
-        pipe.mantis_wxs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
-        pipe.mantis_wxs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
+        if info.library == 'Exome':
+            pipe.mantis_exome_txt = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt']
+            pipe.mantis_wxs_status = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt.status']
+            pipe.mantis_wxs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts_filtered.txt']
+            pipe.mantis_wxs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
+            pipe.mantis_wxs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
         #  =================
         #  Mantis WGS
         #  =================
-        step_names += ['mantis_wgs']
-        pipe.temp_dir = [mantis_dir]
-        pipe.mantis_wgs_txt = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt']
-        pipe.mantis_wgs_status = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt.status']
-        pipe.mantis_wgs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts_filtered.txt']
-        pipe.mantis_wgs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
-        pipe.mantis_wgs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
+        if info.library == 'WGS':
+            pipe.mantis_exome_txt = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt']
+            pipe.mantis_wxs_status = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt.status']
+            pipe.mantis_wxs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts_filtered.txt']
+            pipe.mantis_wxs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
+            pipe.mantis_wxs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
@@ -942,7 +974,10 @@ def mutect2(info, pipeline_steps):
     elif info.library == 'Exome':
         mutect2_version = info.get_software_version('mutect2_exome')
     tool = 'mutect2'
-    tool_v = 'mutect2_' + mutect2_version
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + mutect2_version
     if info.library == 'WGS':
         info.run_info = Parallel_run(info, tool=tool,
                                      tool_v=tool_v,
@@ -1032,7 +1067,10 @@ def strelka2(info, pipeline_steps):
     #  ========================================
     strelka2_version = info.get_software_version('strelka2')
     tool = 'strelka2'
-    tool_v = 'strelka2_' + strelka2_version
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + strelka2_version
     pipe.mv_temp = info.parent_dir + '/callers/strelka2/mv_temp.py'
     pipe.reference_fa = info.reference_fa
     for pair_name in info.pair_names:

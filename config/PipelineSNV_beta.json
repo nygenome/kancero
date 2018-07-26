@@ -817,7 +817,7 @@
     },
     "bedtools_intersect" :{
         "name": "bedtools_intersect",
-        "libraries" : ["Exome"],
+        "libraries" : ["Exome", "WGS"],
         "inhouse" : "False",
         "dependencies" : [],
         "environment": [],
@@ -835,7 +835,7 @@
     },
     "mantis_exome" :{
         "name": "mantis_exome",
-        "libraries" : ["Exome"],
+        "libraries" : ["Exome", "WGS"],
         "inhouse" : "False",
         "dependencies" : [],
         "environment": ["export PATH=/nfs/sw/mantis/mantis-1.0.4/bin:$PATH",
