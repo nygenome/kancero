@@ -576,10 +576,11 @@ class Step(object):
                 # =================================
                 # Missing files
                 # =================================
-                if not isinstance(files, str):
-                    if not files:
-                        return False
-                elif len(files) == 0:
+                for file in files:
+                    if not isinstance(file, str):
+                        if not file:
+                            return False
+                if len(files) == 0:
                     return False
                 # =================================
                 # Existing files
