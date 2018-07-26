@@ -836,7 +836,6 @@ def manta(info, pipeline_steps):
         pipe.final_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v]
         pipe.variants_dir = [pipe.manta_dir[0] + '/results/variants']
         pipe.stats_dir = [pipe.manta_dir[0] + '/results/stats']
-        pipe.evidence_dir = [pipe.manta_dir[0] + '/results/evidence']
         
         pipe.candidateSmallIndels = [pipe.manta_dir[0] + '/results/variants/candidateSmallIndels.vcf.gz']
         pipe.candidateSmallIndels_index = [pipe.manta_dir[0] + '/results/variants/candidateSmallIndels.vcf.gz.tbi']

@@ -530,7 +530,7 @@
                      [ "'--memGb'", "int_h_vmem"],
                      ["'&&'"],
                      ["'cp'", "'-r'"],
-                     ["variants_dir[0]", "stats_dir[0]", "evidence_dir[0]"],
+                     ["variants_dir[0]", "stats_dir[0]"],
                      ["final_dir[0]"]],
         "output": [["manta_gz", "vcf"],
                    ["candidateSmallIndels", "txt"],
