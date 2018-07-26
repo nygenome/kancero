@@ -1587,8 +1587,8 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.cbc = args['cbc']
         SlideDeck.run_slide_deck(info)
     elif 'run_beta' == args['pipeline_menu']:
-#        run_steps=['mutect2', 'mutect2_post']
-        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis']
+        run_steps=['mantis']
+#        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis']
 #        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'haplotypecaller', 'mantis', 'excavator2']
 #        run_steps=['strelka2', 'manta', 'lancet',
 #                   'lancet_post', 'facets', 'excavator2', 'mantis', 'mutect2',
@@ -1626,7 +1626,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         # ========================
         # Merge files
         # ========================
-#        run_steps = ['prep_vcfs', 'merge']
+        run_steps = ['merge']
         info = pipe.Project(pipeline_steps=[],
                             pipe_name='',
                             out_dir=about.out_dir,
@@ -1648,7 +1648,6 @@ def pipeline_execute(args, about, genomes, pipelines):
                             port=args['port'],
                             need_bams=False,
                             testing=False)
-
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         Post_process.run_pipeline(info)
         # ========================
