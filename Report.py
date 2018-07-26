@@ -96,27 +96,43 @@ def make_manifest(info, pair_name):
     # strelka2
     # ========================
     strelka2_version = info.get_software_version('strelka2')
-    report_info['strelka_vcf_indel'] = vcf_prefix + '/strelka2/' + tumor + '--' + normal + '.indel.strelka2.v' + strelka2_version + '.vcf'
+    if info.port:
+        tool_v = 'strelka2'
+    else:
+        tool_v = 'strelka2_' + strelka2_version
+    report_info['strelka_vcf_indel'] = vcf_prefix + '/' + tool_v + '/' + tumor + '--' + normal + '.indel.strelka2.v' + strelka2_version + '.vcf'
     report_info['strelka_vcf_indel'] = resolve(report_info['strelka_vcf_indel'], info)
-    report_info['strelka_vcf_snv'] = vcf_prefix + '/strelka2/' + tumor + '--' + normal + '.snv.strelka2.v' + strelka2_version + '.vcf'
+    report_info['strelka_vcf_snv'] = vcf_prefix + '/' + tool_v + '/' + tumor + '--' + normal + '.snv.strelka2.v' + strelka2_version + '.vcf'
     report_info['strelka_vcf_snv'] = resolve(report_info['strelka_vcf_snv'], info)
     # ========================
     # lancet
     # ========================
     lancet_version = info.get_software_version('lancet_exome')
-    report_info['lancet_vcf'] = vcf_prefix + '/lancet/' + tumor + '--' + normal + '.indel.lancet.v' + lancet_version + '.vcf'
+    if info.port:
+        tool_v = 'lancet'
+    else:
+        tool_v = 'lancet_' + lancet_version
+    report_info['lancet_vcf'] = vcf_prefix + '/' + tool_v + '/' + tumor + '--' + normal + '.lancet.v' + lancet_version + '.vcf'
     report_info['lancet_vcf'] = resolve(report_info['lancet_vcf'], info)
     # ========================
     # manta
     # ========================
     manta_version = info.get_software_version('manta_wgs')
-    report_info['manta_vcf'] = vcf_prefix + '/manta/' + tumor + '--' + normal + '.sv.manta.v' + manta_version + '.vcf'
+    if info.port:
+        tool_v = 'manta'
+    else:
+        tool_v = 'manta_' + manta_version
+    report_info['manta_vcf'] = vcf_prefix + '/' + tool_v + '/' + tumor + '--' + normal + '.manta.v' + manta_version + '.vcf'
     report_info['manta_vcf'] = resolve(report_info['manta_vcf'], info)
     # ========================
     # mutect2
     # ========================
     mutect2_version = info.get_software_version('mutect2_wgs')
-    report_info['mutect2_vcf'] = vcf_prefix + '/mutect2/' + tumor + '--' + normal + '.snv.mutect2.v' + mutect2_version + '.vcf'
+    if info.port:
+        tool_v = 'mutect2'
+    else:
+        tool_v = 'mutect2_' + mutect2_version
+    report_info['mutect2_vcf'] = vcf_prefix + '/' + tool_v + '/' + tumor + '--' + normal + '.mutect2.v' + mutect2_version + '.vcf'
     report_info['mutect2_vcf'] = resolve(report_info['mutect2_vcf'], info)
     info.json_templates_file = original_json_templates_file
     return report_info

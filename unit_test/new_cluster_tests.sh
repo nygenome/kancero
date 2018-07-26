@@ -11,6 +11,34 @@ pipeline create-reports-beta \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/reports/Project_somatic_GRCh38_WGS \
 --project_name "Test_reports"
+project='/gpfs/commons/groups/compbio/jshelton/preprocess/Project_somatic_GRCh38_Exome'
+tn_file='/gpfs/commons/groups/compbio/jshelton/compare/tumor_normal_pairs_Exome_preprocess.txt'
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project ${project} \
+pipeline create-qc-reports-beta \
+--TN_file ${tn_file} \
+--project_name "somatic_GRCh38_Exome" \
+--q_project compbio \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/reports/Project_somatic_GRCh38_Exome \
+--library Exome \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--analyst "Jennifer Shelton"
+# new directory style for kancero
+project='
+'
+tn_file='/gpfs/commons/groups/compbio/jshelton/compare/tumor_normal_pairs_Exome_preprocess.txt'
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project ${project} \
+pipeline create-reports-beta \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt \
+--library WGS \
+--analyst "Jennifer Shelton" \
+--project_name "somatic_GRCh38_WGS" \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/reports/Project_somatic_GRCh38_WGS_kancero \
+--project_name "Test_reports"
+
+
 
 #  ======================================
 #  Kancero6 preprocess test
