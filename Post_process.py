@@ -82,12 +82,20 @@ class Tool_result(object):
         final_vcfs = {}
         for tool_name in self.tool_metadata:
             tool_info = self.tool_metadata[tool_name]
+            if self.info.port:
+                tool_v = tool_info.tool
+            else:
+                tool_v = tool_info.tool + '_' + tool_info.version
+            if tool_info.type != '':
+                filename_type = '.' + tool_info.type
+            else:
+                filename_type = tool_info.type
             if not tool_info.tool in final_vcfs:
                 final_vcfs[tool_info.tool] = {}
             final_vcfs[tool_info.tool][tool_info.type] = {}
             for pair_name in self.info.pair_names:
-                final_dir = self.info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_info.tool
-                final_vcfs[tool_info.tool][tool_info.type][pair_name] = final_dir + '/' + pair_name + '.' + tool_info.type + '.' + tool_info.tool + '.v' + tool_info.version + '.vcf'
+                final_dir = self.info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v
+                final_vcfs[tool_info.tool][tool_info.type][pair_name] = final_dir + '/' + pair_name + filename_type + '.' + tool_info.tool + '.v' + tool_info.version + '.vcf'
         return final_vcfs
 
 
@@ -106,8 +114,7 @@ def make_normal_tumor_names(info, pair_name, normal_tumor_names_file):
 
 def prep_vcfs(info, pipeline_steps):
     '''
-        Prep VCF files by correcting REF bases and correcting 
-        sample names.
+        Prep VCF files by gathering names for all VCF files.
     '''
     tool = 'union'
     type = '' # either .snv, .indel or ''
@@ -115,7 +122,7 @@ def prep_vcfs(info, pipeline_steps):
     if info.library == 'Exome':
         tool_metadata = {'lancet' : Tool_basics(tool='lancet',
                                                 step_name='lancet_exome',
-                                                type='indel',
+                                                type='',
                                                 info=info),
                          'strelka2_indel' : Tool_basics(tool='strelka2',
                                                  step_name='strelka2_exome',
@@ -127,7 +134,7 @@ def prep_vcfs(info, pipeline_steps):
                                                       info=info),
                          'mutect2' : Tool_basics(tool='mutect2',
                                                  step_name='mutect2_exome',
-                                                 type='snv',
+                                                 type='',
                                                  info=info),
                          'svaba' : Tool_basics(tool='svaba',
                                                step_name='svaba_exome',
@@ -136,7 +143,7 @@ def prep_vcfs(info, pipeline_steps):
     if info.library == 'WGS':
         tool_metadata = {'lancet' : Tool_basics(tool='lancet',
                                                 step_name='lancet_exome',
-                                                type='indel',
+                                                type='',
                                                 info=info),
                         'strelka2_indel' : Tool_basics(tool='strelka2',
                                                        step_name='strelka2',
@@ -148,7 +155,7 @@ def prep_vcfs(info, pipeline_steps):
                                                      info=info),
                         'mutect2' : Tool_basics(tool='mutect2',
                                                 step_name='mutect2_wgs',
-                                                type='snv',
+                                                type='',
                                                 info=info),
                         'svaba' : Tool_basics(tool='svaba',
                                               step_name='svaba_wgs',
@@ -156,70 +163,41 @@ def prep_vcfs(info, pipeline_steps):
                                               info=info),
                         'manta' : Tool_basics(tool='manta',
                                               step_name='manta_wgs',
-                                              type='sv',
+                                              type='',
                                               info=info)}
     #  =================
     #  Get filenames
     #  =================
     results = Tool_result(info, tool_metadata, tool, type)
-    for num, pair_name in enumerate(info.pair_names):
-        #  =================
-        #  Rename VCF samples
-        #  =================
-        pipe.temp_dir = [info.pair_info[pair_name].sample_dir[0] + '/tmp/' + tool]
-        pipe.normal_tumor_names = [pipe.temp_dir[0] + '/normal_tumor_names.txt']
-        make_normal_tumor_names(info, pair_name, pipe.normal_tumor_names[0])
-        for tool_name in ['svaba', 'manta', 'strelka2_indel', 'strelka2_snv']:
-            step_names = ['reheader_vcf'] # step can't require VCF files until svaba outputs sample name rather than path
-            if tool_name in tool_metadata:
-                tool_info = tool_metadata[tool_name]
-                pipe.vcf = [results.final_vcfs[tool_info.tool][tool_info.type][pair_name]]
-                pipe.vcf_corrected = [pipe.temp_dir[0] + '/' + pair_name  + '.' + tool_info.type + '.' + tool_info.tool + '.v' + tool_info.version + '.reheader.vcf']
-                pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                  sample=pair_name,
-                                                  split_files=True,
-                                                  first_step=True,
-                                                  shell_id=tool_name,
-                                                  info=info)
-                results.final_vcfs[tool_info.tool][tool_info.type][pair_name] = pipe.vcf_corrected[0] # temp for renamed
-        #  =================
-        #  Clean lancet REFs
-        #  =================
-        step_names = ['ref_check']
-        pipe.reference_2bit = info.add_to_pipe('reference_2bit')
-        pipe.ref_check_vcf = parent_dir + '/util/ref_check_vcf.py'
-        pipe.vcf = [results.final_vcfs['lancet']['indel'][pair_name]]
-        pipe.vcf_corrected = [results.final_vcfs['lancet']['indel'][pair_name].replace('.vcf', '.corrected.vcf')]
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
-                                          split_files=True,
-                                          first_step=True,
-                                          info=info)
-        results.final_vcfs['lancet']['indel'][pair_name] = pipe.vcf_corrected[0] # temp for bad ref base
     info.results = results
-    return pipeline_steps, len(info.pair_names)
+    return True
         
         
         
 def merge(info, pipeline_steps):
     '''
         Merge VCF files after correcting REF bases.
-        '''
+    '''
     tool = 'union'
     type = '' # either .snv, .indel or ''
     pipe.reference_fa = info.reference_fa
+    #  =================
+    #  Get filenames
+    #  =================
+    prep_vcfs(info, pipeline_steps)
     for num, pair_name in enumerate(info.pair_names):
+        pipe.temp_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp/' ]
         #  =================
         #  Merge files
         #  =================
         step_names = ['merge_vcfs_exome']
         step_names.append('merge_vcfs_wgs')
-        if info.library == 'WGS':
-            pipe.manta_vcf = [info.results.final_vcfs['manta']['sv'][pair_name]]
-        pipe.lancet_vcf = [info.results.final_vcfs['lancet']['indel'][pair_name]]
+#        if info.library == 'WGS':
+#            pipe.manta_vcf = [info.results.final_vcfs['manta'][''][pair_name]]
+        pipe.lancet_vcf = [info.results.final_vcfs['lancet'][''][pair_name]]
         pipe.strelka2_indel_vcf = [info.results.final_vcfs['strelka2']['indel'][pair_name]]
         pipe.strelka2_snv_vcf = [info.results.final_vcfs['strelka2']['snv'][pair_name]]
-        pipe.mutect2_vcf = [info.results.final_vcfs['mutect2']['snv'][pair_name]]
+        pipe.mutect2_vcf = [info.results.final_vcfs['mutect2'][''][pair_name]]
         pipe.svaba_vcf = [info.results.final_vcfs['svaba']['indel'][pair_name]]
 
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
@@ -236,19 +214,12 @@ def run_pipeline(info):
         Function to run test workflow for caller VCF merging from kancero.
     '''
     pipeline_steps = []
-    info.pipe_name = 'prep_vcfs'
-    info.cores = 1
-    info.h_vmem = '10G'
-    pipeline_steps = pipe.make_pipelines(info, pipe_segment='prep_vcfs',
-                                         filenamer=prep_vcfs,
-                                         prior_segements=[],
-                                         pipeline_steps=pipeline_steps)
     info.pipe_name = 'merge'
     info.cores = 2
     info.h_vmem = '32G'
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge',
                                          filenamer=merge,
-                                         prior_segements=['prep_vcfs'],
+                                         prior_segements=[],
                                          pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     info.record_job_ids()
