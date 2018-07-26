@@ -763,7 +763,7 @@ def svaba(info, pipeline_steps):
                                      pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.sv.vcf.gz',
                                      pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.sv.vcf.gz.tbi']
         if info.library == 'Exome':
-            pipe.svaba_internal_input += [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.indel.vcf.gz']
+            pipe.svaba_internal_input += [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.sv.vcf.gz']
         pipe.mv_files = list(pipe.svaba_internal_input)
         pipe.mv_files_list = ' '.join(pipe.mv_files)
         out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
@@ -788,7 +788,7 @@ def svaba(info, pipeline_steps):
                                       out_prefix + '.svaba.unfiltered.somatic.sv.vcf.gz',
                                       out_prefix + '.svaba.unfiltered.somatic.sv.vcf.gz.tbi']
         if info.library == 'Exome':
-            pipe.svaba_internal_output += [out_prefix + '.svaba.somatic.indel.vcf.gz']
+            pipe.svaba_internal_output += [out_prefix + '.svaba.somatic.sv.vcf.gz']
         pipe.moved_files = list(pipe.svaba_internal_output)
         step_names += ['mv']
         pipeline_steps += pipe.make_chain(step_names=step_names,
@@ -800,14 +800,14 @@ def svaba(info, pipeline_steps):
         pipeline_steps = add_command(in_vcf=list(pipe.svaba_gz),
                                      out_vcf=[final_vcf],
                                      pipeline_steps=pipeline_steps,
-                                     step_names=['svaba_wgs', 'svaba_exome'],
+                                     step_names=['svaba_wgs'],
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
                                      tool=tool_v)
         pipeline_steps = add_command(in_vcf=list(pipe.svaba_indel_gz),
                                      out_vcf=[final_indel_vcf],
                                      pipeline_steps=pipeline_steps,
-                                     step_names=['svaba_wgs'],
+                                     step_names=['svaba_wgs', 'svaba_exome'],
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
                                      tool=tool_v)

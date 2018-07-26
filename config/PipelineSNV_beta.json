@@ -221,7 +221,7 @@
                      ["'-G'", "reference_fa[0]"],
                      ["'-k'", "svaba_bed[0]"],
                      ["'-z'", "'on'"]],
-        "output": [["svaba_indel_gz", "vcf"],
+        "output": [["svaba_gz", "vcf"],
                    ["svaba_internal_input", "txt"]]
     },
     "facets_make_bed" :{
