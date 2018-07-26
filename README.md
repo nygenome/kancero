@@ -11,7 +11,7 @@ Table of Contents
   * [Additional steps for projects with contemporary normal](#additional_steps)
   * [Running the somatic SV calling pipeline](#sv_calling)
   * [Running the somatic SV annotation pipeline incl. SV sample reports](#sv_annotation)
-  * [Running the somatic SNV/indel pipeline (SV and CNV included for v6)](#pipeline_run)
+  * [Running the somatic variant calling pipeline (SV and CNV included for v6)](#pipeline_run)
   * [Running sample and project report generation](#reports)
   * [Delivering SNV/indel and SV/CNV results](#delivery)
   * [Filtering Germline variants](#filter_germline)
@@ -49,39 +49,40 @@ It’s easiest to copy or link original FASTQ files to the `<PROJECT_DIR>/Sample
 
 ```
 # kancero preprocessing menu for v6 pipeline
-usage: kancero pipeline pre-process [-h] [-s] [-g3] [--TN_file TN_FILE]
-[--genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh38_full_analysis_set_plus_decoy_hla,Mouse_GRCm38_mm10,Rat_Rnor_6_0}]
---library {WGS,Exome}
-[--interval-list INTERVAL_LIST]
-[--padding PADDING] [--out_dir OUT_DIR]
-[--read_length READ_LENGTH]
-[--substr SUBSTR] [--header HEADER]
-[--trim TRIM] [--pdx PDX]
-[--q_project Q_PROJECT]
+usage: kancero6 pipeline pre-process [-h] [-p] [-s] [-g3] [--TN_file TN_FILE]
+                                     [--genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh38_full_analysis_set_plus_decoy_hla,Mouse_GRCm38_mm10,Rat_Rnor_6_0}]
+                                     --library {WGS,Exome}
+                                     [--interval-list INTERVAL_LIST]
+                                     [--padding PADDING] [--out_dir OUT_DIR]
+                                     [--read_length READ_LENGTH]
+                                     [--substr SUBSTR] [--header HEADER]
+                                     [--trim TRIM] [--pdx PDX]
+                                     [--q_project Q_PROJECT]
 
 optional arguments:
--h, --help            show this help message and exit
--s, --spark           Run GATK4 with Spark where possible
--g3, --gatk3          Run GATK3.5 with where possible
---TN_file TN_FILE
---genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh38_full_analysis_set_plus_decoy_hla,Mouse_GRCm38_mm10,Rat_Rnor_6_0}
---library {WGS,Exome}
---interval-list INTERVAL_LIST
-File basename
---padding PADDING     Interval padding [default=200]
---out_dir OUT_DIR     Project name for output on cluster
---read_length READ_LENGTH
---substr SUBSTR       Substring indicating read one vs 2.Must use 1 or 2
-once to indicate read pair. Must also exist in the
-last section of the filename after spliting the
-filename at underscores.[default=.R1]
---header HEADER       Use the header rather than filename for lane and
-flowcell information [default=False]
---trim TRIM           Trim adapters from FASTQ files standard from Exome []
---pdx PDX             Remove mouse reads from FASTQ. Use for patient derived
-xenographs (PDX) projects. [default=False]
---q_project Q_PROJECT
-Project name for cluster
+  -h, --help            show this help message and exit
+  -p, --port            Create a log to using when porting
+  -s, --spark           Run GATK4 with Spark where possible
+  -g3, --gatk3          Run GATK3.5 with where possible
+  --TN_file TN_FILE
+  --genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh38_full_analysis_set_plus_decoy_hla,Mouse_GRCm38_mm10,Rat_Rnor_6_0}
+  --library {WGS,Exome}
+  --interval-list INTERVAL_LIST
+                        File basename
+  --padding PADDING     Interval padding [default=200]
+  --out_dir OUT_DIR     Project name for output on cluster
+  --read_length READ_LENGTH
+  --substr SUBSTR       Substring indicating read one vs 2.Must use 1 or 2
+                        once to indicate read pair. Must also exist in the
+                        last section of the filename after spliting the
+                        filename at underscores.[default=.R1]
+  --header HEADER       Use the header rather than filename for lane and
+                        flowcell information [default=False]
+  --trim TRIM           Trim adapters from FASTQ files standard from Exome []
+  --pdx PDX             Remove mouse reads from FASTQ. Use for patient derived
+                        xenographs (PDX) projects. [default=False]
+  --q_project Q_PROJECT
+                        Project name for cluster
 ```
 
 #### Cases
@@ -131,7 +132,7 @@ If you do not have this structure you can use the `--header` to attempt to gathe
 
 ```
 # Exome
-pipelines/somatic/kancero -c \
+kancero/kancero6 \
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome  \
 pipeline pre-process \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
@@ -144,7 +145,7 @@ pipeline pre-process \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
 
 # WGS
-pipelines/somatic/kancero -c \
+kancero/kancero6 \
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS  \
 pipeline pre-process \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
@@ -236,7 +237,7 @@ The pipeline first filters by aligning with bwa-aln to a joint Human/mouse refer
 
 ```
 # Exome
-pipelines/somatic/kancero -c \
+kancero/kancero6 \
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome  \
 pipeline pre-process \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
@@ -250,7 +251,7 @@ pipeline pre-process \
 --pdx True
 
 # WGS
-pipelines/somatic/kancero -c \
+kancero/kancero6 \
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS  \
 pipeline pre-process \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
@@ -376,8 +377,7 @@ To generate concordance summary, run:
 
 
 ```
-/gpfs/commons/home/jshelton/pipelines/somatic/kancero \
--c \ 
+kancero/kancero6 \
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS \
 conpair summary \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS/metadata/tumor_normal_pairs.txt \
