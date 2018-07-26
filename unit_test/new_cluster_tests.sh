@@ -1,4 +1,43 @@
-# RUNNING
+#  ======================================
+#  Kancero6 QC plots test
+#  ======================================
+project='/gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_WGS_ER'
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project ${project} \
+pipeline create-reports-beta \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt \
+--library WGS \
+--analyst "Jennifer Shelton" \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/reports/Project_somatic_GRCh38_WGS \
+--project_name "Test_reports"
+
+#  ======================================
+#  Kancero6 preprocess test
+#  ======================================
+# GRCh38 WGS (FAILED because of cluster issue)
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /nfs/sweng/validation/data/analysis/NYGC/Project_preprocess_somatic_GRCh37 \
+pipeline pre-process \
+--TN_file /gpfs/commons/groups/compbio/jshelton/compare/tumor_normal_pairs_WGS_preprocess.txt \
+--q_project compbio \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/preprocess/Project_somatic_GRCh38_WGS \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--trim False
+# GRCh38 Exome (FAILED because of cluster issue)
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /nfs/sweng/validation/data/analysis/NYGC/Project_preprocess_somatic_GRCh38_decoy_Exome \
+pipeline pre-process \
+--TN_file /gpfs/commons/groups/compbio/jshelton/compare/tumor_normal_pairs_Exome_preprocess.txt \
+--library Exome \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--trim True \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/preprocess/Project_somatic_GRCh38_Exome
+
+#  ======================================
+#  Kancero6 calling test
+#  ======================================
 #Exome
 /gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --recordless \
@@ -10,8 +49,6 @@ pipeline run_beta \
 --library Exome \
 --port \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla
-
-# RUNNING (for WGS...)
 # WGS
 /gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
@@ -22,9 +59,10 @@ pipeline run_beta \
 --library WGS \
 --port \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla
-
-# test merge
-# RUNNING
+#  ======================================
+#  Kancero6 merge test
+#  ======================================
+# DONE
 /gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --recordless \
 --project /gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_Exome_ER \
@@ -35,7 +73,7 @@ pipeline post-process \
 --library Exome \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla
 
-# RUNNING (for WGS...)
+# DONE (for WGS...)
 # WGS
 /gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --project /gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_WGS_ER \
