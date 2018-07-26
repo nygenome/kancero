@@ -206,19 +206,20 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
         #  =====================
         for pipeline_step in pipeline_steps:
             if pipeline_step.step_name in step_names:
-                key = '__'.join([pair_info.sample, pipeline_step.step_name, 'command'])
-                if key in lines:
-                    num = 0
-                    kind = 'command'
-                    try:
-                        sample, step_name, kind = key.split('__')
-                    except ValueError:
-                        sample, num, step_name, kind = key.split('__')
-                    while key in lines:
-                        num = int(num) + 1
-                        key = '__'.join([sample, str(num), step_name, kind])
-                line = pipeline_step.vcf_command
-                lines[key] = line
+                if pair_info.sample == pipeline_step.sample:
+                    key = '__'.join([pair_info.sample, pipeline_step.step_name, 'command'])
+                    if key in lines:
+                        num = 0
+                        kind = 'command'
+                        try:
+                            sample, step_name, kind = key.split('__')
+                        except ValueError:
+                            sample, num, step_name, kind = key.split('__')
+                        while key in lines:
+                            num = int(num) + 1
+                            key = '__'.join([sample, str(num), step_name, kind])
+                    line = pipeline_step.vcf_command
+                    lines[key] = line
         with open(pipe.json_log[0], 'w') as outfile:
             json.dump(lines, outfile)
         step_names=['add_vcf_command']

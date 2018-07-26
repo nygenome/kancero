@@ -345,7 +345,8 @@ def make_chain(chain_name='', shell_id='', step_names=None, old_job_ids=None,
                             last_step=last_step,
                             testing=testing,
                             port=port,
-                            cwl=cwl)
+                            cwl=cwl,
+                            sample=sample)
             if not split_files: # automatically make as not first if next in batch
                 first_step = False
             if not testing:
@@ -394,7 +395,7 @@ class Step(object):
     def __init__(self, step_templates, step_name, parent_dir, old_job_ids,
                  chain_name, last_step=False, first_step=False,
                  testing=False, soft_fail=False, dry_run=False, port=False,
-                 cwl=False):
+                 cwl=False, sample=''):
         '''
             Load initial variables and compose command. If testing is true 
             the file system will not be touched (except to load the JSON file). 
@@ -420,6 +421,7 @@ class Step(object):
         self.chain_name = chain_name # can use to narrow wait_for selection
         self.dry_run = dry_run
         self.port=port
+        self.sample = sample
         # =================================
         # create a file for porting requirments
         # =================================
