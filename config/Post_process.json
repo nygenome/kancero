@@ -59,7 +59,7 @@
                      ["'--variant:mutect2'", "mutect2_vcf[0]"],
                      ["'--variant:svaba'", "svaba_vcf[0]"],
                      ["'-genotypeMergeOptions'", "'PRIORITIZE'"],
-                     ["'-priority'", "'lancet,strelka2_snv,strelka2_indel,mutect2,svaba'"],
+                     ["'-priority'", "'svaba,strelka2_snv,strelka2_indel,mutect2,lancet'"],
                      ["'-o'",  "merge_vcf[0]"]],
         "output": [["merge_vcf", "vcf"]]
     },
@@ -74,8 +74,7 @@
                           ["strelka2_indel_vcf", "vcf"],
                           ["strelka2_snv_vcf", "vcf"],
                           ["mutect2_vcf", "vcf"],
-                          ["svaba_vcf", "vcf"],
-                          ["manta_vcf", "vcf"]],
+                          ["svaba_vcf", "vcf"]],
         "program": "'/data/NYGC/Software/GenomeAnalysisTK/GenomeAnalysisTK-3.5/GenomeAnalysisTK.jar'",
         "version": "'3.5'",
         "arguments":[["'java -Djava.io.tmpdir=' + temp_dir[0]"],
@@ -89,9 +88,8 @@
                      ["'--variant:strelka2_snv'", "strelka2_snv_vcf[0]"],
                      ["'--variant:mutect2'", "mutect2_vcf[0]"],
                      ["'--variant:svaba'", "svaba_vcf[0]"],
-                     ["'--variant:manta'", "manta_vcf[0]"],
                      ["'-genotypeMergeOptions'", "'PRIORITIZE'"],
-                     ["'-priority'", "'lancet,strelka2_snv,strelka2_indel,mutect2,svaba,manta'"],
+                     ["'-priority'", "'svaba,strelka2_snv,strelka2_indel,mutect2,lancet'"],
                      ["'-o'",  "merge_vcf[0]"]],
         "output": [["merge_vcf", "vcf"]]
     }
