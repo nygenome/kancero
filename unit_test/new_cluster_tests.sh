@@ -24,8 +24,7 @@ pipeline create-qc-reports-beta \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --analyst "Jennifer Shelton"
 # new directory style for kancero
-project='
-'
+project='/gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_WGS_ER'
 tn_file='/gpfs/commons/groups/compbio/jshelton/compare/tumor_normal_pairs_Exome_preprocess.txt'
 /gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --project ${project} \
