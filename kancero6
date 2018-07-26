@@ -1286,7 +1286,7 @@ def pipeline_command(args, about, genomes, pipelines):
         about.genome, args = choose(genomes_keys, args, 'genome',
                                     driverless=args['driverless'])
     if args['pipeline_menu'] in ['slide_deck', 'run_beta', 'create-reports-beta',
-                                 'create-qc-reports-beta', 'post-process']:
+                                 'post-process']:
         pipeline_keys = about.possible_pipelines()
         about.pipeline_name, args = choose(pipeline_keys, args,
                                            'pipeline_name',
