@@ -213,13 +213,14 @@ def run_pipeline(info):
     '''
         Function to run test workflow for caller VCF merging from kancero.
     '''
-    pipeline_steps = []
+    pipeline_steps = info.pipeline_steps
     info.pipe_name = 'merge'
     info.cores = 2
     info.h_vmem = '32G'
+    prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis']
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge',
                                          filenamer=merge,
-                                         prior_segements=[],
+                                         prior_segements=prior_run_steps,
                                          pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     info.record_job_ids()

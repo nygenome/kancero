@@ -1249,7 +1249,7 @@ def run_pipeline(info):
                                     pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     info.record_job_ids()
-    return True
+    return pipeline_steps
 
 
 def main():
