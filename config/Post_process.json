@@ -53,6 +53,7 @@
                      ["'-jar'", "program"],
                      ["'-T'", "'CombineVariants'"],
                      ["'-R'", "reference_fa[0]"],
+                     ["'--filteredAreUncalled'"],
                      ["'--variant:lancet'", "lancet_vcf[0]"],
                      ["'--variant:strelka2_indel'", "strelka2_indel_vcf[0]"],
                      ["'--variant:strelka2_snv'", "strelka2_snv_vcf[0]"],
