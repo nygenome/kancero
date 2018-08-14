@@ -251,7 +251,12 @@ def sample_qc(pipeline_steps, info):
         # =================================
         # CollectWgsMetrics WGS
         # =================================
-        step_names += ['collect_wgs_metrics_wgs']
+        interval_list_templates = pipe.read_template(info.parent_dir, 'config/interval_lists_references.json')
+        pipe.random_intervals = [interval_list_templates[info.reference]['random_interval_list']['interval_list']]
+        if pipe.random_intervals[0] != '':
+            step_names += ['collect_wgs_metrics_wgs_decoy']
+        else:
+            step_names += ['collect_wgs_metrics_wgs']
         pipe.CollectWgsMetrics = [os.path.join(pipe.sample_dir[0] + '/qc/' + sample + '.CollectWgsMetrics.txt')]
         pipe.all_CollectWgsMetrics += [os.path.join(pipe.sample_dir[0] + '/qc/' + sample + '.CollectWgsMetrics.txt')]
         # =================================

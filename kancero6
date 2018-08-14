@@ -475,12 +475,27 @@ def parse_args():
     # pre-calling menus
     # ====================================
     qc_pre_calling = qc_sub.add_parser('pre-calling',
-                                       help='MISSING: BAM file QC metrics.',
+                                       help='BAM file QC metrics and \
+                                       Contamination checks.',
                                        parents=[parent_parser_project])
     qc_pre_calling.add_argument('--TN_file')
+    qc_pre_calling.add_argument('--q_project',
+                                help='Project name for cluster',
+                                default='compbio')
+    qc_pre_calling.add_argument('--out_dir',
+                                help='Project name for output on cluster',
+                                default=False)
     qc_pre_calling.add_argument('--library',
-                                choices=['WGS', 'Exome', 'RNA', 'Targeted'],
+                                choices=['WGS', 'Exome'],
                                 required=True)
+    qc_pre_calling.add_argument('--genome',
+                                choices=['Human_GRCh37',
+                                         'Human_GRCh37_decoy',
+                                         'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                         'Mouse_GRCm38_mm10'])
+    qc_pre_calling.add_argument('-p', '--port',
+                                help='Create a log to using when porting',
+                                action='store_true', dest='port')
     # ====================================
     # Contamination estimation
     # ====================================
@@ -493,10 +508,11 @@ def parse_args():
     qc_contamination.add_argument('--out_dir',
                                    help='Project name for output on cluster',
                                    default=False)
-    qc_contamination.add_argument('--genome', choices=['Human_GRCh37',
-                                                   'Human_GRCh37_decoy',
-                                                   'Human_GRCh38_full_analysis_set_plus_decoy_hla',
-                                                   'Mouse_GRCm38_mm10'])
+    qc_contamination.add_argument('--genome',
+                                  choices=['Human_GRCh37',
+                                           'Human_GRCh37_decoy',
+                                           'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                           'Mouse_GRCm38_mm10'])
     qc_contamination.add_argument('--TN_file')
     qc_contamination.add_argument('--library', choices=['WGS',
                                                         'Exome',
@@ -954,11 +970,46 @@ def sync_args_about(args):
     return(args, about)
 
 
-def qc_command(args, about, genomes, pipelines, snv_indel_scripts):
+def qc_command(args, about, genomes, pipelines):
     '''
         Execute call to kancero qc.
     '''
-    if 'contamination' == args['qc_menu']:
+    if 'pre-calling' == args['qc_menu']:
+        about.genome, args = choose(genomes.keys(), args, 'genome',
+                                    driverless=args['driverless'])
+        # ========================
+        # Sanity check runs
+        # ========================
+        verified = check_command(args, about, driverless=args['driverless'])
+        # ========================
+        # Start runs
+        # ========================
+        if args['library'] == 'Exome':
+            info.interval_list = about.interval_list_file
+            info.padding = str(about.padding)
+        run_steps = ['dna_qc','calculate_contamination', 'reformat_qc']
+        info = pipe.Project(pipeline_steps=[],
+                                    pipe_name='',
+                                    out_dir=about.out_dir,
+                                    project=about.project,
+                                    alternate_project_dirs=args['other_projects'],
+                                    library=about.library,
+                                    genome_templates_file='config/dna_genome_references.json',
+                                    json_templates_file = 'config/preprocess_beta.json',
+                                    interval_list=about.interval_list,
+                                    resolve=False, # resolve input BAMs in case from ER
+                                    reference=about.genome,
+                                    TN_file=about.TN_file,
+                                    job_type='array',
+                                    parent_dir=parent_dir,
+                                    q_project=args['q_project'],
+                                    run_steps=run_steps,
+                                    dry_run=False,
+                                    port=args['port'],
+                                    testing=False)
+        info.json_templates_file = 'config/dna_qc_beta.json' # GATK4.0
+        DNA_qc.run_qc(info) # start QC
+    elif 'contamination' == args['qc_menu']:
         about.genome, args = choose(genomes.keys(), args, 'genome',
                                     driverless=args['driverless'])
         # ========================
@@ -988,12 +1039,6 @@ def qc_command(args, about, genomes, pipelines, snv_indel_scripts):
                             dry_run=False,
                             testing=False)
         Contamination.run_pipeline(info)
-    elif 'pre-calling' == args['qc_menu']:
-        #  ================================
-        #  Section missing for new pipeline
-        #  ================================
-        # should run QC on sample BAMs
-        pass
     elif 'post-calling' == args['qc_menu']:
         # ===================
         # Fill-in if needed
@@ -1439,7 +1484,12 @@ def pipeline_command(args, about, genomes, pipelines):
                 genomes_options = [genome for genome in interval_list_templates]
                 log.error('Available  genomes:' + '\n'.join(genomes_options))
                 sys.exit(0)
-            interval_lists = [interval_list for interval_list in interval_list_templates[about.genome] if not interval_list in ['knownGene_intervals_bed', 'organism', 'production_key']]
+            interval_lists = [interval_list for interval_list in
+                              interval_list_templates[about.genome]
+                              if not interval_list in ['random_interval_list',
+                                                       'knownGene_intervals_bed',
+                                                       'organism',
+                                                       'production_key']]
             INTERVAL_LIST_BASENAME, args = choose(interval_lists, args,
                                             'interval_list',
                                             driverless=args['driverless'])
