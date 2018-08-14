@@ -1,3 +1,18 @@
+
+#  ======================================
+#  Kancero6 QC pre-calling with collectWGS interval for GRCh38 test
+#  ======================================
+# Running... 6486422 6486421
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B01_SOM_WGS \
+qc pre-calling \
+--TN_file /gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B01_SOM_WGS/compbio/metadata/tumor_normal_pairs.txt \
+--q_project compbio \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/qc/Project_NYGC_13104_B01_SOM_WGS \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+
 #  ======================================
 #  Kancero6 QC plots test
 #  ======================================
