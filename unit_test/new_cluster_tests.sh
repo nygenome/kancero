@@ -1,5 +1,46 @@
 
 #  ======================================
+#  Kancero6 merge test
+#  ======================================
+# DONE
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--recordless \
+--project /gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_Exome_ER \
+pipeline post-process \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/annotate/Project_somatic_GRCh38_Exome_ER \
+--q_project compbio \
+--library Exome \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+# DONE (for WGS...)
+# WGS
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /gpfs/commons/groups/compbio/jshelton/kancero6/calling/Project_somatic_GRCh38_WGS_ER \
+pipeline post-process \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/annotate/Project_somatic_GRCh38_WGS_ER \
+--q_project compbio \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+#  ======================================
+#  Kancero6 QC report
+#  ======================================
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project ${project} \
+pipeline create-qc-reports-beta \
+--TN_file ${tn_file} \
+--project_name "somatic_GRCh38_Exome" \
+--q_project compbio \
+--out_dir /gpfs/commons/groups/compbio/jshelton/kancero6/reports/Project_somatic_GRCh38_Exome \
+--library Exome \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--analyst "Jennifer Shelton"
+
+
+
+
+#  ======================================
 #  Kancero6 QC pre-calling with collectWGS interval for GRCh38 test
 #  ======================================
 # Running... 6486422 6486421
