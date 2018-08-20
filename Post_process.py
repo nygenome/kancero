@@ -176,7 +176,7 @@ def prep_vcfs(info, pipeline_steps):
         
 def merge(info, pipeline_steps):
     '''
-        Merge VCF files after correcting REF bases.
+        Merge VCF files.
     '''
     tool = 'union'
     type = '' # either .snv, .indel or ''
@@ -209,6 +209,50 @@ def merge(info, pipeline_steps):
     return pipeline_steps, len(info.pair_names)
 
 
+def annotate(info, pipeline_steps):
+    '''
+       Annotate VCF files.
+    '''
+    tool = 'annotated'
+    type = '' # either .snv, .indel or ''
+    pipe.reference_fa = info.reference_fa
+    #  =================
+    #  Get filenames
+    #  =================
+    for num, pair_name in enumerate(info.pair_names):
+        pipe.temp_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp/' ]
+        #  =================
+        #  Compress files
+        #  =================
+        step_names = ['compress_vcf']
+        final_merge_dir = info.pair_info[pair_name].sample_dir[0] + '/' + 'union'
+        pipe.vcf = [final_merge_dir + '/' + pair_name + '.' + 'union' + '.v' + info.results.version + '.vcf']
+        pipe.vcf_compressed = [pipe.temp_dir[0] + '/' + pair_name + '.' + 'union' + '.v' + info.results.version + '.vcf.gz']
+        pipe.vcf_compressed_index = [pipe.temp_dir[0] + '/' + pair_name + '.' + 'union' + '.v' + info.results.version + '.vcf.gz.tbi']
+        step_names.append('index_vcf')
+        pipe.VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
+        pipe.cacheDir = ['/gpfs/commons/resources/ensembl_vep']
+        pipe.vep_fastaReference = [info.genome_templates[info.reference]['annotation']['vep_fastaReference']]
+        pipe.pluginDir = ['/gpfs/commons/resources/vep_pipeline_custom/Plugins']
+        pipe.vep_caddSnp = [info.genome_templates[info.reference]['annotation']['vep_caddSnp']]
+        pipe.vep_caddIndel = [info.genome_templates[info.reference]['annotation']['vep_caddIndel']]
+        pipe.vep_gnomadExomes = [info.genome_templates[info.reference]['annotation']['vep_gnomadExomes']]
+        pipe.vep_gnomadGenomes = [info.genome_templates[info.reference]['annotation']['vep_gnomadGenomes']]
+        pipe.vep_clinvarXMLTrait = [info.genome_templates[info.reference]['annotation']['vep_clinvarXMLTrait']]
+        pipe.vep_omim = [info.genome_templates[info.reference]['annotation']['vep_omim']]
+        pipe.actionable = [info.genome_templates[info.reference]['annotation']['actionable']]
+        pipe.drug = [info.genome_templates[info.reference]['annotation']['drug']]
+        pipe.census = [info.genome_templates[info.reference]['annotation']['census']]
+        pipe.vcf_annotated = [final_merge_dir + '/' + pair_name + '.' + 'union' + '.v' + info.results.version + '.annotated.vcf']
+        step_names.append('vep')
+        pipe.vcf_annotated_txt = [final_merge_dir + '/' + pair_name + '.' + 'union' + '.v' + info.results.version + '.annotated.txt']
+        step_names.append('table_vcf')
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          info=info)
+    return pipeline_steps, len(info.pair_names)
+
+
 def run_pipeline(info):
     '''
         Function to run test workflow for caller VCF merging from kancero.
@@ -222,6 +266,14 @@ def run_pipeline(info):
                                          filenamer=merge,
                                          prior_segements=prior_run_steps,
                                          pipeline_steps=pipeline_steps)
+    info.pipe_name = 'annotate'
+    info.cores = 2
+    info.h_vmem = '32G'
+    prior_run_steps=['merge']
+    pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate',
+                                      filenamer=annotate,
+                                      prior_segements=prior_run_steps,
+                                      pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     info.record_job_ids()
     return True

@@ -1676,8 +1676,8 @@ def pipeline_execute(args, about, genomes, pipelines):
         # ========================
         # Merge files
         # ========================
-        run_steps = []
-#        run_steps = ['merge']
+#        run_steps = []
+        run_steps = ['merge', 'annotate']
         info = pipe.Project(pipeline_steps=pipeline_steps,
                             pipe_name='',
                             out_dir=about.out_dir,
@@ -1718,7 +1718,8 @@ def pipeline_execute(args, about, genomes, pipelines):
         # ========================
         # Merge files
         # ========================
-        run_steps = ['prep_vcfs', 'merge']
+#        run_steps = []
+        run_steps = ['merge', 'annotate']
         info = pipe.Project(pipeline_steps=[],
                             pipe_name='',
                             out_dir=about.out_dir,
