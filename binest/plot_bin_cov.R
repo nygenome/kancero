@@ -39,7 +39,7 @@ require(dplyr, quietly = TRUE, warn.conflicts = FALSE)
 spec = matrix(c(
     'help', 'h', 0, 'logical', 'Print help and exit',
     'version', 'v', 0, 'logical', 'Print script version and exit',
-    'binest_output','b', 1, 'character', "Binest size output file (reads per 16kb bin)",
+    'binest_output','b', 1, 'character', "Binest size output file (reads per 16kb bin excluding consistenly low coverage bins)",
     'sample', 's', 1, 'character', "Sample name",
     'genome', 'g', 1, 'character', "Genome name (used to retrieve chromosome names)",
     'genome_templates', 't', 1, 'character', "Genome template JSON file"
