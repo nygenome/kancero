@@ -102,7 +102,7 @@
         "environment": [],
         "input_exist": [],
         "input_runtime": [["vcf", "vcf_formatless"]],
-        "program": "'bgzip'",
+        "program": "'/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin/bgzip'",
         "version": "'NA'",
         "arguments":[["program"],
                      ["'-c'"],
