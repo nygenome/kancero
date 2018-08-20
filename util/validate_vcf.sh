@@ -6,6 +6,7 @@
 # https://github.com/EBIvariation/vcf-validator
 
 vcf=$1
+ignore_format=$2
 # pause because the cluster may report the job done before writting is finished
 #sleep 5
 
@@ -83,6 +84,14 @@ else
     #   Standard VCF
     # ==========================
     success=$(grep "According to the VCF specification, the input file is valid" <<< "${output}")
+fi
+if [[ $ignore_format = "--ignore_format" ]] ; then
+    success=$(grep "Line" <<< "${output}"| grep -v "Format is not a colon-separated list of alphanumeric strings" | grep -v "Lines" | wc -l)
+    if [ "$success" -eq "0" ];then
+        success="True"
+    else
+        success=""
+    fi
 fi
 # ==========================
 #   Return results
