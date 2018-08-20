@@ -1008,6 +1008,7 @@ def qc_command(args, about, genomes, pipelines):
                                     port=args['port'],
                                     testing=False)
         info.json_templates_file = 'config/dna_qc_beta.json' # GATK4.0
+        info.new_bam = False
         DNA_qc.run_qc(info) # start QC
     elif 'contamination' == args['qc_menu']:
         about.genome, args = choose(genomes.keys(), args, 'genome',
@@ -1827,6 +1828,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.run_steps = ['dna_qc',
                           'calculate_contamination',
                           'reformat_qc']
+        info.new_bam = True
         DNA_qc.run_qc(info) # start QC
         # ========================
         # Arange porting requirments doc

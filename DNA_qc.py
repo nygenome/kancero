@@ -141,7 +141,10 @@ def sample_qc(pipeline_steps, info):
         pipe.temp_dir = [sample_dir + '/temp/'] # temp dir for java tools
         pipe.sample_dir = [sample_dir ] # directory for each sample
         pipe.sample = sample
-        pipe.final_bam = info.sample_info[sample].out_final_bam
+        if info.new_bam:
+            pipe.final_bam = info.sample_info[sample].out_final_bam
+        else:
+            pipe.final_bam = info.resolve_input_path(info.sample_info[sample].final_bam)
         pipe.final_bai = info.sample_info[sample].out_bam_index_short
         MultipleMetrics_base = sample_dir + '/qc/' + sample + '.MultipleMetrics'
         pipe.MultipleMetrics_base = MultipleMetrics_base
@@ -166,8 +169,12 @@ def sample_qc(pipeline_steps, info):
         # Add pre BQSR multiple metrics step
         # =================================
         pipe.MultipleMetrics_base_pre_bqsr = sample_dir + '/qc/' + sample + '.dedup.MultipleMetrics'
-        pipe.merged_dedup_bam = [sample_dir + '/analysis/' + sample + '.merged_dedup.bam']
-        pipe.merged_dedup_bai = [sample_dir + '/analysis/' + sample + '.merged_dedup.bam.bai']
+        if info.new_bam:
+            pipe.merged_dedup_bam = [sample_dir + '/analysis/' + sample + '.merged_dedup.bam']
+            pipe.merged_dedup_bai = [sample_dir + '/analysis/' + sample + '.merged_dedup.bam.bai']
+        else:
+            pipe.merged_dedup_bam = info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + '/analysis/' + sample + '.merged_dedup.bam'])
+            pipe.merged_dedup_bai = info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + '/analysis/' + sample + '.merged_dedup.bam.bai'])
         pipe.quality_distribution_metrics_pre_bqsr = [pipe.MultipleMetrics_base_pre_bqsr + '.quality_distribution_metrics']
         pipe.all_quality_distribution_metrics_pre_bqsr += [pipe.MultipleMetrics_base_pre_bqsr + '.quality_distribution_metrics']
         pipe.quality_distribution_pdf_pre_bqsr = [pipe.MultipleMetrics_base_pre_bqsr + '.quality_distribution.pdf']
