@@ -243,9 +243,10 @@ def annotate(info, pipeline_steps):
         pipe.actionable = [info.genome_templates[info.reference]['annotation']['actionable']]
         pipe.drug = [info.genome_templates[info.reference]['annotation']['drug']]
         pipe.census = [info.genome_templates[info.reference]['annotation']['census']]
-        pipe.vcf_annotated = [final_merge_dir + '/' + pair_name + '.' + 'union' + '.v' + info.results.version + '.annotated.vcf']
+        final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
+        pipe.vcf_annotated = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.annotated.vcf']
         step_names.append('vep')
-        pipe.vcf_annotated_txt = [final_merge_dir + '/' + pair_name + '.' + 'union' + '.v' + info.results.version + '.annotated.txt']
+        pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.annotated.txt']
         step_names.append('table_vcf')
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
