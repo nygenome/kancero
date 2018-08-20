@@ -759,7 +759,7 @@ class Step(object):
         '''
         if type == 'vcf':
             validate = os.path.join(self.parent_dir, 'util/validate_vcf.sh')
-        if type == 'vcf_formatless':
+        elif type == 'vcf_formatless':
             validate = os.path.join(self.parent_dir, 'util/validate_vcf_formatless.sh')
         elif type == 'pdf':
             validate = os.path.join(self.parent_dir, 'util/validate_pdf.sh')
@@ -801,7 +801,7 @@ class Step(object):
         '''
         if type == 'vcf':
             validate = os.path.join(self.parent_dir, 'util/validate_vcf.sh')
-        if type == 'vcf_formatless':
+        elif type == 'vcf_formatless':
             validate = os.path.join(self.parent_dir, 'util/validate_vcf_formatless.sh')
         elif type == 'pdf':
             validate = os.path.join(self.parent_dir, 'util/validate_pdf.sh')
