@@ -60,8 +60,10 @@ def generalize_column(results):
     #  =============================
     #  make components sample counts
     #  =============================
-    results.loc[results['jobname'] == 'prep_flowcell', 'components'] = str(samples_prep_flowcell)
-    results.loc[results['jobname'] == 'merge', 'components'] = str(samples_merge)
+    if samples_prep_flowcell > 0:
+        results.loc[results['jobname'] == 'prep_flowcell', 'components'] = str(samples_prep_flowcell)
+    if samples_merge > 0:
+        results.loc[results['jobname'] == 'merge', 'components'] = str(samples_merge)
     return results
 
 
