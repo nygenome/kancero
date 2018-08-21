@@ -145,7 +145,7 @@ def sample_qc(pipeline_steps, info):
             pipe.final_bam = info.sample_info[sample].out_final_bam
         else:
             pipe.final_bam = info.resolve_input_path(info.sample_info[sample].final_bam)
-        pipe.final_bai = info.sample_info[sample].out_bam_index_short
+        pipe.final_bai = [re.sub(r'.bam$', '.bai', pipe.final_bam[0])]
         MultipleMetrics_base = sample_dir + '/qc/' + sample + '.MultipleMetrics'
         pipe.MultipleMetrics_base = MultipleMetrics_base
         pipe.alignment_summary_metrics = [MultipleMetrics_base + '.alignment_summary_metrics']
