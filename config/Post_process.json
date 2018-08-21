@@ -146,7 +146,7 @@
                         ["actionable", "txt"],
                         ["drug", "txt"]],
         "input_runtime": [["vcf_compressed", "vcf_formatless"]],
-        "program": "'/nfs/sw/vep/vep-91.3/vep'",
+        "program": "'/nfs/sw/ensembl-tools/ensembl-tools-91/vep'",
         "version": "'91.3'",
         "arguments":[["program"],
                      ["'--force_overwrite'"],
@@ -188,7 +188,7 @@
                      ["'--custom'","census[0] + ',T-census,vcf,overlap,0,census'"],
                      ["'--input_file'", "vcf_compressed[0]"],
                      ["'--output_file'", "vcf_annotated[0]"]],
-        "output": [["vcf_annotated", "vcf_formatless"]]
+        "output": [["vcf_annotated", "vcf_annotated"]]
     },
     "table_vcf" :{
         "name": "table_vcf",
@@ -197,7 +197,7 @@
         "dependencies" : [],
         "environment": [],
         "input_exist": [],
-        "input_runtime": [["vcf_annotated", "vcf_formatless"]],
+        "input_runtime": [["vcf_annotated", "vcf_annotated"]],
         "program": "'/gpfs/commons/resources/vep_pipeline_custom/vcf2table_v0.4.3'",
         "version": "'0.4.3'",
         "arguments":[["program"],
