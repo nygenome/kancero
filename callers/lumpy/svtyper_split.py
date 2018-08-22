@@ -7,6 +7,7 @@
 
 # USAGE: svtyper_split.py VCF [TUMOR] NORMAL
 # DESCRIPTION: splits VCF files
+# Version: 1.0
 
 import sys
 import pysam
@@ -83,7 +84,7 @@ def split_vcf(bcf_in, vcf_out_file_prefix, chroms, sv_hash):
     '''
     # sort keys to group paired calls
     for chrom in chroms:
-        vcf_out_file = vcf_out_file_prefix + '_' + str(chrom) + '.vcf'
+        vcf_out_file = vcf_out_file_prefix + '.' + str(chrom) + '.vcf'
         write_vcf(vcf_out_file, bcf_in, chrom, sv_hash)
     return True
 

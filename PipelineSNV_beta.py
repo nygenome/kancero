@@ -557,6 +557,10 @@ def lumpy(info, pipeline_steps):
             tool_v = tool
         else:
             tool_v = tool + '_' + lumpy_version
+        info.run_info = Parallel_run(info, tool=tool,
+                                     tool_v=tool_v,
+                                     step_name='lumpy_wgs',
+                                     type='')
         pipe.reference_fa = info.reference_fa
         for pair_name in info.pair_names:
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -582,6 +586,9 @@ def lumpy(info, pipeline_steps):
                                               sample=pair_name,
                                               new_script_file=False,
                                               info=info)
+            #  =================
+            #  make split-read bams
+            #  =================
             step_names = ['extractSplitReads_BwaMem']
             pipe.extractSplitReads_BwaMem = parent_dir + '/third-party/extractSplitReads_BwaMem'
             tumor_split_read_bam = pipe.lumpy_dir[0] + '/' + tumor + '_split_read.bam'
@@ -621,15 +628,17 @@ def lumpy(info, pipeline_steps):
             back_distance = '10'
             discordant_z = '5'
             weight = '1'
-            pipe.exclusion_region_bed = [parent_dir + '/data/interval_lists/btu356_LCR-hs37d5.bed']
+            pipe.genomic_exclusions = info.add_to_pipe('genomic_exclusions')
+#            pipe.exclusion_region_bed = [parent_dir + '/data/interval_lists/btu356_LCR-hs37d5.bed']
             pipe.lumpy_vcf = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.vcf']
-            pipe.sr_tumor_line = ['-sr bam_file:', tumor_split_read_bam,
+            pipe.temp_file = pipe.lumpy_dir[0] + '/' + pair_name
+            pipe.sr_tumor_line = ['bam_file:', tumor_split_read_bam,
                                   ',back_distance:', back_distance,
                                   ',weight:', weight,
-                                  ',id:Tumor_SR',
+                                  ',id:', tumor,
                                   ',min_mapping_threshold:', min_mapping_threshold]
             pipe.sr_tumor_line = ''.join(pipe.sr_tumor_line)
-            pipe.pe_tumor_line = ['-pe bam_file:', tumor_discordant_bam,
+            pipe.pe_tumor_line = ['bam_file:', tumor_discordant_bam,
                                   ',histo_file:', pipe.tumor_paired_end_histo[0],
                                   ',mean:', str(mean),
                                   ',stdev:', str(stdev),
@@ -638,16 +647,16 @@ def lumpy(info, pipeline_steps):
                                   ',discordant_z:', discordant_z,
                                   ',back_distance:', back_distance,
                                   ',weight:', weight,
-                                  ',id:Tumor_PE',
+                                  ',id:', tumor,
                                   ',min_mapping_threshold:', min_mapping_threshold]
             pipe.pe_tumor_line = ''.join(pipe.pe_tumor_line)
-            pipe.sr_normal_line = ['-sr bam_file:', normal_split_read_bam,
+            pipe.sr_normal_line = ['bam_file:', normal_split_read_bam,
                                    ',back_distance:', back_distance,
                                    ',weight:', weight,
-                                   ',id:Normal_SR',
+                                   ',id:', normal,
                                    ',min_mapping_threshold:', min_mapping_threshold]
             pipe.sr_normal_line = ''.join(pipe.sr_normal_line)
-            pipe.pe_normal_line = ['-pe bam_file:', normal_discordant_bam,
+            pipe.pe_normal_line = ['bam_file:', normal_discordant_bam,
                                   ',histo_file:', pipe.normal_paired_end_histo[0],
                                   ',mean:', str(normal_mean),
                                   ',stdev:', str(normal_stdev),
@@ -656,14 +665,111 @@ def lumpy(info, pipeline_steps):
                                   ',discordant_z:', discordant_z,
                                   ',back_distance:', back_distance,
                                   ',weight:', weight,
-                                  ',id:Normal_PE',
+                                  ',id:', normal,
                                   ',min_mapping_threshold:', min_mapping_threshold]
             pipe.pe_normal_line = ''.join(pipe.pe_normal_line)
+            step_names.append(step_name)
+            #  =================
+            #  filter lumpy
+            #  =================
+            step_name = 'lumpy_filter'
+            pipe.lumpy_filter = parent_dir + '/callers/lumpy/lumpy_filter.pl'
+            pipe.tumor = tumor
+            pipe.normal = normal
+            pipe.lumpy_vcf_filtered = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered.vcf']
+            step_names.append(step_name)
+            #  =================
+            #  split lumpy
+            #  =================
+            step_name = 'lumpy_split'
+            pipe.svtyper_split = parent_dir + '/callers/lumpy/svtyper_split.py'
+            pipe.lumpy_vcfs = []
+            pipe.vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
+            pipe.chrom_list_file = info.add_to_pipe('chrom_lengths')
+            for chrom in info.chroms:
+                pipe.lumpy_vcfs.append(pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf')
             step_names.append(step_name)
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
                                               new_script_file=False,
                                               info=info)
+    return pipeline_steps, len(info.pair_names)
+
+
+def svtyper(info, pipeline_steps):
+    '''
+        Make array jobs for svtyper sort, merge and reorder.
+    '''
+    #  =================
+    #  SKIP MAKING PRELIM FILES FOR LUMPY IF EXOME
+    #  =================
+    lumpy_version = info.get_software_version('lumpy_wgs')
+    tool = 'lumpy'
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + lumpy_version
+    pipe.reference_fa = info.reference_fa
+    for pair_name in info.pair_names:
+        #  =================
+        #  svtype lumpy
+        #  =================
+        pipe.lumpy_filter = parent_dir + '/callers/lumpy/svtyper_split.py'
+        pipe.typed_lumpy_vcfs = []
+        pipe.filtered_vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
+        pipe.vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered.typed'
+        for chrom in info.chroms:
+            step_names = ['svtyper']
+            pipe.lumpy_chrom_vcf = [pipe.filtered_vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
+            pipe.typed_lumpy_chrom_vcf = [pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
+            pipe.typed_lumpy_vcfs.append(pipe.typed_lumpy_chrom_vcf[0])
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              info=info)
+        info.run_info.vcfs_to_merge[pair_name] = list(pipe.typed_lumpy_vcfs)
+    return pipeline_steps, len(info.pair_names)
+
+
+def lumpy_post(info, pipeline_steps):
+    '''
+        Make array jobs for lumpy sort, merge and reorder.
+    '''
+    #  ========================================
+    #  Create Caller pipeline object for
+    #  each sample
+    #  ========================================
+    alignment_step_names = ['lumpy_wgs']
+    pipeline_steps = info.run_info.caller_post(pipeline_steps,
+                                               alignment_step_names=alignment_step_names)
+    return pipeline_steps, len(info.pair_names)
+
+
+def svtyper_filter(info, pipeline_steps):
+    '''
+        Make array jobs for to filter SVTyper results.
+    '''
+    #  ========================================
+    #  Create Caller pipeline object for
+    #  each sample
+    #  ========================================
+    lumpy_version = info.get_software_version('lumpy_wgs')
+    tool = 'lumpy'
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + lumpy_version
+    pipe.reference_fa = info.reference_fa
+    for pair_name in info.pair_names:
+        step_names = ['svtyper_filter']
+        pipe.svtyper_filter = parent_dir + '/callers/lumpy/svtyper_filter.py'
+        final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
+        pipe.typed_lumpy_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.vcf']
+        pipe.typed_filtered_lumpy_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.filtered.vcf']
+        pipe.tumor = info.pair_info[pair_name].tumor
+        pipe.normal = info.pair_info[pair_name].normal
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          info=info)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -826,6 +932,7 @@ def manta(info, pipeline_steps):
         tool_v = tool + '_' + manta_version
     pipe.reference_fa = info.reference_fa
     pipe.int_h_vmem = info.h_vmem.replace('G', '')
+    pipe.mv_temp = info.parent_dir + '/callers/strelka2/mv_temp.py'
     for pair_name in info.pair_names:
         tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -859,6 +966,17 @@ def manta(info, pipeline_steps):
                                      pair_info=info.pair_info[pair_name],
                                      info=info,
                                      tool=tool_v)
+        #  =================
+        #  Filer Manta
+        #  =================
+        step_names = ['filter_nonpass']
+        final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
+        pipe.vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + manta_version + '.vcf']
+        pipe.out_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + manta_version + '.filtered.vcf']
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          new_script_file=False,
+                                          info=info)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -1193,11 +1311,32 @@ def run_pipeline(info):
                                     pipeline_steps=pipeline_steps,
                                     validate_pipeline=False)
     info.pipe_name = 'lumpy'
-    info.cores = 8
-    info.h_vmem = '64G'
+    info.cores = 4
+    info.h_vmem = '30G'
     pipeline_steps = make_pipelines(info, pipe_segment='lumpy',
                                     filenamer=lumpy,
                                     prior_segements=[],
+                                    pipeline_steps=pipeline_steps)
+    info.pipe_name = 'svtyper'
+    info.cores = 1
+    info.h_vmem = '16G'
+    pipeline_steps = make_pipelines(info, pipe_segment='svtyper',
+                                    filenamer=svtyper,
+                                    prior_segements=['lumpy'],
+                                    pipeline_steps=pipeline_steps)
+    info.pipe_name = 'lumpy_post'
+    info.cores = 1
+    info.h_vmem = '32G'
+    pipeline_steps = make_pipelines(info, pipe_segment='lumpy_post',
+                                    filenamer=lumpy_post,
+                                    prior_segements=['svtyper'],
+                                    pipeline_steps=pipeline_steps)
+    info.pipe_name = 'svtyper_filter'
+    info.cores = 1
+    info.h_vmem = '4G'
+    pipeline_steps = make_pipelines(info, pipe_segment='svtyper_filter',
+                                    filenamer=svtyper_filter,
+                                    prior_segements=['lumpy_post'],
                                     pipeline_steps=pipeline_steps)
     info.pipe_name = 'delly2'
     info.cores = 1

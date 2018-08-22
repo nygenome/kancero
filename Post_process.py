@@ -262,7 +262,7 @@ def run_pipeline(info):
     info.pipe_name = 'merge'
     info.cores = 2
     info.h_vmem = '32G'
-    prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis']
+    prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge',
                                          filenamer=merge,
                                          prior_segements=prior_run_steps,
