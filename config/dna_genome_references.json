@@ -23,9 +23,9 @@
             "vep_gnomadGenomes" : "/gpfs/commons/resources/vep_pipeline_custom/custom/gnomAD/GRCh37/gnomad.genomes.r2.0.1.sites.noVEP.vcf.gz",
             "vep_clinvarXMLTrait" : "/gpfs/commons/resources/vep_pipeline_custom/custom/ClinVar/GRCh37/clinvar.variant_trait.20180306.vcf.gz",
             "vep_omim" : "/gpfs/commons/resources/vep_pipeline_custom/custom/omim/GRCh37/mendelian.20180220.vcf.gz",
-            "actionable" : "/gpfs/commons/home/avabhyankar/resources/scripts/pipelines/resources/annotations/somatic_tiers/actionable.vcf.gz",
-            "drug" : "/gpfs/commons/home/avabhyankar/resources/scripts/pipelines/resources/annotations/somatic_tiers/drug.vcf.gz",
-            "census" : "/gpfs/commons/home/avabhyankar/resources/scripts/pipelines/resources/annotations/somatic_tiers/census.vcf.gz",
+            "actionable" : "",
+            "drug" : "",
+            "census" : "",
             "1000G" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/external/ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.sites.vcf.gz",
             "additional_annotation" : {
                 "snv" : "",
@@ -96,9 +96,9 @@
             "vep_gnomadGenomes" : "/gpfs/commons/resources/vep_pipeline_custom/custom/gnomAD/GRCh37/gnomad.genomes.r2.0.1.sites.noVEP.vcf.gz",
             "vep_clinvarXMLTrait" : "/gpfs/commons/resources/vep_pipeline_custom/custom/ClinVar/GRCh37/clinvar.variant_trait.20180306.vcf.gz",
             "vep_omim" : "/gpfs/commons/resources/vep_pipeline_custom/custom/omim/GRCh37/mendelian.20180220.vcf.gz",
-            "actionable" : "/gpfs/commons/home/avabhyankar/resources/scripts/pipelines/resources/annotations/somatic_tiers/actionable.vcf.gz",
-            "drug" : "/gpfs/commons/home/avabhyankar/resources/scripts/pipelines/resources/annotations/somatic_tiers/drug.vcf.gz",
-            "census" : "/gpfs/commons/home/avabhyankar/resources/scripts/pipelines/resources/annotations/somatic_tiers/census.vcf.gz",
+            "actionable" : "",
+            "drug" : "",
+            "census" : "",
             "1000G" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/external/ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.sites.vcf.gz",
             "additional_annotation" : {
                 "snv" : "",
@@ -260,7 +260,7 @@
         "organism" : "Mouse",
         "production_key" : "Mouse_GRCm38_mm10",
         "reference" : "/gpfs/commons/datasets/old-nygc-resources/Reference_genomes/Mus_musculus/GRCm38.70/Mus_musculus.GRCm38.70.dna.fasta",
-        "reference_2bit" : "/gpfs/commons/home/jshelton/data/Mus_musculus.GRCm38.70.dna.2bit",
+        "reference_2bit" : "/gpfs/commons/datasets/old-nygc-resources/Mouse_GRCm38_mm10/external/Mus_musculus.GRCm38.70.dna.2bit",
         "dict" : "/gpfs/commons/datasets/old-nygc-resources/Reference_genomes/Mus_musculus/GRCm38.70/Mus_musculus.GRCm38.70.dna.dict",
         "gene_id_entrez" : "/gpfs/commons/datasets/old-nygc-resources/Mus_musculus/GRCm38.70/ENSEMBL_mouse_map.txt",
         "blacklist_snv" : "",
@@ -319,9 +319,9 @@
     "Rat_Rnor_6_0" : {
         "organism" : "Rat",
         "production_key" : "Rnor_6_0",
-        "reference" : "/gpfs/commons/home/jshelton/data/rat/rn6.fa",
-        "reference_2bit" : "/gpfs/commons/home/jshelton/data/rat/rn6.2bit",
-        "dict" : "/gpfs/commons/home/jshelton/data/rat/rn6.dict",
+        "reference" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/external/rn6.fa",
+        "reference_2bit" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/external/rn6.2bit",
+        "dict" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/external/rn6.dict",
         "gene_id_entrez" : "",
         "blacklist_snv" : "",
         "blacklist_indel" : "",
@@ -349,26 +349,26 @@
             }
         },
         "known_germline_variants" : {
-            "indel" : "/gpfs/commons/home/jshelton/data/rat/00-All_indels.txt",
-            "snv" : "/gpfs/commons/home/jshelton/data/rat/00-All_snvs.txt"
+            "indel" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/00-All_indels.txt",
+            "snv" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/00-All_snvs.txt"
         },
         "preprocess" : {
-            "known_germline_for_realign" : ["/gpfs/commons/home/jshelton/data/rat/00-All_chr_sort.dg.vcf.gz"],
-            "known_germline_for_bqsr" : ["/gpfs/commons/home/jshelton/data/rat/00-All_chr_sort.dg.vcf.gz"]
+            "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/00-All_chr_sort.dg.vcf.gz"],
+            "known_germline_for_bqsr" : ["/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/00-All_chr_sort.dg.vcf.gz"]
         },
         "mantis_bed" : "",
         "excavator2_reference" : "",
         "mappability_bigwig" : {"100" : "",
                                 "125" : "",
                                 "151" : ""},
-        "dbsnp" : "/gpfs/commons/home/jshelton/data/rat/00-All_chr_sort.dg.vcf.gz",
-        "genomic_intervals" : "/gpfs/commons/home/jshelton/data/rat/rn6.intervals",
+        "dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/00-All_chr_sort.dg.vcf.gz",
+        "genomic_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/rn6.intervals",
         "genomic_exclusions" : "",
         "genomic_bed" : "",
         "knownGene_intervals_bed" : "data/interval_lists/knownGene_Rat_Rnor_6.0_exons_padding_5_union.bed",
         "knownGene_intervals_list" : "data/interval_lists/knownGene_Rat_Rnor_6.0_exons_padding_5_union.interval_list",
-        "chrom_lengths" : "/gpfs/commons/home/jshelton/data/rat/chrom_lengths.txt",
-        "ref_seq_gene_list" : "/gpfs/commons/home/jshelton/data/rat/refGene_Rat_Rnor_6.0_filt_sort.txt",
+        "chrom_lengths" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/chrom_lengths.txt",
+        "ref_seq_gene_list" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/refGene_Rat_Rnor_6.0_filt_sort.txt",
         "conpair" : {
             "marker" : "",
             "txt" : ""
@@ -428,7 +428,7 @@
         "knownGene_intervals_bed" : "",
         "knownGene_intervals_list" : "",
         "chrom_lengths" : "/gpfs/commons/home/jshelton/data/rat/chrom_lengths_ensembl.txt",
-        "ref_seq_gene_list" : "/gpfs/commons/home/jshelton/data/rat/refGene_Rat_Rnor_6.0_filt_sort.txt",
+        "ref_seq_gene_list" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/refGene_Rat_Rnor_6.0_filt_sort.txt",
         "conpair" : {
             "marker" : "",
             "txt" : ""
