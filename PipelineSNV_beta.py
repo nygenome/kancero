@@ -1312,7 +1312,7 @@ def run_pipeline(info):
                                     validate_pipeline=False)
     info.pipe_name = 'lumpy'
     info.cores = 4
-    info.h_vmem = '30G'
+    info.h_vmem = '60G'
     pipeline_steps = make_pipelines(info, pipe_segment='lumpy',
                                     filenamer=lumpy,
                                     prior_segements=[],
