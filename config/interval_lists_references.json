@@ -5,7 +5,7 @@
         "default_interval_list" : {
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list",
             "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list.bed",
-            "bed_50" : "/gpfs/commons/home/jshelton/data/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
+            "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
             "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.bed",
             "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target.b37.interval_list."
         },
@@ -22,7 +22,7 @@
         "SureSelect_V6plusCOSMIC.target.b37" : {
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list",
             "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list.bed",
-            "bed_50" : "/gpfs/commons/home/jshelton/data/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
+            "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
             "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.bed",
             "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target.b37.interval_list."
         }
@@ -33,7 +33,7 @@
         "default_interval_list" : {
                 "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list",
                 "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list.bed",
-                "bed_50" : "/gpfs/commons/home/jshelton/data/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
+                "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
                 "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list.excavator.bed",
                 "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list."
             },
@@ -49,7 +49,7 @@
         "SureSelect_V6plusCOSMIC.target.b37" : {
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list",
             "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list.bed",
-            "bed_50" : "/gpfs/commons/home/jshelton/data/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
+            "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
             "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list.excavator.bed",
             "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list."
         }
