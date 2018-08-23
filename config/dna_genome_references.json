@@ -76,7 +76,7 @@
         "organism" : "Human",
         "production_key": "GRCh37_decoy",
         "reference" : "/gpfs/commons/datasets/old-nygc-resources/Indexes/bwa/human_g1k_v37_decoy.fasta",
-        "reference_2bit" : "/gpfs/commons/home/jshelton/data/human_g1k_v37_decoy.2bit",
+        "reference_2bit" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37_decoy/external/human_g1k_v37_decoy.2bit",
         "dict" : "/gpfs/commons/datasets/old-nygc-resources/Indexes/bwa/human_g1k_v37_decoy.dict",
         "gene_id_entrez" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/gene_ids/gene_name_mapping_07_2015.txt",
         "blacklist_snv" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.snv.v1.bed",
@@ -117,9 +117,9 @@
         "mantis_bed" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/mantis_repeatfinder-human_g1k_v37.bed",
         "svaba_dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/dbsnp_indel.GRCh37.vcf",
         "excavator2_reference" : "hg19",
-        "mappability_bigwig" : {"100" : "/gpfs/commons/home/mshah/data/gem_mappa/human_g1k_v37_decoy_100bp/human_g1k_v37_decoy_100bp.bw",
-                                "125" : "/gpfs/commons/home/mshah/data/gem_mappa/human_g1k_v37_decoy_125bp/human_g1k_v37_decoy_125bp.bw",
-                                "151" : "/gpfs/commons/home/mshah/data/gem_mappa/human_g1k_v37_decoy_151bp/human_g1k_v37_decoy_151bp.bw"},
+        "mappability_bigwig" : {"100" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37_decoy/internal/human_g1k_v37_decoy_100bp.bw",
+                                "125" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37_decoy/internal/human_g1k_v37_decoy_125bp.bw",
+                                "151" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37_decoy/internal/human_g1k_v37_decoy_151bp.bw"},
         "facets_markers" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/FACETs_v0.5.2/dbsnp_137--1000Gp3.snv.union.uniq.vcf",
         "facets_genome" :"hg19",
         "gnomad_biallelic" : "/gpfs/commons/datasets/old-nygc-resources/gnomAD/gnomad_data/vcf/genomes/gnomad.genomes.r2.0.2.sites.coding_only.chr1-22_biallelic.vcf",
@@ -131,7 +131,7 @@
         "knownGene_intervals_list" : "data/interval_lists/knownGene_hg19_exons_padding_5_union.list",
         "pdx_reference" : {
             "Mouse": {
-                "reference" : "/gpfs/commons/home/jshelton/pipeline_data/mmuGRCm38.70-hsaGRCh37_decoy.fasta"
+                "reference" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37_decoy/internal/mmuGRCm38.70-hsaGRCh37_decoy.fasta"
             }
         },
         "hs_metrics_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/wgs_capture_intervals/window1kb_step10kb.GRCh37_decoy.interval_list",
