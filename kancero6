@@ -1495,8 +1495,7 @@ def pipeline_command(args, about, genomes, pipelines):
                                             'interval_list',
                                             driverless=args['driverless'])
             about.interval_list = INTERVAL_LIST_BASENAME
-            about.interval_list_file  = ''.join([parent_dir,
-                                     '/data/interval_lists/{0}.interval_list'.format(INTERVAL_LIST_BASENAME)])
+            about.interval_list_file = interval_list_templates[about.genome][INTERVAL_LIST_BASENAME]['interval_list']
             general.path_check(about.interval_list_file)
             # ========================
             # Padding
@@ -1638,8 +1637,8 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.cbc = args['cbc']
         SlideDeck.run_slide_deck(info)
     elif 'run_beta' == args['pipeline_menu']:
-        run_steps=['manta']
-#        run_steps=['lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
+#        run_steps=['manta']
+        run_steps=['lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
 #        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
 #        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'haplotypecaller', 'mantis', 'excavator2']
 #        run_steps=['strelka2', 'manta', 'lancet',
