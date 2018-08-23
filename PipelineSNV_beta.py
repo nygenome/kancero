@@ -391,38 +391,18 @@ def excavator2(info, pipeline_steps):
             pipe.excavator2_plots.append(out_prefix + '/Plots/PlotResults_' + chrom + '.pdf')
         step_names.append('excavator2')
         if info.library == 'Exome':
-            #  =================
-            #  Index file for command
-            #  =================
-            pipe.temp_dir = [tmp_out_prefix]
-            pipe.vcf = list(pipe.excavator2_regioncalls)
-            pipe.vcf_gz = [ excavator2_dir + '/EXCAVATORRegionCall_' + tumor + '.vcf.gz']
-            pipe.RegionCall_vcf_gz = list(pipe.vcf_gz)
-            pipe.vcf_index = [ excavator2_dir + '/EXCAVATORRegionCall_' + tumor + '.vcf.gz.csi']
-            step_names.append('index_vcf')
-            pipeline_steps += pipe.make_chain(step_names=step_names,
-                                              sample=pair_name,
-                                              info=info)
-            #  =================
-            #  Index file for command
-            #  =================
-            pipe.vcf = list(pipe.excavator2_windowcalls)
-            pipe.vcf_gz = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz']
-            pipe.WindowCall_vcf_gz = list(pipe.vcf_gz)
-            pipe.vcf_index = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz.csi']
-            step_names = ['index_vcf']
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
                                               new_script_file=False,
                                               info=info)
-            pipeline_steps = add_command(in_vcf=list(pipe.RegionCall_vcf_gz),
+            pipeline_steps = add_command(in_vcf=list(pipe.excavator2_regioncalls),
                                          out_vcf=list(pipe.excavator2_regioncalls),
                                          pipeline_steps=pipeline_steps,
                                          step_names=['excavator2'],
                                          pair_info=info.pair_info[pair_name],
                                          info=info,
                                          tool=tool_v)
-            pipeline_steps = add_command(in_vcf=list(pipe.WindowCall_vcf_gz),
+            pipeline_steps = add_command(in_vcf=list(pipe.excavator2_windowcalls),
                                          out_vcf=list(pipe.excavator2_windowcalls),
                                          pipeline_steps=pipeline_steps,
                                          step_names=['excavator2'],
@@ -710,23 +690,26 @@ def svtyper(info, pipeline_steps):
     else:
         tool_v = tool + '_' + lumpy_version
     pipe.reference_fa = info.reference_fa
-    for pair_name in info.pair_names:
-        #  =================
-        #  svtype lumpy
-        #  =================
-        pipe.lumpy_filter = parent_dir + '/callers/lumpy/svtyper_split.py'
-        pipe.typed_lumpy_vcfs = []
-        pipe.filtered_vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
-        pipe.vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered.typed'
-        for chrom in info.chroms:
-            step_names = ['svtyper']
-            pipe.lumpy_chrom_vcf = [pipe.filtered_vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
-            pipe.typed_lumpy_chrom_vcf = [pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
-            pipe.typed_lumpy_vcfs.append(pipe.typed_lumpy_chrom_vcf[0])
-            pipeline_steps += pipe.make_chain(step_names=step_names,
-                                              sample=pair_name,
-                                              info=info)
-        info.run_info.vcfs_to_merge[pair_name] = list(pipe.typed_lumpy_vcfs)
+    if info.library == 'WGS':
+        for pair_name in info.pair_names:
+            #  =================
+            #  svtype lumpy
+            #  =================
+            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
+            pipe.lumpy_dir = [tmp_out_prefix + '/output']
+            pipe.lumpy_filter = parent_dir + '/callers/lumpy/svtyper_split.py'
+            pipe.typed_lumpy_vcfs = []
+            pipe.filtered_vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
+            pipe.vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered.typed'
+            for chrom in info.chroms:
+                step_names = ['svtyper']
+                pipe.lumpy_chrom_vcf = [pipe.filtered_vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
+                pipe.typed_lumpy_chrom_vcf = [pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
+                pipe.typed_lumpy_vcfs.append(pipe.typed_lumpy_chrom_vcf[0])
+                pipeline_steps += pipe.make_chain(step_names=step_names,
+                                                  sample=pair_name,
+                                                  info=info)
+            info.run_info.vcfs_to_merge[pair_name] = list(pipe.typed_lumpy_vcfs)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -739,8 +722,9 @@ def lumpy_post(info, pipeline_steps):
     #  each sample
     #  ========================================
     alignment_step_names = ['lumpy_wgs']
-    pipeline_steps = info.run_info.caller_post(pipeline_steps,
-                                               alignment_step_names=alignment_step_names)
+    if info.library == 'WGS':
+        pipeline_steps = info.run_info.caller_post(pipeline_steps,
+                                                   alignment_step_names=alignment_step_names)
     return pipeline_steps, len(info.pair_names)
 
 
