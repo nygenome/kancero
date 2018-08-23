@@ -285,7 +285,7 @@ def sample_qc(pipeline_steps, info):
         # =================================
         step_names = []
         step_names += ['binest']
-        pipe.binest_linux64 = os.path.join(info.parent_dir, 'binest/binest_linux64')
+        pipe.binest = os.path.join(info.parent_dir, 'binest/binest')
         pipe.binest_cov = [pipe.sample_dir[0] + '/qc/' + sample + '.binest.coverage.txt']
         pipe.all_binest_coverage += pipe.binest_cov
         # =================================
