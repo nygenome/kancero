@@ -23,8 +23,6 @@
             "vep_gnomadGenomes" : "/gpfs/commons/resources/vep_pipeline_custom/custom/gnomAD/GRCh37/gnomad.genomes.r2.0.1.sites.noVEP.vcf.gz",
             "vep_clinvarXMLTrait" : "/gpfs/commons/resources/vep_pipeline_custom/custom/ClinVar/GRCh37/clinvar.variant_trait.20180306.vcf.gz",
             "vep_omim" : "/gpfs/commons/resources/vep_pipeline_custom/custom/omim/GRCh37/mendelian.20180220.vcf.gz",
-            "actionable" : "",
-            "drug" : "",
             "census" : "",
             "1000G" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/external/ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.sites.vcf.gz",
             "additional_annotation" : {
@@ -96,8 +94,6 @@
             "vep_gnomadGenomes" : "/gpfs/commons/resources/vep_pipeline_custom/custom/gnomAD/GRCh37/gnomad.genomes.r2.0.1.sites.noVEP.vcf.gz",
             "vep_clinvarXMLTrait" : "/gpfs/commons/resources/vep_pipeline_custom/custom/ClinVar/GRCh37/clinvar.variant_trait.20180306.vcf.gz",
             "vep_omim" : "/gpfs/commons/resources/vep_pipeline_custom/custom/omim/GRCh37/mendelian.20180220.vcf.gz",
-            "actionable" : "",
-            "drug" : "",
             "census" : "",
             "1000G" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/external/ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.sites.vcf.gz",
             "additional_annotation" : {
@@ -165,8 +161,6 @@
             "vep_gnomadGenomes" : "/gpfs/commons/resources/vep_pipeline_custom/custom/gnomAD/GRCh38/gnomad.genomes.r2.0.1.sites.GRCh38.noVEP.vcf.gz",
             "vep_clinvarXMLTrait" : "/gpfs/commons/resources/vep_pipeline_custom/custom/ClinVar/GRCh38/clinvar.variant_trait.20180306.vcf.gz",
             "vep_omim" : "/gpfs/commons/resources/vep_pipeline_custom/custom/omim/GRCh38/mendelian.20180220.vcf.gz",
-            "actionable" : "/gpfs/commons/home/avabhyankar/resources/scripts/pipelines/resources/annotations/somatic_tiers/actionable.vcf.gz",
-            "drug" : "/gpfs/commons/home/avabhyankar/resources/scripts/pipelines/resources/annotations/somatic_tiers/drug.vcf.gz",
             "census" : "/gpfs/commons/home/avabhyankar/resources/scripts/pipelines/resources/annotations/somatic_tiers/census.vcf.gz",
             "1000G" :  "",
             "additional_annotation" : {
@@ -231,8 +225,6 @@
             "vep_gnomadGenomes" : "",
             "vep_clinvarXMLTrait" : "",
             "vep_omim" : "",
-            "actionable" : "",
-            "drug" : "",
             "census" : "",
             "additional_annotation" : {
                 "snv" : "",
@@ -279,8 +271,6 @@
             "vep_gnomadGenomes" : "",
             "vep_clinvarXMLTrait" : "",
             "vep_omim" : "",
-            "actionable" : "",
-            "drug" : "",
             "census" : "",
             "additional_annotation" : {
                 "snv" : "",
@@ -339,8 +329,6 @@
             "vep_gnomadGenomes" : "",
             "vep_clinvarXMLTrait" : "",
             "vep_omim" : "",
-            "actionable" : "",
-            "drug" : "",
             "census" : "",
             "additional_annotation" : {
                 "snv" : "",
@@ -397,8 +385,6 @@
             "vep_gnomadGenomes" : "",
             "vep_clinvarXMLTrait" : "",
             "vep_omim" : "",
-            "actionable" : "",
-            "drug" : "",
             "census" : "",
             "additional_annotation" : {
                 "snv" : "",
