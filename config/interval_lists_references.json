@@ -17,7 +17,7 @@
             "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg19_exons_padding_5_union_bed_splits/knownGene_hg19_exons_padding_5_union."
         },
         "random_interval_list" : {
-            "interval_list" : "/gpfs/commons/home/jshelton/data/human_g1k_v37.interval_list"
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/human_g1k_v37.interval_list"
         },
         "SureSelect_V6plusCOSMIC.target.b37" : {
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list",
@@ -44,7 +44,7 @@
             "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg19_exons_padding_5_union_bed_splits/knownGene_hg19_exons_padding_5_union."
         },
         "random_interval_list" : {
-            "interval_list" : "/gpfs/commons/home/jshelton/data/human_g1k_v37_decoy.interval_list"
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37_decoy/internal/human_g1k_v37_decoy.interval_list"
         },
         "SureSelect_V6plusCOSMIC.target.b37" : {
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list",
