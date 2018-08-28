@@ -708,6 +708,7 @@ def svtyper(info, pipeline_steps):
                 pipe.typed_lumpy_vcfs.append(pipe.typed_lumpy_chrom_vcf[0])
                 pipeline_steps += pipe.make_chain(step_names=step_names,
                                                   sample=pair_name,
+                                                  shell_id=chrom,
                                                   info=info)
             info.run_info.vcfs_to_merge[pair_name] = list(pipe.typed_lumpy_vcfs)
     return pipeline_steps, len(info.pair_names)
@@ -737,6 +738,8 @@ def svtyper_filter(info, pipeline_steps):
     #  each sample
     #  ========================================
     lumpy_version = info.get_software_version('lumpy_wgs')
+    svtyper_version = info.get_software_version('svtyper')
+    svtyper_tool = 'svtyper'
     tool = 'lumpy'
     if info.port:
         tool_v = tool
@@ -748,7 +751,7 @@ def svtyper_filter(info, pipeline_steps):
         pipe.svtyper_filter = parent_dir + '/callers/lumpy/svtyper_filter.py'
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
         pipe.typed_lumpy_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.vcf']
-        pipe.typed_filtered_lumpy_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.filtered.vcf']
+        pipe.typed_filtered_lumpy_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.vcf']
         pipe.tumor = info.pair_info[pair_name].tumor
         pipe.normal = info.pair_info[pair_name].normal
         pipeline_steps += pipe.make_chain(step_names=step_names,
