@@ -106,7 +106,7 @@ class Parallel_run(object):
                 # =================================
                 # Merge sort variables
                 # =================================
-                suffix = self.other_vcfs_to_merge[1][pair_name]['suffix']
+                suffix = self.other_vcfs_to_merge[i][pair_name]['suffix']
                 step_name='gatk4_merge_sort_vcf'
                 step_names = [step_name]
                 pipe.temp_chrom_vcfs = self.other_vcfs_to_merge[i][pair_name]['files']
@@ -666,8 +666,16 @@ def lumpy(info, pipeline_steps):
             pipe.lumpy_vcfs = []
             pipe.vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
             pipe.chrom_list_file = info.add_to_pipe('chrom_lengths')
+            info.run_info.other_vcfs_to_merge[1] = {} # unfiltered variants
+            lumpy_other_vcfs_to_merge = []
             for chrom in info.chroms:
-                pipe.lumpy_vcfs.append(pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf')
+                raw_vcf = pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf'
+                pipe.lumpy_vcfs.append(raw_vcf)
+                lumpy_other_vcfs_to_merge.append(raw_vcf)
+            
+            info.run_info.other_vcfs_to_merge[1][pair_name] = {}
+            info.run_info.other_vcfs_to_merge[1][pair_name]['suffix'] = 'unfiltered'
+            info.run_info.other_vcfs_to_merge[1][pair_name]['files'] = list(lumpy_other_vcfs_to_merge)
             step_names.append(step_name)
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
@@ -710,6 +718,7 @@ def svtyper(info, pipeline_steps):
                                                   sample=pair_name,
                                                   shell_id=chrom,
                                                   info=info)
+
             info.run_info.vcfs_to_merge[pair_name] = list(pipe.typed_lumpy_vcfs)
     return pipeline_steps, len(info.pair_names)
 
