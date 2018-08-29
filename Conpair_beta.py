@@ -120,7 +120,7 @@ class Conpair_sample(pipe.Project):
                               reference=about.genome,
                               TN_file=about.TN_file,
                               job_type='array',
-                              parent_dir=args['repository'],
+                              parent_dir=parent_dir,
                               q_project=args['q_project'],
                               run_steps=run_steps,
                               dry_run=False,
