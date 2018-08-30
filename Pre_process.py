@@ -116,6 +116,17 @@ def get_rg(sample, index, flowcell, lane, reference):
 comment_pattern = re.compile('^#.*\n')
 
 
+def split_set_number(fastq):
+    '''
+        Split set_number if it is included in the filename.
+    '''
+    try:
+        new_parts = [part for part in os.path.basename(fastq).split('_')][1:] + [fastq] + [os.path.basename(fastq).split('_')[4].split('.')[0]]
+    except IndexError:
+        new_parts = [part for part in os.path.basename(fastq).split('_')][1:3] + [os.path.basename(fastq).split('_')[3].split('.')[0]] + ['.' + '.'.join(os.path.basename(fastq).split('_')[3].split('.')[1:])] + [fastq] + ['001']
+    return new_parts
+
+
 def sample_info_gen(info):
     '''
         Gather run info for a sample.
@@ -171,7 +182,7 @@ def sample_info_gen(info):
                                     print(len(header.rstrip().split(':')))
                                     sys.exit(1)
             else:
-                parts_list = [[sample] + [part for part in os.path.basename(fastq).split('_')][1:] + [fastq] + [os.path.basename(fastq).split('_')[4].split('.')[0]] for fastq in fastqs] # sample name even in in-house fastq can vary
+                parts_list = [[sample] + split_set_number(fastq) for fastq in fastqs] # sample name even in in-house fastq can vary
             flowcell_lanes = {}
             for sample, index, flowcell, lane, extension, fastq, set_number in parts_list:
                 if flowcell in flowcell_lanes:
