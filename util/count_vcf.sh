@@ -6,7 +6,7 @@
 # https://github.com/EBIvariation/vcf-validator
 # update for new pipeline with valid VCF files
 vcf=$1
-validator='/gpfs/commons/home/jshelton/vcf_validator'
+validator='/gpfs/commons/groups/nygcfaculty/kancero/bin/vcf_validator'
 if [[ -s ${validator} ]]; then
     if [[ $vcf == *.vcf.gz ]]; then
         output=$(gunzip \
