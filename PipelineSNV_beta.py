@@ -542,6 +542,7 @@ def lumpy(info, pipeline_steps):
                                      step_name='lumpy_wgs',
                                      type='')
         pipe.reference_fa = info.reference_fa
+        info.run_info.other_vcfs_to_merge[0] = {} # unfiltered variants
         for pair_name in info.pair_names:
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
             pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
@@ -666,7 +667,6 @@ def lumpy(info, pipeline_steps):
             pipe.lumpy_vcfs = []
             pipe.vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
             pipe.chrom_list_file = info.add_to_pipe('chrom_lengths')
-            info.run_info.other_vcfs_to_merge[0] = {} # unfiltered variants
             lumpy_other_vcfs_to_merge = []
             for chrom in info.chroms:
                 raw_vcf = pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf'
