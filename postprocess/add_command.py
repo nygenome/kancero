@@ -16,6 +16,7 @@ import datetime
 import json
 import shutil
 import pysam
+from dateutil.parser import parse
 
 
 def add_command(vcf_file, vcf_out_file, line_dict):
@@ -36,7 +37,15 @@ def add_command(vcf_file, vcf_out_file, line_dict):
     #  =====================
     bcf_in = pysam.VariantFile(vcf_file)  # auto-detect input format
     for key in line_dict:
-        bcf_in.header.add_meta(key=key, value=line_dict[key])
+        
+        try:
+            if parse(line_dict[key]):
+                datetime = line_dict[key]
+            else:
+                cmdline = line_dict[key]
+        except ValueError:
+            cmdline = line_dict[key]
+    bcf_in.header.add_meta(key='cmdline', value='<CMD="' + cmdline + '",DATETIME="' + datetime + '">')
     #  =====================
     #  Write out lines
     #  =====================
