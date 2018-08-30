@@ -12,7 +12,7 @@ ignore_format=$2
 
 # for now svaba puts paths in the sample name so we have to skip SAMPLE=<ID= lines
 
-validator='/gpfs/commons/home/jshelton/vcf_validator'
+validator='/gpfs/commons/groups/nygcfaculty/kancero/bin/vcf_validator'
 if [[ -s ${validator} ]]; then
     # ==========================
     #   Gzipped
