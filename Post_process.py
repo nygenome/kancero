@@ -240,13 +240,22 @@ def annotate(info, pipeline_steps):
         pipe.vep_gnomadGenomes = [info.genome_templates[info.reference]['annotation']['vep_gnomadGenomes']]
         pipe.vep_clinvarXMLTrait = [info.genome_templates[info.reference]['annotation']['vep_clinvarXMLTrait']]
         pipe.vep_omim = [info.genome_templates[info.reference]['annotation']['vep_omim']]
-        pipe.actionable = [info.genome_templates[info.reference]['annotation']['actionable']]
-        pipe.drug = [info.genome_templates[info.reference]['annotation']['drug']]
-        pipe.census = [info.genome_templates[info.reference]['annotation']['census']]
-        final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
-        pipe.vcf_annotated = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.annotated.vcf']
+        pipe.cosmic_coding = [info.genome_templates[info.reference]['cosmic_coding']]
+        pipe.cosmic_noncoding = [info.genome_templates[info.reference]['cosmic_noncoding']]
+        pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.vep.annotated.vcf']
         step_names.append('vep')
-        pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.annotated.txt']
+        pipe.cosmic_census = [info.genome_templates[info.reference]['cosmic_census']]
+        pipe.vcf_annotated_cancer_gene_census = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.cosmic_census.vep.annotated.vcf']
+        pipe.add_cancer_gene_census = parent_dir + '/postprocess/add_cancer_gene_census.py'
+        step_names.append('add_cosmic')
+        pipe.genome = info.reference
+        pipe.cancer_resistance_mutations = [info.genome_templates[info.reference]['cancer_resistance_mutations']]
+        final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
+        pipe.vcf_annotated = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.vcf']
+        pipe.add_cancer_resistance_mutations = parent_dir + '/postprocess/add_cancer_resistance_mutations.py'
+        step_names.append('add_cancer_resistance_mutations')
+        
+        pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.txt']
         step_names.append('table_vcf')
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
