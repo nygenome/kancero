@@ -954,7 +954,7 @@ def manta(info, pipeline_steps):
                                           sample=pair_name,
                                           info=info)
         out_prefix = pipe.final_dir[0] + '/' + pair_name
-        indel_final_vcf = out_prefix + '.' + tool + '.v' + manta_version + '.unfiltered.vcf'
+        indel_final_vcf = out_prefix + '.' + tool + '.v' + manta_version + '.vcf'
         pipeline_steps = add_command(in_vcf=list(pipe.manta_gz),
                                      out_vcf=[indel_final_vcf],
                                      pipeline_steps=pipeline_steps,
@@ -967,8 +967,8 @@ def manta(info, pipeline_steps):
         #  =================
         step_names = ['filter_nonpass']
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
-        pipe.vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + manta_version + '.unfiltered.vcf']
-        pipe.out_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + manta_version + '.vcf']
+        pipe.vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + manta_version + '.vcf']
+        pipe.out_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + manta_version + '.filtered.vcf']
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           new_script_file=False,
