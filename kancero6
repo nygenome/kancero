@@ -1637,9 +1637,9 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.cbc = args['cbc']
         SlideDeck.run_slide_deck(info)
     elif 'run_beta' == args['pipeline_menu']:
-#        run_steps=['manta']
-        run_steps=['lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
-#        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
+#        run_steps=['mantis']
+#        run_steps=['lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
+        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
 #        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'haplotypecaller', 'mantis', 'excavator2']
 #        run_steps=['strelka2', 'manta', 'lancet',
 #                   'lancet_post', 'facets', 'excavator2', 'mantis', 'mutect2',
