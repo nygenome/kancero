@@ -755,48 +755,62 @@ Requires a T/N metadata file for example: `PROJECT_DIR/compbio/metadata/tumor_no
 
 
 #### Kancero v6:
-To run the entire pipeline (i.e variant calling, merging, annotation and report generations). The new pipeline includes an `--out_dir` flag and can redirect output to a different location. By default out dir will be set to the project dir.
+Run from the Gitlab kancero6 program.
+To run the entire pipeline (i.e variant calling, merging, annotation and report generations). 
+The new pipeline includes an `--out_dir` flag and can redirect output to a different location. 
+The new pipeline does not use, `--analyses` or `--repository`.
+By default out dir will be set to the project dir.
 
 
 ```
-usage: kancero pipeline run_beta [-h] [--genome GENOME] [--TN_file TN_FILE]
-                                 --library {WGS,Exome,RNA,Targeted,Methylome}
-                                 --analyses
-                                 [{SNV,INDEL,SV,CNV,CONPAIR} [{SNV,INDEL,SV,CNV,CONPAIR} ...]]
-                                 [--pipeline-name PIPELINE_NAME]
-                                 [--interval-list INTERVAL_LIST]
-                                 [--padding PADDING]
-                                 [--remove_known_germline_variants REMOVE_KNOWN_GERMLINE_VARIANTS]
-                                 [--two-plus TWO_PLUS] [--q_project Q_PROJECT]
-                                 [--out_dir OUT_DIR]
+usage: kancero6 pipeline run_beta [-h] [--genome GENOME] [--TN_file TN_FILE]
+                                  --library {WGS,Exome,RNA,Targeted}
+                                  [--pipeline-name PIPELINE_NAME]
+                                  [--interval-list INTERVAL_LIST]
+                                  [--padding PADDING] [-p]
+                                  [--remove_known_germline_variants REMOVE_KNOWN_GERMLINE_VARIANTS]
+                                  [--two-plus TWO_PLUS]
+                                  [--q_project Q_PROJECT] [--out_dir OUT_DIR]
+
+optional arguments:
+  -h, --help            show this help message and exit
+  --genome GENOME
+  --TN_file TN_FILE
+  --library {WGS,Exome,RNA,Targeted}
+  --pipeline-name PIPELINE_NAME
+  --interval-list INTERVAL_LIST
+                        File basename
+  --padding PADDING
+  -p, --port            Create a log to using when porting
+  --remove_known_germline_variants REMOVE_KNOWN_GERMLINE_VARIANTS
+  --two-plus TWO_PLUS   Two or more callers required for a call
+  --q_project Q_PROJECT
+                        Project name for input on cluster
+  --out_dir OUT_DIR     Project name for output on cluster
 ```
 
 
 ```
 #Exome
-/nethome/jshelton/pipelines/somatic/kancero \
--c \
+~/kancero/kancero6 \
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome \ 
 pipeline run_beta \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome/compbio/metadata/tumor_normal_pairs.txt \
 --q_project compbio \
 --out_dir /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome \
---library Exome 
---padding 50 
---genome Human_GRCh38_full_analysis_set_plus_decoy_hla 
---interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla 
---analyses SNV INDEL SV CNV
+--library Exome \
+--padding 50 \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
 
 # WGS
-${repo_dir}/somatic/kancero -c \
---recordless \
---project /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS  \
+~/kancero/kancero6 \
+--project /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS \
 pipeline run_beta \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS/compbio/metadata/tumor_normal_pairs.txt \
 --library WGS \
---analyses SNV INDEL SV CNV \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
---out /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS
+--out_dir /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS
 ```
 
 
