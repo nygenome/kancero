@@ -1038,6 +1038,15 @@ def mantis(info, pipeline_steps):
         mantis_dir = tmp_out_prefix + '/output'
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+        pipe.tumor_final_bai = [info.pair_info[pair_name].tumor_final_bam[0] + '.bai']
+        pipe.normal_final_bai = [info.pair_info[pair_name].normal_final_bam[0] + '.bai']
+        if not info.testing:
+            if not os.path.isfile(pipe.tumor_final_bai[0]):
+                os.symlink(re.sub(r'.bam$', '.bai', pipe.tumor_final_bam[0]),
+                           pipe.tumor_final_bai[0])
+            if not os.path.isfile(pipe.normal_final_bai[0]):
+                os.symlink(re.sub(r'.bam$', '.bai', pipe.normal_final_bam[0]),
+                           pipe.normal_final_bai[0])
         #  =================
         #  combine interval list and bed file
         #  =================
