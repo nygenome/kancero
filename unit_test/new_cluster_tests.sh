@@ -137,6 +137,66 @@ qc pre-calling \
 pipeline usage
 
 #  ======================================
+#  Kancero6 calling porting example
+#  ======================================
+#Exome
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--recordless \
+--project /gpfs/commons/groups/compbio/jshelton/preprocess/Project_somatic_GRCh38_Exome \
+pipeline run_beta \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_Exome_ER \
+--q_project compbio \
+--library Exome \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+# WGS
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38 \
+pipeline run_beta \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_WGS_ER \
+--q_project compbio \
+--library WGS \
+--port \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+#  ======================================
+#  Kancero6...
+#  ======================================
+~/pipelines/somatic/kancero -c \
+--other_projects /data/analysis/Project_WGS_test_kancero \
+--project /data/analysis/Project_WGS_test_kancero \
+conpair summary \
+--genome Human_GRCh37 \
+--analyses CONPAIR \
+--out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_WGS_test_kancero_project
+# project
+~/pipelines/somatic/kancero -c \
+--other_projects /data/analysis/Project_WGS_test_kancero \
+--project /data/analysis/Project_WGS_test_kancero \
+conpair project \
+--genome Human_GRCh37 \
+--analyses CONPAIR \
+--out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_WGS_test_kancero_project
+
+/gpfs/commons/home/jshelton/pipelines/somatic/kancero -c \
+--project /gpfs/commons/groups/compbio/jshelton/tests/Project_WGS_test_kancero_project  \
+pipeline usage
+
+# sample
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--other_projects /data/analysis/Project_WGS_test_kancero \
+--project /data/analysis/Project_WGS_test_kancero \
+conpair sample \
+--genome Human_GRCh37 \
+--sample CA-0105T-D-W \
+--sample_library WGS \
+--sample2 CA-0105N-D-W \
+--sample2_library WGS \
+--analyses CONPAIR \
+--out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_WGS_test_kancero_sample_3
+
+
+#  ======================================
 #  Kancero6 QC plots test
 #  ======================================
 project='/gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_WGS_ER'
@@ -1007,9 +1067,8 @@ cat porting_requirements.pmdheader porting_requirements.pmd > porting_requiremen
 #  ==============================
 #  PDX check DONE (GOOD)
 #  ==============================
-/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --project /data/analysis/NYGC/Project_preprocess_somatic_GRCh37_PDX_WGS \
---colorized \
 pipeline pre-process \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh37_PDX_WGS/metadata/tumor_normal_pairs.txt \
 --pdx True \
