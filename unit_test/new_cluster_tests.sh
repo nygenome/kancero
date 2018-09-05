@@ -21,7 +21,7 @@ python2.7 \
 --project /gpfs/commons/groups/compbio/jshelton/preprocess/Project_somatic_GRCh38_Exome \
 pipeline run_beta \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
---out_dir at \
+--out_dir /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.01.00/calling/Project_somatic_GRCh38_Exome_ER \
 --q_project compbio \
 --library Exome \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
