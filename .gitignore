@@ -10,4 +10,5 @@ somatic/reports/figures
 somatic/kanceroc
 *~
 #*
+unit_test/.pytest_cache/*
 somatic/data/interval_lists/TESLA_EXOME_REGIONS*
