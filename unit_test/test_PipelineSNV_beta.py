@@ -94,7 +94,61 @@ def test_get_insert_size():
     print('median_insert_size', median_insert_size)
     assert median_insert_size == '392', 'median_insert_size not the correct value'
 
+def test_biqseq2_config():
+    '''
+        Test a basic Bicseq2 run. Will test paths of reference file and the
+        paths of the example FASTQ files. No paths will be resolved (they will
+        just be recorded as fake_path.txt)
+        '''
+    import PipelineSNV_beta
+    import pickle
+    project_dir = '/nfs/sweng/validation/data/analysis/NYGC/Project_preprocess_somatic_GRCh37'
+    out_dir = '/gpfs/commons/groups/compbio/jshelton/unit_test/Project_preprocess_somatic_GRCh37'
+    TN_file = parent_dir + '/data/tumor_normal_pairs_WGS_preprocess.txt'
+    library = 'WGS'
+    reference = 'Human_GRCh38_full_analysis_set_plus_decoy_hla'
+    reference_fa = '/gpfs/commons/datasets/old-nygc-resources/GRCh38_1000genomes/GRCh38_full_analysis_set_plus_decoy_hla.fa'
+    interval_list=None
+    padding=None
+    samples = ['CA-0103N-D-W', 'CA-0103T-D-W', 'CA-0105N-D-W',
+               'CA-0105T-D-W', 'NA12878']
+    run_steps = []
+    info = pipe.Project(pipeline_steps=[],
+                       pipe_name='',
+                       out_dir=out_dir,
+                       project=project_dir,
+                       alternate_project_dirs=[],
+                       library=library,
+                       genome_templates_file = 'config/dna_genome_references.json',
+                       json_templates_file = 'config/PipelineSNV_beta.json',
+                       interval_list=interval_list,
+                       resolve=False, # resolve input BAMs in case from ER
+                       reference=reference,
+                       TN_file=TN_file,
+                       job_type='array',
+                       parent_dir=parent_dir + '/..',
+                       q_project='compbio_test',
+                       run_steps=run_steps,
+                       dry_run=False,
+                       port=False,
+                       testing=True)
+    info.read_length = '150'
+    tumor = 'CA-0105T-D-W'
+    normal = 'CA-0105N-D-W'
+    tmp_out_prefix = parent_dir + '/data'
+    tumor_configs, normal_configs = PipelineSNV_beta.write_bicseq2_config(info, tumor,
+                                                                          normal, tmp_out_prefix)
+    with open(tmp_out_prefix + 'test_tumor_biqseq2.config.pkl', 'rb') as correct_list:
+        tumor_correct = pickle.load(correct_list)
+    with open(tmp_out_prefix + 'test_normal_biqseq2.config.pkl', 'rb') as correct_list:
+        normal_correct = pickle.load(correct_list)
+    assert tumor_correct == tumor_configs, 'failed to match tumor config'
+    assert normal_correct == normal_configs, 'failed to match normal config'
+
+
+
 test_file_read()
 test_get_insert_size()
+test_biqseq2_config()
 
 
