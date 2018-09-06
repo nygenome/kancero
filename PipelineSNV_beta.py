@@ -1266,6 +1266,79 @@ def strelka2(info, pipeline_steps):
     return pipeline_steps, len(info.pair_names)
 
 
+def reformat_multiple_metrics(multiple_metrics_out,
+                              start_text, value_column):
+    '''
+        MultipleMetrics files. Only grabs lines describing
+        value in the geiven column.
+    '''
+    read = False
+    reformatted = False
+    for line in multiple_metrics_out:
+        if line != '\n':
+            toks = line.rstrip().split('\t')
+            if read:
+                reformatted = toks[value_column]
+                read = False
+            if toks[0] == start_text: # start reading in correct section of STDOUT
+                read = True
+    return reformatted
+
+
+def read_file(file):
+    '''
+        Read in file and output a list of lines.
+        '''
+    buffer = []
+    with open(file) as content:
+        for line in content:
+            buffer.append(line)
+    return(buffer)
+
+
+def get_insert_size(insert_size_file):
+    '''
+     Get MultipleMetrics.insert_size_metrics
+    '''
+    reformatted = False
+    insert_size_out = read_file(insert_size_file)
+    mode_insert_size = reformat_multiple_metrics(insert_size_out,
+                                                 'MEDIAN_INSERT_SIZE',
+                                                 value_column=1)
+    if mode_insert_size:
+        return mode_insert_size
+    return False
+
+def bicseq2(info, pipeline_steps):
+    '''
+        Make array jobs for bicseq2.
+    '''
+    pipe.reference_fa = info.reference_fa
+    pipe.interval_list = [info.interval_list_file]
+    pipe.padding = info.padding
+    bicseq2_version = info.get_software_version('bicseq2_wgs')
+
+    tool = 'bicseq2'
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + bicseq2_version
+    for pair_name in info.pair_names:
+        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
+        pipe.temp_dir = [tmp_out_prefix]
+        pipe.tumor = info.pair_info[pair_name].tumor
+        pipe.normal = info.pair_info[pair_name].normal
+        pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
+        pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+        pipe.bicseq2_dir = [tmp_out_prefix + '/output']
+        MultipleMetrics_base = info.pair_info[pair_name].tumor_dir_in + '/qc/' + pipe.tumor + '.MultipleMetrics'
+        pipe.tumor_insert_size_metrics = [MultipleMetrics_base + '.insert_size_metrics']
+        MultipleMetrics_base = info.pair_info[pair_name].normal_dir_in + '/qc/' + pipe.normal + '.MultipleMetrics'
+        pipe.normal_insert_size_metrics = [MultipleMetrics_base + '.insert_size_metrics']
+
+
+
+
 def run_pipeline(info):
     '''
         Function to run test workflow for Strelka2 from kancero.
@@ -1389,6 +1462,13 @@ def run_pipeline(info):
     info.h_vmem = '32G'
     pipeline_steps = make_pipelines(info, pipe_segment='haplotypecaller',
                                     filenamer=haplotypecaller,
+                                    prior_segements=[],
+                                    pipeline_steps=pipeline_steps)
+    info.pipe_name = 'biqseq2'
+    info.cores = 1
+    info.h_vmem = '32G'
+    pipeline_steps = make_pipelines(info, pipe_segment='biqseq2',
+                                    filenamer=biqseq2,
                                     prior_segements=[],
                                     pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
