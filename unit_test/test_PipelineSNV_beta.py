@@ -68,19 +68,31 @@ def test_file_read():
     assert multiple_metrics_out == correct, 'Failed to properly read file and convert to lines'
 
 
+def test_reformat_multiple_metrics():
+    '''
+        Test getting of the MEAN insert size from Multiple Metrics output.
+        '''
+    import PipelineSNV_beta
+    insert_size_file = parent_dir + '/data/CA-0103N-D-W.dedup.MultipleMetrics.insert_size_metrics'
+    multiple_metrics_out = PipelineSNV_beta.read_file(insert_size_file)
+    # get the median
+    median_insert_size = PipelineSNV_beta.reformat_multiple_metrics(multiple_metrics_out=multiple_metrics_out,
+                                                                    start_text='MEDIAN_INSERT_SIZE',
+                                                                    value_column=0)
+    print('median_insert_size', median_insert_size)
+    assert median_insert_size == '392', 'median_insert_size not the correct value'
+
+
 def test_get_insert_size():
     '''
         Test getting of the MEAN insert size from Multiple Metrics output.
     '''
     import PipelineSNV_beta
     insert_size_file = parent_dir + '/data/CA-0103N-D-W.dedup.MultipleMetrics.insert_size_metrics'
-    multiple_metrics_out = PipelineSNV_beta.read_file(insert_size_file)
-    # get the mode
-    mode_insert_size = PipelineSNV_beta.reformat_multiple_metrics(multiple_metrics_out=multiple_metrics_out,
-                                                                  start_text='MEDIAN_INSERT_SIZE',
-                                                                  value_column=1)
-    print('mode_insert_size', mode_insert_size)
-    assert mode_insert_size == '340', 'mode_insert_size not the correct value'
+    # get the median
+    median_insert_size = PipelineSNV_beta.get_insert_size(insert_size_file)
+    print('median_insert_size', median_insert_size)
+    assert median_insert_size == '392', 'median_insert_size not the correct value'
 
 test_file_read()
 test_get_insert_size()
