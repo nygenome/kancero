@@ -1,0 +1,88 @@
+#!/usr/bin/env python2.7
+#	USAGE: pytest.py
+#   DESCRIPTION: Functions to test scripts. For more details see help(tool).
+################################################################################
+##################### COPYRIGHT ################################################
+# New York Genome Center
+
+# SOFTWARE COPYRIGHT NOTICE AGREEMENT
+# This software and its documentation are copyright (2018) by the New York
+# Genome Center. All rights are reserved. This software is supplied without
+# any warranty or guaranteed support whatsoever. The New York Genome Center
+# cannot be responsible for its use, misuse, or functionality.
+
+# Version: 1.0.0
+# Author: Jennifer M Shelton, Nicolas Robine
+##################### /COPYRIGHT ###############################################
+################################################################################
+import sys
+import os
+import logging as log
+# hack for relative import in non-top level directory
+parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__)))
+util_dir = os.path.abspath(parent_dir + '/../util')
+sys.path.append(util_dir)
+sys.path.append(parent_dir + '/..')
+import pipe
+import Colorer
+##########################################################################
+##############                  Custom functions              ############
+##########################################################################
+
+
+def get_pairs(TN_file):
+    '''
+        Return list of tumor normal tuples.
+    '''
+    if not os.path.exists(TN_file):
+        log.error('Tumor-normal file {0} cannot be found.\n'.format(TN_file))
+        sys.exit(1)
+    pairs = list()
+    with open(TN_file) as TN:
+        for line in TN:
+            if not '#'==line[0]:
+                toks = line.strip().split('\t')
+                tumor = toks[0]
+                try:
+                    normal = toks[1]
+                except:
+                    continue
+                pairs.append((tumor, normal))
+    return pairs
+
+
+
+def test_file_read():
+    '''
+        Test reading of a file.
+    '''
+    import PipelineSNV_beta
+    import pickle
+    insert_size_file = parent_dir + '/data/CA-0103N-D-W.dedup.MultipleMetrics.insert_size_metrics'
+    insert_size_correct_file = parent_dir + '/data/CA-0103N-D-W.dedup.MultipleMetrics.insert_size_metrics.pkl'
+    multiple_metrics_out = PipelineSNV_beta.read_file(insert_size_file)
+    with open(insert_size_correct_file, 'rb') as correct_list:
+        correct = pickle.load(correct_list)
+    print(multiple_metrics_out)
+    print(correct)
+    assert multiple_metrics_out == correct, 'Failed to properly read file and convert to lines'
+
+
+def test_get_insert_size():
+    '''
+        Test getting of the MEAN insert size from Multiple Metrics output.
+    '''
+    import PipelineSNV_beta
+    insert_size_file = parent_dir + '/data/CA-0103N-D-W.dedup.MultipleMetrics.insert_size_metrics'
+    multiple_metrics_out = PipelineSNV_beta.read_file(insert_size_file)
+    # get the mode
+    mode_insert_size = PipelineSNV_beta.reformat_multiple_metrics(multiple_metrics_out=multiple_metrics_out,
+                                                                  start_text='MEDIAN_INSERT_SIZE',
+                                                                  value_column=1)
+    print('mode_insert_size', mode_insert_size)
+    assert mode_insert_size == '340', 'mode_insert_size not the correct value'
+
+test_file_read()
+test_get_insert_size()
+
+
