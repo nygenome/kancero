@@ -816,7 +816,7 @@ class Step(object):
         elif type == 'bam':
             validate = os.path.join(self.parent_dir, 'util/validate_bam.sh')
         elif type == 'dir':
-            self.check_dirs([[path, type]], testing)
+            self.check_dirs([[[path], type]], testing)
             return('')
         else:
             log.error('file type not supported: ' + str(type))
@@ -859,7 +859,7 @@ class Step(object):
         '''
             Check that input or output directories are valid
         '''
-        log.info('# Check output directories...')
+        log.info('# Check input/output directories...')
         for files, type in files_info:
             for file in files:
                 if not testing:
@@ -1255,19 +1255,19 @@ def validate_pipeline(steps, testing=False):
         #  ==========================
         for input in steps[i].input_runtime:
             assert isinstance(input, (list, tuple)), 'Runtime input must be a list of files. For step: ' + steps[i].step_name + ' :\n' + input
-        if len(steps[i].input_runtime) > 60:
+        if len(steps[i].input_runtime) > 100:
             log.warning('You may have entered a string')
             log.warning('Runtime input must be a list of files. For step: ' + steps[i].step_name + ' :')
             log.warning('\n'.join([', '.join(filenames) for filenames, type in steps[i].input_runtime]))
         for input in steps[i].input_exist:
             assert isinstance(input, (list, tuple)), 'Pre-existing input must be a list of files. For step: ' + steps[i].step_name + ' :\n' + input
-        if len(steps[i].input_exist) > 60:
+        if len(steps[i].input_exist) > 100:
             log.warning('You may have entered a string')
             log.warning('Pre-existing input must be a list of files. For step: ' + steps[i].step_name + ' :')
             log.warning('\n'.join([', '.join(filenames) for filenames, type in steps[i].input_exist]))
         for output in steps[i].output:
             assert isinstance(output, (list, tuple)), 'Output must be a list of files. For step: ' + steps[i].step_name + ' :\n' + output
-        if len(steps[i].output) > 60:
+        if len(steps[i].output) > 100:
             log.warning('You may have entered a string')
             log.warning('Output must be a list of files. For step: ' + steps[i].step_name + ' :')
             log.warning('\n'.join([', '.join(filenames) for filenames, type in steps[i].output]))
