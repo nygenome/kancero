@@ -1,3 +1,28 @@
+#  ======================================
+#  Tag v6.02.00 : Kancero6 tag calling test
+#  ======================================
+/gpfs/commons/groups/compbio/projects/Project_kancero
+
+# Exome calling
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.01.00/pre_process/Project_somatic_GRCh38_Exome/ \
+pipeline run_beta \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling/Project_somatic_GRCh38_Exome_ER \
+--q_project compbio \
+--library Exome \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
+# WGS calling
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.01.00/pre_process/Project_somatic_GRCh38_WGS/ \
+pipeline run_beta \
+--TN_file /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling/Project_somatic_GRCh38_WGS_ER/compbio/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling/Project_somatic_GRCh38_WGS_ER \
+--q_project compbio \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
 
 perl \
 /gpfs/commons/home/jshelton/stable/kancero/callers/lumpy/lumpy_filter.pl \
