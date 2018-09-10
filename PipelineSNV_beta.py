@@ -200,7 +200,7 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
         tmp_out_prefix = pair_info.sample_dir[0] + '/' + tool + '/tmp'
         pipe.json_log = [tmp_out_prefix + '/' + tool + '_' + pair_info.sample + '.json']
         if not os.path.isdir(os.path.dirname(pipe.json_log[0])):
-            os.makedirs(os.path.dirname(pipe.json_log[0]))
+            os.makedirs(os.path.dirname(pipe.json_log[0]), 0770)
         #  =====================
         #  add vcf command
         #  =====================
@@ -1302,12 +1302,93 @@ def get_insert_size(insert_size_file):
     '''
     reformatted = False
     insert_size_out = read_file(insert_size_file)
-    mode_insert_size = reformat_multiple_metrics(insert_size_out,
+    median_insert_size = reformat_multiple_metrics(insert_size_out,
                                                  'MEDIAN_INSERT_SIZE',
-                                                 value_column=1)
-    if mode_insert_size:
-        return mode_insert_size
+                                                 value_column=0)
+    if median_insert_size:
+        return median_insert_size
     return False
+
+
+def write_bicseq2_config(info, tumor, normal,
+                         tmp_out_prefix):
+    '''
+        Write out a config file for a Bicseq2 run.
+    '''
+    length_key = False
+    for read_length in info.genome_templates[info.reference]['uniq_coord']:
+        if np.isclose(int(info.read_length), int(read_length), atol=5):
+            length_key = read_length
+    if length_key:
+        uniq_coord_dir = info.genome_templates[info.reference]['uniq_coord'][length_key]
+    else:
+        log.error('uniq_coord dir does not exist for read length ' + info.read_length)
+    reference_fa_prefix = re.sub(r'.fa.*', '', os.path.basename(info.reference_fa[0]))
+    pipe.chrom_fastas = []
+    pipe.uniq_coords = []
+    pipe.temp_tumor_seqs = []
+    pipe.temp_normal_seqs = []
+    tumor_configs = []
+    normal_configs = []
+    for chrom in info.chroms:
+        chrom_fasta_dir = info.genome_templates[info.reference]['chrom_fasta_dir']
+        chrom_fasta = chrom_fasta_dir + '/' + reference_fa_prefix + '_' + chrom + '.fasta'
+        pipe.chrom_fastas.append(chrom_fasta)
+        pipe.temp_tumor_dir = [tmp_out_prefix + '/' + tumor]
+        pipe.temp_normal_dir = [tmp_out_prefix + '/' + normal]
+        if not os.path.isdir(pipe.temp_tumor_dir[0]):
+            os.makedirs(pipe.temp_tumor_dir[0], 0770)
+        if not os.path.isdir(pipe.temp_normal_dir[0]):
+            os.makedirs(pipe.temp_normal_dir[0], 0770)
+        pipe.temp_tumor_seq = [pipe.temp_tumor_dir[0] + '/' + chrom + '.seq']
+        pipe.temp_normal_seq = [pipe.temp_normal_dir[0] + '/' + chrom + '.seq']
+        pipe.temp_tumor_seqs.append(pipe.temp_tumor_seq[0])
+        pipe.temp_normal_seqs.append(pipe.temp_normal_seq[0])
+        pipe.temp_tumor_norm = [pipe.temp_tumor_dir[0] + '/' + chrom + '.norm.bin.txt']
+        pipe.temp_normal_norm = [pipe.temp_normal_dir[0] + '/' + chrom + '.norm.bin.txt']
+        uniq_coord = uniq_coord_dir + '/' + chrom + '.uniq.txt'
+        pipe.uniq_coords.append(uniq_coord)
+        tumor_configs.append([chrom,
+                         chrom_fasta,
+                         uniq_coord,
+                         pipe.temp_tumor_seq[0],
+                         pipe.temp_tumor_norm[0]])
+        normal_configs.append([chrom,
+                          chrom_fasta,
+                          uniq_coord,
+                          pipe.temp_normal_seq[0],
+                          pipe.temp_normal_norm[0]])
+    return tumor_configs, normal_configs, uniq_coord_dir
+
+
+def write_bicseq2_seg_config(info, tumor, normal,
+                             tmp_out_prefix, uniq_coord_dir):
+    '''
+        Write out a segmentation config file for a Bicseq2 run.
+    '''
+    configs = []
+    for chrom in info.chroms:
+        temp_tumor_dir = [tmp_out_prefix + '/' + tumor]
+        temp_normal_dir = [tmp_out_prefix + '/' + normal]
+        temp_tumor_norm = [temp_tumor_dir[0] + '/' + chrom + '.norm.bin.txt']
+        temp_normal_norm = [temp_normal_dir[0] + '/' + chrom + '.norm.bin.txt']
+        uniq_coord = uniq_coord_dir + '/' + chrom + '.uniq.txt'
+        pipe.uniq_coords.append(uniq_coord)
+        configs.append([chrom,
+                        temp_tumor_norm[0],
+                        temp_normal_norm[0]])
+    return configs
+        
+
+def write_file(dev, lines, sep='\t'):
+    '''
+        Write file from a list of lists. Each sublist will 
+        be separated on one line.
+    '''
+    for line in lines:
+        dev.write((sep).join(line) + '\n')
+    return True
+
 
 def bicseq2(info, pipeline_steps):
     '''
@@ -1315,9 +1396,9 @@ def bicseq2(info, pipeline_steps):
     '''
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
+    pipe.read_length = str(info.read_length)
     pipe.padding = info.padding
     bicseq2_version = info.get_software_version('bicseq2_wgs')
-
     tool = 'bicseq2'
     if info.port:
         tool_v = tool
@@ -1331,10 +1412,74 @@ def bicseq2(info, pipeline_steps):
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
         pipe.bicseq2_dir = [tmp_out_prefix + '/output']
-        MultipleMetrics_base = info.pair_info[pair_name].tumor_dir_in + '/qc/' + pipe.tumor + '.MultipleMetrics'
-        pipe.tumor_insert_size_metrics = [MultipleMetrics_base + '.insert_size_metrics']
-        MultipleMetrics_base = info.pair_info[pair_name].normal_dir_in + '/qc/' + pipe.normal + '.MultipleMetrics'
-        pipe.normal_insert_size_metrics = [MultipleMetrics_base + '.insert_size_metrics']
+        MultipleMetrics_base = info.pair_info[pair_name].tumor_dir_in[0] + '/qc/' + pipe.tumor + '.MultipleMetrics'
+        tumor_insert_size_metrics = [MultipleMetrics_base + '.insert_size_metrics']
+        MultipleMetrics_base = info.pair_info[pair_name].normal_dir_in[0] + '/qc/' + pipe.normal + '.MultipleMetrics'
+        normal_insert_size_metrics = [MultipleMetrics_base + '.insert_size_metrics']
+        #  ========================
+        #  Config files
+        #  ========================
+        tumor_config_file = [tmp_out_prefix +  '/' + pipe.tumor + 'bicseq2.config']
+        normal_config_file = [tmp_out_prefix +  '/' + pipe.normal + 'bicseq2.config']
+        tumor_configs, normal_configs, uniq_coord_dir = write_bicseq2_config(info,
+                                                                             pipe.tumor,
+                                                                             pipe.normal,
+                                                                             tmp_out_prefix)
+        with open(tumor_config_file[0], 'w') as tumor_dev:
+            write_file(tumor_dev,
+                       tumor_configs,
+                       sep='\t')
+        with open(normal_config_file[0], 'w') as normal_dev:
+            write_file(normal_dev,
+                       normal_configs,
+                       sep='\t')
+        configs = write_bicseq2_seg_config(info, pipe.tumor,
+                                           pipe.normal,
+                                           tmp_out_prefix,
+                                           uniq_coord_dir)
+        pipe.seg_config_file = [tmp_out_prefix +  '/' + pair_name + 'bicseq2.seg.config']
+        with open(pipe.seg_config_file[0], 'w') as dev:
+            write_file(dev,
+                       configs,
+                       sep='\t')
+        #  ========================
+        #  get unique reads
+        #  ========================
+        step_names = ['uniq_reads']
+        #  ========================
+        #  Normalize Tumor
+        #  ========================
+        pipe.GCvsRD = [tmp_out_prefix + '/' + pipe.tumor + '.GCvsRD.pdf']
+        pipe.sample_temp_dir = [tmp_out_prefix + '/' + pipe.tumor]
+        pipe.params = [pipe.sample_temp_dir[0] + '/' + pipe.tumor + '.params.out']
+        pipe.config_file = tumor_config_file
+        pipe.median_insert_size = get_insert_size(tumor_insert_size_metrics[0])
+        step_names.append('bicseq2_norm')
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          new_script_file=True,
+                                          info=info)
+        #  ========================
+        #  Normalize Normal
+        #  ========================
+        pipe.GCvsRD = [tmp_out_prefix + '/' + pipe.normal + '.GCvsRD.pdf']
+        pipe.sample_temp_dir = [tmp_out_prefix + '/' + pipe.normal]
+        pipe.params = [pipe.sample_temp_dir[0] + '/' + pipe.normal + '.params.out']
+        pipe.median_insert_size = get_insert_size(normal_insert_size_metrics[0])
+        pipe.config_file = normal_config_file
+        step_names = ['bicseq2_norm']
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          new_script_file=False,
+                                          info=info)
+        #  ========================
+        #  Run segmentation
+        #  ========================
+        final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
+        pipe.cnv_bicseq2_png = [final_dir + '/' + pipe.tumor + tool + '.v' + bicseq2_version + '.png']
+        pipe.cnv_bicseq2 = [final_dir + '/' + pipe.tumor + tool + '.v' + bicseq2_version + '.txt']
+        pipe.pair_name = pair_name
+    return pipeline_steps, len(info.pair_names)
 
 
 
@@ -1464,11 +1609,11 @@ def run_pipeline(info):
                                     filenamer=haplotypecaller,
                                     prior_segements=[],
                                     pipeline_steps=pipeline_steps)
-    info.pipe_name = 'biqseq2'
+    info.pipe_name = 'bicseq2'
     info.cores = 1
-    info.h_vmem = '32G'
-    pipeline_steps = make_pipelines(info, pipe_segment='biqseq2',
-                                    filenamer=biqseq2,
+    info.h_vmem = '8G'
+    pipeline_steps = make_pipelines(info, pipe_segment='bicseq2',
+                                    filenamer=bicseq2,
                                     prior_segements=[],
                                     pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
