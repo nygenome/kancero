@@ -483,6 +483,24 @@
                      ["'-i'", "lumpy_chrom_vcf[0]"],
                      ["'-B'", "tumor_final_bam[0] + ',' + normal_final_bam[0]"],
                      ["'-o'", "typed_lumpy_chrom_vcf[0]"]],
+        "output": [["typed_lumpy_chrom_vcf", "txt"]]
+    },
+    "header_blank_vcf" :{
+        "name": "header_blank_vcf",
+        "libraries" : ["WGS"],
+        "inhouse" : "True",
+        "dependencies" : ["pysam >= 0.11.2.1"],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
+        "input_exist": [],
+        "input_runtime": [["typed_lumpy_chrom_vcf", "txt"],
+                          ["lumpy_vcf_filtered", "vcf"]],
+        "program": "header_blank_vcf",
+        "version": "'1.0'",
+        "arguments":[["'python'"],
+                     ["program"],
+                     [ "typed_lumpy_chrom_vcf[0]"],
+                     ["lumpy_vcf_filtered[0]"],
+                     [ "typed_lumpy_chrom_vcf[0]"]],
         "output": [["typed_lumpy_chrom_vcf", "vcf"]]
     },
     "svtyper_filter" :{

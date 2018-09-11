@@ -701,7 +701,7 @@ def svtyper(info, pipeline_steps):
     if info.library == 'WGS':
         for pair_name in info.pair_names:
             #  =================
-            #  svtype lumpy
+            #  svtyper lumpy
             #  =================
             tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
             pipe.lumpy_dir = [tmp_out_prefix + '/output']
@@ -714,6 +714,8 @@ def svtyper(info, pipeline_steps):
                 pipe.lumpy_chrom_vcf = [pipe.filtered_vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
                 pipe.typed_lumpy_chrom_vcf = [pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
                 pipe.typed_lumpy_vcfs.append(pipe.typed_lumpy_chrom_vcf[0])
+                pipe.header_blank_vcf = parent_dir + '/util/header_blank_vcf.py'
+                step_names.append('header_blank_vcf')
                 pipeline_steps += pipe.make_chain(step_names=step_names,
                                                   sample=pair_name,
                                                   shell_id=chrom,
