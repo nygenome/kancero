@@ -1336,18 +1336,14 @@ def write_bicseq2_config(info, tumor, normal,
         chrom_fasta_dir = info.genome_templates[info.reference]['chrom_fasta_dir']
         chrom_fasta = chrom_fasta_dir + '/' + reference_fa_prefix + '_' + chrom + '.fasta'
         pipe.chrom_fastas.append(chrom_fasta)
-        pipe.temp_tumor_dir = [tmp_out_prefix + '/' + tumor]
-        pipe.temp_normal_dir = [tmp_out_prefix + '/' + normal]
-        if not os.path.isdir(pipe.temp_tumor_dir[0]):
-            os.makedirs(pipe.temp_tumor_dir[0], 0770)
-        if not os.path.isdir(pipe.temp_normal_dir[0]):
-            os.makedirs(pipe.temp_normal_dir[0], 0770)
-        pipe.temp_tumor_seq = [pipe.temp_tumor_dir[0] + '/' + chrom + '.seq']
-        pipe.temp_normal_seq = [pipe.temp_normal_dir[0] + '/' + chrom + '.seq']
+        pipe.temp_tumor_prefix = tmp_out_prefix + '/' + tumor + '_'
+        pipe.temp_normal_prefix = tmp_out_prefix + '/' + normal + '_'
+        pipe.temp_tumor_seq = [pipe.temp_tumor_prefix + chrom + '.seq']
+        pipe.temp_normal_seq = [pipe.temp_normal_prefix + chrom + '.seq']
         pipe.temp_tumor_seqs.append(pipe.temp_tumor_seq[0])
         pipe.temp_normal_seqs.append(pipe.temp_normal_seq[0])
-        pipe.temp_tumor_norm = [pipe.temp_tumor_dir[0] + '/' + chrom + '.norm.bin.txt']
-        pipe.temp_normal_norm = [pipe.temp_normal_dir[0] + '/' + chrom + '.norm.bin.txt']
+        pipe.temp_tumor_norm = [pipe.temp_tumor_prefix + chrom + '.norm.bin.txt']
+        pipe.temp_normal_norm = [pipe.temp_normal_prefix + chrom + '.norm.bin.txt']
         uniq_coord = uniq_coord_dir + '/' + chrom + '.uniq.txt'
         pipe.uniq_coords.append(uniq_coord)
         tumor_configs.append([chrom,
@@ -1370,10 +1366,10 @@ def write_bicseq2_seg_config(info, tumor, normal,
     '''
     configs = []
     for chrom in info.chroms:
-        temp_tumor_dir = [tmp_out_prefix + '/' + tumor]
-        temp_normal_dir = [tmp_out_prefix + '/' + normal]
-        temp_tumor_norm = [temp_tumor_dir[0] + '/' + chrom + '.norm.bin.txt']
-        temp_normal_norm = [temp_normal_dir[0] + '/' + chrom + '.norm.bin.txt']
+        temp_tumor_prefix = tmp_out_prefix + '/' + tumor + '_'
+        temp_normal_prefix = tmp_out_prefix + '/' + normal + '_'
+        temp_tumor_norm = [temp_tumor_prefix +  chrom + '.norm.bin.txt']
+        temp_normal_norm = [temp_normal_prefix + chrom + '.norm.bin.txt']
         uniq_coord = uniq_coord_dir + '/' + chrom + '.uniq.txt'
         pipe.uniq_coords.append(uniq_coord)
         configs.append([chrom,
