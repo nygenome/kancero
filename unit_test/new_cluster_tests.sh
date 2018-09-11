@@ -1,3 +1,26 @@
+qmod -cj 6922945 6923000 6922986 6922985 6922989 6922987 6922994
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B03_SOM_WGS \
+pipeline run_beta \
+--TN_file /gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B03_SOM_WGS/compbio/metadata/tumor_normal_pairs_lancet.txt \
+--out_dir /gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B03_SOM_WGS/compbio/Project_additional_runs \
+--q_project compbio \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B03_SOM_WGS \
+pipeline run_beta \
+--TN_file /gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B03_SOM_WGS/compbio/metadata/tumor_normal_pairs_remain.txt \
+--out_dir /gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B03_SOM_WGS/compbio/Project_additional_runs \
+--q_project compbio \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+
+/gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B03_SOM_WGS/compbio/Project_additional_runs
+
+
 #  ======================================
 #  Tag v6.02.00 : Kancero6 tag calling test
 #  ======================================
