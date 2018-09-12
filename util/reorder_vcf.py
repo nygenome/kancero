@@ -23,10 +23,10 @@ def load_vcf(vcf_in, header, reorder, paired, normal, tumor):
     names = header[-1].rstrip().replace('^#', '').split('\t')
     if paired and reorder:
         names = ['#CHROM', 'POS', 'ID', 'REF', 'ALT', 'QUAL', 'FILTER',
-                 'INFO', 'FORMAT', 'Tumor_' + tumor, 'Normal_' + normal]
+                 'INFO', 'FORMAT', tumor, normal]
     elif paired and not reorder:
         names = ['#CHROM', 'POS', 'ID', 'REF', 'ALT', 'QUAL', 'FILTER',
-                 'INFO', 'FORMAT', 'Normal_' + normal, 'Tumor_' + tumor]
+                 'INFO', 'FORMAT', normal, tumor]
     vcf_reader = pd.read_csv(vcf_in, comment='#',
                              names=names, sep='\t')
     return vcf_reader
@@ -38,7 +38,7 @@ def reorder_vcf(vcf_reader, reorder):
     '''
     if reorder:
         vcf_reader = vcf_reader[['#CHROM', 'POS', 'ID', 'REF', 'ALT', 'QUAL', 'FILTER',
-                                 'INFO', 'FORMAT', 'Normal_' + normal, 'Tumor_' + tumor]]
+                                 'INFO', 'FORMAT', normal, tumor]]
     return vcf_reader
 
 
