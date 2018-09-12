@@ -1497,8 +1497,8 @@ def optitype(info, pipeline_steps):
         pipe.temp_dir = [tmp_out_prefix]
         pipe.tumor = info.pair_info[pair_name].tumor
         pipe.normal = info.pair_info[pair_name].normal
-        pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+        bam_basename = re.sub('.bam', '', os.path.basename(pipe.normal_final_bam[0]))
         pipe.optitype_dir = [tmp_out_prefix + '/output']
         # =================================
         # Add chr 6
@@ -1510,13 +1510,13 @@ def optitype(info, pipeline_steps):
                 os.symlink(pipe.normal_final_bai_2[0],
                            pipe.normal_final_bai[0])
         pipe.subset_bam = parent_dir + '/util/subset_bam.py'
-        pipe.chr6_bam = [tmp_out_prefix + '/tmp_chr6.bam']
+        pipe.chr6_bam = [tmp_out_prefix + '/' + bam_basename + '_chr6.bam']
         step_names = ['get_chr6_bam']
         # =================================
         # Add non-canonical
         # =================================
         pipe.exclude_bam = parent_dir + '/util/exclude_bam.py'
-        pipe.non_canonical_bam = [tmp_out_prefix + '/tmp_non_canonical.bam']
+        pipe.non_canonical_bam = [tmp_out_prefix + '/' + bam_basename + '_non_canonical.bam']
         step_names += ['get_non_canonical_bam']
         # =================================
         # Merge FASTQ from BAMs
