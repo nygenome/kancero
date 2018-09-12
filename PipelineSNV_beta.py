@@ -1448,7 +1448,7 @@ def bicseq2(info, pipeline_steps):
         #  Normalize Tumor
         #  ========================
         pipe.GCvsRD = [tmp_out_prefix + '/' + pipe.tumor + '.GCvsRD.pdf']
-        pipe.sample_temp_dir = [tmp_out_prefix + '/' + pipe.tumor]
+        pipe.sample_temp_dir = [tmp_out_prefix + '/' + pipe.tumor + '/']
         pipe.params = [pipe.sample_temp_dir[0] + '/' + pipe.tumor + '.params.out']
         pipe.config_file = tumor_config_file
         pipe.median_insert_size = get_insert_size(tumor_insert_size_metrics[0])
@@ -1461,23 +1461,100 @@ def bicseq2(info, pipeline_steps):
         #  Normalize Normal
         #  ========================
         pipe.GCvsRD = [tmp_out_prefix + '/' + pipe.normal + '.GCvsRD.pdf']
-        pipe.sample_temp_dir = [tmp_out_prefix + '/' + pipe.normal]
+        pipe.sample_temp_dir = [tmp_out_prefix + '/' + pipe.normal + '/']
         pipe.params = [pipe.sample_temp_dir[0] + '/' + pipe.normal + '.params.out']
         pipe.median_insert_size = get_insert_size(normal_insert_size_metrics[0])
         pipe.config_file = normal_config_file
         step_names = ['bicseq2_norm']
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
-                                          new_script_file=False,
-                                          info=info)
         #  ========================
         #  Run segmentation
         #  ========================
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
-        pipe.cnv_bicseq2_png = [final_dir + '/' + pipe.tumor + tool + '.v' + bicseq2_version + '.png']
-        pipe.cnv_bicseq2 = [final_dir + '/' + pipe.tumor + tool + '.v' + bicseq2_version + '.txt']
+        pipe.bicseq2_png = [final_dir + '/' + pipe.tumor + tool + '.v' + bicseq2_version + '.png']
+        pipe.bicseq2 = [final_dir + '/' + pipe.tumor + tool + '.v' + bicseq2_version + '.txt']
         pipe.pair_name = pair_name
+        step_names.append('bicseq2_wgs')
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          new_script_file=False,
+                                          info=info)
     return pipeline_steps, len(info.pair_names)
+
+
+def optitype(info, pipeline_steps):
+    '''
+        Make array jobs for optitype.
+    '''
+    pipe.reference_fa = info.reference_fa
+    optitype_version = info.get_software_version('optitype')
+    tool = 'optitype'
+    if info.port:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + optitype_version
+    for pair_name in info.pair_names:
+        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
+        pipe.temp_dir = [tmp_out_prefix]
+        pipe.tumor = info.pair_info[pair_name].tumor
+        pipe.normal = info.pair_info[pair_name].normal
+        pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
+        pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+        pipe.optitype_dir = [tmp_out_prefix + '/output']
+        # =================================
+        # Add chr 6
+        # =================================
+        pipe.normal_final_bai = [info.pair_info[pair_name].normal_final_bam[0] + '.bai']
+        pipe.normal_final_bai_2 = [re.sub(r'.bam$', '.bai', pipe.normal_final_bam[0])]
+        if not info.testing:
+            if not os.path.isfile(pipe.normal_final_bai[0]):
+                os.symlink(pipe.normal_final_bai_2[0],
+                           pipe.normal_final_bai[0])
+        pipe.subset_bam = parent_dir + '/util/subset_bam.py'
+        pipe.chr6_bam = [tmp_out_prefix + '/tmp_chr6.bam']
+        step_names = ['get_chr6_bam']
+        # =================================
+        # Add non-canonical
+        # =================================
+        pipe.exclude_bam = parent_dir + '/util/exclude_bam.py'
+        pipe.non_canonical_bam = [tmp_out_prefix + '/tmp_non_canonical.bam']
+        step_names += ['get_non_canonical_bam']
+        # =================================
+        # Merge FASTQ from BAMs
+        # =================================
+        pipe.non_canonical_and_chr6_fastq1 = [tmp_out_prefix + '/' + pipe.normal + '.non_canonical_and_chr6_1.fastq']
+        pipe.non_canonical_and_chr6_fastq2 = [tmp_out_prefix + '/' + pipe.normal + '.non_canonical_and_chr6_2.fastq']
+        step_names += ['merge_bam']
+        # =================================
+        # Align FASTQ to HLA ref
+        # =================================
+        # Use bwa to take the reads that mapped to chr6 or non-canonical
+        # chromosomes, and now map to an HLA reference.
+        pipe.hla_reference = ['/gpfs/commons/home/jshelton/immuno_oncology_data/hla_reference_dna.fasta']
+        pipe.non_canonical_and_chr6_fastq_prefix = [tmp_out_prefix + '/' + pipe.normal + '.non_canonical_and_chr6']
+        pipe.fished_fastq1 = [tmp_out_prefix + '/' + pipe.normal + '.R1.fished.fastq']
+        step_names += ['align_to_hla1']
+        pipe.fished_fastq2 = [tmp_out_prefix + '/' + pipe.normal + '.R2.fished.fastq']
+        step_names += ['align_to_hla2']
+        # =================================
+        # Run Optitype
+        # =================================
+        pipe.optitype_config = ['/gpfs/commons/datasets/old-nygc-resources/RNASeqPipelineResources/optitype_config.txt']
+        pipe.optitype_log = [tmp_out_prefix + '/' + pipe.normal + '_OptiType_error.log']
+        pipe.optitype_prefix = pair_name + '_' + tool + '.v' + optitype_version
+        pipe.final_optitype_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v ]
+        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
+        pipe.optitype_final_out = [out_prefix + '_' + tool + '.v' + optitype_version + '_result.tsv']
+        step_names += ['optitype']
+        # =================================
+        # Write jobs
+        # =================================
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          info=info)
+    return pipeline_steps, len(info.pair_names)
+
+
+
 
 
 
@@ -1598,6 +1675,13 @@ def run_pipeline(info):
     info.h_vmem = '32G'
     pipeline_steps = make_pipelines(info, pipe_segment='svaba',
                                     filenamer=svaba,
+                                    prior_segements=[],
+                                    pipeline_steps=pipeline_steps)
+    info.pipe_name = 'optitype'
+    info.cores = 8
+    info.h_vmem = '32G'
+    pipeline_steps = make_pipelines(info, pipe_segment='optitype',
+                                    filenamer=optitype,
                                     prior_segements=[],
                                     pipeline_steps=pipeline_steps)
     info.pipe_name = 'haplotypecaller'
