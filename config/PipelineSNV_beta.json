@@ -1207,8 +1207,7 @@
                      ["config_file[0]"],
                      ["params[0]"]],
         "output": [["params", "txt"],
-                   ["temp_tumor_norm", "txt"],
-                   ["temp_normal_norm", "txt"]]
+                   ["temp_norm", "txt"]]
     },
     "bicseq2_wgs" :{
         "name": "bicseq2_wgs",

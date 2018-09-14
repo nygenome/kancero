@@ -1342,6 +1342,8 @@ def write_bicseq2_config(info, tumor, normal,
     pipe.temp_normal_seqs = []
     tumor_configs = []
     normal_configs = []
+    tumor_norms = []
+    normal_norms = []
     for chrom in info.chroms:
         chrom_fasta_dir = info.genome_templates[info.reference]['chrom_fasta_dir']
         chrom_fasta = chrom_fasta_dir + '/' + reference_fa_prefix + '_' + chrom + '.fasta'
@@ -1353,7 +1355,9 @@ def write_bicseq2_config(info, tumor, normal,
         pipe.temp_tumor_seqs.append(pipe.temp_tumor_seq[0])
         pipe.temp_normal_seqs.append(pipe.temp_normal_seq[0])
         pipe.temp_tumor_norm = [pipe.temp_tumor_prefix + chrom + '.norm.bin.txt']
+        tumor_norms.append(pipe.temp_tumor_norm[0])
         pipe.temp_normal_norm = [pipe.temp_normal_prefix + chrom + '.norm.bin.txt']
+        normal_norms.append(pipe.temp_normal_norm[0])
         uniq_coord = uniq_coord_dir + '/' + chrom + '.uniq.txt'
         pipe.uniq_coords.append(uniq_coord)
         tumor_configs.append([chrom,
@@ -1366,7 +1370,7 @@ def write_bicseq2_config(info, tumor, normal,
                           uniq_coord,
                           pipe.temp_normal_seq[0],
                           pipe.temp_normal_norm[0]])
-    return tumor_configs, normal_configs, uniq_coord_dir
+    return tumor_configs, normal_configs, uniq_coord_dir, tumor_norms, normal_norms
 
 
 def write_bicseq2_seg_config(info, tumor, normal,
@@ -1429,7 +1433,7 @@ def bicseq2(info, pipeline_steps):
         #  ========================
         tumor_config_file = [tmp_out_prefix +  '/' + pipe.tumor + 'bicseq2.config']
         normal_config_file = [tmp_out_prefix +  '/' + pipe.normal + 'bicseq2.config']
-        tumor_configs, normal_configs, uniq_coord_dir = write_bicseq2_config(info,
+        tumor_configs, normal_configs, uniq_coord_dir, tumor_norms, normal_norms = write_bicseq2_config(info,
                                                                              pipe.tumor,
                                                                              pipe.normal,
                                                                              tmp_out_prefix)
@@ -1462,6 +1466,7 @@ def bicseq2(info, pipeline_steps):
         pipe.params = [pipe.sample_temp_dir[0] + '/' + pipe.tumor + '.params.out']
         pipe.config_file = tumor_config_file
         pipe.median_insert_size = get_insert_size(tumor_insert_size_metrics[0])
+        pipe.temp_norm = list(tumor_norms)
         step_names.append('bicseq2_norm')
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
@@ -1475,6 +1480,7 @@ def bicseq2(info, pipeline_steps):
         pipe.params = [pipe.sample_temp_dir[0] + '/' + pipe.normal + '.params.out']
         pipe.median_insert_size = get_insert_size(normal_insert_size_metrics[0])
         pipe.config_file = normal_config_file
+        pipe.temp_norm = list(normal_norms)
         step_names = ['bicseq2_norm']
         #  ========================
         #  Run segmentation
