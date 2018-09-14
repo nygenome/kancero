@@ -88,6 +88,7 @@ def format_columns(results):
     '''
         Calculate time elapsed and convert timestamps to datetime objects.
     '''
+    results = results[(results.end_time != '-/-')].copy()
     results['qsub_time'] = pd.to_datetime(results.qsub_time, infer_datetime_format=True)
     week = ['Monday',
             'Tuesday',
