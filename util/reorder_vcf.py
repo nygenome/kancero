@@ -5,7 +5,7 @@
 
 import sys
 import pandas as pd
-
+import shutil
 
 def load_header(vcf_in):
     '''
@@ -71,10 +71,16 @@ def reorder_column(vcf_file, vcf_out_file, normal, tumor):
     '''
         Order columns Normal and then Tumor
     '''
+    #  =====================
+    #  test if renaming should occur
+    #  =====================
     rename = False
     if vcf_out_file == vcf_file:
         vcf_out_file = vcf_file + '_tmp.vcf'
         rename = True
+    #  =====================
+    #  reorder
+    #  =====================
     header = load_header(vcf_file)
     last_header = header[-1]
     paired = check_paired(last_header)
@@ -85,7 +91,15 @@ def reorder_column(vcf_file, vcf_out_file, normal, tumor):
     vcf_reader = load_vcf(vcf_file, header, reorder, paired, normal, tumor)
     if reorder:
         vcf_reader = reorder_vcf(vcf_reader, reorder)
+    #  =====================
+    #  rewrite
+    #  =====================
     vcf_writer(header, vcf_reader, vcf_out_file)
+    #  =====================
+    #  rename output VCF
+    #  =====================
+    if rename:
+        shutil.move(vcf_out_file, vcf_file)
     return True
 
 
