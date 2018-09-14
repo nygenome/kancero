@@ -34,12 +34,18 @@ import numpy as np
 
 def get_record(gene, key, cancer_gene_census):
     '''
-        Get value for field from Cancer Gene Census records
+        Get value for field from Cancer Gene Census records.
+        Ignores gene that are associated with multiple loci (e.g T-cell 
+        receptor (TR*) and immunoglobin (IG*) genes)
     '''
-    try:
-        value = cancer_gene_census[(cancer_gene_census['Gene Symbol'] == gene)][key].values[0]
-    except (KeyError, IndexError):
-        value = ''
+    if gene in ['C15orf65', 'CTNNA2', 'HMGN2P46', 'IGH', 'IGK',
+                'IGL', 'KAT6A', 'TRA', 'TRB', 'TRD']:
+         value = ''
+    else:
+        try:
+            value = cancer_gene_census[(cancer_gene_census['Gene Symbol'] == gene)][key].values[0]
+        except (KeyError, IndexError):
+            value = ''
     return value
 
 
