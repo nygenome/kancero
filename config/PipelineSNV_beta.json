@@ -485,6 +485,22 @@
                      ["'-o'", "typed_lumpy_chrom_vcf[0]"]],
         "output": [["typed_lumpy_chrom_vcf", "txt"]]
     },
+    "remove_contig" :{
+        "name": "remove_contig",
+        "libraries" : ["WGS"],
+        "inhouse" : "True",
+        "dependencies" : [],
+        "environment": [],
+        "input_exist": [],
+        "input_runtime": [["remove_chrom_vcf", "txt"]],
+        "program": "remove_contig",
+        "version": "'1.0'",
+        "arguments":[["'python2.7'"],
+                     ["program"],
+                     ["remove_chrom_vcf[0]"],
+                     ["remove_chrom_vcf[0]"]],
+        "output": [["remove_chrom_vcf", "txt"]]
+    },
     "header_blank_vcf" :{
         "name": "header_blank_vcf",
         "libraries" : ["WGS"],

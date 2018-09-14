@@ -1,7 +1,7 @@
 #!/usr/bin/env python2.7
 # USAGE: remove_contig.py VCF_IN VCF_OUT
 # DESCRIPTION: Print a VCF file skipping contig descriptions (for use on bad contig descriptions)
-
+# Version 1.0
 import sys
 import shutil
 

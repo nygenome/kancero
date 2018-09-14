@@ -716,9 +716,19 @@ def svtyper(info, pipeline_steps):
                 pipe.typed_lumpy_vcfs.append(pipe.typed_lumpy_chrom_vcf[0])
                 pipe.header_blank_vcf = parent_dir + '/util/header_blank_vcf.py'
                 step_names.append('header_blank_vcf')
+                pipe.remove_contig = parent_dir + '/util/remove_contig.py'
+                pipe.remove_chrom_vcf = list(pipe.lumpy_chrom_vcf)
+                step_names.append('remove_contig')
                 pipeline_steps += pipe.make_chain(step_names=step_names,
                                                   sample=pair_name,
                                                   shell_id=chrom,
+                                                  info=info)
+                pipe.remove_chrom_vcf = list(pipe.typed_lumpy_chrom_vcf)
+                step_names = ['remove_contig']
+                pipeline_steps += pipe.make_chain(step_names=step_names,
+                                                  sample=pair_name,
+                                                  shell_id=chrom,
+                                                  new_script_file=False,
                                                   info=info)
 
             info.run_info.vcfs_to_merge[pair_name] = list(pipe.typed_lumpy_vcfs)
