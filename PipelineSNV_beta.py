@@ -1313,6 +1313,8 @@ def get_insert_size(insert_size_file):
      Get MultipleMetrics.insert_size_metrics
     '''
     reformatted = False
+    if not os.path.isfile(insert_size_file):
+        insert_size_file = insert_size_file.replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio')
     insert_size_out = read_file(insert_size_file)
     median_insert_size = reformat_multiple_metrics(insert_size_out,
                                                  'MEDIAN_INSERT_SIZE',
@@ -1327,6 +1329,8 @@ def write_bicseq2_config(info, tumor, normal,
     '''
         Write out a config file for a Bicseq2 run.
     '''
+    if not os.path.isdir(tmp_out_prefix):
+        os.makedirs(tmp_out_prefix, 0770)
     length_key = False
     for read_length in info.genome_templates[info.reference]['uniq_coord']:
         if np.isclose(int(info.read_length), int(read_length), atol=5):
@@ -1344,6 +1348,9 @@ def write_bicseq2_config(info, tumor, normal,
     normal_configs = []
     tumor_norms = []
     normal_norms = []
+    header = ['chrom_name', 'fa_file', 'mappability', 'readPosFile', 'bin_file_normalized']
+    tumor_configs.append(header)
+    normal_configs.append(header)
     for chrom in info.chroms:
         chrom_fasta_dir = info.genome_templates[info.reference]['chrom_fasta_dir']
         chrom_fasta = chrom_fasta_dir + '/' + reference_fa_prefix + '_' + chrom + '.fasta'
@@ -1379,6 +1386,8 @@ def write_bicseq2_seg_config(info, tumor, normal,
         Write out a segmentation config file for a Bicseq2 run.
     '''
     configs = []
+    header = ['chr', 'case', 'control']
+    configs.append(header)
     for chrom in info.chroms:
         temp_tumor_prefix = tmp_out_prefix + '/' + tumor + '_'
         temp_normal_prefix = tmp_out_prefix + '/' + normal + '_'
