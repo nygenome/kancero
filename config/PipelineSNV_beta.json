@@ -483,7 +483,7 @@
                      ["'-i'", "lumpy_chrom_vcf[0]"],
                      ["'-B'", "tumor_final_bam[0] + ',' + normal_final_bam[0]"],
                      ["'-o'", "typed_lumpy_chrom_vcf[0]"]],
-        "output": [["typed_lumpy_chrom_vcf", "txt"]]
+        "output": [["typed_lumpy_chrom_vcf", "txt0"]]
     },
     "remove_contig" :{
         "name": "remove_contig",
@@ -508,7 +508,7 @@
         "dependencies" : ["pysam >= 0.11.2.1"],
         "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
         "input_exist": [],
-        "input_runtime": [["typed_lumpy_chrom_vcf", "txt"],
+        "input_runtime": [["typed_lumpy_chrom_vcf", "txt0"],
                           ["lumpy_vcf_filtered", "vcf"]],
         "program": "header_blank_vcf",
         "version": "'1.0'",
