@@ -1025,6 +1025,8 @@ class Project(object):
                                                 need_bams=self.need_bams)
         # skip requirments for steps like report writing
         if self.reference != '':
+            self.y = self.make_y(self.reference, self.genome_templates)
+            self.m = self.make_m(self.reference, self.genome_templates)
             self.chroms = self.make_chroms(self.reference, self.genome_templates)
             if 'hla_safe_reference' in self.genome_templates[self.reference]:
                 self.hla_safe_reference_fa = [self.genome_templates[self.reference]['hla_safe_reference']]
@@ -1219,6 +1221,33 @@ class Project(object):
             for line in chrom_list:
                 chrom = line.split('\t')[0]
                 if not re.search('[M|Y]', chrom):
+                    chroms.append(chrom)
+        return chroms
+
+    def make_y(self, reference, genome_templates):
+        '''
+            Get Y chrom name.
+        '''
+        chrom_list_file = self.add_to_pipe('chrom_lengths')
+        chroms = []
+        with open(str(chrom_list_file[0])) as chrom_list:
+            for line in chrom_list:
+                chrom = line.split('\t')[0]
+                if re.search('[Y]', chrom):
+                    chroms.append(chrom)
+        return chroms
+
+
+    def make_m(self, reference, genome_templates):
+        '''
+            Get mitocondria chrom name.
+        '''
+        chrom_list_file = self.add_to_pipe('chrom_lengths')
+        chroms = []
+        with open(str(chrom_list_file[0])) as chrom_list:
+            for line in chrom_list:
+                chrom = line.split('\t')[0]
+                if re.search('[M]', chrom):
                     chroms.append(chrom)
         return chroms
 
