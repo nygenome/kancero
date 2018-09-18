@@ -1235,7 +1235,7 @@ class Project(object):
                 chrom = line.split('\t')[0]
                 if re.search('[Y]', chrom):
                     chroms.append(chrom)
-        return chroms
+        return chroms[0]
 
 
     def make_m(self, reference, genome_templates):
@@ -1249,7 +1249,7 @@ class Project(object):
                 chrom = line.split('\t')[0]
                 if re.search('[M]', chrom):
                     chroms.append(chrom)
-        return chroms
+        return chroms[0]
 
 
 def validate_pipeline(steps, testing=False):
