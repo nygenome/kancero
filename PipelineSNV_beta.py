@@ -184,7 +184,8 @@ def write_delly_config(tumor, normal, dev):
 
 
 def add_command(in_vcf, out_vcf, pipeline_steps,
-                step_names, pair_info, info, tool, shell_id=''):
+                step_names, pair_info, info, tool, shell_id='',
+                sort=False):
     '''
         Add finishing steps to caller output files. 
         Add caller commands.
@@ -227,11 +228,22 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
         pipe.in_vcf = list(in_vcf)
         pipe.out_vcf = [in_vcf[0] + '_w_command.vcf']
         #  =====================
+        #  optional sort VCF
+        #  =====================
+        if sort:
+            step_name.append('gatk4_merge_sort_vcf')
+            pipe.temp_chrom_vcfs = list(in_vcf)
+            pipe.sorted_vcf = [in_vcf[0] + '_w_command.sorted.vcf']
+            pipe.sorted_vcf_idx = [in_vcf[0] + '_w_command.sorted.vcf.idx']
+        #  =====================
         #  reorder vcf
         #  =====================
         step_names.append('reorder_vcf_columns')
         pipe.reorder_vcf = info.parent_dir + '/util/reorder_vcf.py'
-        pipe.raw_snv_vcf = list(pipe.out_vcf)
+        if sort:
+            pipe.raw_snv_vcf = list(pipe.sorted_vcf)
+        else:
+            pipe.raw_snv_vcf = list(pipe.out_vcf)
         pipe.unfiltered_snv_vcf = list(out_vcf)
         pipe.normal = pair_info.normal
         pipe.tumor = pair_info.tumor
@@ -537,12 +549,7 @@ def lumpy(info, pipeline_steps):
             tool_v = tool
         else:
             tool_v = tool + '_' + lumpy_version
-        info.run_info = Parallel_run(info, tool=tool,
-                                     tool_v=tool_v,
-                                     step_name='lumpy_wgs',
-                                     type='')
         pipe.reference_fa = info.reference_fa
-        info.run_info.other_vcfs_to_merge[0] = {} # unfiltered variants
         for pair_name in info.pair_names:
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
             pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
@@ -610,7 +617,6 @@ def lumpy(info, pipeline_steps):
             discordant_z = '5'
             weight = '1'
             pipe.genomic_exclusions = info.add_to_pipe('genomic_exclusions')
-#            pipe.exclusion_region_bed = [parent_dir + '/data/interval_lists/btu356_LCR-hs37d5.bed']
             pipe.lumpy_vcf = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.vcf']
             pipe.temp_file = pipe.lumpy_dir[0] + '/' + pair_name
             pipe.sr_tumor_line = ['bam_file:', tumor_split_read_bam,
@@ -667,20 +673,36 @@ def lumpy(info, pipeline_steps):
             pipe.lumpy_vcfs = []
             pipe.vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
             pipe.chrom_list_file = info.add_to_pipe('chrom_lengths')
-            lumpy_other_vcfs_to_merge = []
             for chrom in info.chroms:
                 raw_vcf = pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf'
                 pipe.lumpy_vcfs.append(raw_vcf)
-                lumpy_other_vcfs_to_merge.append(raw_vcf)
-            
-            info.run_info.other_vcfs_to_merge[0][pair_name] = {}
-            info.run_info.other_vcfs_to_merge[0][pair_name]['suffix'] = 'unfiltered'
-            info.run_info.other_vcfs_to_merge[0][pair_name]['files'] = list(lumpy_other_vcfs_to_merge)
             step_names.append(step_name)
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
                                               new_script_file=False,
                                               info=info)
+            #  =================
+            #  deliver raw/filtered lumpy
+            #  =================
+            final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
+            pipe.lumpy_vcf_final = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.vcf']
+            pipeline_steps = add_command(in_vcf=list(pipe.lumpy_vcf),
+                                         out_vcf=list(pipe.lumpy_vcf_final),
+                                         pipeline_steps=pipeline_steps,
+                                         step_names=['lumpy_wgs'],
+                                         pair_info=info.pair_info[pair_name],
+                                         info=info,
+                                         tool=tool_v,
+                                         sort=True)
+            pipe.lumpy_vcf_filtered_final = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.filtered.vcf']
+            pipeline_steps = add_command(in_vcf=list(pipe.lumpy_vcf_filtered),
+                                         out_vcf=list(pipe.lumpy_vcf_filtered_final),
+                                         pipeline_steps=pipeline_steps,
+                                         step_names=['lumpy_filter'],
+                                         pair_info=info.pair_info[pair_name],
+                                         info=info,
+                                         tool=tool_v,
+                                         sort=True)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -692,6 +714,7 @@ def svtyper(info, pipeline_steps):
     #  SKIP MAKING PRELIM FILES FOR LUMPY IF EXOME
     #  =================
     lumpy_version = info.get_software_version('lumpy_wgs')
+    svtyper_version = info.get_software_version('svtyper')
     tool = 'lumpy'
     if info.port:
         tool_v = tool
@@ -703,7 +726,13 @@ def svtyper(info, pipeline_steps):
     #  =================
     info.old_chroms = list(info.chroms)
     info.chroms = list(info.chroms) + [info.y]
+    final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
     if info.library == 'WGS':
+        info.run_info = Parallel_run(info, tool=tool,
+                                     tool_v=tool_v,
+                                     step_name='lumpy_wgs',
+                                     type='')
+        info.run_info.other_vcfs_to_merge[0] = {} # unfiltered variants
         for pair_name in info.pair_names:
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
             pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
@@ -712,7 +741,7 @@ def svtyper(info, pipeline_steps):
             #  =================
             #  svtyper lumpy
             #  =================
-            pipe.lumpy_vcf_filtered = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered.vcf']
+            pipe.lumpy_vcf_filtered = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.filtered.vcf']
             pipe.lumpy_filter = parent_dir + '/callers/lumpy/svtyper_split.py'
             pipe.typed_lumpy_vcfs = []
             pipe.filtered_vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
@@ -727,6 +756,10 @@ def svtyper(info, pipeline_steps):
                 pipe.remove_contig = parent_dir + '/util/remove_contig.py'
                 pipe.remove_chrom_vcf = list(pipe.lumpy_chrom_vcf)
                 step_names.append('remove_contig')
+                
+                pipe.remove_bad_ref_meta = parent_dir + '/util/remove_bad_ref_meta.py'
+                pipe.remove_bad_ref_meta_vcf = list(pipe.lumpy_chrom_vcf)
+                step_names.append('remove_bad_ref_meta')
                 pipeline_steps += pipe.make_chain(step_names=step_names,
                                                   sample=pair_name,
                                                   shell_id=chrom,
@@ -739,19 +772,22 @@ def svtyper(info, pipeline_steps):
                                                   new_script_file=False,
                                                   info=info)
             info.chroms = list(info.old_chroms)
-            info.run_info.vcfs_to_merge[pair_name] = list(pipe.typed_lumpy_vcfs)
+            info.run_info.other_vcfs_to_merge[0][pair_name] = {}
+            info.run_info.other_vcfs_to_merge[0][pair_name]['suffix'] = svtyper_tool + '.v' + svtyper_version
+            info.run_info.other_vcfs_to_merge[0][pair_name]['files'] = list(pipe.typed_lumpy_vcfs)
     return pipeline_steps, len(info.pair_names)
 
 
 def lumpy_post(info, pipeline_steps):
     '''
-        Make array jobs for lumpy sort, merge and reorder.
+        Make array jobs for lumpy sort, merge and reorder
+        the svtyper steps run per chromosome.
     '''
     #  ========================================
     #  Create Caller pipeline object for
     #  each sample
     #  ========================================
-    alignment_step_names = ['lumpy_wgs']
+    alignment_step_names = ['svtyper']
     if info.library == 'WGS':
         pipeline_steps = info.run_info.caller_post(pipeline_steps,
                                                    alignment_step_names=alignment_step_names)
@@ -779,13 +815,22 @@ def svtyper_filter(info, pipeline_steps):
         step_names = ['svtyper_filter']
         pipe.svtyper_filter = parent_dir + '/callers/lumpy/svtyper_filter.py'
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
-        pipe.typed_lumpy_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.vcf']
-        pipe.typed_filtered_lumpy_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.vcf']
+        pipe.typed_lumpy_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.vcf']
+        pipe.typed_filtered_lumpy_vcf = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.filtered.vcf']
         pipe.tumor = info.pair_info[pair_name].tumor
         pipe.normal = info.pair_info[pair_name].normal
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
+        pipe.typed_filtered_lumpy_vcf_final = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.filtered.vcf']
+        pipeline_steps = add_command(in_vcf=list(pipe.typed_filtered_lumpy_vcf),
+                                   out_vcf=list(pipe.typed_filtered_lumpy_vcf_final),
+                                   pipeline_steps=pipeline_steps,
+                                   step_names=['svtyper_filter'],
+                                   pair_info=info.pair_info[pair_name],
+                                   info=info,
+                                   tool=tool_v,
+                                   sort=True)
     return pipeline_steps, len(info.pair_names)
 
 
