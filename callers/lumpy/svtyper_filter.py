@@ -49,20 +49,19 @@ def write_vcf(vcf_out_file, bcf_in, tumor, normal):
     #  =====================
     bcf_out = pysam.VariantFile(vcf_out_file, 'w', header=bcf_in.header)
     for record in bcf_in.fetch():
-        if check_ao(record, 'normal', normal):
-            if not check_ao(record, 'tumor', tumor):
+        if check_ao(record, normal):
+            if not check_ao(record, tumor):
                 exit_status = bcf_out.write(record)
                 if exit_status != 0:
                     print(exit_status)
     return True
 
 
-def check_ao(record, sample_type, sample_name):
+def check_ao(record, sample_name):
     '''
         Test if AO is equal to 0.
     '''
-    ao = record.samples[sample_type + '_' + normal]['AO'][0]
-#    ao = record.samples[sample_name]['AO'][0]
+    ao = record.samples[sample_name]['AO'][0]
     if ao == 0:
         return True
     return False
