@@ -698,18 +698,26 @@ def svtyper(info, pipeline_steps):
     else:
         tool_v = tool + '_' + lumpy_version
     pipe.reference_fa = info.reference_fa
+    #  =================
+    #  Run Y with chroms
+    #  =================
+    info.old_chroms = list(info.chroms)
+    info.chroms = list(info.chroms) + [info.y]
     if info.library == 'WGS':
         for pair_name in info.pair_names:
+            pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
+            pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
+            pipe.lumpy_dir = [tmp_out_prefix + '/output']
             #  =================
             #  svtyper lumpy
             #  =================
-            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
-            pipe.lumpy_dir = [tmp_out_prefix + '/output']
+            pipe.lumpy_vcf_filtered = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered.vcf']
             pipe.lumpy_filter = parent_dir + '/callers/lumpy/svtyper_split.py'
             pipe.typed_lumpy_vcfs = []
             pipe.filtered_vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
             pipe.vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered.typed'
-            for chrom in info.chroms:
+            for chrom in info.chroms + [info.y]:
                 step_names = ['svtyper']
                 pipe.lumpy_chrom_vcf = [pipe.filtered_vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
                 pipe.typed_lumpy_chrom_vcf = [pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
@@ -730,7 +738,7 @@ def svtyper(info, pipeline_steps):
                                                   shell_id=chrom,
                                                   new_script_file=False,
                                                   info=info)
-
+            info.chroms = list(info.old_chroms)
             info.run_info.vcfs_to_merge[pair_name] = list(pipe.typed_lumpy_vcfs)
     return pipeline_steps, len(info.pair_names)
 
@@ -1282,7 +1290,7 @@ def reformat_multiple_metrics(multiple_metrics_out,
                               start_text, value_column):
     '''
         MultipleMetrics files. Only grabs lines describing
-        value in the geiven column.
+        value in the given column.
     '''
     read = False
     reformatted = False
@@ -1290,10 +1298,12 @@ def reformat_multiple_metrics(multiple_metrics_out,
         if line != '\n':
             toks = line.rstrip().split('\t')
             if read:
-                reformatted = toks[value_column]
+                metrics_dict = dict(zip(headers, toks))
+                reformatted = metrics_dict[value_column]
                 read = False
             if toks[0] == start_text: # start reading in correct section of STDOUT
                 read = True
+                headers = toks
     return reformatted
 
 
@@ -1318,7 +1328,7 @@ def get_insert_size(insert_size_file):
     insert_size_out = read_file(insert_size_file)
     median_insert_size = reformat_multiple_metrics(insert_size_out,
                                                  'MEDIAN_INSERT_SIZE',
-                                                 value_column=0)
+                                                 value_column='MEDIAN_INSERT_SIZE')
     if median_insert_size:
         return median_insert_size
     return False
