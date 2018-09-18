@@ -501,6 +501,22 @@
                      ["remove_chrom_vcf[0]"]],
         "output": [["remove_chrom_vcf", "txt"]]
     },
+    "remove_bad_ref_meta" :{
+        "name": "remove_bad_ref_meta",
+        "libraries" : ["WGS"],
+        "inhouse" : "True",
+        "dependencies" : [],
+        "environment": [],
+        "input_exist": [],
+        "input_runtime": [["remove_bad_ref_meta_vcf", "txt"]],
+        "program": "remove_bad_ref_meta",
+        "version": "'1.0'",
+        "arguments":[["'python2.7'"],
+                     ["program"],
+                     ["remove_bad_ref_meta_vcf[0]"],
+                     ["remove_bad_ref_meta_vcf[0]"]],
+        "output": [["remove_bad_ref_meta_vcf", "txt"]]
+    },
     "header_blank_vcf" :{
         "name": "header_blank_vcf",
         "libraries" : ["WGS"],
@@ -526,15 +542,16 @@
         "dependencies" : [],
         "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
         "input_exist": [],
-        "input_runtime": [["typed_lumpy_vcf", "vcf"]],
+        "input_runtime": [["typed_lumpy_vcf", "txt"]],
         "program": "svtyper_filter",
         "version": "'1.0'",
-        "arguments":[["program"],
+        "arguments":[["'python'"],
+                     ["program"],
                      ["typed_lumpy_vcf[0]"],
                      ["typed_filtered_lumpy_vcf[0]"],
                      ["tumor"],
                      ["normal"]],
-        "output": [["typed_lumpy_chrom_vcf", "vcf"]]
+        "output": [["typed_filtered_lumpy_vcf", "txt"]]
     },
     "pairend_distro" :{
         "name": "pairend_distro",
