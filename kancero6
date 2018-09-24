@@ -69,15 +69,10 @@ log.basicConfig(format='%(levelname)s:  %(message)s', level=log.INFO)
 # Fixed variable
 # =============================================================================
 
-PROJECT_LIST = 'data/cancer_projects.txt'
-DNA_GENOMES_LIST = 'config/dna_genome_references.json'
-RNA_GENOMES_LIST = 'config/rna_genome_references.json'
-PIPELINES_LIST = 'config/pipelines.json'
 INTERVAL_LISTS = 'data/interval_lists/*.interval_list'
-PROJECT_MANAGERS_LIST = 'config/project_managers.json'
 
-ANALYSIS_DIR = '/data/analysis'
 R = '/data/NYGC/Software/R/R-3.0.2/bin/R'
+
 available_projects = ['compbio', 'ccdg', 'taxi', 'p_pipeline',
                       'mgtl', 'clinical', 'tcga', 'limited']
 
@@ -970,7 +965,7 @@ def sync_args_about(args):
     return(args, about)
 
 
-def qc_command(args, about, genomes, pipelines):
+def qc_command(args, about, genomes):
     '''
         Execute call to kancero qc.
     '''
@@ -1637,7 +1632,8 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.cbc = args['cbc']
         SlideDeck.run_slide_deck(info)
     elif 'run_beta' == args['pipeline_menu']:
-        run_steps=['bicseq2']
+#        run_steps = ['optitype']
+        run_steps=['lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
 #        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis']
 
 #        run_steps=['lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
@@ -1857,19 +1853,15 @@ def main(args, about, all_flags, store_true_flags):
     # Set main variables
     # which depend on arguments
     # ===============================
-    pipelines = pipe.read_template(parent_dir,
-                                   PIPELINES_LIST)
-    genomes = pipe.read_template(parent_dir,
-                                 DNA_GENOMES_LIST)
-    rna_genomes = pipe.read_template(parent_dir,
-                                     RNA_GENOMES_LIST)
-    all_project_managers = pipe.read_template(parent_dir,
-                                              PROJECT_MANAGERS_LIST)
+    genomes = Class.get_options('config/dna_genome_references.json')
+    pipelines = Class.get_options('config/pipelines.json')
+    rna_genomes = Class.get_options('config/rna_genome_references.json')
+    all_project_managers = Class.get_options('config/project_managers.json')
     # ====================================
     # Quality control
     # ====================================
     if 'qc_menu' in args:
-        qc_command(args,about, genomes, pipelines)
+        qc_command(args,about, genomes)
     # ====================================
     # Delivery
     # ====================================
