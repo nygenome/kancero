@@ -17,8 +17,7 @@ class dev_colors:
 def subset(bam, rule, temp_dir, chroms = ['chr6', '6'], threads=16):
     '''
         Takes in a BAM file and opptionally a new list of chromosomes and 
-        returns unmapped reads as well as reads that map to 
-        them (default is chr6 or 6)
+        reads that map to them (default is chr6 or 6)
     '''
     threads = int(threads)
     subset_list = ['chr6']
@@ -36,10 +35,10 @@ def subset(bam, rule, temp_dir, chroms = ['chr6', '6'], threads=16):
 
 def rule(read, constants, master):
     '''
-        Returns unmapped reads as well as reads that map to chr6 or 6
+        Returns reads that map to chr6 or 6
     '''
     if read.is_unmapped:
-        return True
+        return False
     seq_id_pattern = constants['seq_id_pattern']
     if re.match(seq_id_pattern, read.query_name):
         return True
@@ -83,9 +82,8 @@ def main():
     parser = argparse.ArgumentParser(
                                      description='DESCRIPTION: Takes in a BAM \
                                      file and opptionally a new list of \
-                                     chromosomes and returns unmapped reads as \
-                                     well as reads that map to them (default \
-                                     is chr6 or 6). Command-line \
+                                     chromosomes and returns reads that map to \
+                                     them (default is chr6 or 6). Command-line \
                                      options that may be omitted (i.e. are NOT \
                                      required) are shown in square brackets.')
                                      #    Documentation parameters
