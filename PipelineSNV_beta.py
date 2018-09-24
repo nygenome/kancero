@@ -206,7 +206,6 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
         tmp_out_prefix = pair_info.sample_dir[0] + '/' + tool + '/tmp'
         pipe.temp_dir = [tmp_out_prefix]
         pipe.json_log = [tmp_out_prefix + '/' + tool + '_' + json_id + pair_info.sample + '.json']
-        print('json_log', pipe.json_log)
         if not os.path.isdir(os.path.dirname(pipe.json_log[0])):
             os.makedirs(os.path.dirname(pipe.json_log[0]), 0770)
         #  =====================
