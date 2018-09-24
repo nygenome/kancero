@@ -61,7 +61,8 @@ class Parallel_run(object):
             self.vcfs_to_merge[pair_name] = []
 
 
-    def caller_post(self, pipeline_steps, alignment_step_names):
+    def caller_post(self, pipeline_steps, alignment_step_names,
+                    additional_alignment_step_names=False):
         '''
             Make array jobs for caller output split by tool sort, merge and reorder.
         '''
@@ -103,31 +104,33 @@ class Parallel_run(object):
                                              info=self.info,
                                              tool=self.tool_v)
             for i in self.other_vcfs_to_merge:
-                # =================================
-                # Merge sort variables
-                # =================================
-                suffix = self.other_vcfs_to_merge[i][pair_name]['suffix']
-                step_name='gatk4_merge_sort_vcf'
-                step_names = [step_name]
-                pipe.temp_chrom_vcfs = self.other_vcfs_to_merge[i][pair_name]['files']
-                pipe.sorted_vcf = [pipe.temp_dir[0] + '/' + pair_name + '.' + self.tool + '.v' + self.version + '.' + suffix + '.sorted.vcf']
-                pipe.sorted_vcf_idx = [pipe.temp_dir[0] + '/' + pair_name + '.' + self.tool + '.v' + self.version + '.' + suffix + '.sorted.vcf.idx']
-                out_vcf = final_dir + '/' + pair_name + '.' + self.tool + '.v' + self.version + '.' + suffix + '.vcf'
-                pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                  sample=pair_name,
-                                                  shell_id=str(i),
-                                                  info=self.info)
-                #  =====================
-                #  add vcf command indel
-                #  =====================
-                pipeline_steps = add_command(in_vcf=pipe.sorted_vcf,
-                                             out_vcf=[out_vcf],
-                                             pipeline_steps=pipeline_steps,
-                                             step_names=alignment_step_names,
-                                             pair_info=self.info.pair_info[pair_name],
-                                             info=self.info,
-                                             tool=self.tool_v,
-                                             shell_id=str(i))
+                if additional_alignment_step_names:
+                    # =================================
+                    # Merge sort variables
+                    # =================================
+                    suffix = self.other_vcfs_to_merge[i][pair_name]['suffix']
+                    step_name='gatk4_merge_sort_vcf'
+                    step_names = [step_name]
+                    pipe.temp_chrom_vcfs = self.other_vcfs_to_merge[i][pair_name]['files']
+                    pipe.sorted_vcf = [pipe.temp_dir[0] + '/' + pair_name + '.' + self.tool + '.v' + self.version + '.' + suffix + '.sorted.vcf']
+                    pipe.sorted_vcf_idx = [pipe.temp_dir[0] + '/' + pair_name + '.' + self.tool + '.v' + self.version + '.' + suffix + '.sorted.vcf.idx']
+                    out_vcf = final_dir + '/' + pair_name + '.' + self.tool + '.v' + self.version + '.' + suffix + '.vcf'
+                    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                                      sample=pair_name,
+                                                      shell_id=str(i),
+                                                      info=self.info)
+                    #  =====================
+                    #  add vcf command indel
+                    #  =====================
+                    pipeline_steps = add_command(in_vcf=pipe.sorted_vcf,
+                                                 out_vcf=[out_vcf],
+                                                 pipeline_steps=pipeline_steps,
+                                                 step_names=additional_alignment_step_names,
+                                                 pair_info=self.info.pair_info[pair_name],
+                                                 info=self.info,
+                                                 json_id=additional_alignment_step_names[0],
+                                                 tool=self.tool_v,
+                                                 shell_id=str(i))
         return pipeline_steps
 
 
@@ -185,7 +188,7 @@ def write_delly_config(tumor, normal, dev):
 
 def add_command(in_vcf, out_vcf, pipeline_steps,
                 step_names, pair_info, info, tool, shell_id='',
-                sort=False):
+                json_id='', sort=False):
     '''
         Add finishing steps to caller output files. 
         Add caller commands.
@@ -196,17 +199,31 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
     step_templates = pipe.read_template(info.parent_dir, info.json_templates_file)
     step_libraries = [libraries for step_name in step_names
                       for libraries in step_templates[step_name]['libraries']]
+    caller_step_names = step_names
     if info.library in step_libraries:
+        step_names = []
         lines = {}
         tmp_out_prefix = pair_info.sample_dir[0] + '/' + tool + '/tmp'
-        pipe.json_log = [tmp_out_prefix + '/' + tool + '_' + pair_info.sample + '.json']
+        pipe.temp_dir = [tmp_out_prefix]
+        pipe.json_log = [tmp_out_prefix + '/' + tool + '_' + json_id + pair_info.sample + '.json']
+        print('json_log', pipe.json_log)
         if not os.path.isdir(os.path.dirname(pipe.json_log[0])):
             os.makedirs(os.path.dirname(pipe.json_log[0]), 0770)
+        #  =====================
+        #  optional sort VCF
+        #  =====================
+        if sort:
+            caller_step_names.append('gatk4_merge_sort_vcf')
+            step_names.append('gatk4_merge_sort_vcf')
+            pipe.dict = info.add_to_pipe('dict')
+            pipe.temp_chrom_vcfs = list(in_vcf)
+            pipe.sorted_vcf = [in_vcf[0] + '.sorted.vcf']
+            pipe.sorted_vcf_idx = [in_vcf[0] + '.sorted.vcf.idx']
         #  =====================
         #  add vcf command
         #  =====================
         for pipeline_step in pipeline_steps:
-            if pipeline_step.step_name in step_names:
+            if pipeline_step.step_name in caller_step_names:
                 if pair_info.sample == pipeline_step.sample:
                     key = '__'.join([pair_info.sample, pipeline_step.step_name, 'command'])
                     if key in lines:
@@ -223,27 +240,19 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
                     lines[key] = line
         with open(pipe.json_log[0], 'w') as outfile:
             json.dump(lines, outfile)
-        step_names=['add_vcf_command']
+        step_names.append('add_vcf_command')
         pipe.add_vcf_command = info.parent_dir + '/postprocess/add_command.py'
-        pipe.in_vcf = list(in_vcf)
-        pipe.out_vcf = [in_vcf[0] + '_w_command.vcf']
-        #  =====================
-        #  optional sort VCF
-        #  =====================
         if sort:
-            step_name.append('gatk4_merge_sort_vcf')
-            pipe.temp_chrom_vcfs = list(in_vcf)
-            pipe.sorted_vcf = [in_vcf[0] + '_w_command.sorted.vcf']
-            pipe.sorted_vcf_idx = [in_vcf[0] + '_w_command.sorted.vcf.idx']
+            pipe.in_vcf = list(pipe.sorted_vcf)
+        else:
+            pipe.in_vcf = list(in_vcf)
+        pipe.out_vcf = [in_vcf[0] + '_w_command.vcf']
         #  =====================
         #  reorder vcf
         #  =====================
         step_names.append('reorder_vcf_columns')
         pipe.reorder_vcf = info.parent_dir + '/util/reorder_vcf.py'
-        if sort:
-            pipe.raw_snv_vcf = list(pipe.sorted_vcf)
-        else:
-            pipe.raw_snv_vcf = list(pipe.out_vcf)
+        pipe.raw_snv_vcf = list(pipe.out_vcf)
         pipe.unfiltered_snv_vcf = list(out_vcf)
         pipe.normal = pair_info.normal
         pipe.tumor = pair_info.tumor
@@ -593,7 +602,7 @@ def lumpy(info, pipeline_steps):
             #  get PE template size
             #  =================
             if info.library == 'WGS':
-                pipe.normal_paired_end_histo = [pipe.lumpy_dir[0] + '/' + normal + '_tumor_paired_end.histo']
+                pipe.normal_paired_end_histo = [pipe.lumpy_dir[0] + '/' + normal + '_paired_end.histo']
                 
                 normal_mean, normal_stdev = pairend_distro_function.get_paired_end_metrics(bam=pipe.normal_final_bam[0],
                                                                              output_file=pipe.normal_paired_end_histo[0],
@@ -601,7 +610,7 @@ def lumpy(info, pipeline_steps):
                                                                              extend=5,
                                                                              number=10000,
                                                                              mads=10)
-                pipe.tumor_paired_end_histo = [pipe.lumpy_dir[0] + '/' + tumor + '_tumor_paired_end.histo']
+                pipe.tumor_paired_end_histo = [pipe.lumpy_dir[0] + '/' + tumor + '_paired_end.histo']
                 mean, stdev = pairend_distro_function.get_paired_end_metrics(bam=pipe.tumor_final_bam[0],
                                                                              output_file=pipe.tumor_paired_end_histo[0],
                                                                              read_length=info.read_length,
@@ -656,33 +665,12 @@ def lumpy(info, pipeline_steps):
                                   ',min_mapping_threshold:', min_mapping_threshold]
             pipe.pe_normal_line = ''.join(pipe.pe_normal_line)
             step_names.append(step_name)
-            #  =================
-            #  filter lumpy
-            #  =================
-            step_name = 'lumpy_filter'
-            pipe.lumpy_filter = parent_dir + '/callers/lumpy/lumpy_filter.pl'
-            pipe.tumor = tumor
-            pipe.normal = normal
-            pipe.lumpy_vcf_filtered = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered.vcf']
-            step_names.append(step_name)
-            #  =================
-            #  split lumpy
-            #  =================
-            step_name = 'lumpy_split'
-            pipe.svtyper_split = parent_dir + '/callers/lumpy/svtyper_split.py'
-            pipe.lumpy_vcfs = []
-            pipe.vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
-            pipe.chrom_list_file = info.add_to_pipe('chrom_lengths')
-            for chrom in info.chroms:
-                raw_vcf = pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf'
-                pipe.lumpy_vcfs.append(raw_vcf)
-            step_names.append(step_name)
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
                                               new_script_file=False,
                                               info=info)
             #  =================
-            #  deliver raw/filtered lumpy
+            #  deliver raw lumpy
             #  =================
             final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
             pipe.lumpy_vcf_final = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.vcf']
@@ -694,6 +682,23 @@ def lumpy(info, pipeline_steps):
                                          info=info,
                                          tool=tool_v,
                                          sort=True)
+                                         
+            #  =================
+            #  filter lumpy
+            #  =================
+            step_name = 'lumpy_filter'
+            pipe.lumpy_filter = parent_dir + '/callers/lumpy/lumpy_filter.pl'
+            pipe.tumor = tumor
+            pipe.normal = normal
+            pipe.lumpy_vcf_filtered = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered.vcf']
+            step_names = [step_name]
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              new_script_file=False,
+                                              info=info)
+            #  =================
+            #  deliver filtered lumpy
+            #  =================
             pipe.lumpy_vcf_filtered_final = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.filtered.vcf']
             pipeline_steps = add_command(in_vcf=list(pipe.lumpy_vcf_filtered),
                                          out_vcf=list(pipe.lumpy_vcf_filtered_final),
@@ -701,8 +706,25 @@ def lumpy(info, pipeline_steps):
                                          step_names=['lumpy_filter'],
                                          pair_info=info.pair_info[pair_name],
                                          info=info,
+                                         json_id='lumpy_filter',
                                          tool=tool_v,
                                          sort=True)
+            #  =================
+            #  split lumpy
+            #  =================
+            step_name = 'lumpy_split'
+            pipe.svtyper_split = parent_dir + '/callers/lumpy/svtyper_split.py'
+            pipe.lumpy_vcfs = []
+            pipe.vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
+            pipe.chrom_list_file = info.add_to_pipe('chrom_lengths')
+            for chrom in info.chroms:
+                raw_vcf = pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf'
+                pipe.lumpy_vcfs.append(raw_vcf)
+            step_names = [step_name]
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              new_script_file=False,
+                                              info=info)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -715,6 +737,7 @@ def svtyper(info, pipeline_steps):
     #  =================
     lumpy_version = info.get_software_version('lumpy_wgs')
     svtyper_version = info.get_software_version('svtyper')
+    svtyper_tool = 'svtyper'
     tool = 'lumpy'
     if info.port:
         tool_v = tool
@@ -726,7 +749,6 @@ def svtyper(info, pipeline_steps):
     #  =================
     info.old_chroms = list(info.chroms)
     info.chroms = list(info.chroms) + [info.y]
-    final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
     if info.library == 'WGS':
         info.run_info = Parallel_run(info, tool=tool,
                                      tool_v=tool_v,
@@ -734,6 +756,7 @@ def svtyper(info, pipeline_steps):
                                      type='')
         info.run_info.other_vcfs_to_merge[0] = {} # unfiltered variants
         for pair_name in info.pair_names:
+            final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
             pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
             tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
@@ -746,24 +769,21 @@ def svtyper(info, pipeline_steps):
             pipe.typed_lumpy_vcfs = []
             pipe.filtered_vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered'
             pipe.vcf_out_file_prefix = pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.filtered.typed'
-            for chrom in info.chroms + [info.y]:
+            for chrom in info.chroms:
                 step_names = ['svtyper']
                 pipe.lumpy_chrom_vcf = [pipe.filtered_vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
                 pipe.typed_lumpy_chrom_vcf = [pipe.vcf_out_file_prefix + '.' + str(chrom) + '.vcf']
                 pipe.typed_lumpy_vcfs.append(pipe.typed_lumpy_chrom_vcf[0])
                 pipe.header_blank_vcf = parent_dir + '/util/header_blank_vcf.py'
                 step_names.append('header_blank_vcf')
-                pipe.remove_contig = parent_dir + '/util/remove_contig.py'
-                pipe.remove_chrom_vcf = list(pipe.lumpy_chrom_vcf)
-                step_names.append('remove_contig')
-                
                 pipe.remove_bad_ref_meta = parent_dir + '/util/remove_bad_ref_meta.py'
-                pipe.remove_bad_ref_meta_vcf = list(pipe.lumpy_chrom_vcf)
+                pipe.remove_bad_ref_meta_vcf = list(pipe.typed_lumpy_chrom_vcf)
                 step_names.append('remove_bad_ref_meta')
                 pipeline_steps += pipe.make_chain(step_names=step_names,
                                                   sample=pair_name,
                                                   shell_id=chrom,
                                                   info=info)
+                pipe.remove_contig = parent_dir + '/util/remove_contig.py'
                 pipe.remove_chrom_vcf = list(pipe.typed_lumpy_chrom_vcf)
                 step_names = ['remove_contig']
                 pipeline_steps += pipe.make_chain(step_names=step_names,
@@ -771,10 +791,10 @@ def svtyper(info, pipeline_steps):
                                                   shell_id=chrom,
                                                   new_script_file=False,
                                                   info=info)
-            info.chroms = list(info.old_chroms)
             info.run_info.other_vcfs_to_merge[0][pair_name] = {}
             info.run_info.other_vcfs_to_merge[0][pair_name]['suffix'] = svtyper_tool + '.v' + svtyper_version
             info.run_info.other_vcfs_to_merge[0][pair_name]['files'] = list(pipe.typed_lumpy_vcfs)
+    info.chroms = list(info.old_chroms)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -787,10 +807,11 @@ def lumpy_post(info, pipeline_steps):
     #  Create Caller pipeline object for
     #  each sample
     #  ========================================
-    alignment_step_names = ['svtyper']
+    alignment_step_names = ['lumpy_wgs']
     if info.library == 'WGS':
         pipeline_steps = info.run_info.caller_post(pipeline_steps,
-                                                   alignment_step_names=alignment_step_names)
+                                                   alignment_step_names=alignment_step_names,
+                                                   additional_alignment_step_names=['svtyper'])
     return pipeline_steps, len(info.pair_names)
 
 
@@ -819,18 +840,21 @@ def svtyper_filter(info, pipeline_steps):
         pipe.typed_filtered_lumpy_vcf = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.filtered.vcf']
         pipe.tumor = info.pair_info[pair_name].tumor
         pipe.normal = info.pair_info[pair_name].normal
+        step_names.append('index_vcf_gatk')
+        pipe.vcf = list(pipe.typed_filtered_lumpy_vcf)
+        pipe.vcf_index = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.filtered.vcf.idx']
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
         pipe.typed_filtered_lumpy_vcf_final = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.filtered.vcf']
         pipeline_steps = add_command(in_vcf=list(pipe.typed_filtered_lumpy_vcf),
-                                   out_vcf=list(pipe.typed_filtered_lumpy_vcf_final),
-                                   pipeline_steps=pipeline_steps,
-                                   step_names=['svtyper_filter'],
-                                   pair_info=info.pair_info[pair_name],
-                                   info=info,
-                                   tool=tool_v,
-                                   sort=True)
+                                     out_vcf=list(pipe.typed_filtered_lumpy_vcf_final),
+                                     pipeline_steps=pipeline_steps,
+                                     step_names=['svtyper_filter'],
+                                     pair_info=info.pair_info[pair_name],
+                                     info=info,
+                                     json_id='svtyper_filter',
+                                     tool=tool_v,)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -1230,7 +1254,8 @@ def mutect2_post(info, pipeline_steps):
     elif info.library == 'Exome':
         alignment_step_names = ['mutect2_exome']
     pipeline_steps = info.run_info.caller_post(pipeline_steps,
-                                               alignment_step_names=alignment_step_names)
+                                               alignment_step_names=alignment_step_names,
+                                               additional_alignment_step_names=['mutect2_filter'])
     return pipeline_steps, len(info.pair_names)
 
 
@@ -1410,8 +1435,8 @@ def write_bicseq2_config(info, tumor, normal,
         chrom_fasta_dir = info.genome_templates[info.reference]['chrom_fasta_dir']
         chrom_fasta = chrom_fasta_dir + '/' + reference_fa_prefix + '_' + chrom + '.fasta'
         pipe.chrom_fastas.append(chrom_fasta)
-        pipe.temp_tumor_prefix = tmp_out_prefix + '/' + tumor + '_'
-        pipe.temp_normal_prefix = tmp_out_prefix + '/' + normal + '_'
+        pipe.temp_tumor_prefix = tmp_out_prefix + '/' + tumor + '/' + tumor + '_'
+        pipe.temp_normal_prefix = tmp_out_prefix + '/' + normal + '/' + normal + '_'
         pipe.temp_tumor_seq = [pipe.temp_tumor_prefix + chrom + '.seq']
         pipe.temp_normal_seq = [pipe.temp_normal_prefix + chrom + '.seq']
         pipe.temp_tumor_seqs.append(pipe.temp_tumor_seq[0])
@@ -1443,9 +1468,10 @@ def write_bicseq2_seg_config(info, tumor, normal,
     configs = []
     header = ['chr', 'case', 'control']
     configs.append(header)
+    pipe.uniq_coords = []
     for chrom in info.chroms:
-        temp_tumor_prefix = tmp_out_prefix + '/' + tumor + '_'
-        temp_normal_prefix = tmp_out_prefix + '/' + normal + '_'
+        temp_tumor_prefix = tmp_out_prefix + '/' + tumor + '/' + tumor + '_'
+        temp_normal_prefix = tmp_out_prefix + '/' + normal + '/' + normal + '_'
         temp_tumor_norm = [temp_tumor_prefix +  chrom + '.norm.bin.txt']
         temp_normal_norm = [temp_normal_prefix + chrom + '.norm.bin.txt']
         uniq_coord = uniq_coord_dir + '/' + chrom + '.uniq.txt'
@@ -1468,7 +1494,8 @@ def write_file(dev, lines, sep='\t'):
 
 def bicseq2(info, pipeline_steps):
     '''
-        Make array jobs for bicseq2.
+        Make array jobs for bicseq2. Run for
+        chr 1-22, X and Y
     '''
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
@@ -1480,6 +1507,8 @@ def bicseq2(info, pipeline_steps):
         tool_v = tool
     else:
         tool_v = tool + '_' + bicseq2_version
+    info.old_chroms = list(info.chroms)
+    info.chroms = list(info.chroms) + [info.y]
     for pair_name in info.pair_names:
         tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.temp_dir = [tmp_out_prefix]
@@ -1550,14 +1579,17 @@ def bicseq2(info, pipeline_steps):
         #  Run segmentation
         #  ========================
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
-        pipe.bicseq2_png = [final_dir + '/' + pipe.tumor + tool + '.v' + bicseq2_version + '.png']
-        pipe.bicseq2 = [final_dir + '/' + pipe.tumor + tool + '.v' + bicseq2_version + '.txt']
+        pipe.bicseq2_png = [final_dir + '/' + pipe.tumor + '.' + tool + '.v' + bicseq2_version + '.png']
+        pipe.bicseq2 = [final_dir + '/' + pipe.tumor + '.' + tool + '.v' + bicseq2_version + '.txt']
         pipe.pair_name = pair_name
+        pipe.temp_tumor_norms = list(tumor_norms)
+        pipe.temp_normal_norms = list(normal_norms)
         step_names.append('bicseq2_wgs')
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           new_script_file=False,
                                           info=info)
+    info.chroms = list(info.old_chroms)
     return pipeline_steps, len(info.pair_names)
 
 
