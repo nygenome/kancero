@@ -882,6 +882,7 @@ def lancet(info, pipeline_steps):
         pipe.lancet_exome_vcfs = []
         for chrom in info.chroms:
             step_names = ['lancet_exome']
+            pipe.lancet_chr_dir = [pipe.lancet_dir[0] + '/' + str(chrom) + '/']
             pipe.chrom_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed_split_prefix'] + str(chrom) + '.bed']
             pipe.lancet_chrom_vcf = [pipe.lancet_dir[0] + '/' + str(chrom) + '/' + pair_name + '_' + str(chrom) + '.' + tool + '.v' + lancet_version + '.vcf']
             pipe.lancet_exome_vcfs.append(pipe.lancet_chrom_vcf[0])
