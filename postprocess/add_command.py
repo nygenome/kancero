@@ -36,16 +36,17 @@ def add_command(vcf_file, vcf_out_file, line_dict):
     #  Add command lines
     #  =====================
     bcf_in = pysam.VariantFile(vcf_file)  # auto-detect input format
+    cmdlines = []
     for key in line_dict:
-        
         try:
             if parse(line_dict[key]):
                 datetime = line_dict[key]
             else:
-                cmdline = line_dict[key].replace('"', '\'')
+                cmdlines.append(line_dict[key].replace('"', '\''))
         except ValueError:
-            cmdline = line_dict[key]
-    bcf_in.header.add_meta(key='cmdline', value='<CMD="' + cmdline + '",DATETIME="' + datetime + '">')
+            cmdlines.append(line_dict[key].replace('"', '\''))
+    for cmdline in cmdlines:
+        bcf_in.header.add_meta(key='cmdline', value='<CMD="' + cmdline + '",DATETIME="' + datetime + '">')
     #  =====================
     #  Write out lines
     #  =====================
