@@ -1033,6 +1033,7 @@ def manta(info, pipeline_steps):
         pipe.candidateSmallIndels = [pipe.manta_dir[0] + '/results/variants/candidateSmallIndels.vcf.gz']
         pipe.candidateSmallIndels_index = [pipe.manta_dir[0] + '/results/variants/candidateSmallIndels.vcf.gz.tbi']
         pipe.candidateSV = [pipe.manta_dir[0] + '/results/variants/candidateSV.vcf.gz']
+        pipe.candidateSmallIndels = [pipe.manta_dir[0] + '/results/variants/candidateSmallIndels.vcf.gz']
         pipe.candidateSV_index = [pipe.manta_dir[0] + '/results/variants/candidateSV.vcf.gz.tbi']
         pipe.diploidSV = [pipe.manta_dir[0] + '/results/variants/diploidSV.vcf.gz']
         pipe.diploidSV_index = [pipe.manta_dir[0] + '/results/variants/diploidSV.vcf.gz.tbi']
@@ -1283,6 +1284,12 @@ def strelka2(info, pipeline_steps):
         tool_v = tool
     else:
         tool_v = tool + '_' + strelka2_version
+
+    manta_version = info.get_software_version('manta_wgs')
+    if info.port:
+        tool_v_manta = 'manta'
+    else:
+        tool_v_manta = 'manta' + '_' + manta_version
     pipe.mv_temp = info.parent_dir + '/callers/strelka2/mv_temp.py'
     pipe.reference_fa = info.reference_fa
     for pair_name in info.pair_names:
@@ -1295,10 +1302,13 @@ def strelka2(info, pipeline_steps):
         step_name = 'strelka2'
         tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.strelka_dir = [tmp_out_prefix + '/output']
+        tmp_out_prefix_manta = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v_manta + '/tmp'
+        pipe.manta_dir = [tmp_out_prefix_manta + '/output']
         pipe.int_h_vmem = info.h_vmem.replace('G', '')
         pipe.runWorkflow = [pipe.strelka_dir[0] + '/runWorkflow.py']
         pipe.strelka_gz_snv = [pipe.strelka_dir[0] + '/results/variants/somatic.snvs.vcf.gz']
         pipe.strelka_gz_indel = [pipe.strelka_dir[0]  + '/results/variants/somatic.indels.vcf.gz']
+        pipe.candidateSmallIndels = [pipe.manta_dir[0] + '/results/variants/candidateSmallIndels.vcf.gz']
         step_names.append(step_name)
         step_name = 'strelka2_exome'
         step_names.append(step_name)
@@ -1684,6 +1694,13 @@ def run_pipeline(info):
                                         filenamer=excavator2,
                                         prior_segements=[],
                                         pipeline_steps=pipeline_steps)
+    info.pipe_name = 'manta'
+    info.cores = 8
+    info.h_vmem = '64G'
+    pipeline_steps = make_pipelines(info, pipe_segment='manta',
+                                    filenamer=manta,
+                                    prior_segements=[],
+                                    pipeline_steps=pipeline_steps)
     info.pipe_name = 'strelka2'
     info.cores = 8
     if info.library == 'Exome':
@@ -1692,14 +1709,7 @@ def run_pipeline(info):
         info.h_vmem = '40G'
     pipeline_steps = make_pipelines(info, pipe_segment='strelka2',
                                     filenamer=strelka2,
-                                    prior_segements=[],
-                                    pipeline_steps=pipeline_steps)
-    info.pipe_name = 'manta'
-    info.cores = 8
-    info.h_vmem = '64G'
-    pipeline_steps = make_pipelines(info, pipe_segment='manta',
-                                    filenamer=manta,
-                                    prior_segements=[],
+                                    prior_segements=['manta'],
                                     pipeline_steps=pipeline_steps)
     info.pipe_name = 'lancet'
     if info.library == 'Exome':
