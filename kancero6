@@ -559,6 +559,19 @@ def parse_args():
     pipeline_run_beta.add_argument('--out_dir',
                                    help='Project name for output on cluster',
                                    default=False)
+    pipeline_run_beta.add_argument('--run_steps', help='Callers to run',
+                                   nargs='*',
+                                   default=['strelka2', 'lancet',  'lancet_post',
+                                            'manta', 'facets', 'excavator2',
+                                            'svaba', 'mutect2', 'mutect2_post',
+                                            'mantis', 'lumpy', 'svtyper', 'lumpy_post',
+                                            'svtyper_filter', 'bicseq2', 'optitype'],
+                                   dest='run_steps',
+                                   choices=['strelka2', 'lancet',  'lancet_post',
+                                            'manta', 'facets', 'excavator2',
+                                            'svaba', 'mutect2', 'mutect2_post',
+                                            'mantis', 'lumpy', 'svtyper', 'lumpy_post',
+                                            'svtyper_filter', 'bicseq2', 'optitype'])
     # ====================================
     # Run a post-processing  menu (v6 beta)
     # ====================================
@@ -1632,8 +1645,9 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.cbc = args['cbc']
         SlideDeck.run_slide_deck(info)
     elif 'run_beta' == args['pipeline_menu']:
+        run_steps = args['run_steps']
 #        run_steps = ['optitype']
-        run_steps=['lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
+#        run_steps=['lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
 #        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis']
 
 #        run_steps=['lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
