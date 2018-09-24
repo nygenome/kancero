@@ -293,6 +293,8 @@ class Kancero2(Kancero):
             analysis types.
         '''
         pipeline_options = set()
+        self.exclude_pipelines = ['Snv_Indel_CNV_SV_Exome_v5B', 'Snv_Indel_CNV_SV_WGS_v5B']
+        self.pipelines = {pipeline : self.pipelines[pipeline] for pipeline in self.pipelines.keys() if not pipeline in self.exclude_pipelines}
         pipeline_options.update([pipeline for pipeline in
                                  self.pipelines.keys() for type in self.pipelines[pipeline]['type'] if
                                  type == self.library])
