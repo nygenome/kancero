@@ -1646,18 +1646,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         SlideDeck.run_slide_deck(info)
     elif 'run_beta' == args['pipeline_menu']:
         run_steps = args['run_steps']
-#        run_steps = ['optitype']
-#        run_steps=['lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
-#        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis']
-
-#        run_steps=['lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter']
 #        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype']
-#        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'haplotypecaller', 'mantis', 'excavator2']
-#        run_steps=['strelka2', 'manta', 'lancet',
-#                   'lancet_post', 'facets', 'excavator2', 'mantis', 'mutect2',
-#                   'mutect2_post', 'haplotypecaller']
-#        run_steps=['strelka2', 'manta', 'lancet',
-#                   'lancet_post', 'lumpy', 'delly2', 'facets']
         # Interval list
         if about.library == 'WGS':
             about.interval_list = 'knownGene_intervals_bed' # add for lancet
