@@ -1,3 +1,7 @@
+/gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling/Project_somatic_GRCh38_WGS_ER/compbio/Somatic_analysis/CA-0103T-D-W--CA-0103N-D-W/lumpy_0.2.13/tmp/output
+
+/gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling/Project_somatic_GRCh38_WGS_ER/compbio/Somatic_analysis/CA-0103T-D-W--CA-0103N-D-W/lumpy_0.2.13/tmp/output/CA-0103T-D-W--CA-0103N-D-W.lumpy.v0.2.13.filtered.typed.chr15.vcf
+
 qmod -cj 6922945 6923000 6922986 6922985 6922989 6922987 6922994
 /gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --project /gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B03_SOM_WGS \
@@ -26,17 +30,17 @@ pipeline run_beta \
 #  ======================================
 /gpfs/commons/groups/compbio/projects/Project_kancero
 
-# Exome calling
-/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
---project /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.01.00/pre_process/Project_somatic_GRCh38_Exome/ \
-pipeline run_beta \
---TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
---out_dir /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling/Project_somatic_GRCh38_Exome_ER \
---q_project compbio \
---library Exome \
---genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
---interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
-# WGS calling
+## Exome calling
+#/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+#--project /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.01.00/pre_process/Project_somatic_GRCh38_Exome/ \
+#pipeline run_beta \
+#--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
+#--out_dir /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling/Project_somatic_GRCh38_Exome_ER \
+#--q_project compbio \
+#--library Exome \
+#--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+#--interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
+## WGS calling
 /gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --project /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.01.00/pre_process/Project_somatic_GRCh38_WGS/ \
 pipeline run_beta \
@@ -45,6 +49,44 @@ pipeline run_beta \
 --q_project compbio \
 --library WGS \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+## WGS calling old dataset
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38 \
+pipeline run_beta \
+--TN_file /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling/Project_somatic_GRCh38_WGS_ER/compbio/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling2/Project_somatic_GRCh38_WGS_ER \
+--q_project compbio \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38 \
+pipeline run_beta \
+--TN_file /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling/Project_somatic_GRCh38_WGS_ER/compbio/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling3/Project_somatic_GRCh38_WGS_ER \
+--q_project compbio \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38 \
+pipeline run_beta \
+--TN_file /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling/Project_somatic_GRCh38_WGS_ER/compbio/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling4/Project_somatic_GRCh38_WGS_ER \
+--q_project compbio \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38 \
+pipeline run_beta \
+--TN_file /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling/Project_somatic_GRCh38_WGS_ER/compbio/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.02.00/calling5/Project_somatic_GRCh38_WGS_ER \
+--q_project compbio \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+
 
 
 perl \
@@ -65,7 +107,7 @@ python2.7 \
 /gpfs/commons/groups/compbio/projects/Project_kancero
 
 # Exome calling
-/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+/gpfs/commons/home/jshelton/stable/master/kancero/kancero6 \
 --project /gpfs/commons/groups/compbio/jshelton/preprocess/Project_somatic_GRCh38_Exome \
 pipeline run_beta \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
@@ -75,7 +117,7 @@ pipeline run_beta \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
 # WGS calling
-/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+/gpfs/commons/home/jshelton/stable/master/kancero/kancero6 \
 --project /data/analysis/NYGC/Project_preprocess_somatic_GRCh38 \
 pipeline run_beta \
 --TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38/metadata/tumor_normal_pairs.txt \
@@ -84,7 +126,7 @@ pipeline run_beta \
 --library WGS \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla
 # GRCh38 WGS (pre-process)
-/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+/gpfs/commons/home/jshelton/stable/master/kancero/kancero6 \
 --project /nfs/sweng/validation/data/analysis/NYGC/Project_preprocess_somatic_GRCh37 \
 pipeline pre-process \
 --TN_file /gpfs/commons/groups/compbio/jshelton/compare/tumor_normal_pairs_WGS_preprocess.txt \
@@ -94,7 +136,7 @@ pipeline pre-process \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --trim False
 # GRCh38 Exome (pre-process)
-/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+/gpfs/commons/home/jshelton/stable/master/kancero/kancero6 \
 --project /nfs/sweng/validation/data/analysis/NYGC/Project_preprocess_somatic_GRCh38_decoy_Exome \
 pipeline pre-process \
 --TN_file /gpfs/commons/groups/compbio/jshelton/compare/tumor_normal_pairs_Exome_preprocess.txt \
@@ -205,7 +247,6 @@ pipeline run_beta \
 --out_dir /gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_WGS_ER \
 --q_project compbio \
 --library WGS \
---port \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla
 #  ======================================
 #  Kancero6...
@@ -326,7 +367,7 @@ pipeline run_beta \
 --port \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla
 # WGS
-/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+/gpfs/commons/home/jshelton/stable/master/kancero/kancero6 \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
 pipeline run_beta \
 --TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
@@ -943,9 +984,7 @@ pipeline run_beta \
 #  Port preprocessing to ER
 #  ==============================
 # Exome
-/gpfs/commons/home/jshelton/pipelines/somatic/kancero \
---colorized \
---repository /gpfs/commons/home/jshelton/pipelines/somatic \
+/gpfs/commons/home/jshelton/stable/master/kancero/kancero6 \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
 pipeline pre-process \
 --TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting/metadata/tumor_normal_pairs.txt \
@@ -955,16 +994,13 @@ pipeline pre-process \
 --library Exome \
 --header False \
 --port \
---read_length 126 \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --padding 200 \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla \
 --substr .R1 \
 --pdx False
 # WGS
-/gpfs/commons/home/jshelton/pipelines/somatic/kancero \
---colorized \
---repository /gpfs/commons/home/jshelton/pipelines/somatic \
+/gpfs/commons/home/jshelton/stable/master/kancero/kancero6 \
 --other_projects /data/analysis/CLIA/Project_CLIV_10800_B05_SOM_WGS \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
 pipeline pre-process \
@@ -975,7 +1011,6 @@ pipeline pre-process \
 --library WGS \
 --header False \
 --port \
---read_length 126 \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla \
 --substr .R1 \
