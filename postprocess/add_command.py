@@ -42,7 +42,7 @@ def add_command(vcf_file, vcf_out_file, line_dict):
             if parse(line_dict[key]):
                 datetime = line_dict[key]
             else:
-                cmdline = line_dict[key]
+                cmdline = line_dict[key].replace('"', '\'')
         except ValueError:
             cmdline = line_dict[key]
     bcf_in.header.add_meta(key='cmdline', value='<CMD="' + cmdline + '",DATETIME="' + datetime + '">')
