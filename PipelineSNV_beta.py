@@ -822,38 +822,39 @@ def svtyper_filter(info, pipeline_steps):
     #  Create Caller pipeline object for
     #  each sample
     #  ========================================
-    lumpy_version = info.get_software_version('lumpy_wgs')
-    svtyper_version = info.get_software_version('svtyper')
-    svtyper_tool = 'svtyper'
-    tool = 'lumpy'
-    if info.port:
-        tool_v = tool
-    else:
-        tool_v = tool + '_' + lumpy_version
-    pipe.reference_fa = info.reference_fa
-    for pair_name in info.pair_names:
-        step_names = ['svtyper_filter']
-        pipe.svtyper_filter = parent_dir + '/callers/lumpy/svtyper_filter.py'
-        final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
-        pipe.typed_lumpy_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.vcf']
-        pipe.typed_filtered_lumpy_vcf = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.filtered.vcf']
-        pipe.tumor = info.pair_info[pair_name].tumor
-        pipe.normal = info.pair_info[pair_name].normal
-        step_names.append('index_vcf_gatk')
-        pipe.vcf = list(pipe.typed_filtered_lumpy_vcf)
-        pipe.vcf_index = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.filtered.vcf.idx']
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
-                                          info=info)
-        pipe.typed_filtered_lumpy_vcf_final = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.filtered.vcf']
-        pipeline_steps = add_command(in_vcf=list(pipe.typed_filtered_lumpy_vcf),
-                                     out_vcf=list(pipe.typed_filtered_lumpy_vcf_final),
-                                     pipeline_steps=pipeline_steps,
-                                     step_names=['svtyper_filter'],
-                                     pair_info=info.pair_info[pair_name],
-                                     info=info,
-                                     json_id='svtyper_filter',
-                                     tool=tool_v,)
+    if info.library == 'WGS':
+        lumpy_version = info.get_software_version('lumpy_wgs')
+        svtyper_version = info.get_software_version('svtyper')
+        svtyper_tool = 'svtyper'
+        tool = 'lumpy'
+        if info.port:
+            tool_v = tool
+        else:
+            tool_v = tool + '_' + lumpy_version
+        pipe.reference_fa = info.reference_fa
+        for pair_name in info.pair_names:
+            step_names = ['svtyper_filter']
+            pipe.svtyper_filter = parent_dir + '/callers/lumpy/svtyper_filter.py'
+            final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
+            pipe.typed_lumpy_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.vcf']
+            pipe.typed_filtered_lumpy_vcf = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.filtered.vcf']
+            pipe.tumor = info.pair_info[pair_name].tumor
+            pipe.normal = info.pair_info[pair_name].normal
+            step_names.append('index_vcf_gatk')
+            pipe.vcf = list(pipe.typed_filtered_lumpy_vcf)
+            pipe.vcf_index = [pipe.lumpy_dir[0] + '/' + pair_name + '.lumpy.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.filtered.vcf.idx']
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              info=info)
+            pipe.typed_filtered_lumpy_vcf_final = [final_dir + '/' + pair_name + '.' + tool + '.v' + lumpy_version + '.' + svtyper_tool + '.v' + svtyper_version + '.filtered.vcf']
+            pipeline_steps = add_command(in_vcf=list(pipe.typed_filtered_lumpy_vcf),
+                                         out_vcf=list(pipe.typed_filtered_lumpy_vcf_final),
+                                         pipeline_steps=pipeline_steps,
+                                         step_names=['svtyper_filter'],
+                                         pair_info=info.pair_info[pair_name],
+                                         info=info,
+                                         json_id='svtyper_filter',
+                                         tool=tool_v,)
     return pipeline_steps, len(info.pair_names)
 
 
