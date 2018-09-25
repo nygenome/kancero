@@ -411,24 +411,24 @@ def excavator2(info, pipeline_steps):
             for chrom in info.chroms:
                 pipe.excavator2_plots.append(out_prefix + '/Plots/PlotResults_' + chrom + '.pdf')
             step_names.append('excavator2')
-                pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                  sample=pair_name,
-                                                  new_script_file=False,
-                                                  info=info)
-                pipeline_steps = add_command(in_vcf=list(pipe.excavator2_regioncalls),
-                                             out_vcf=list(pipe.excavator2_regioncalls),
-                                             pipeline_steps=pipeline_steps,
-                                             step_names=['excavator2'],
-                                             pair_info=info.pair_info[pair_name],
-                                             info=info,
-                                             tool=tool_v)
-                pipeline_steps = add_command(in_vcf=list(pipe.excavator2_windowcalls),
-                                             out_vcf=list(pipe.excavator2_windowcalls),
-                                             pipeline_steps=pipeline_steps,
-                                             step_names=['excavator2'],
-                                             pair_info=info.pair_info[pair_name],
-                                             info=info,
-                                             tool=tool_v)
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              new_script_file=False,
+                                              info=info)
+            pipeline_steps = add_command(in_vcf=list(pipe.excavator2_regioncalls),
+                                         out_vcf=list(pipe.excavator2_regioncalls),
+                                         pipeline_steps=pipeline_steps,
+                                         step_names=['excavator2'],
+                                         pair_info=info.pair_info[pair_name],
+                                         info=info,
+                                         tool=tool_v)
+            pipeline_steps = add_command(in_vcf=list(pipe.excavator2_windowcalls),
+                                         out_vcf=list(pipe.excavator2_windowcalls),
+                                         pipeline_steps=pipeline_steps,
+                                         step_names=['excavator2'],
+                                         pair_info=info.pair_info[pair_name],
+                                         info=info,
+                                         tool=tool_v)
     return pipeline_steps, len(info.pair_names)
 
 

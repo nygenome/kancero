@@ -45,11 +45,12 @@ class Tool_basics(object):
     '''
         Object for referencing tool output
     '''
-    def __init__(self, tool, step_name, type, info):
+    def __init__(self, tool, step_name, type, info, ext):
         self.step_name = step_name
         self.tool = tool
         self.type = type
         self.info = info
+        self.ext = ext
         self.version = self.get_version()
     
     
@@ -66,11 +67,10 @@ class Tool_result(object):
     '''
         Object for finding VCF output files
         '''
-    def __init__(self, info, tool_metadata, tool, type, ext='.vcf'):
+    def __init__(self, info, tool_metadata, tool, type):
         self.info = info
         self.tool = tool
         self.type = type
-        self.ext = ext
         self.tool_metadata = tool_metadata
         self.version = self.info.pipeline_version
         self.final_vcfs = self.get_finals()
@@ -98,8 +98,8 @@ class Tool_result(object):
             final_vcfs[tool_info.tool][tool_info.type] = {}
             for pair_name in self.info.pair_names:
                 final_dir = self.info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v
-                final_vcfs[tool_info.tool][tool_info.type][pair_name] = final_dir + '/' + pair_name + filename_type + '.' + tool_info.tool + '.v' + tool_info.version + self.ext
-                if tool_name == lumpy:
+                final_vcfs[tool_info.tool][tool_info.type][pair_name] = final_dir + '/' + pair_name + filename_type + '.' + tool_info.tool + '.v' + tool_info.version + tool_info.ext
+                if tool_name == 'lumpy':
                     final_vcfs[tool_info.tool][tool_info.type][pair_name] = final_dir + '/' + pair_name + filename_type + '.' + tool_info.tool + '.v' + tool_info.version + '.svtyper.v' + svtyper_version + '.filtered.vcf'
         return final_vcfs
 
@@ -128,75 +128,90 @@ def prep_vcfs(info, pipeline_steps):
         tool_metadata = {'lancet' : Tool_basics(tool='lancet',
                                                 step_name='lancet_exome',
                                                 type='',
-                                                info=info),
+                                                info=info,
+                                                ext='.vcf'),
                          'strelka2_indel' : Tool_basics(tool='strelka2',
                                                  step_name='strelka2_exome',
                                                  type='indel',
-                                                 info=info),
+                                                        info=info,
+                                                        ext='.vcf'),
                          'strelka2_snv' : Tool_basics(tool='strelka2',
                                                       step_name='strelka2_exome',
                                                       type='snv',
-                                                      info=info),
+                                                      info=info,
+                                                      ext='.vcf'),
                          'mutect2' : Tool_basics(tool='mutect2',
                                                  step_name='mutect2_exome',
                                                  type='',
-                                                 info=info),
+                                                 info=info,
+                                                 ext='.vcf'),
                          'facets' : Tool_basics(tool='facets',
                                                 step_name='facets_exome',
-                                                type='',
+                                                type='cnv',
                                                 info=info,
-                                                ext='txt'),
+                                                ext='.txt'),
                          'svaba' : Tool_basics(tool='svaba',
                                                step_name='svaba_exome',
                                                type='indel',
-                                               info=info),
-                        'svaba_sv' : Tool_basics(tool='svaba',
-                                              step_name='svaba_exome',
-                                              type='sv',
-                                              info=info)
+                                               info=info,
+                                               ext='.vcf'),
+                         'svaba_sv' : Tool_basics(tool='svaba',
+                                                  step_name='svaba_exome',
+                                                  type='sv',
+                                                  info=info,
+                                                  ext='.vcf')
                         }
     if info.library == 'WGS':
         tool_metadata = {'lancet' : Tool_basics(tool='lancet',
                                                 step_name='lancet_exome',
                                                 type='',
-                                                info=info),
+                                                info=info,
+                                                ext='.vcf'),
                         'bicseq2' : Tool_basics(tool='bicseq2',
                                                 step_name='bicseq2_wgs',
-                                                type='cnv',
+                                                type='',
                                                 info=info,
-                                                ext='txt'),
+                                                ext='.txt'),
                         'lumpy' : Tool_basics(tool='lumpy',
                                               step_name='lumpy_wgs',
                                               type='',
-                                              info=info),
-                        'manta' : Tool_basics(tool='manta',
-                                              step_name='manta_exome',
-                                              type='',
-                                              info=info),
-                        'strelka2_indel' : Tool_basics(tool='strelka2',
-                                                       step_name='strelka2',
-                                                       type='indel',
-                                                       info=info),
-                        'strelka2_snv' : Tool_basics(tool='strelka2',
-                                                     step_name='strelka2',
-                                                     type='snv',
-                                                     info=info),
-                        'mutect2' : Tool_basics(tool='mutect2',
-                                                step_name='mutect2_wgs',
-                                                type='',
-                                                info=info),
-                        'svaba' : Tool_basics(tool='svaba',
-                                              step_name='svaba_wgs',
-                                              type='indel',
-                                              info=info),
-                      'svaba_sv' : Tool_basics(tool='svaba',
-                                            step_name='svaba_wgs',
-                                            type='sv',
-                                            info=info),
+                                              info=info,
+                                              ext='.vcf'),
                         'manta' : Tool_basics(tool='manta',
                                               step_name='manta_wgs',
                                               type='',
-                                              info=info)}
+                                              info=info,
+                                              ext='.vcf'),
+                        'strelka2_indel' : Tool_basics(tool='strelka2',
+                                                       step_name='strelka2',
+                                                       type='indel',
+                                                       info=info,
+                                                       ext='.vcf'),
+                        'strelka2_snv' : Tool_basics(tool='strelka2',
+                                                     step_name='strelka2',
+                                                     type='snv',
+                                                     info=info,
+                                                     ext='.vcf'),
+                        'mutect2' : Tool_basics(tool='mutect2',
+                                                step_name='mutect2_wgs',
+                                                type='',
+                                                info=info,
+                                                ext='.vcf'),
+                        'svaba' : Tool_basics(tool='svaba',
+                                              step_name='svaba_wgs',
+                                              type='indel',
+                                              info=info,
+                                              ext='.vcf'),
+                      'svaba_sv' : Tool_basics(tool='svaba',
+                                            step_name='svaba_wgs',
+                                            type='sv',
+                                               info=info,
+                                               ext='.vcf'),
+                        'manta' : Tool_basics(tool='manta',
+                                              step_name='manta_wgs',
+                                              type='',
+                                              info=info,
+                                              ext='.vcf')}
     #  =================
     #  Get filenames
     #  =================
@@ -238,9 +253,10 @@ def deliver(info, pipeline_steps):
                                 pipe.strelka2_snv_vcf + pipe.mutect2_vcf + \
                                 pipe.svaba_indel_vcf
         pipe.deliverables_list = ' '.join(pipe.deliverables)
-        pipe.deliverables_copy = [info.pair_info[pair_name].sample_dir[0] + '/' + os.path.basename(deliverable)
+        pipe.sample_dir = list(info.pair_info[pair_name].sample_dir)
+        pipe.deliverables_copy = [pipe.sample_dir[0] + '/' + os.path.basename(deliverable)
                                   for deliverable in pipe.deliverables]
-        step_names = [deliver_calls]
+        step_names = ['deliver_calls']
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
