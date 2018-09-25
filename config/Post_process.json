@@ -1,4 +1,19 @@
 {
+    "deliver_calls" :{
+        "name": "deliver_calls",
+        "libraries" : ["WGS", "Exome"],
+        "inhouse" : "False",
+        "dependencies" : [],
+        "environment": [],
+        "input_exist": [],
+        "input_runtime": [["deliverables", "txt"]],
+        "program": "'cp'",
+        "version": "'NA'",
+        "arguments":[["program"],
+                     ["deliverables_list"],
+                     ["sample_dir[0]"]],
+        "output": [["deliverables_copy", "txt"]]
+    },
     "reheader_vcf" :{
         "name": "reheader_vcf",
         "libraries" : ["WGS", "Exome"],
