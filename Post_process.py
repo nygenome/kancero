@@ -309,7 +309,7 @@ def annotate(info, pipeline_steps):
         pipe.VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
         pipe.cacheDir = ['/gpfs/commons/resources/ensembl_vep']
         pipe.vep_fastaReference = [info.genome_templates[info.reference]['annotation']['vep_fastaReference']]
-        pipe.pluginDir = ['/nfs/sw/ensembl-tools/ensembl-tools-93.2/VEP_plugins']
+        pipe.pluginDir = ['/gpfs/commons/resources/vep_pipeline_custom/Plugins']
         pipe.vep_caddSnp = [info.genome_templates[info.reference]['annotation']['vep_caddSnp']]
         pipe.vep_caddIndel = [info.genome_templates[info.reference]['annotation']['vep_caddIndel']]
         pipe.vep_gnomadExomes = [info.genome_templates[info.reference]['annotation']['vep_gnomadExomes']]
