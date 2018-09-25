@@ -120,10 +120,11 @@ def split_set_number(fastq):
     '''
         Split set_number if it is included in the filename.
     '''
+    # G15-28N-D    CGCTCATT    HNV3GCCXX   L002    001.R2.fastq.gz
     try:
         new_parts = [part for part in os.path.basename(fastq).split('_')][1:] + [fastq] + [os.path.basename(fastq).split('_')[4].split('.')[0]]
     except IndexError:
-        new_parts = [part for part in os.path.basename(fastq).split('_')][1:3] + [os.path.basename(fastq).split('_')[3].split('.')[0]] + ['.' + '.'.join(os.path.basename(fastq).split('_')[3].split('.')[1:])] + [fastq] + ['001']
+        new_parts = [part for part in os.path.basename(fastq).split('_')][1:] + [fastq] + ['001']
     return new_parts
 
 
@@ -185,25 +186,28 @@ def sample_info_gen(info):
                 parts_list = [[sample] + split_set_number(fastq) for fastq in fastqs] # sample name even in in-house fastq can vary
             flowcell_lanes = {}
             for sample, index, flowcell, lane, extension, fastq, set_number in parts_list:
-                if flowcell in flowcell_lanes:
-                    if lane in flowcell_lanes[flowcell]:
-                        if set_number in flowcell_lanes[flowcell][lane]:
-                            if 'first' in flowcell_lanes[flowcell][lane][set_number] and \
-                                    'second' in flowcell_lanes[flowcell][lane][set_number]:
-                                print(flowcell, flowcell_lanes)
-                                log.error('Mannually rewrite FASTQ filename. Cannot use header because too much information is mising. For each read pair include in the filename : index_flowcell_lane_extension.R1.fastq.gz index_flowcell_lane_extension.R2.fastq.gz')
+                if index in flowcell_lanes:
+                    if flowcell in flowcell_lanes[index]:
+                        if lane in flowcell_lanes[index][flowcell]:
+                            if set_number in flowcell_lanes[index][flowcell][lane]:
+                                if 'first' in flowcell_lanes[index][flowcell][lane][set_number] and \
+                                        'second' in flowcell_lanes[index][flowcell][lane][set_number]:
+                                    print(index, flowcell, flowcell_lanes)
+                                    log.error('Mannually rewrite FASTQ filename. Cannot use header because too much information is mising. For each read pair include in the filename : index_flowcell_lane_extension.R1.fastq.gz index_flowcell_lane_extension.R2.fastq.gz')
                 if info.read1_substring in extension:
                     read = 'first'
                 elif read2_substring in extension:
                     read = 'second'
-                if not flowcell in flowcell_lanes:
-                    flowcell_lanes[flowcell] = {}
+                if not index in flowcell_lanes:
+                    flowcell_lanes[index] = {}
+                if not flowcell in flowcell_lanes[index]:
+                    flowcell_lanes[index][flowcell] = {}
                     
-                if not lane in flowcell_lanes[flowcell] or not set_number in flowcell_lanes[flowcell][lane]:
+                if not lane in flowcell_lanes[index][flowcell] or not set_number in flowcell_lanes[index][flowcell][lane]:
                     rg_info = get_rg(sample, index, flowcell, lane, info.reference)
-                    if not lane in flowcell_lanes[flowcell]:
-                        flowcell_lanes[flowcell][lane] = {}
-                    flowcell_lanes[flowcell][lane][set_number] = {'sample' : sample, # initialize the lane
+                    if not lane in flowcell_lanes[index][flowcell]:
+                        flowcell_lanes[index][flowcell][lane] = {}
+                    flowcell_lanes[index][flowcell][lane][set_number] = {'sample' : sample, # initialize the lane
                                                      'index' : index,
                                                      'flowcell' : flowcell,
                                                      'lane' : lane,
@@ -211,24 +215,24 @@ def sample_info_gen(info):
                                                      read : fastq}
 
                 else:
-                    if not set_number in flowcell_lanes[flowcell][lane]:
-                        flowcell_lanes[flowcell][lane][set_number] = {}
-                    flowcell_lanes[flowcell][lane][set_number][read] = fastq # add the pair
+                    if not set_number in flowcell_lanes[index][flowcell][lane]:
+                        flowcell_lanes[index][flowcell][lane][set_number] = {}
+                    flowcell_lanes[index][flowcell][lane][set_number][read] = fastq # add the pair
                         
                 if info.trim:
                     fastq_basename = os.path.basename(fastq)
                     if read == 'first':
-                        flowcell_lanes[flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
+                        flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
                                                                                             info.read1_substring + '_val_1.fq.gz' ,
                                                                                             fastq_dir_kancero + '/' + fastq_basename)
-                        flowcell_lanes[flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
+                        flowcell_lanes[index][flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
                                                                                    info.read1_substring + '_trimmed' + info.read1_substring + '.fastq.gz' ,
                                                                                    fastq_dir_kancero + '/' + fastq_basename)
                     elif read == 'second':
-                        flowcell_lanes[flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
+                        flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
                                                                                             read2_substring + '_val_2.fq.gz' ,
                                                                                             fastq_dir_kancero + '/' + fastq_basename)
-                        flowcell_lanes[flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
+                        flowcell_lanes[index][flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
                                                                                    read2_substring + '_trimmed' + read2_substring + '.fastq.gz' ,
                                                                                    fastq_dir_kancero + '/' + fastq_basename)
 
@@ -245,149 +249,150 @@ def prep_flowcell(pipeline_steps, info):
         prep reads and align each lane of reads.
     '''
     pipe.reference_fa = info.reference_fa
-    for flowcell in info.flowcell_lanes:
-        for lane in info.flowcell_lanes[flowcell]:
-            for set_number in info.flowcell_lanes[flowcell][lane]:
-                step_names = []
-                shell_id = '_'.join([info.flowcell_lanes[flowcell][lane][set_number]['index'],
-                                     flowcell,
-                                     str(lane),
-                                     str(set_number)])
-                sample_dir = info.sample_info[info.sample].sample_dir[0] # get from info
-                pipe.fastq_qc_dir = [sample_dir + '/fastq/qc']
-                pipe.read1 = [info.flowcell_lanes[flowcell][lane][set_number]['first']]
-                try:
-                    pipe.read2 = [info.flowcell_lanes[flowcell][lane][set_number]['second']]
-                except KeyError:
-                    log.error('no pair for forward reads for ' + pipe.read1)
-                read2_substring = get_read2_substring(info.read1_substring)
-                pipe.fastq_dir = [sample_dir + '/fastq']
-                new_script_file = True
-                # =================================
-                # Add adapter trim step
-                # =================================
-                if info.trim:
-                    pipe.read1_trimmed_auto_out = [info.flowcell_lanes[flowcell][lane][set_number]['trimmed_auto_out_first']]
-                    pipe.read2_trimmed_auto_out = [info.flowcell_lanes[flowcell][lane][set_number]['trimmed_auto_out_second']]
-                    pipe.read1_trimmed = [info.flowcell_lanes[flowcell][lane][set_number]['trimmed_first']]
-                    pipe.read2_trimmed = [info.flowcell_lanes[flowcell][lane][set_number]['trimmed_second']]
-                    step_names.append('trim_adapter')
-                    pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                      sample=info.sample,
-                                                      shell_id=shell_id,
-                                                      new_script_file=new_script_file,
-                                                      info=info)
-                    new_script_file = False
-                # =================================
-                # Add mouse step
-                # =================================
-                step_names = []
-                original_json_templates_file = info.json_templates_file
-                if info.filter_mouse:
-                    info.json_templates_file = 'config/pdx_filter.json'
+    for index in info.flowcell_lanes:
+        for flowcell in info.flowcell_lanes[index]:
+            for lane in info.flowcell_lanes[index][flowcell]:
+                for set_number in info.flowcell_lanes[index][flowcell][lane]:
+                    step_names = []
+                    shell_id = '_'.join([info.flowcell_lanes[index][flowcell][lane][set_number]['index'],
+                                         flowcell,
+                                         str(lane),
+                                         str(set_number)])
+                    sample_dir = info.sample_info[info.sample].sample_dir[0] # get from info
+                    pipe.fastq_qc_dir = [sample_dir + '/fastq/qc']
+                    pipe.read1 = [info.flowcell_lanes[index][flowcell][lane][set_number]['first']]
+                    try:
+                        pipe.read2 = [info.flowcell_lanes[index][flowcell][lane][set_number]['second']]
+                    except KeyError:
+                        log.error('no pair for forward reads for ' + pipe.read1)
+                    read2_substring = get_read2_substring(info.read1_substring)
+                    pipe.fastq_dir = [sample_dir + '/fastq']
+                    new_script_file = True
+                    # =================================
+                    # Add adapter trim step
+                    # =================================
                     if info.trim:
-                        pipe.read1 = [info.flowcell_lanes[flowcell][lane][set_number]['trimmed_first']]
-                        pipe.read2 = [info.flowcell_lanes[flowcell][lane][set_number]['trimmed_second']]
-                    else:
-                        pipe.read1 = [info.flowcell_lanes[flowcell][lane][set_number]['first']]
-                        pipe.read2 = [info.flowcell_lanes[flowcell][lane][set_number]['second']]
-                    if info.genome_templates[info.reference]['organism'] != 'Human':
-                        log.error('pdx flag does not work when the reference genome is that of a non-human.')
-                        sys.exit(0)
-                    pipe.reference_fa_mouse_human = [info.genome_templates[info.reference]['pdx_reference']['Mouse']['reference']]
-                    base_fastq_suffix = info.read1_substring + '.fastq.gz'
-                    base_fastq_suffix_2 = re.sub('1', '2', info.read1_substring) + '.fastq.gz'
-                    # =================================
-                    # Add align to mouse step
-                    # =================================
-                    pipe.lane_sai_mmu_hsa_list = []
-                    pipe.lane_fastq_mmu_hsa_list = []
-                    if not info.filter_mouse and \
-                            not info.trim:
-                        new_script_file=True
-                    else:
-                        new_script_file = False
-                    for read_pair in ['1', '2']:
-                        if read_pair == '1':
-                            pipe.read = list(pipe.read1)
-                            bfs = base_fastq_suffix
-                        elif read_pair == '2':
-                            pipe.read = list(pipe.read2)
-                            bfs = base_fastq_suffix_2
-                        pipe.lane_sai_mmu_hsa = [pipe.read[0].replace(bfs, '_mmu_filtered' + bfs + '.sai')]
-                        pipe.lane_sai_mmu_hsa_list += pipe.lane_sai_mmu_hsa # grow list for sampe step
-                        pipe.lane_fastq_mmu_hsa_list += pipe.read # grow list for sampe step
-                        step_names = ['align_bwa_aln_pdx']
+                        pipe.read1_trimmed_auto_out = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_first']]
+                        pipe.read2_trimmed_auto_out = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_second']]
+                        pipe.read1_trimmed = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_first']]
+                        pipe.read2_trimmed = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_second']]
+                        step_names.append('trim_adapter')
                         pipeline_steps += pipe.make_chain(step_names=step_names,
                                                           sample=info.sample,
                                                           shell_id=shell_id,
                                                           new_script_file=new_script_file,
                                                           info=info)
-                        new_script_file=False
+                        new_script_file = False
                     # =================================
-                    # Add sampe step
+                    # Add mouse step
                     # =================================
-                    pipe.lane_sai_mmu_hsas = ' '.join(pipe.lane_sai_mmu_hsa_list)
-                    pipe.lane_fastq_mmu_hsas = ' '.join(pipe.lane_fastq_mmu_hsa_list)
-                    base_fastq = info.flowcell_lanes[flowcell][lane][set_number]['first']
-                    bam_precursor = sample_dir + '/analysis/' + os.path.basename(base_fastq)
-                    pipe.lane_bam_mmu_hsa = [bam_precursor.replace(base_fastq_suffix,'_mmu_hsa.readgroup.bam')]
-                    step_names = ['align_bwa_sampe_pdx']
+                    step_names = []
+                    original_json_templates_file = info.json_templates_file
+                    if info.filter_mouse:
+                        info.json_templates_file = 'config/pdx_filter.json'
+                        if info.trim:
+                            pipe.read1 = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_first']]
+                            pipe.read2 = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_second']]
+                        else:
+                            pipe.read1 = [info.flowcell_lanes[index][flowcell][lane][set_number]['first']]
+                            pipe.read2 = [info.flowcell_lanes[index][flowcell][lane][set_number]['second']]
+                        if info.genome_templates[info.reference]['organism'] != 'Human':
+                            log.error('pdx flag does not work when the reference genome is that of a non-human.')
+                            sys.exit(0)
+                        pipe.reference_fa_mouse_human = [info.genome_templates[info.reference]['pdx_reference']['Mouse']['reference']]
+                        base_fastq_suffix = info.read1_substring + '.fastq.gz'
+                        base_fastq_suffix_2 = re.sub('1', '2', info.read1_substring) + '.fastq.gz'
+                        # =================================
+                        # Add align to mouse step
+                        # =================================
+                        pipe.lane_sai_mmu_hsa_list = []
+                        pipe.lane_fastq_mmu_hsa_list = []
+                        if not info.filter_mouse and \
+                                not info.trim:
+                            new_script_file=True
+                        else:
+                            new_script_file = False
+                        for read_pair in ['1', '2']:
+                            if read_pair == '1':
+                                pipe.read = list(pipe.read1)
+                                bfs = base_fastq_suffix
+                            elif read_pair == '2':
+                                pipe.read = list(pipe.read2)
+                                bfs = base_fastq_suffix_2
+                            pipe.lane_sai_mmu_hsa = [pipe.read[0].replace(bfs, '_mmu_filtered' + bfs + '.sai')]
+                            pipe.lane_sai_mmu_hsa_list += pipe.lane_sai_mmu_hsa # grow list for sampe step
+                            pipe.lane_fastq_mmu_hsa_list += pipe.read # grow list for sampe step
+                            step_names = ['align_bwa_aln_pdx']
+                            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                                              sample=info.sample,
+                                                              shell_id=shell_id,
+                                                              new_script_file=new_script_file,
+                                                              info=info)
+                            new_script_file=False
+                        # =================================
+                        # Add sampe step
+                        # =================================
+                        pipe.lane_sai_mmu_hsas = ' '.join(pipe.lane_sai_mmu_hsa_list)
+                        pipe.lane_fastq_mmu_hsas = ' '.join(pipe.lane_fastq_mmu_hsa_list)
+                        base_fastq = info.flowcell_lanes[index][flowcell][lane][set_number]['first']
+                        bam_precursor = sample_dir + '/analysis/' + os.path.basename(base_fastq)
+                        pipe.lane_bam_mmu_hsa = [bam_precursor.replace(base_fastq_suffix,'_mmu_hsa.readgroup.bam')]
+                        step_names = ['align_bwa_sampe_pdx']
+                        # =================================
+                        # Add filter bam step
+                        # =================================
+                        pipe.lane_fastq1_hsa = [pipe.read1[0].replace(base_fastq_suffix, '_mmu_filtered' + base_fastq_suffix)]
+                        pipe.lane_fastq2_hsa = [pipe.read2[0].replace(base_fastq_suffix_2, '_mmu_filtered' + base_fastq_suffix_2)]
+                        step_names += ['filter_bam']
+                        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                                          sample=info.sample,
+                                                          shell_id=shell_id,
+                                                          new_script_file=False,
+                                                          info=info)
+                        info.flowcell_lanes[index][flowcell][lane][set_number]['mmu_filtered_first'] = pipe.lane_fastq1_hsa[0]
+                        info.flowcell_lanes[index][flowcell][lane][set_number]['mmu_filtered_second'] = pipe.lane_fastq2_hsa[0]
                     # =================================
-                    # Add filter bam step
+                    # Return to normal steps
                     # =================================
-                    pipe.lane_fastq1_hsa = [pipe.read1[0].replace(base_fastq_suffix, '_mmu_filtered' + base_fastq_suffix)]
-                    pipe.lane_fastq2_hsa = [pipe.read2[0].replace(base_fastq_suffix_2, '_mmu_filtered' + base_fastq_suffix_2)]
-                    step_names += ['filter_bam']
+                    info.json_templates_file = original_json_templates_file
+                    # =================================
+                    # Align with BWA mem
+                    # =================================
+                    step_names = []
+                    if info.filter_mouse:
+                        pipe.read1 = [info.flowcell_lanes[index][flowcell][lane][set_number]['mmu_filtered_first']]
+                        pipe.read2 = [info.flowcell_lanes[index][flowcell][lane][set_number]['mmu_filtered_second']]
+                    elif info.trim:
+                        pipe.read1 = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_first']]
+                        pipe.read2 = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_second']]
+                    else:
+                        pipe.read1 = [info.flowcell_lanes[index][flowcell][lane][set_number]['first']]
+                        pipe.read2 = [info.flowcell_lanes[index][flowcell][lane][set_number]['second']]
+                    pipe.rg_info = info.flowcell_lanes[index][flowcell][lane][set_number]['rg_info']
+                    base_fastq_suffix = info.read1_substring + '.fastq.gz'
+                    bam_precursor = info.lane_bams[index][flowcell][lane][set_number]['bam_precursor']
+                    pipe.lane_bam = [bam_precursor.replace(base_fastq_suffix,'.readgroup.bam')]
+                    # =================================
+                    # Add bwa mem step
+                    # =================================
+                    step_names += ['align_bwa_mem']
+                    # =================================
+                    # Add short alignment mark step
+                    # =================================
+                    pipe.lane_bam_mark = [bam_precursor.replace(base_fastq_suffix,'.readgroup_mark.bam')]
+                    pipe.read_length = info.read_length
+                    step_names += ['short_align_mark']
+                    # =================================
+                    # Add fixmate step
+                    # =================================
+                    pipe.lane_fixmate_bam = info.lane_bams[index][flowcell][lane][set_number]['lane_fixmate_bam']
+                    pipe.temp_dir = [sample_dir + '/temp/']
+                    step_names += ['fixmate']
                     pipeline_steps += pipe.make_chain(step_names=step_names,
                                                       sample=info.sample,
                                                       shell_id=shell_id,
-                                                      new_script_file=False,
+                                                      new_script_file = new_script_file,
                                                       info=info)
-                    info.flowcell_lanes[flowcell][lane][set_number]['mmu_filtered_first'] = pipe.lane_fastq1_hsa[0]
-                    info.flowcell_lanes[flowcell][lane][set_number]['mmu_filtered_second'] = pipe.lane_fastq2_hsa[0]
-                # =================================
-                # Return to normal steps
-                # =================================
-                info.json_templates_file = original_json_templates_file
-                # =================================
-                # Align with BWA mem
-                # =================================
-                step_names = []
-                if info.filter_mouse:
-                    pipe.read1 = [info.flowcell_lanes[flowcell][lane][set_number]['mmu_filtered_first']]
-                    pipe.read2 = [info.flowcell_lanes[flowcell][lane][set_number]['mmu_filtered_second']]
-                elif info.trim:
-                    pipe.read1 = [info.flowcell_lanes[flowcell][lane][set_number]['trimmed_first']]
-                    pipe.read2 = [info.flowcell_lanes[flowcell][lane][set_number]['trimmed_second']]
-                else:
-                    pipe.read1 = [info.flowcell_lanes[flowcell][lane][set_number]['first']]
-                    pipe.read2 = [info.flowcell_lanes[flowcell][lane][set_number]['second']]
-                pipe.rg_info = info.flowcell_lanes[flowcell][lane][set_number]['rg_info']
-                base_fastq_suffix = info.read1_substring + '.fastq.gz'
-                bam_precursor = info.lane_bams[flowcell][lane][set_number]['bam_precursor']
-                pipe.lane_bam = [bam_precursor.replace(base_fastq_suffix,'.readgroup.bam')]
-                # =================================
-                # Add bwa mem step
-                # =================================
-                step_names += ['align_bwa_mem']
-                # =================================
-                # Add short alignment mark step
-                # =================================
-                pipe.lane_bam_mark = [bam_precursor.replace(base_fastq_suffix,'.readgroup_mark.bam')]
-                pipe.read_length = info.read_length
-                step_names += ['short_align_mark']
-                # =================================
-                # Add fixmate step
-                # =================================
-                pipe.lane_fixmate_bam = info.lane_bams[flowcell][lane][set_number]['lane_fixmate_bam']
-                pipe.temp_dir = [sample_dir + '/temp/']
-                step_names += ['fixmate']
-                pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                  sample=info.sample,
-                                                  shell_id=shell_id,
-                                                  new_script_file = new_script_file,
-                                                  info=info)
     components = len(list(set(info.samples)))
     return pipeline_steps, components
 
@@ -398,17 +403,19 @@ def make_lane_bams(info):
     '''
     lane_bams = {}
     sample_dir = info.sample_info[info.sample].sample_dir[0] # get from info
-    for flowcell in info.flowcell_lanes:
-        lane_bams[flowcell] = {}
-        for lane in info.flowcell_lanes[flowcell]:
-            lane_bams[flowcell][lane] = {}
-            for set_number in info.flowcell_lanes[flowcell][lane]:
-                lane_bams[flowcell][lane][set_number] = {}
-                base_fastq_suffix = info.read1_substring + '.fastq.gz'
-                base_fastq = info.flowcell_lanes[flowcell][lane][set_number]['first']
-                bam_precursor = sample_dir + '/analysis/' + os.path.basename(base_fastq)
-                lane_bams[flowcell][lane][set_number]['bam_precursor'] = bam_precursor
-                lane_bams[flowcell][lane][set_number]['lane_fixmate_bam'] = [bam_precursor.replace(base_fastq_suffix,'.readgroup_fixmate.bam')]
+    for index in info.flowcell_lanes:
+        lane_bams[index] = {}
+        for flowcell in info.flowcell_lanes[index]:
+            lane_bams[index][flowcell] = {}
+            for lane in info.flowcell_lanes[index][flowcell]:
+                lane_bams[index][flowcell][lane] = {}
+                for set_number in info.flowcell_lanes[index][flowcell][lane]:
+                    lane_bams[index][flowcell][lane][set_number] = {}
+                    base_fastq_suffix = info.read1_substring + '.fastq.gz'
+                    base_fastq = info.flowcell_lanes[index][flowcell][lane][set_number]['first']
+                    bam_precursor = sample_dir + '/analysis/' + os.path.basename(base_fastq)
+                    lane_bams[index][flowcell][lane][set_number]['bam_precursor'] = bam_precursor
+                    lane_bams[index][flowcell][lane][set_number]['lane_fixmate_bam'] = [bam_precursor.replace(base_fastq_suffix,'.readgroup_fixmate.bam')]
     return lane_bams
 
 
@@ -419,10 +426,11 @@ def make_lane_bam_lists(info):
     '''
     lane_bams = []
     sample_dir = info.sample_info[info.sample].sample_dir[0] # get from info
-    for flowcell in info.flowcell_lanes:
-        for lane in info.flowcell_lanes[flowcell]:
-            for set_number in info.flowcell_lanes[flowcell][lane]:
-                lane_bams += info.lane_bams[flowcell][lane][set_number]['lane_fixmate_bam']
+    for index in info.flowcell_lanes:
+        for flowcell in info.flowcell_lanes[index]:
+            for lane in info.flowcell_lanes[index][flowcell]:
+                for set_number in info.flowcell_lanes[index][flowcell][lane]:
+                    lane_bams += info.lane_bams[index][flowcell][lane][set_number]['lane_fixmate_bam']
     lane_bams_sorted = natsort.natsorted(lane_bams)
     return lane_bams_sorted
 
