@@ -329,106 +329,106 @@ def excavator2(info, pipeline_steps):
     '''
         Make array jobs for Excavator2.
     '''
-    excavator2_version = info.get_software_version('excavator2')
-    tool = 'excavator2'
-    if info.port:
-        tool_v = 'excavator2'
-    else:
-        tool_v = 'excavator2_' + excavator2_version
-    pipe.reference_fa = info.reference_fa
-    for num, pair_name in enumerate(info.pair_names):
-        pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
-        pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
-        tumor = info.pair_info[pair_name].tumor
-        normal = info.pair_info[pair_name].normal
-        #  =================
-        #  make config files
-        #  =================
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
-        excavator2_dir = tmp_out_prefix + '/output'
-        excavator2_dir_tumor = excavator2_dir + '/' + tumor
-        excavator2_dir_normal = excavator2_dir + '/' + normal
-        if not os.path.isdir(excavator2_dir):
-            os.makedirs(excavator2_dir)
-        if not os.path.isdir(excavator2_dir_tumor):
-            os.makedirs(excavator2_dir_tumor)
-        if not os.path.isdir(excavator2_dir_normal):
-            os.makedirs(excavator2_dir_normal)
-        pipe.data_prep_source_file = [excavator2_dir + '/source_data_prep.txt']
-        make_data_prep_file(pipe.data_prep_source_file[0], info, pair_name,
-                            excavator2_dir_tumor, excavator2_dir_normal)
-        pipe.data_analysis_source_file = [excavator2_dir + '/source_data_analysis.txt']
-        make_data_analysis_source_file(pipe.data_analysis_source_file[0], info,
-                                       pair_name,
-                                       excavator2_dir_tumor,
-                                       excavator2_dir_normal)
-        #  =================
-        #  generate GC and mappability
-        #  =================
-        pipe.merged_bed_file = [info.interval_list_templates[info.reference][info.interval_list]['excavator2_bed']]
-        pipe.mappa_source_file = [excavator2_dir + '/source_target_mappa.txt']
-        make_mappa_source_file(pipe.mappa_source_file[0], info)
-        pipe.mappa_out_name = 'excavator2-v' + excavator2_version
-        pipe.excavator2_reference = info.add_to_pipe('excavator2_reference')[0]
-        pipe.excavator2_dir = [excavator2_dir] # mappa_out
-        pipe.target_txt = [pipe.excavator2_dir[0] + '/data/targets/'
-                           +  pipe.excavator2_reference + '/'
-                           + pipe.mappa_out_name + '/'
-                           + pipe.mappa_out_name
-                           + '_chromosome.txt']
-        pipe.target_dat = [pipe.excavator2_dir[0] + '/data/targets/'
-                          +  pipe.excavator2_reference + '/'
-                          + pipe.mappa_out_name + '/'
-                          + pipe.mappa_out_name
-                          + '.RData']
-        step_names = ['excavator2_target']
-        #  =================
-        #  Create EXCAVATORDataPrepare.txt
-        #  =================
-        pipe.rc_dats = [excavator2_dir_tumor + '/RC/'
-                         + tumor + '.RC.'
-                         + chrom + '.RData' for chrom in info.chroms]
-        pipe.rc_dats += [excavator2_dir_normal + '/RC/'
-                         + normal + '.RC.'
-                         + chrom + '.RData' for chrom in info.chroms]
-        pipe.rc_norm = [excavator2_dir_tumor + '/RCNorm/'
-                        + tumor + '.NRC.RData']
-        pipe.rc_norm += [excavator2_dir_normal + '/RCNorm/'
-                         + normal + '.NRC.RData']
-        step_names.append('excavator2_data_prepare')
-        #  =================
-        #  Create EXCAVATORDataAnalysis.txt
-        #  =================
-        pipe.tumor = tumor
-        pipe.output = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name]
-        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/'
-        pipe.excavator2_HSLMResults = [out_prefix + '/Results/HSLMResults_' + tumor + '.txt']
-        pipe.excavator2_fastcalls = [out_prefix + '/Results/FastCallResults_' + tumor + '.txt']
-        pipe.excavator2_regioncalls = [out_prefix + '/Results/EXCAVATORRegionCall_' + tumor + '.vcf']
-        pipe.excavator2_windowcalls = [out_prefix + '/Results/EXCAVATORWindowCall_' + tumor + '.vcf']
-        pipe.excavator2_plots = []
-        for chrom in info.chroms:
-            pipe.excavator2_plots.append(out_prefix + '/Plots/PlotResults_' + chrom + '.pdf')
-        step_names.append('excavator2')
-        if info.library == 'Exome':
-            pipeline_steps += pipe.make_chain(step_names=step_names,
-                                              sample=pair_name,
-                                              new_script_file=False,
-                                              info=info)
-            pipeline_steps = add_command(in_vcf=list(pipe.excavator2_regioncalls),
-                                         out_vcf=list(pipe.excavator2_regioncalls),
-                                         pipeline_steps=pipeline_steps,
-                                         step_names=['excavator2'],
-                                         pair_info=info.pair_info[pair_name],
-                                         info=info,
-                                         tool=tool_v)
-            pipeline_steps = add_command(in_vcf=list(pipe.excavator2_windowcalls),
-                                         out_vcf=list(pipe.excavator2_windowcalls),
-                                         pipeline_steps=pipeline_steps,
-                                         step_names=['excavator2'],
-                                         pair_info=info.pair_info[pair_name],
-                                         info=info,
-                                         tool=tool_v)
+    if info.library == 'Exome':
+        excavator2_version = info.get_software_version('excavator2')
+        tool = 'excavator2'
+        if info.port:
+            tool_v = 'excavator2'
+        else:
+            tool_v = 'excavator2_' + excavator2_version
+        pipe.reference_fa = info.reference_fa
+        for num, pair_name in enumerate(info.pair_names):
+            pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
+            pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+            tumor = info.pair_info[pair_name].tumor
+            normal = info.pair_info[pair_name].normal
+            #  =================
+            #  make config files
+            #  =================
+            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
+            excavator2_dir = tmp_out_prefix + '/output'
+            excavator2_dir_tumor = excavator2_dir + '/' + tumor
+            excavator2_dir_normal = excavator2_dir + '/' + normal
+            if not os.path.isdir(excavator2_dir):
+                os.makedirs(excavator2_dir)
+            if not os.path.isdir(excavator2_dir_tumor):
+                os.makedirs(excavator2_dir_tumor)
+            if not os.path.isdir(excavator2_dir_normal):
+                os.makedirs(excavator2_dir_normal)
+            pipe.data_prep_source_file = [excavator2_dir + '/source_data_prep.txt']
+            make_data_prep_file(pipe.data_prep_source_file[0], info, pair_name,
+                                excavator2_dir_tumor, excavator2_dir_normal)
+            pipe.data_analysis_source_file = [excavator2_dir + '/source_data_analysis.txt']
+            make_data_analysis_source_file(pipe.data_analysis_source_file[0], info,
+                                           pair_name,
+                                           excavator2_dir_tumor,
+                                           excavator2_dir_normal)
+            #  =================
+            #  generate GC and mappability
+            #  =================
+            pipe.merged_bed_file = [info.interval_list_templates[info.reference][info.interval_list]['excavator2_bed']]
+            pipe.mappa_source_file = [excavator2_dir + '/source_target_mappa.txt']
+            make_mappa_source_file(pipe.mappa_source_file[0], info)
+            pipe.mappa_out_name = 'excavator2-v' + excavator2_version
+            pipe.excavator2_reference = info.add_to_pipe('excavator2_reference')[0]
+            pipe.excavator2_dir = [excavator2_dir] # mappa_out
+            pipe.target_txt = [pipe.excavator2_dir[0] + '/data/targets/'
+                               +  pipe.excavator2_reference + '/'
+                               + pipe.mappa_out_name + '/'
+                               + pipe.mappa_out_name
+                               + '_chromosome.txt']
+            pipe.target_dat = [pipe.excavator2_dir[0] + '/data/targets/'
+                              +  pipe.excavator2_reference + '/'
+                              + pipe.mappa_out_name + '/'
+                              + pipe.mappa_out_name
+                              + '.RData']
+            step_names = ['excavator2_target']
+            #  =================
+            #  Create EXCAVATORDataPrepare.txt
+            #  =================
+            pipe.rc_dats = [excavator2_dir_tumor + '/RC/'
+                             + tumor + '.RC.'
+                             + chrom + '.RData' for chrom in info.chroms]
+            pipe.rc_dats += [excavator2_dir_normal + '/RC/'
+                             + normal + '.RC.'
+                             + chrom + '.RData' for chrom in info.chroms]
+            pipe.rc_norm = [excavator2_dir_tumor + '/RCNorm/'
+                            + tumor + '.NRC.RData']
+            pipe.rc_norm += [excavator2_dir_normal + '/RCNorm/'
+                             + normal + '.NRC.RData']
+            step_names.append('excavator2_data_prepare')
+            #  =================
+            #  Create EXCAVATORDataAnalysis.txt
+            #  =================
+            pipe.tumor = tumor
+            pipe.output = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name]
+            out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/'
+            pipe.excavator2_HSLMResults = [out_prefix + '/Results/HSLMResults_' + tumor + '.txt']
+            pipe.excavator2_fastcalls = [out_prefix + '/Results/FastCallResults_' + tumor + '.txt']
+            pipe.excavator2_regioncalls = [out_prefix + '/Results/EXCAVATORRegionCall_' + tumor + '.vcf']
+            pipe.excavator2_windowcalls = [out_prefix + '/Results/EXCAVATORWindowCall_' + tumor + '.vcf']
+            pipe.excavator2_plots = []
+            for chrom in info.chroms:
+                pipe.excavator2_plots.append(out_prefix + '/Plots/PlotResults_' + chrom + '.pdf')
+            step_names.append('excavator2')
+                pipeline_steps += pipe.make_chain(step_names=step_names,
+                                                  sample=pair_name,
+                                                  new_script_file=False,
+                                                  info=info)
+                pipeline_steps = add_command(in_vcf=list(pipe.excavator2_regioncalls),
+                                             out_vcf=list(pipe.excavator2_regioncalls),
+                                             pipeline_steps=pipeline_steps,
+                                             step_names=['excavator2'],
+                                             pair_info=info.pair_info[pair_name],
+                                             info=info,
+                                             tool=tool_v)
+                pipeline_steps = add_command(in_vcf=list(pipe.excavator2_windowcalls),
+                                             out_vcf=list(pipe.excavator2_windowcalls),
+                                             pipeline_steps=pipeline_steps,
+                                             step_names=['excavator2'],
+                                             pair_info=info.pair_info[pair_name],
+                                             info=info,
+                                             tool=tool_v)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -436,58 +436,59 @@ def facets(info, pipeline_steps):
     '''
         Make array jobs for FACETs.
     '''
-    facets_version = info.get_software_version('facets_exome')
-    tool = 'facets'
-    if info.port:
-        tool_v = 'facets'
-    else:
-        tool_v = 'facets_' + facets_version
-    pipe.reference_fa = info.reference_fa
-    facets_version = info.get_software_version('facets_exome')
-    pipe.facets_markers = info.add_to_pipe('facets_markers') # only exists for GRCh37 and GRCh38 now
-    pipe.facets_genome = info.add_to_pipe('facets_genome')[0]
-    if len(pipe.facets_markers[0]) > 0:
-        for pair_name in info.pair_names:
-            pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
-            pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
-            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
-            pipe.facets_dir = [tmp_out_prefix + '/output']
-            pipe.facets_dir_final = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v ]
-            pipe.bed_file = [info.interval_list_templates[info.reference][info.interval_list]['bed']]
-            step_name = 'facets_make_bed'
-            step_names = [step_name]
-            pipe.custom_marker_vcf = [pipe.facets_dir[0] + '/' + os.path.basename(info.interval_list_file) + '_custom_marker.vcf']
-            step_name = 'get_counts'
-            step_names.append(step_name)
-            pipe.counts_txt = [pipe.facets_dir[0] + '/' + os.path.basename(info.interval_list_file) + '_counts.txt']
-            step_name = 'facets_exome'
-            step_names.append(step_name)
-            pipe.facets_genome = info.add_to_pipe('facets_genome')[0]
-            #  ============================
-            #  Check if match normal exists
-            #  ============================
-            if info.pair_info[pair_name].normal == 'NA12878':
-                pipe.run_FACETS_R = parent_dir + '/callers/facets/run_FACETS_unmatched.R'
-            else:
-                pipe.run_FACETS_R = parent_dir + '/callers/facets/run_FACETS.R'
-            pipe.sample = pair_name
-            pipe.purity_ploidy = [pipe.facets_dir[0] + '/' + pair_name + '.purity_ploidy.cnv.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_table = [pipe.facets_dir[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_plot = [pipe.facets_dir[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.png']
-            pipe.facets_procSample_jseg = [pipe.facets_dir[0] + '/' + pair_name + '.procSample-jseg.cnv.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_procSample_out = [pipe.facets_dir[0] + '/' + pair_name + '.procSample-out.cnv.' + tool + '.v' + facets_version + '.txt']
-            #  ============================
-            #  Final output move
-            #  ============================
-            pipe.purity_ploidy_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.purity_ploidy.cnv.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_table_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_plot_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.png']
-            pipe.facets_procSample_jseg_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.procSample-jseg.cnv.' + tool + '.v' + facets_version + '.txt']
-            pipe.facets_procSample_out_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.procSample-out.cnv.' + tool + '.v' + facets_version + '.txt']
-            
-            pipeline_steps += pipe.make_chain(step_names=step_names,
-                                              sample=pair_name,
-                                              info=info)
+    if info.library == 'Exome':
+        facets_version = info.get_software_version('facets_exome')
+        tool = 'facets'
+        if info.port:
+            tool_v = 'facets'
+        else:
+            tool_v = 'facets_' + facets_version
+        pipe.reference_fa = info.reference_fa
+        facets_version = info.get_software_version('facets_exome')
+        pipe.facets_markers = info.add_to_pipe('facets_markers') # only exists for GRCh37 and GRCh38 now
+        pipe.facets_genome = info.add_to_pipe('facets_genome')[0]
+        if len(pipe.facets_markers[0]) > 0:
+            for pair_name in info.pair_names:
+                pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
+                pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+                tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
+                pipe.facets_dir = [tmp_out_prefix + '/output']
+                pipe.facets_dir_final = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v ]
+                pipe.bed_file = [info.interval_list_templates[info.reference][info.interval_list]['bed']]
+                step_name = 'facets_make_bed'
+                step_names = [step_name]
+                pipe.custom_marker_vcf = [pipe.facets_dir[0] + '/' + os.path.basename(info.interval_list_file) + '_custom_marker.vcf']
+                step_name = 'get_counts'
+                step_names.append(step_name)
+                pipe.counts_txt = [pipe.facets_dir[0] + '/' + os.path.basename(info.interval_list_file) + '_counts.txt']
+                step_name = 'facets_exome'
+                step_names.append(step_name)
+                pipe.facets_genome = info.add_to_pipe('facets_genome')[0]
+                #  ============================
+                #  Check if match normal exists
+                #  ============================
+                if info.pair_info[pair_name].normal == 'NA12878':
+                    pipe.run_FACETS_R = parent_dir + '/callers/facets/run_FACETS_unmatched.R'
+                else:
+                    pipe.run_FACETS_R = parent_dir + '/callers/facets/run_FACETS.R'
+                pipe.sample = pair_name
+                pipe.purity_ploidy = [pipe.facets_dir[0] + '/' + pair_name + '.purity_ploidy.cnv.' + tool + '.v' + facets_version + '.txt']
+                pipe.facets_table = [pipe.facets_dir[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.txt']
+                pipe.facets_plot = [pipe.facets_dir[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.png']
+                pipe.facets_procSample_jseg = [pipe.facets_dir[0] + '/' + pair_name + '.procSample-jseg.cnv.' + tool + '.v' + facets_version + '.txt']
+                pipe.facets_procSample_out = [pipe.facets_dir[0] + '/' + pair_name + '.procSample-out.cnv.' + tool + '.v' + facets_version + '.txt']
+                #  ============================
+                #  Final output move
+                #  ============================
+                pipe.purity_ploidy_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.purity_ploidy.cnv.' + tool + '.v' + facets_version + '.txt']
+                pipe.facets_table_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.txt']
+                pipe.facets_plot_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.cnv.' + tool + '.v' + facets_version + '.png']
+                pipe.facets_procSample_jseg_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.procSample-jseg.cnv.' + tool + '.v' + facets_version + '.txt']
+                pipe.facets_procSample_out_final = [pipe.facets_dir_final[0] + '/' + pair_name + '.procSample-out.cnv.' + tool + '.v' + facets_version + '.txt']
+                
+                pipeline_steps += pipe.make_chain(step_names=step_names,
+                                                  sample=pair_name,
+                                                  info=info)
     return pipeline_steps, len(info.pair_names)
 
 
