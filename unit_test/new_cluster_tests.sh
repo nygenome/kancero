@@ -374,7 +374,6 @@ pipeline run_beta \
 --out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
 --q_project compbio \
 --library WGS \
---run_steps strelka2 \
 --port \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla
 #  ======================================
