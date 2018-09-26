@@ -1,4 +1,5 @@
 import parabam
+import pysam
 import re
 import sys
 import argparse
@@ -14,7 +15,10 @@ class dev_colors:
     ENDC = '\033[0m'
     BOLD = '\033[1m'
 
-def subset(bam, rule, temp_dir, chroms = ['chr6', '6'], threads=16):
+
+def subset(bam, rule, temp_dir, pysam_alnfile,
+           chroms = ['chr6', '6'],
+           threads=16):
     '''
         Takes in a BAM file and opptionally a new list of chromosomes and 
         reads that map to them (default is chr6 or 6)
@@ -26,11 +30,19 @@ def subset(bam, rule, temp_dir, chroms = ['chr6', '6'], threads=16):
                                    task_size=250000)
     seq_id_pattern = re.compile('|'.join(chroms))
     hlabam_constants = {'thresh' : 1,
-                        'seq_id_pattern' : seq_id_pattern }
+                        'seq_id_pattern' : seq_id_pattern,
+                        'pysam_alnfile' : pysam_alnfile}
     hlabam_paths = para_instance.run(input_paths=[bam],
                                     subsets=subset_list,
                                     constants = hlabam_constants,
                                     rule = rule)
+
+def open_bam(bam):
+    '''
+        Import into pysam.
+    '''
+    pysam_alnfile = pysam.AlignmentFile(bam, 'rb')
+    return pysam_alnfile
 
 
 def rule(read, constants, master):
@@ -40,7 +52,8 @@ def rule(read, constants, master):
     if read.is_unmapped:
         return False
     seq_id_pattern = constants['seq_id_pattern']
-    if re.match(seq_id_pattern, read.query_name):
+    reference_name = constants['pysam_alnfile'].get_reference_name(read.reference_id)
+    if re.match(seq_id_pattern, reference_name):
         return True
     return False
 
@@ -116,7 +129,11 @@ def main():
     if args.colorized:
         import Colorer
     assert os.path.isfile(args.bam), 'Cannot find input BAM file' + args.bam
-    subset(bam=args.bam, rule=rule, temp_dir=args.temp_dir, threads=args.threads)
+    pysam_alnfile = open_bam(args.bam)
+    subset(bam=args.bam, rule=rule,
+           temp_dir=args.temp_dir,
+           threads=args.threads,
+           pysam_alnfile=pysam_alnfile)
     log.info('#######################################')
     log.info('# Done subsetting file.')
     log.info('#######################################')
