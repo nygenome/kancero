@@ -1,4 +1,5 @@
 import parabam
+import pysam
 import re
 import sys
 import argparse
@@ -54,7 +55,8 @@ def rule(read, constants, master):
     if read.is_unmapped:
         return True
     seq_id_pattern = constants['seq_id_pattern']
-    reference_name = constants['pysam_alnfile'].get_reference_name(read.reference_id)
+    pysam_alnfile = constants['pysam_alnfile']
+    reference_name = pysam_alnfile.get_reference_name(read.reference_id)
     if not re.match(seq_id_pattern, reference_name):
         return True
     return False

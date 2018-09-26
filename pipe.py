@@ -445,6 +445,7 @@ class Step(object):
         self.input_exist = self.convert_to_full(self.step_template['input_exist'])
         if not self.input_exist:
             if len(self.step_template['input_exist']) > 0:
+                log.error(self.step_template['input_exist'])
                 log.error('Pre-existing input files not found :' + self.step_name)
         self.check_files_exist(self.input_exist)
         # =================================
