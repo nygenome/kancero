@@ -411,17 +411,39 @@ def excavator2(info, pipeline_steps):
             for chrom in info.chroms:
                 pipe.excavator2_plots.append(out_prefix + '/Plots/PlotResults_' + chrom + '.pdf')
             step_names.append('excavator2')
+            
+            #  =================
+            #  Index file for command
+            #  =================
+            pipe.temp_dir = [tmp_out_prefix]
+            pipe.vcf = list(pipe.excavator2_regioncalls)
+            pipe.vcf_gz = [ excavator2_dir + '/EXCAVATORRegionCall_' + tumor + '.vcf.gz']
+            pipe.RegionCall_vcf_gz = list(pipe.vcf_gz)
+            pipe.vcf_index = [ excavator2_dir + '/EXCAVATORRegionCall_' + tumor + '.vcf.gz.csi']
+            step_names.append('index_vcf')
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
                                               info=info)
-            pipeline_steps = add_command(in_vcf=list(pipe.excavator2_regioncalls),
+            #  =================
+            #  Index file for command
+            #  =================
+            pipe.vcf = list(pipe.excavator2_windowcalls)
+            pipe.vcf_gz = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz']
+            pipe.WindowCall_vcf_gz = list(pipe.vcf_gz)
+            pipe.vcf_index = [ excavator2_dir + '/EXCAVATORWindowCall_' + tumor + '.vcf.gz.csi']
+            step_names = ['index_vcf']
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              new_script_file=False,
+                                              info=info)
+            pipeline_steps = add_command(in_vcf=list(pipe.RegionCall_vcf_gz),
                                          out_vcf=list(pipe.excavator2_regioncalls),
                                          pipeline_steps=pipeline_steps,
                                          step_names=['excavator2'],
                                          pair_info=info.pair_info[pair_name],
                                          info=info,
                                          tool=tool_v)
-            pipeline_steps = add_command(in_vcf=list(pipe.excavator2_windowcalls),
+            pipeline_steps = add_command(in_vcf=list(pipe.WindowCall_vcf_gz),
                                          out_vcf=list(pipe.excavator2_windowcalls),
                                          pipeline_steps=pipeline_steps,
                                          step_names=['excavator2'],
@@ -1590,8 +1612,8 @@ def bicseq2(info, pipeline_steps):
         #  Run segmentation
         #  ========================
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
-        pipe.bicseq2_png = [final_dir + '/' + pipe.tumor + '.' + tool + '.v' + bicseq2_version + '.png']
-        pipe.bicseq2 = [final_dir + '/' + pipe.tumor + '.' + tool + '.v' + bicseq2_version + '.txt']
+        pipe.bicseq2_png = [final_dir + '/' + pair_name + '.' + tool + '.v' + bicseq2_version + '.png']
+        pipe.bicseq2 = [final_dir + '/' + pair_name + '.' + tool + '.v' + bicseq2_version + '.txt']
         pipe.pair_name = pair_name
         pipe.temp_tumor_norms = list(tumor_norms)
         pipe.temp_normal_norms = list(normal_norms)
