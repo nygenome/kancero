@@ -1,0 +1,162 @@
+#!/usr/bin/env python2.7
+# USAGE: rename_vcf.py VCF_IN VCF_OUT NORMAL TUMOR PREFIX
+# DESCRIPTION: Print a VCF file with the sample order indicated in the 3rd
+# and 4th arguments and a prefix added to the sample names
+
+import sys
+import shutil
+import logging as log
+from collections import OrderedDict
+import re
+import os
+
+
+class Variant(object):
+
+
+    def __init__(self, line, prefix=''):
+        self.line = line
+        self.prefix = prefix
+        self.parts = line.split('\t')
+        # VCF columns
+        self.chrom = self.parts[0]
+        self.pos = self.parts[1]
+        self.id = self.parts[2]
+        self.ref = self.parts[3]
+        self.alts = self.parts[4].split(',')
+        self.qual = self.parts[5]
+        self.filters = self.parts[6].split(',')
+        self.info = self.parts[7].split(';')
+        self.format = self.parts[8].split(':')
+        self.samples = self.parts[9:]
+        # modify
+        self.info_dict = self.get_info()
+        self.fix_format()
+
+
+    def get_info(self):
+        '''
+            Get current info line and add prefix if needed
+        '''
+        info_dict = OrderedDict()
+        for item in self.info:
+            if '=' in item:
+                info_dict.update({self.prefix + item.split('=')[0] : item.split('=')[1]})
+            else:
+                info_dict.update({self.prefix + item : None})
+        return info_dict
+    
+    
+    def fix_format(self):
+        '''
+            Add any prefix to format entries
+        '''
+        new_format = [self.prefix + key for key in self.format]
+        self.format = new_format
+    
+
+    def write(self):
+        line = [self.chrom,
+                self.pos,
+                self.id,
+                self.ref,
+                ','.join(self.alts),
+                str(self.qual),
+                ','.join(self.filters),
+                ';'.join(['='.join([x for x in [key, value] if x != None]) for key, value in self.info_dict.iteritems()]),
+                ':'.join(self.format)]
+        line += self.samples
+        self.new_line = '\t'.join(line)
+        return self.new_line
+
+
+def fix_header(line, prefix):
+    '''
+        Add prefix as needed.
+    '''
+    if '##FORMAT=' in line or \
+            '##INFO=' in line:
+        id = re.search('ID=(?P<id>[^>,]+)', line)
+        line = line.replace("ID=" + id.group(1),
+                            "ID=" + prefix + id.group(1))
+    return line
+
+
+def load_header(vcf_in, prefix):
+    '''
+        Load a VCF file header as a list of lines.
+    '''
+    with open(vcf_in) as vcf:
+        header = [fix_header(line, prefix) for line in vcf if line.startswith('#')]
+    return header
+
+
+def load_vcf(vcf_in, prefix):
+    '''
+        Load a VCF file and fixes lines.
+    '''
+    with open(vcf_in) as vcf:
+        for line in vcf:
+            if not line.startswith('#'):
+                yield Variant(line, prefix).write()
+
+
+
+
+def rename_metadata(vcf_file, vcf_out_file, prefix):
+    '''
+        Add prefix to FORMAT and INFO keys
+    '''
+    #  =====================
+    #  test if renaming should occur
+    #  =====================
+    rename = False
+    if vcf_out_file == vcf_file:
+        vcf_out_file = vcf_file + '_tmp.vcf'
+        rename = True
+    #  =====================
+    #  rename
+    #  =====================
+    header = load_header(vcf_file, prefix)
+    vcf_reader = load_vcf(vcf_file, prefix)
+    #  =====================
+    #  rewrite
+    #  =====================
+    vcf_writer(header, vcf_reader, vcf_out_file)
+    #  =====================
+    #  rename output VCF
+    #  =====================
+    if rename:
+        shutil.move(vcf_out_file, vcf_file)
+    return True
+
+
+def vcf_writer(header, vcf_reader, vcf_out_file):
+    '''
+       Write out the VCF file with corrected sample names
+    '''
+    with open(vcf_out_file, 'w') as vcf_out:
+        for line in header:
+            vcf_out.write(line)
+        for line in vcf_reader:
+            vcf_out.write(line)
+    return True
+
+
+def main():
+    vcf_file = sys.argv[1]
+    vcf_out_file = sys.argv[2]
+    prefix = sys.argv[3] + '_'
+    assert os.path.isfile(vcf_file), 'Failed to find prep caller VCF call file :' + vcf_file
+    assert os.path.isdir(os.path.dirname(vcf_out_file)), 'Failed to find directory for ' + vcf_out_file
+    rename_metadata(vcf_file, vcf_out_file, prefix)
+
+
+#  =====================
+#  Main
+#  =====================
+
+
+if __name__ == "__main__":
+    main()
+
