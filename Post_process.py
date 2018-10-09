@@ -104,6 +104,20 @@ class Tool_result(object):
         return final_vcfs
 
 
+    def get_intermediate(self, info, pair_name, tool_name, type=''):
+        '''
+            Get an intermediate file to prep fpr the merge.
+        '''
+        tool_info = self.tool_metadata[tool_name]
+        if self.info.port:
+            tool_v = tool_info.tool
+        else:
+            tool_v = tool_info.tool + '_' + tool_info.version
+        self.temp_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp/'
+        temp_vcf = [self.temp_dir + '/' + pair_name + type + '.' + tool_info.tool + '.v' + tool_info.version + '.vcf']
+        return temp_vcf
+
+
 def make_normal_tumor_names(info, pair_name, normal_tumor_names_file):
     '''
         Write file to make temp renamed VCF files.
@@ -130,6 +144,11 @@ def prep_vcfs(info, pipeline_steps):
                                                 type='',
                                                 info=info,
                                                 ext='.vcf'),
+                        'haplotypecaller' : Tool_basics(tool='haplotypecaller',
+                                                        step_name='haplotypecaller_exome',
+                                                        type='',
+                                                        info=info,
+                                                        ext='.vcf'),
                          'strelka2_indel' : Tool_basics(tool='strelka2',
                                                  step_name='strelka2_exome',
                                                  type='indel',
@@ -172,6 +191,11 @@ def prep_vcfs(info, pipeline_steps):
                                                 type='',
                                                 info=info,
                                                 ext='.txt'),
+                        'haplotypecaller' : Tool_basics(tool='haplotypecaller',
+                                                step_name='haplotypecaller_wgs',
+                                                type='',
+                                                info=info,
+                                                ext='.vcf'),
                         'lumpy' : Tool_basics(tool='lumpy',
                                               step_name='lumpy_wgs',
                                               type='',
@@ -264,37 +288,326 @@ def deliver(info, pipeline_steps):
 
 
 
-
-
-def merge(info, pipeline_steps):
+def prep(info, pipeline_steps):
     '''
-        Merge VCF files.
+        Prep VCF files.
     '''
-    tool = 'union'
+    tool = 'prep'
     type = '' # either .snv, .indel or ''
     pipe.reference_fa = info.reference_fa
     #  =================
     #  Get filenames
     #  =================
     prep_vcfs(info, pipeline_steps)
+    import pprint
+    pprint.pprint(info.results.final_vcfs)
+    sys.exit(0)
+    info.all_vcf_compressed = {}
+    info.all_vcf_compressed_indices = {}
+    for pair_name in info.pair_names:
+        info.all_vcf_compressed[pair_name] = []
+        info.all_vcf_compressed_indices[pair_name] = []
+        for tool_name in [('strelka2', 'indel'), ('strelka2', 'snv'),
+                      ('mutect2', ''), ('svaba', ''),
+                      'lancet', 'manta']:
+            if info.library != 'WGS' and tool_name == 'manta':
+                continue
+            tool_info = info.results.tool_metadata[tool_name]
+            #  =================
+            #  Rename metadata
+            #  =================
+            step_names = ['rename_metadata']
+            pipe.rename_metadata = parent_dir + '/postprocess/rename_metadata.py'
+            pipe.caller_vcf = [info.results.final_vcfs[tool_name][tool_info.type][pair_name]]
+            pipe.tool = tool_name
+            pipe.rename_meta_vcf = info.results.get_intermediate(info=info,
+                                                                 pair_name=pair_name,
+                                                                 tool_name=tool_name,
+                                                                 type='rename_metadata')
+            #  =================
+            #  Prep VCF file
+            #  =================
+            step_names.append('merge_prep')
+            pipe.merge_prep = parent_dir + '/postprocess/merge_prep.py'
+            pipe.prep_caller_vcf = info.results.get_intermediate(info=info,
+                                                                 pair_name=pair_name,
+                                                                 tool_name=tool_name,
+                                                                 type='merge_prep')
+            #  =================
+            #  Rename VCF w/ tool
+            #  =================
+            step_names.append('rename_vcf')
+            pipe.rename_vcf = parent_dir + '/util/rename_vcf.py'
+            pipe.normal = info.pair_info.normal
+            pipe.tumor = info.pair_info.tumor
+            pipe.rename_vcf = info.results.get_intermediate(info=info,
+                                                            pair_name=pair_name,
+                                                            tool_name=tool_name,
+                                                            type='rename')
+            #  =================
+            #  Compress files
+            #  =================
+            step_names = ['compress_vcf']
+            pipe.vcf = list(pipe.rename_vcf)
+            pipe.vcf_compressed = [pipe.rename_vcf[0] + '.gz']
+            pipe.vcf_compressed_index = [pipe.rename_vcf[0] + '.gz.tbi']
+            step_names.append('index_vcf')
+            #  =================
+            #  Split multi-allelic
+            #  =================
+            step_names.append('split_multi_allelic')
+            pipe.split_vcf = info.results.get_intermediate(info=info,
+                                                           pair_name=pair_name,
+                                                           tool_name=tool_name,
+                                                           type='split')
+            #  =================
+            #  Split MNVs
+            #  =================
+            step_names.append('split_mnv')
+            pipe.split_mnvs = parent_dir + 'split_mnvs.py'
+            pipe.mnv_vcf = info.results.get_intermediate(info=info,
+                                                           pair_name=pair_name,
+                                                           tool_name=tool_name,
+                                                           type='split_mnvs')
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              split_files=True,
+                                              shell_id=tool_name,
+                                              info=info)
+            #  =================
+            #  Compress files
+            #  =================
+            step_names = ['compress_vcf']
+            pipe.vcf = list(pipe.mnv_vcf)
+            pipe.vcf_compressed = [pipe.mnv_vcf[0] + '.gz']
+            pipe.vcf_compressed_index = [pipe.mnv_vcf[0] + '.gz.tbi']
+            step_names.append('index_vcf')
+            info.all_vcf_compressed[pair_name].append(pipe.vcf_compressed[0])
+            info.all_vcf_compressed_indices[pair_name].append(pipe.vcf_compressed_index[0])
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              split_files=True,
+                                              shell_id=tool_name,
+                                              new_script_file=False,
+                                              info=info)
+    return pipeline_steps, len(info.pair_names)
+        
+
+
+def merge_callers(info, pipeline_steps):
+    '''
+        Merge VCF files for each chrom. Run lancet if
+        Lancet may offer needed support
+    '''
+    tool = 'merge_callers'
+    type = '' # either .snv, .indel or ''
+    pipe.reference_fa = info.reference_fa
+    for pair_name in info.pair_names:
+        pipe.temp_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + 'merged' + '/tmp']
+        for chrom in info.chroms:
+            #  =================
+            #  merge chromosomes
+            #  =================
+            step_names = ['merge_callers']
+            pipe.temp_chrom_dir = [pipe.temp_dir[0] + '/' + chrom]
+            pipe.chrom = chrom
+            pipe.all_vcf_compressed = list(info.all_vcf_compressed[pair_name])
+            pipe.all_vcf_compressed_indices = list(info.all_vcf_compressed_indices[pair_name])
+            pipe.all_vcf_compressed_list = ' '.join(pipe.all_vcf_compressed)
+            pipe.merged_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            #  =================
+            #  start candidate list
+            #  =================
+            step_names.append('start_candidates')
+            pipe.known_gene_bed = [info.interval_list_file]
+            pipe.compressed_mnv_vcf = list(pipe.vcf_compressed)
+            pipe.start_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'start' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            #  =================
+            #  finish candidate list
+            #  =================
+            step_names.append('get_candidates')
+            pipe.candidate_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'candidate' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            #  =================
+            #  convert VCF to BED
+            #  =================
+            step_names.append('vcf_to_bed')
+            pipe.candidate_chrom_bed = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'candidate' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.bed']
+            #  =================
+            #  run lancet to confirm calls
+            #  =================
+            step_names.append('lancet_confirm')
+            pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
+            pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+            pipe.lancet_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'lancet' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            #  =================
+            #  Compress files
+            #  =================
+            step_names.append('compress_vcf')
+            pipe.vcf = list(pipe.lancet_chrom_vcf)
+            pipe.vcf_compressed = [pipe.lancet_chrom_vcf[0] + '.gz']
+            pipe.vcf_compressed_index = [pipe.lancet_chrom_vcf[0] + '.gz.tbi']
+            pipe.vcf_compressed_lancet = list(pipe.vcf_compressed)
+            pipe.vcf_compressed_index_lancet = list(pipe.vcf_compressed_index_lancet)
+            step_names.append('index_vcf')
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              split_files=True,
+                                              shell_id=tool_name,
+                                              info=info)
+            #  =================
+            #  Compress files
+            #  =================
+            step_names = ['compress_vcf']
+            pipe.vcf = list(pipe.candidate_chrom_vcf)
+            pipe.vcf_compressed = [pipe.candidate_chrom_vcf[0] + '.gz']
+            pipe.vcf_compressed_index = [pipe.candidate_chrom_vcf[0] + '.gz.tbi']
+            pipe.vcf_compressed_candidate = list(pipe.vcf_compressed)
+            pipe.vcf_compressed_index_candidate = list(pipe.vcf_compressed_index_lancet)
+            step_names.append('index_vcf')
+            #  =================
+            #  Intersect
+            #  =================
+            step_names.append('intersect_vcfs')
+            pipe.vcf_confirmed_candidate = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            #  =================================================================
+            #                   Prep supporting Lancet calls
+            #  =================================================================
+            #  =================
+            #  Rename metadata
+            #  =================
+            step_names.append('rename_metadata')
+            pipe.rename_metadata = parent_dir + '/postprocess/rename_metadata.py'
+            pipe.caller_vcf = list(pipe.vcf_confirmed_candidate)
+            pipe.tool = tool_name
+            pipe.rename_meta_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'rename_metadata' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            #  =================
+            #  Prep VCF file
+            #  =================
+            step_names.append('merge_prep')
+            pipe.merge_prep = parent_dir + '/postprocess/merge_prep.py'
+            pipe.prep_caller_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'merge_prep' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            #  =================
+            #  Rename VCF w/ tool
+            #  =================
+            step_names.append('rename_vcf')
+            pipe.rename_vcf = parent_dir + '/util/rename_vcf.py'
+            pipe.normal = info.pair_info.normal
+            pipe.tumor = info.pair_info.tumor
+            pipe.rename_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'rename' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              split_files=True,
+                                              shell_id=tool_name,
+                                              new_script_file=False,
+                                              info=info)
+            #  =================
+            #  Compress files
+            #  =================
+            step_names = ['compress_vcf']
+            pipe.vcf = list(pipe.rename_vcf)
+            pipe.vcf_compressed = [pipe.rename_vcf[0] + '.gz']
+            pipe.vcf_compressed_index = [pipe.rename_vcf[0] + '.gz.tbi']
+            step_names.append('index_vcf')
+            #  =================
+            #  Split multi-allelic
+            #  =================
+            step_names.append('split_multi_allelic')
+            pipe.split_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'split' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            #  =================
+            #  Split MNVs
+            #  =================
+            step_names.append('split_mnv')
+            pipe.split_mnvs = parent_dir + 'split_mnvs.py'
+            pipe.mnv_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'split_mnvs' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              split_files=True,
+                                              shell_id=tool_name,
+                                              new_script_file=False,
+                                              info=info)
+            #  =================
+            #  Compress files
+            #  =================
+            step_names = ['compress_vcf']
+            pipe.vcf = list(pipe.mnv_vcf)
+            pipe.vcf_compressed = [pipe.mnv_vcf[0] + '.gz']
+            pipe.vcf_compressed_index = [pipe.mnv_vcf[0] + '.gz.tbi']
+            step_names.append('index_vcf')
+            confirmed_lancet_compressed = list(pipe.vcf_compressed)
+            confirmed_lancet_compressed_index = list(pipe.vcf_compressed_index)
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              split_files=True,
+                                              shell_id=chrom,
+                                              new_script_file=False,
+                                              info=info)
+            #  =================
+            #  Compress files
+            #  =================
+            step_names = ['compress_vcf']
+            pipe.vcf = list(pipe.merged_chrom_vcf)
+            pipe.vcf_compressed = [pipe.merged_chrom_vcf[0] + '.gz']
+            pipe.vcf_compressed_index = [pipe.merged_chrom_vcf[0] + '.gz.tbi']
+            step_names.append('index_vcf')
+            #  =================
+            #  merge callers
+            #  =================
+            step_names.append('merge_callers')
+            pipe.temp_chrom_dir = [pipe.temp_dir[0] + '/' + chrom]
+            pipe.chrom = chrom
+            pipe.all_vcf_compressed = [pipe.vcf_compressed[0],
+                                       confirmed_lancet_compressed[0]]
+            pipe.all_vcf_compressed_indices = [pipe.vcf_compressed_index[0],
+                                               confirmed_lancet_compressed_index[0]]
+            pipe.all_vcf_compressed_list = ' '.join([pipe.vcf_compressed[0],
+                                                    confirmed_lancet_compressed[0]])
+            pipe.merged_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'merged_supported' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              split_files=True,
+                                              shell_id=chrom,
+                                              new_script_file=False,
+                                              info=info)
+
+    
+
+
+#        final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
+#        union_vcf = final_dir + '/' + pair_name + type + '.' + tool + '.v' + info.results.version + '.vcf'
+#        pipe.merge_vcf = [union_vcf]
+#        pipeline_steps += pipe.make_chain(step_names=step_names,
+#                                          sample=pair_name,
+#                                          info=info)
+    return pipeline_steps, len(info.pair_names)
+
+
+def filter(info, pipeline_steps):
+    '''
+        Filter VCF files.
+    '''
+    tool = 'filter'
+    type = '' # either .pon, .germ or ''
+    pipe.reference_fa = info.reference_fa
     for num, pair_name in enumerate(info.pair_names):
         pipe.temp_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp/' ]
         #  =================
-        #  Merge files
+        #  Filter Panel of Normals (PON)
         #  =================
-        step_names = ['merge_vcfs_exome']
-        step_names.append('merge_vcfs_wgs')
-        if info.library == 'WGS':
-            pipe.manta_vcf = [info.results.final_vcfs['manta'][''][pair_name]]
-        pipe.lancet_vcf = [info.results.final_vcfs['lancet'][''][pair_name]]
-        pipe.strelka2_indel_vcf = [info.results.final_vcfs['strelka2']['indel'][pair_name]]
-        pipe.strelka2_snv_vcf = [info.results.final_vcfs['strelka2']['snv'][pair_name]]
-        pipe.mutect2_vcf = [info.results.final_vcfs['mutect2'][''][pair_name]]
-        pipe.svaba_vcf = [info.results.final_vcfs['svaba']['indel'][pair_name]]
-
+        step_names = ['filter_pon']
+        pipe.filter_pon = parent_dir + '/postprocess/filter_pon.py'
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
-        union_vcf = final_dir + '/' + pair_name + type + '.' + tool + '.v' + info.results.version + '.vcf'
-        pipe.merge_vcf = [union_vcf]
+        pipe.union_vcf = [final_dir + '/' + pair_name + type + '.' + 'union' + '.v' + info.results.version + '.vcf']
+        type = '.pon'
+        pipe.pon_out_file = [pipe.temp_dir[0] + '/' + pair_name + type + '.' + 'union' + '.v' + info.results.version + '.vcf']
+        #  =================
+        #  Filter Germline
+        #  =================
+        step_names = ['filter_vcf']
+        pipe.filter_vcf = parent_dir + '/postprocess/filter_vcf.py'
+        type = '.germ'
+        pipe.filtered_out_file = [pipe.temp_dir[0] + '/' + pair_name + type + '.' + 'union' + '.v' + info.results.version + '.vcf']
+        pipe.germ_file = [info.results.final_vcfs['haplotypecaller'][''][pair_name]]
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
@@ -368,13 +681,32 @@ def run_pipeline(info):
                                          filenamer=deliver,
                                          prior_segements=prior_run_steps,
                                          pipeline_steps=pipeline_steps)
-    info.pipe_name = 'merge'
+    info.tools_to_prep = ['strelka2_indel', 'strelka2_snv',
+                          'mutect2', 'svaba',
+                          'lancet', 'manta']
+    info.pipe_name = 'prep'
     info.cores = 2
     info.h_vmem = '32G'
     prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype']
-    pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge',
-                                         filenamer=merge,
+    pipeline_steps = pipe.make_pipelines(info, pipe_segment='prep',
+                                       filenamer=prep,
+                                       prior_segements=prior_run_steps,
+                                       pipeline_steps=pipeline_steps)
+    info.pipe_name = 'merge_callers'
+    info.cores = 8
+    info.h_vmem = '16G'
+    prior_run_steps=['prep']
+    pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge_callers',
+                                         filenamer=merge_callers,
                                          prior_segements=prior_run_steps,
+                                         pipeline_steps=pipeline_steps)
+    info.tools_to_prep = ['lancet_confirm']
+    info.pipe_name = 'filter'
+    info.cores = 1
+    info.h_vmem = '32G'
+    pipeline_steps = pipe.make_pipelines(info, pipe_segment='filter',
+                                         filenamer=filter,
+                                         prior_segements=['merge'],
                                          pipeline_steps=pipeline_steps)
     info.pipe_name = 'annotate'
     info.cores = 2
