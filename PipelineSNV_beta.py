@@ -413,7 +413,6 @@ def excavator2(info, pipeline_steps):
             step_names.append('excavator2')
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
-                                              new_script_file=False,
                                               info=info)
             pipeline_steps = add_command(in_vcf=list(pipe.excavator2_regioncalls),
                                          out_vcf=list(pipe.excavator2_regioncalls),
@@ -1591,8 +1590,8 @@ def bicseq2(info, pipeline_steps):
         #  Run segmentation
         #  ========================
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
-        pipe.bicseq2_png = [final_dir + '/' + pipe.tumor + '.' + tool + '.v' + bicseq2_version + '.png']
-        pipe.bicseq2 = [final_dir + '/' + pipe.tumor + '.' + tool + '.v' + bicseq2_version + '.txt']
+        pipe.bicseq2_png = [final_dir + '/' + pair_name + '.' + tool + '.v' + bicseq2_version + '.png']
+        pipe.bicseq2 = [final_dir + '/' + pair_name + '.' + tool + '.v' + bicseq2_version + '.txt']
         pipe.pair_name = pair_name
         pipe.temp_tumor_norms = list(tumor_norms)
         pipe.temp_normal_norms = list(normal_norms)
