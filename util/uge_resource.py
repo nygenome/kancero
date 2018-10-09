@@ -87,6 +87,8 @@ def get_job_metrics(job_id, components):
     jobnames = re.findall('jobname\s+(\S+)\s*\n', results[0]) # job name can include any non-whitespace character
     qsub_times = re.findall('qsub_time\s+(\d+/\d+/\d+ \d+:\d+:\d+[.]\d+)\n|qsub_time\s+(-/-)\n', results[0])
     qsubs = re.findall('submit_cmd\s+.*pe\s+smp\s+(\d+)\s+\-l\s+h_rss=(\d+)(\w+)\s+\-N', results[0])
+    if len(qsubs) == 0:
+        qsubs = re.findall('submit_cmd\s+.*pe\s+smp\s+(\d+)\s+\-l\s+h_vmem=(\d+)(\w+)\s+\-N', results[0])
     start_times = re.findall('start_time\s+(\d+/\d+/\d+ \d+:\d+:\d+[.]\d+)\n|start_time\s+(-/-)\n', results[0])
     end_times = re.findall('end_time\s+(\d+/\d+/\d+ \d+:\d+:\d+[.]\d+)\n|end_time\s+(-/-)\n', results[0])
     taskids = re.findall('taskid\s+(\d+)\s+\n', results[0])
