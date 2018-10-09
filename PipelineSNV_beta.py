@@ -413,7 +413,6 @@ def excavator2(info, pipeline_steps):
             step_names.append('excavator2')
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
-                                              new_script_file=False,
                                               info=info)
             pipeline_steps = add_command(in_vcf=list(pipe.excavator2_regioncalls),
                                          out_vcf=list(pipe.excavator2_regioncalls),
