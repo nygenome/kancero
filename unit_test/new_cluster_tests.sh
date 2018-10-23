@@ -359,7 +359,7 @@ pipeline pre-process \
 /gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --recordless \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
-pipeline run_beta \
+pipeline post-process \
 --TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
 --out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
 --q_project compbio \
@@ -369,13 +369,29 @@ pipeline run_beta \
 # WGS
 /gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
-pipeline run_beta \
+pipeline post-process \
 --TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
 --out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
 --q_project compbio \
 --library WGS \
 --port \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
+pipeline post-process \
+--TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting \
+--q_project compbio \
+--library WGS \
+--port \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+
+python2.7 /gpfs/commons/home/jshelton/stable//kancero/util/subset_bam.py \
+--bam /gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B02_SOM_WGS/Sample_COLO-829BL_40/compbio/analysis/COLO-829BL_40.final.bam \
+--temp_dir /gpfs/commons/groups/compbio/projects/Project_NYGC_13104_B05_SOM_WGS/compbio/Somatic_analysis/COLO-829_80--COLO-829BL_40/optitype_1.3.2/tmp \
+--threads 8
 #  ======================================
 #  Kancero6 merge test
 #  ======================================
@@ -498,6 +514,18 @@ pipeline post-process \
 --q_project compbio \
 --library Exome \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
+
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--recordless \
+--project /gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_Exome_ER \
+pipeline post-process \
+--TN_file /data/analysis/NYGC/Project_preprocess_somatic_GRCh38_Exome/metadata/tumor_normal_pairs.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_Exome_ER \
+--q_project compbio \
+--library Exome \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla
+
 
 
 

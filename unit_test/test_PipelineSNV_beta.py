@@ -78,7 +78,7 @@ def test_reformat_multiple_metrics():
     # get the median
     median_insert_size = PipelineSNV_beta.reformat_multiple_metrics(multiple_metrics_out=multiple_metrics_out,
                                                                     start_text='MEDIAN_INSERT_SIZE',
-                                                                    value_column=0)
+                                                                    value_column='MEDIAN_INSERT_SIZE')
     print('median_insert_size', median_insert_size)
     assert median_insert_size == '392', 'median_insert_size not the correct value'
 
@@ -136,13 +136,22 @@ def test_biqseq2_config():
     tumor = 'CA-0105T-D-W'
     normal = 'CA-0105N-D-W'
     tmp_out_prefix = parent_dir + '/data'
-    tumor_configs, normal_configs = PipelineSNV_beta.write_bicseq2_config(info, tumor,
-                                                                          normal, tmp_out_prefix)
+    tumor_configs, normal_configs, uniq_coord_dir, tumor_norms, normal_norms = PipelineSNV_beta.write_bicseq2_config(info,
+                                                                                                                     tumor,
+                                                                                                                     normal,
+                                                                                                                     tmp_out_prefix)
+    with open(tmp_out_prefix + 'test_tumor_biqseq2.config.pkl', 'wb') as correct_list:
+        pickle.dump(tumor_configs, correct_list)
+    with open(tmp_out_prefix + 'test_normal_biqseq2.config.pkl', 'wb') as correct_list:
+        pickle.dump(normal_configs, correct_list)
+
     with open(tmp_out_prefix + 'test_tumor_biqseq2.config.pkl', 'rb') as correct_list:
         tumor_correct = pickle.load(correct_list)
     with open(tmp_out_prefix + 'test_normal_biqseq2.config.pkl', 'rb') as correct_list:
         normal_correct = pickle.load(correct_list)
+    print(tumor_configs)
     assert tumor_correct == tumor_configs, 'failed to match tumor config'
+    print(normal_configs)
     assert normal_correct == normal_configs, 'failed to match normal config'
 
 

@@ -28,19 +28,20 @@ import Colorer
 ##############                  Custom functions              ############
 ##########################################################################
 
+import pipe
+
 
 def test_pipe_resolve():
     '''
         Test the resolution of a path with pipe.
     '''
-    import pipe
-    project_dir = '/nfs/sweng/validation/data/analysis/NYGC/Project_preprocess_somatic_GRCh37'
-    out_dir = '/gpfs/commons/groups/compbio/jshelton/unit_test/Project_preprocess_somatic_GRCh37'
+    project_dir = '/data/analysis/NYGC/Project_preprocess_somatic_GRCh38'
+    out_dir = '/gpfs/commons/groups/compbio/jshelton/unit_test/Project_preprocess_somatic_GRCh38'
     TN_file = parent_dir + '/data/tumor_normal_pairs_WGS_preprocess.txt'
     library = 'WGS'
     q_project = 'fake.q'
     dry_run = False
-    reference = 'Human_GRCh37'
+    reference = 'Human_GRCh38_full_analysis_set_plus_decoy_hla'
     reference_fa = '/gpfs/commons/datasets/old-nygc-resources/Indexes/bwa/human_g1k_v37.fasta'
     interval_list=None
     padding=None
@@ -73,7 +74,7 @@ def test_pipe_resolve():
     info.trim = 'False'
     info.filter_mouse = 'False'
     info.gatk = 'gatk4'
-    good_path = info.resolve_input_path(['/gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_WGS_ER/compbio/Somatic_analysis/CA-0105T-D-W--CA-0105N-D-W/strelka2/CA-0105T-D-W--CA-0105N-D-W.snv.strelka2.v2.9.3.vcf'])
+    good_path = info.resolve_input_path(['/gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/Sample_TUMOR/compbio/analysis/TUMOR.final.bam'])
     print('good_path', good_path)
     assert good_path, 'Failed to resolve a path with compbio'
     bad_path = info.resolve_input_path(['/gpfs/commons/groups/compbio/jshelton/calling/Project_somatic_GRCh38_WGS_ER/compbio/Somatic_analysia2/FAKE'])
