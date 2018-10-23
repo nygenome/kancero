@@ -393,7 +393,7 @@ def prep(info, pipeline_steps):
             pipe.dict = [info.genome_templates[info.reference]['dict']]
             pipe.temp_chrom_vcfs = list(pipe.mnv_vcf)
             pipe.sorted_vcf = [pipe.mnv_vcf[0] + '.gz']
-            pipe.sorted_vcf_idx = [pipe.mnv_vcf[0] + '.vcf.idx']
+            pipe.sorted_vcf_idx = [pipe.mnv_vcf[0] + '.gz.tbi']
             info.all_vcf_compressed[pair_name].append(pipe.sorted_vcf[0])
             info.all_vcf_compressed_indices[pair_name].append(pipe.sorted_vcf_idx[0])
             pipeline_steps += pipe.make_chain(step_names=step_names,
