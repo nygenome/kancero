@@ -580,7 +580,7 @@ class Step(object):
                 # Missing files
                 # =================================
                 for file in files:
-                    if not isinstance(file, str):
+                    if not isinstance(file, basestring):
                         if not file:
                             return False
                 if len(files) == 0:
@@ -1089,7 +1089,7 @@ class Project(object):
         '''
         if self.testing:
             return 'fake_path.txt'
-        if isinstance(file, str):
+        if isinstance(file, basestring):
             log.warning('file is not in a list ' + file)
             return False
         basename = os.path.basename(file[0])
