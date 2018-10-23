@@ -27,21 +27,35 @@ class Variant(object):
     '''
         VCF or BED file variant.
     '''
-    def __init__(self, chrom, pos, ref=None, alt=None):
+    def __init__(self, chrom, pos, ref=None, alt=None, record=None):
         self.chrom = chrom
         self.pos = pos
         self.ref = ref
         self.alt = alt
-
+        self.record = record
+        self.samples = self.record.samples.keys()
+    
+    
+    def test_af(self):
+        '''
+            Test if AF > 0.01 in one germline database.
+        '''
+        for sample_name in self.samples:
+            if self.record.samples[sample_name]['AF'] > 0.01:
+                return True
+        return False
+    
 
     def make_key(self):
         '''
             Make a key because pysam currently fails
             to read index from non-compresssed VCF files.
         '''
-        self.key = '|'.join([str(x) for x in [self.chrom, self.pos,
-                                              self.ref, self.alt]])
-        return self.key
+        if self.test_af():
+            self.key = '|'.join([str(x) for x in [self.chrom, self.pos,
+                                                  self.ref, self.alt]])
+            return self.key
+        return False
 
 
 def read_vcf(vcf_file):
@@ -76,8 +90,10 @@ def record_keys(germ_in):
             var = Variant(chrom=record.contig,
                           pos=record.pos,
                           ref=record.ref,
-                          alt=alt)
-            germs.update(set([var.make_key()]))
+                          alt=alt,
+                          record=record)
+            if var.make_key():
+                germs.update(set([var.key]))
     return germs
 
 
@@ -98,7 +114,7 @@ def filter_vcf(bcf_in, bcf_out, germs):
     for record in bcf_in.fetch():
         filters = record.filter.keys()
         filter = False
-        for num, alt in enumerate(record.alts):
+        for alt in record.alts:
             var = Variant(chrom=record.contig,
                           pos=record.pos,
                           ref=record.ref,

@@ -47,11 +47,28 @@ class Variant(object):
         return info_dict
     
     
+    def add_prefix(self, key):
+        '''
+        Add prefix unless variant is GT.
+        '''
+        if key != 'GT':
+            return self.prefix + key
+        return key
+    
+    
     def fix_format(self):
         '''
-            Add any prefix to format entries
+            Add any prefix to format entries. Skips GT becuase 
+            in at least one arrangement (the GT being first without the
+            full name GT bcftools combines other GT feilds (e.g. Mutect2's
+            PGT into the first position and writes bad VCF files.
+                This:
+            "0/0:37,1:0.098:10,0:27,1:12:224,349:25:2:0|1:16759500_G_C:.:."
+                Becomes (with non-Non-ASCII characters changed to *):
+            "0/00/1!%I9**=m**=!
+            :37,1:0.098:10,0:27,1:12:224,349:25:2:0|1:16759500_G_C:.:."
         '''
-        new_format = [self.prefix + key for key in self.format]
+        new_format = [self.add_prefix(key) for key in self.format]
         self.format = new_format
     
 
@@ -77,8 +94,12 @@ def fix_header(line, prefix):
     if '##FORMAT=' in line or \
             '##INFO=' in line:
         id = re.search('ID=(?P<id>[^>,]+)', line)
-        line = line.replace("ID=" + id.group(1),
-                            "ID=" + prefix + id.group(1))
+        if id == None:
+            log.error('FORMAT or INFO line missing ID field: ' + line)
+            sys.exit()
+        if id.group(1) != 'GT':
+            line = line.replace('ID=' + id.group(1),
+                                'ID=' + prefix + id.group(1))
     return line
 
 

@@ -73,6 +73,9 @@ def is_artifact(pon_in, var, threshold=2):
         of sample in the PON.
     '''
     pon_keys = set()
+    print(var.chrom,
+          var.pos - 1,
+          var.pos + len(var.alt) - 1)
     for record in pon_in.fetch(var.chrom,
                                 var.pos - 1,
                                 var.pos + len(var.alt) - 1):

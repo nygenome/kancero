@@ -66,6 +66,8 @@ class Variant(Naming):
         self.samples = samples
         Naming.__init__(self, self.samples)
         self.parts = self.line.split('\t')
+        # GT fields found
+        self.gt_tools = set()
         # VCF columns
         self.chrom = self.parts[0]
         self.pos = self.parts[1]
@@ -79,7 +81,7 @@ class Variant(Naming):
         self.find_tools()
 
 
-    def replace_empty(self, value, sep=','):
+    def replace_empty(self, value, key, sep=','):
         '''
             Test if a format field is not empty. In pysam this will be
             a tuple with None as the only value.
@@ -87,9 +89,14 @@ class Variant(Naming):
         if isinstance(value, tuple):
             if len(value) == 1 and value[0] == None:
                 return '.'
+            if len(value) > 1 and all(map(lambda x: x != None, value)) and key  == 'GT':
+                return '/'.join(['.' if x == None else str(x) for x in value])
         elif value == None:
             return '.'
-        if isinstance(value, collections.Iterable) or isinstance(value, tuple):
+        if key  == 'GT':
+            return '/'.join(['.' if x == None else str(x) for x in value])
+        if (isinstance(value, collections.Iterable) and not isinstance(value, basestring)) or \
+            isinstance(value, tuple):
             joined = []
             for i in value:
                 if i == None:
@@ -100,7 +107,7 @@ class Variant(Naming):
         return str(value)
 
 
-    def not_empty(self, value):
+    def not_empty(self, value, key):
         '''
             Test if a format field is not empty. In pysam this will be
             a tuple with None as the only value.
@@ -108,11 +115,25 @@ class Variant(Naming):
         if isinstance(value, tuple):
             if len(value) == 1 and value[0] == None:
                 return False
+            if len(value) > 1 and all(map(lambda x: x == None, value)) and key == 'GT':
+                return False
         if value == None:
             return False
         if value == '.':
             return False
         return True
+    
+    
+    def deuniqify_gt(self, key, sample_name):
+        '''
+        Remove tool prefix from key (only if it was added for merge).
+        '''
+        format_keys = self.record.samples[sample_name].keys()
+        if key not in format_keys and \
+                key.endswith('GT') and \
+                'GT' in format_keys:
+            return 'GT'
+        return key
                 
                 
     def find_tools(self):
@@ -124,19 +145,30 @@ class Variant(Naming):
         for pair in self.pairs:
             found_keys = []
             for sample_name in pair:
-                found_keys += [key for key in self.uniq_keys if self.not_empty(self.record.samples[sample_name][key])]
+                found_keys += [key for key in self.uniq_keys if self.not_empty(self.record.samples[sample_name][self.deuniqify_gt(key, sample_name)], self.deuniqify_gt(key, sample_name))]
             if len(found_keys) > 0:
                 self.final_normal_samples.append(pair[0])
                 self.final_tumor_samples.append(pair[1])
-
+    
+    
+    def uniqify_gt(self, key, sample_name):
+        '''
+            Add tool prefix to key.
+        '''
+        if key == 'GT':
+            tool = sample_name.split('_')[0]
+            tool = tool.split(':')[-1]
+            self.gt_tools.update(set([tool]))
+            return tool + '_' + key
+        return key
 
 
     def find_keys(self, record, sample_name):
         '''
-            Return list of keys with values
+            Return list of keys with values for FORMAT
         '''
         format_keys = record.samples[sample_name].keys()
-        found_keys = [key for key in format_keys if self.not_empty(record.samples[sample_name][key])]
+        found_keys = [self.uniqify_gt(key, sample_name) for key in format_keys if self.not_empty(record.samples[sample_name][key], key)]
         return found_keys
 
 
@@ -151,7 +183,7 @@ class Variant(Naming):
                             [])
         self.uniq_keys = [key for key in found_keys if not (key in seen or seen_add(key))]
         return self.uniq_keys
-    
+
     
     def reduce_samples(self, samples):
         '''
@@ -160,7 +192,9 @@ class Variant(Naming):
         uniq_keys = self.get_uniq_keys()
         sample_result = []
         for sample_name in samples:
-            sample_result.append(':'.join([self.replace_empty(self.record.samples[sample_name][key]) for key in uniq_keys if sample_name.split('_')[0] == key.split('_')[0]]))
+            tool = sample_name.split('_')[0]
+            tool = tool.split(':')[-1]
+            sample_result.append(':'.join([self.replace_empty(self.record.samples[sample_name][self.deuniqify_gt(key, sample_name)], self.deuniqify_gt(key, sample_name)) for key in uniq_keys if tool == key.split('_')[0]]))
         return ':'.join(sample_result)
 
     
@@ -183,13 +217,22 @@ class Variant(Naming):
         return self.new_line
 
 
+def modify_header(bcf_in, tool):
+    '''
+        Add new FORMAT field
+    '''
+    bcf_in.header.formats.add(id=tool + '_GT', number='1',
+                           type='String',
+                           description='Genotype from ' + tool)
+    return bcf_in
+
+
 def load_header(bcf_in):
     '''
         Load a VCF file header as a list of lines.
     '''
-    header = '\n'.join(str(bcf_in.header).split('\n')[:-1])
+    header = '\n'.join(str(bcf_in.header).split('\n')[:-2]) + '\n'
     return header
-
 
 
 def read_vcf(vcf_file):
@@ -200,29 +243,46 @@ def read_vcf(vcf_file):
     return bcf_in
 
 
-
-
-def vcf_writer(header, bcf_in, vcf_out_file):
+def vcf_writer(bcf_in, vcf_out_file):
     '''
         Write out the VCF file with corrected information
     '''
     with open(vcf_out_file, 'w') as vcf_out:
-        for line in header[:-1]:
-            vcf_out.write(line)
         samples = [sample_name for sample_name in bcf_in.header.samples]
         names = Naming(samples)
-        vcf_out.write('\t'.join(['#CHROM', 'POS', 'ID', 'REF', 'ALT',
-                       'QUAL', 'FILTER', 'INFO', 'FORMAT',
-                       names.normal, names.tumor]) + '\n')
+        lines = []
+        gt_tools = set()
         for record in bcf_in.fetch():
-            line = Variant(record, samples).write()
+            out = Variant(record, samples)
+            gt_tools.update(out.gt_tools)
+            lines.append(out.write())
+        #  ==========================
+        #  Add GT
+        #  ==========================
+        for tool in gt_tools:
+            bcf_in = modify_header(bcf_in, tool)
+        header = load_header(bcf_in)
+        #  ==========================
+        #  Write header
+        #  ==========================
+        for line in header:
+            vcf_out.write(line)
+        vcf_out.write('\t'.join(['#CHROM', 'POS', 'ID', 'REF', 'ALT',
+                                 'QUAL', 'FILTER', 'INFO', 'FORMAT',
+                                 names.normal, names.tumor]) + '\n')
+        #  ==========================
+        #  Write variants
+        #  ==========================
+        for line in lines:
             vcf_out.write(line)
 
 
 def main():
     '''
-        Prepare the VCF file for merging by:
-        1) Split MNV records to one line per nucleotide
+        Merge the VCF columns by:
+        1) Getting all INFO fields with values
+        2) Getting all FORMAT fields from any sample with non-empty values
+        3) Uniqify GT now that bcftools merge is done
     '''
     #  ==========================
     #  Input variables
@@ -235,9 +295,8 @@ def main():
     #  ==========================
     #  Run prep
     #  ==========================
-    vcf_reader = read_vcf(vcf_in)
-    header = load_header(vcf_reader)
-    vcf_writer(header, vcf_reader, vcf_out_file)
+    bcf_in = read_vcf(vcf_in)
+    vcf_writer(bcf_in, vcf_out_file)
 
 
 

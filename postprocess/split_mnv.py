@@ -73,21 +73,24 @@ def write_file(bcf_in, bcf_out, tool):
             log.error('VCF file must have only one ALT per line')
             sys.exit(1)
         is_mnv = False
-        #  =================================
-        #  Currently assumes no anchor base
-        #  =================================
-#        start_pos = 1
-        # without anchor base
-        start_pos = 0
         if len(record.ref) > 1:
             if len(record.ref) == len(record.alts[0]):
+                #  =================================
+                #  determine anchor base
+                #  =================================
+                # without anchor base
+                start_pos = 0
+                # with anchor base
+                for alt in record.alts:
+                    if alt == record.ref:
+                        start_pos = 1
                 mnv_id = '_'.join([tool, record.contig, str(record.pos),
                                    record.ref, record.alts[0]])
                 refs = list(record.ref)
                 alts = list(record.alts[0])
                 orig_record = record.copy()
                 # print full record
-                record.pos = record.pos + 1
+                record.pos = record.pos + start_pos
                 record.ref = record.ref[start_pos:]
                 record.alts = [record.alts[0][start_pos:]]
                 exit_status = bcf_out.write(record)

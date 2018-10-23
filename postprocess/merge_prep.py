@@ -69,7 +69,7 @@ def remove_filters_header(bcf_out):
         Remove all filters except PASS
     '''
     for id in bcf_out.header.filters.keys():
-        if id != 'PASS':
+        if not id in ['PASS','SUPPORT']:
             bcf_out.header.filters.remove_header(id)
     return bcf_out
 
@@ -182,10 +182,10 @@ def main():
                               number='.',
                               type='String',
                               description='Name of the tool(s) apart from the main variant callers in the pipeline that support the variant')
-    bcf_out = pysam.VariantFile(out, 'w', header=bcf_in.header)
-    bcf_out = add_filter_header(bcf_out=bcf_out,
+    bcf_in = add_filter_header(bcf_out=bcf_in,
                               id='SUPPORT',
                               description='Variant from Validation caller')
+    bcf_out = pysam.VariantFile(out, 'w', header=bcf_in.header)
     if filter:
         bcf_out = remove_filters_header(bcf_out)
     write_file(bcf_in,
