@@ -542,21 +542,17 @@ def merge_callers(info, pipeline_steps):
                                                   shell_id=chrom,
                                                   new_script_file=False,
                                                   info=info)
-                #  =================
-                #  Compress files
-                #  =================
-                step_names = ['compress_vcf']
-                pipe.vcf = list(pipe.mnv_vcf)
-                pipe.vcf_compressed = [pipe.mnv_vcf[0] + '.gz']
-                pipe.vcf_compressed_index = [pipe.mnv_vcf[0] + '.gz.tbi']
-                step_names.append('index_vcf')
-                confirmed_lancet_compressed = list(pipe.vcf_compressed)
-                confirmed_lancet_compressed_index = list(pipe.vcf_compressed_index)
-                pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                  sample=pair_name,
-                                                  shell_id=chrom,
-                                                  new_script_file=False,
-                                                  info=info)
+                # =================================
+                # Merge sort variables
+                # =================================
+                step_name='gatk4_merge_sort_vcf'
+                step_names = [step_name]
+                pipe.dict = [info.genome_templates[info.reference]['dict']]
+                pipe.temp_chrom_vcfs = list(pipe.mnv_vcf)
+                pipe.sorted_vcf = [pipe.mnv_vcf[0] + '.gz']
+                pipe.sorted_vcf_idx = [pipe.mnv_vcf[0] + '.gz.tbi']
+                confirmed_lancet_compressed = list(pipe.sorted_vcf)
+                confirmed_lancet_compressed_index = list(pipe.sorted_vcf_idx)
                 #  =================
                 #  Compress files
                 #  =================
