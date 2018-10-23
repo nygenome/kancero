@@ -1675,13 +1675,13 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.read_length = str(args['read_length'])
         info.padding = str(about.padding)
         pipeline_steps = PipelineSNV_beta.run_pipeline(info)
+        caller_info = info
         # ========================
         # Merge files
         # ========================
 #        run_steps = []
         run_steps = ['deliver', 'prep', 'merge_callers',
-                     'lancet_confirm', 'annotate']
-#        run_steps = ['deliver', 'merge', 'annotate']
+                     'merge_chroms', 'annotate']
         info = pipe.Project(pipeline_steps=pipeline_steps,
                             pipe_name='',
                             out_dir=about.out_dir,
@@ -1701,8 +1701,11 @@ def pipeline_execute(args, about, genomes, pipelines):
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
-                            need_bams=False,
+                            need_bams=True,
                             testing=False)
+        for pair_name in info.pair_names:
+            info.pair_info[pair_name].tumor_final_bam = caller_info.pair_info[pair_name].tumor_final_bam
+            info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         Post_process.run_pipeline(info)
         # ========================
@@ -1722,10 +1725,12 @@ def pipeline_execute(args, about, genomes, pipelines):
         # ========================
         # Merge files
         # ========================
-#        run_steps = []
+#        run_steps = ['deliver', 'prep', 'merge_callers']
         run_steps = ['deliver', 'prep', 'merge_callers',
-                     'lancet_confirm', 'annotate']
-#        run_steps = ['deliver', 'merge', 'annotate']
+                     'merge_chroms', 'annotate']
+        # Interval list
+        if about.library == 'WGS':
+            about.interval_list = 'knownGene_intervals_bed' # add for lancet
         info = pipe.Project(pipeline_steps=[],
                             pipe_name='',
                             out_dir=about.out_dir,
@@ -1745,7 +1750,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
-                            need_bams=False,
+                            need_bams=True,
                             testing=False)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         Post_process.run_pipeline(info)
