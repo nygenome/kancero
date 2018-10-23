@@ -54,7 +54,7 @@ def main():
                 break
             else:
                 i += 1
-                new_dir = ''.join(temp_dir.split('_')[:-1]) + '_' + str(i)
+                new_dir = '_'.join(temp_dir.split('_')[:-1]) + '_' + str(i)
 
 ##########################################################################
 #####       Execute main unless script is simply imported     ############
