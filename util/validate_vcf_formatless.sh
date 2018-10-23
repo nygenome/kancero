@@ -6,7 +6,6 @@
 # https://github.com/EBIvariation/vcf-validator
 
 vcf=$1
-ignore_format=$2
 # pause because the cluster may report the job done before writting is finished
 #sleep 5
 
@@ -21,6 +20,7 @@ if [[ -s ${validator} ]]; then
         output=$(gunzip \
         -c \
         ${vcf} \
+        | sed 's/VCFv4.0/VCFv4.1/' \
         | \
         grep \
         -v 'HLA' \
@@ -35,6 +35,7 @@ if [[ -s ${validator} ]]; then
     elif [[ $vcf == *.vcf ]]; then
         output=$(cat \
         ${vcf} \
+        | sed 's/VCFv4.0/VCFv4.1/' \
         | \
         grep \
         -v 'HLA' \
@@ -70,9 +71,14 @@ fi
 # WARNING: only returns true for the header with no variants (because the format is not standard)!!!!!!!
 
 # ==========================
-#   Downstream Mutect2
+#   Downstream Mutect2 and Excavator2
 # ==========================
-success=$(grep "Line" <<< "${output}"| grep -v "Format is not a colon-separated list of alphanumeric strings" | grep -v "Lines" | wc -l)
+success=$(grep "Line" <<< "${output}" \
+        | grep -v "Format is not a colon-separated list of alphanumeric strings" \
+        | grep -v "Lines" \
+        | grep -v "Info field value is not a comma-separated list" \
+        | grep -v "Info key is not a sequence of alphanumeric and/or punctuation characters" \
+        | wc -l)
 if [ "$success" -eq "0" ];then
     success="True"
 else
