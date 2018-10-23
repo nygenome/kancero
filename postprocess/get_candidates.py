@@ -35,7 +35,8 @@ def filter_call(record):
         Filter calls to leave calls that may be
         supported by a second Lancet run.
     '''
-    if not 'lancet' in record.info['called_by'] and \
+    if 'called_by' in record.info.keys() and \
+            not 'lancet' in record.info['called_by'] and \
             record.info['num_callers'] == 1:
         if 'supported_by' in record.info.keys():
             if record.info['supported_by']:
