@@ -21,6 +21,7 @@ import pysam
 import pandas as pd
 import itertools
 import re
+import argparse
 ##########################################################################
 ##############                  Custom functions              ############
 ##########################################################################
@@ -101,15 +102,12 @@ def prep_record(record, tool, passing, support):
     return record
 
 
-def write_file(bcf_in, bcf_out, tool, filter=True):
+def write_file(bcf_in, bcf_out, tool, filter=True, support=False):
     '''
        Filter based on FILTER column,
        also filter lines with special characters in ALT/REF
     '''
     passing = False
-    support = False
-    if tool in ['mantaSV', 'manta']:
-        support = True
     for record in bcf_in.fetch():
         filters = record.filter.keys()
         #  ====================
@@ -155,18 +153,49 @@ def main():
     #  ==========================
     #  Input variables
     #  ==========================
-    vcf_file = sys.argv[1]
-    out = sys.argv[2]
-    tool = sys.argv[3]
-    
+    parser = argparse.ArgumentParser(
+                                     description='DESCRIPTION: Takes in a BAM \
+                                     file and opptionally a new list of \
+                                     chromosomes and returns reads that map to \
+                                     them (default is chr6 or 6). Command-line \
+                                     options that may be omitted (i.e. are NOT \
+                                     required) are shown in square brackets.')
+                                     #    Documentation parameters
+    parser.add_argument('-v', '--vcf',
+                        dest='vcf_file',
+                        help='VCF file',
+                        required=True)
+    parser.add_argument('-o', '--out',
+                        dest='out',
+                        help='Output VCF file',
+                        required=True)
+    parser.add_argument('-t', '--tool',
+                        dest='tool',
+                        choices=['strelka2',
+                                 'mutect2',
+                                 'svaba',
+                                 'lancet',
+                                 'manta'],
+                        help='Tool name',
+                        required=True)
+    parser.add_argument('-s', '--support',
+                        dest='support',
+                        help='Use if calls are only support calls',
+                        action='store_true')
+    parser.add_argument('-f', '--skip-filter',
+                        dest='skip_filter',
+                        help='Remove calls that are not PASS or SUPPORT',
+                        action='store_true')
+    args = parser.parse_args()
     filter = True
-    
-    assert os.path.isfile(vcf_file), 'Failed to find caller VCF call file :' + vcf_file
-    assert os.path.isdir(os.path.dirname(out)), 'Failed to find directory for ' + out
+    if args.skip_filter:
+        filter = False
+    assert os.path.isfile(args.vcf_file), 'Failed to find caller VCF call file :' + args.vcf_file
+    assert os.path.isdir(os.path.dirname(args.out)), 'Failed to find directory for ' + args.out
     #  ==========================
     #  Run prep
     #  ==========================
-    bcf_in = read_vcf(vcf_file)
+    bcf_in = read_vcf(args.vcf_file)
     bcf_in = add_info_header(bcf_out=bcf_in,
                               id='called_by',
                               number='.',
@@ -185,13 +214,14 @@ def main():
     bcf_in = add_filter_header(bcf_out=bcf_in,
                               id='SUPPORT',
                               description='Variant from Validation caller')
-    bcf_out = pysam.VariantFile(out, 'w', header=bcf_in.header)
+    bcf_out = pysam.VariantFile(args.out, 'w', header=bcf_in.header)
     if filter:
         bcf_out = remove_filters_header(bcf_out)
     write_file(bcf_in,
                bcf_out,
-               tool=tool,
-               filter=filter)
+               tool=args.tool,
+               filter=filter,
+               support=args.support)
 
 
 ##########################################################################

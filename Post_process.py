@@ -335,7 +335,10 @@ def prep(info, pipeline_steps):
             #  =================
             #  Prep VCF file
             #  =================
-            step_names.append('merge_prep')
+            if tool_name == 'manta':
+                step_names.append('merge_prep_support')
+            else:
+                step_names.append('merge_prep')
             pipe.merge_prep = parent_dir + '/postprocess/merge_prep.py'
             pipe.prep_caller_vcf = info.results.get_intermediate(info=info,
                                                                  pair_name=pair_name,
@@ -502,7 +505,7 @@ def merge_callers(info, pipeline_steps):
                 #  =================
                 #  Prep VCF file
                 #  =================
-                step_names.append('merge_prep')
+                step_names.append('merge_prep_support')
                 pipe.merge_prep = parent_dir + '/postprocess/merge_prep.py'
                 pipe.prep_caller_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'merge_prep' + '.v' + info.results.version + '.' + chrom + '.vcf']
                 #  =================
@@ -537,22 +540,22 @@ def merge_callers(info, pipeline_steps):
                 step_names.append('split_mnv')
                 pipe.split_mnvs = parent_dir + '/postprocess/split_mnv.py'
                 pipe.mnv_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'split_mnvs' + '.v' + info.results.version + '.' + chrom + '.vcf']
-                pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                  sample=pair_name,
-                                                  shell_id=chrom,
-                                                  new_script_file=False,
-                                                  info=info)
                 # =================================
                 # Merge sort variables
                 # =================================
                 step_name='gatk4_merge_sort_vcf'
-                step_names = [step_name]
+                step_names.append(step_name)
                 pipe.dict = [info.genome_templates[info.reference]['dict']]
                 pipe.temp_chrom_vcfs = list(pipe.mnv_vcf)
                 pipe.sorted_vcf = [pipe.mnv_vcf[0] + '.gz']
                 pipe.sorted_vcf_idx = [pipe.mnv_vcf[0] + '.gz.tbi']
                 confirmed_lancet_compressed = list(pipe.sorted_vcf)
                 confirmed_lancet_compressed_index = list(pipe.sorted_vcf_idx)
+                pipeline_steps += pipe.make_chain(step_names=step_names,
+                                                  sample=pair_name,
+                                                  shell_id=chrom,
+                                                  new_script_file=False,
+                                                  info=info)
                 #  =================
                 #  Compress files
                 #  =================
