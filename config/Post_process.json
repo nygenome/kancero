@@ -293,7 +293,7 @@
         "version": "'2.25.0'",
         "arguments":[["program"],
                      ["'intersect'"],
-                     ["'--header'"],
+                     ["'-header'"],
                      ["'-a'", "merged_chrom_vcf[0]"],
                      ["'-b'", "known_gene_bed[0]"],
                      ["'-v'"],

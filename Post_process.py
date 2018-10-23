@@ -436,6 +436,8 @@ def merge_callers(info, pipeline_steps):
                 #  start candidate list
                 #  =================
                 step_names.append('start_candidates')
+                interval_list_templates = pipe.read_template(parent_dir, 'config/interval_lists_references.json')
+                pipe.known_gene_bed = interval_list_templates[info.genome][info.interval_list]['bed']
                 pipe.known_gene_bed = [info.interval_list_file]
                 pipe.compressed_mnv_vcf = list(pipe.vcf_compressed)
                 pipe.start_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'start' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
@@ -743,7 +745,7 @@ def run_pipeline(info):
                                        pipeline_steps=pipeline_steps)
     info.pipe_name = 'merge_callers'
     info.cores = 8
-    info.h_vmem = '16G'
+    info.h_vmem = '40G'
     prior_run_steps=['prep']
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge_callers',
                                          filenamer=merge_callers,
