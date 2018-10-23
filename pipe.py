@@ -415,7 +415,7 @@ class Step(object):
         self.last_step = last_step
         self.testing = testing
         self.vcf_command = ''
-        self.command = ''
+        self.command = '# ' + self.step_name + '\n'
         self.qsub_commands_file = ''
         self.shell_script = ''
         self.chain_name = chain_name # can use to narrow wait_for selection
@@ -430,7 +430,7 @@ class Step(object):
         # =================================
         # Set enviroment
         # =================================
-        self.environment = self.step_template['environment']
+        self.environment = list(self.step_template['environment'])
         self.command += '\n'.join(self.environment) + '\n'
         # =================================
         # Verify former jobs
@@ -643,7 +643,9 @@ class Step(object):
                 parts.append(' '.join([eval(arg) for arg in sub_line]))
             except TypeError:
                 log.warning('go to next command line if a value is not defined',
-                            [eval(arg) for arg in sub_line])
+                            ' '.join([str(arg) for arg in sub_line]))
+                log.warning('evals to...',
+                            ' '.join([eval(arg) for arg in sub_line]))
                 pass # go to next command line if a value is not defined
         return parts
 
