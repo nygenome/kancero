@@ -390,6 +390,7 @@ def prep(info, pipeline_steps):
             # =================================
             step_name='gatk4_merge_sort_vcf'
             step_names = [step_name]
+            pipe.dict = [info.genome_templates[info.reference]['dict']]
             pipe.temp_chrom_vcfs = list(pipe.mnv_vcf)
             pipe.sorted_vcf = [pipe.mnv_vcf[0] + '.gz']
             pipe.sorted_vcf_idx = [pipe.mnv_vcf[0] + '.vcf.idx']
