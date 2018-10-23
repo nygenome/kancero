@@ -32,10 +32,8 @@
                 "union" : ""
             }
         },
-        "known_germline_variants" : {
-            "indel" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCh37_indels.txt",
-            "snv" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCh37_snvs.txt"
-        },
+        "known_germline_variants" : "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Common_Germline_variants/GRCH37/Final_file/gnomad-and-ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.normalized.modified.PASS.vcf.gz",
+        "panel_of_normals" : "/gpfs/commons/home/jshelton/Annotation/GRCh38/Exome_PON.vcf.gz",
         "preprocess" : {
             "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/Mills_and_1000G_gold_standard.indels.b37.vcf.gz","/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_phase1.indels.b37.vcf.gz"],
             "known_germline_for_bqsr" : ["/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/Mills_and_1000G_gold_standard.indels.b37.vcf.gz","/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_phase1.indels.b37.vcf.gz","/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/dbsnp_137.b37.vcf.gz"]
@@ -107,10 +105,8 @@
                 "union" : ""
             }
         },
-        "known_germline_variants" : {
-            "indel" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCh37_indels.txt",
-            "snv" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCh37_snvs.txt"
-        },
+        "known_germline_variants" : "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Common_Germline_variants/GRCH37/Final_file/gnomad-and-ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.normalized.modified.PASS.vcf.gz",
+        "panel_of_normals" : "/gpfs/commons/home/jshelton/Annotation/GRCh38/Exome_PON.vcf.gz",
         "preprocess" : {
             "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/Mills_and_1000G_gold_standard.indels.b37.vcf.gz","/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_phase1.indels.b37.vcf.gz"],
             "known_germline_for_bqsr" : ["/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/Mills_and_1000G_gold_standard.indels.b37.vcf.gz","/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_phase1.indels.b37.vcf.gz","/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/dbsnp_137.b37.vcf.gz"]
@@ -182,10 +178,8 @@
                 "union" : ""
             }
         },
-        "known_germline_variants" : {
-            "indel" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCh38_indels_temp.txt",
-            "snv" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCh38_snvs_temp.txt"
-        },
+        "known_germline_variants" : "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Common_Germline_variants/GRCH38/Final_file/gnomad-and-ALL_GRCh38_sites.20170504.normalized.modified.PASS.vcf.gz",
+        "panel_of_normals" : "/gpfs/commons/home/jshelton/Annotation/GRCh38/Exome_PON.vcf.gz",
         "facets_markers" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/FACETs_v0.5.2/dbsnp_137--1000Gp3.snv.union.uniq_GRCh38.vcf",
         "facets_genome" :"hg38",
         "gnomad_biallelic" : "/gpfs/commons/datasets/old-nygc-resources/gnomAD/gnomad_data/vcf/GRCh38/gnomad.genomes.r2.0.2.sites.ALL.liftover.b38.chr_af_pass_biallelic.vcf",
@@ -252,10 +246,8 @@
                 "union" : ""
             }
         },
-        "known_germline_variants" : {
-            "indel" : "/gpfs/commons/datasets/old-nygc-resources/Reference_genomes/Mus_musculus/NCBIM37.67/mgp.v2.indels.annot.final.vcf",
-            "snv" : "/gpfs/commons/datasets/old-nygc-resources/Reference_genomes/Mus_musculus/NCBIM37.67/mgp.v2.snps.annot.final.vcf"
-        },
+        "known_germline_variants" : "",
+        "panel_of_normals" : "",
         "preprocess" : {
             "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/Reference_genomes/Mus_musculus/NCBIM37.67/mgp.v2.indels.annot.final.vcf"],
             "known_germline_for_bqsr" : ["/gpfs/commons/datasets/old-nygc-resources/Reference_genomes/Mus_musculus/NCBIM37.67/mgp.v2.indels.annot.final.vcf", "/gpfs/commons/datasets/old-nygc-resources/Reference_genomes/Mus_musculus/NCBIM37.67/mgp.v2.snps.annot.final.vcf"]
@@ -298,10 +290,8 @@
                 "union" : ""
             }
         },
-        "known_germline_variants" : {
-            "indel" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCm38_indels.txt",
-            "snv" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCm38_snvs.txt"
-        },
+        "known_germline_variants" : "",
+        "panel_of_normals" : "",
         "preprocess" : {
             "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCm38_indels.txt"],
             "known_germline_for_bqsr" : ["/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCm38_indels.txt", "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCm38_snvs.txt"]
@@ -356,10 +346,8 @@
                 "union" : ""
             }
         },
-        "known_germline_variants" : {
-            "indel" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/00-All_indels.txt",
-            "snv" : "/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/00-All_snvs.txt"
-        },
+        "known_germline_variants" : "",
+        "panel_of_normals" : "",
         "preprocess" : {
             "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/00-All_chr_sort.dg.vcf.gz"],
             "known_germline_for_bqsr" : ["/gpfs/commons/datasets/old-nygc-resources/Rat_Rnor_6_0/internal/00-All_chr_sort.dg.vcf.gz"]
@@ -412,10 +400,8 @@
                 "union" : ""
             }
         },
-        "known_germline_variants" : {
-            "indel" : "",
-            "snv" : ""
-        },
+        "known_germline_variants" : "",
+        "panel_of_normals" : "",
         "preprocess" : {
             "known_germline_for_realign" : [""],
             "known_germline_for_bqsr" : ["/gpfs/commons/home/jshelton/data/rat/00-All.vcf.gz"]
