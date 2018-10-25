@@ -613,7 +613,10 @@ def merge_callers(info, pipeline_steps):
             step_names.append('filter_pon')
             pipe.filter_pon = parent_dir + '/postprocess/filter_pon.py'
             pipe.counts_chrom_vcf_gz = list(pipe.vcf_compressed)
-            pipe.pon_file = [info.genome_templates[info.reference]['panel_of_normals']]
+            if info.library == 'WGS':
+                pipe.pon_file = [info.genome_templates[info.reference]['panel_of_normals']['wgs']]
+            elif info.library == 'Exome':
+                pipe.pon_file = [info.genome_templates[info.reference]['panel_of_normals']['exome']]
             filter = '.pon'
             pipe.pon_out_file = [pipe.temp_chrom_dir[0] + '/' + pair_name + filter + '.' + 'final' + '.v' + info.results.version + '.vcf']
             #  =================
