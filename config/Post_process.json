@@ -257,6 +257,22 @@
                      ["tool"]],
         "output": [["mnv_vcf", "vcf_annotated"]]
     },
+    "remove_contig" :{
+        "name": "remove_contig",
+        "libraries" : ["WGS"],
+        "inhouse" : "True",
+        "dependencies" : [],
+        "environment": [],
+        "input_exist": [],
+        "input_runtime": [["remove_chrom_vcf", "txt"]],
+        "program": "remove_contig",
+        "version": "'1.0'",
+        "arguments":[["'python2.7'"],
+                     ["program"],
+                     ["remove_chrom_vcf[0]"],
+                     ["remove_chrom_vcf[0]"]],
+        "output": [["remove_chrom_vcf", "txt"]]
+    },
     "vcf_split" :{
         "name": "vcf_split",
         "libraries" : ["WGS", "Exome"],

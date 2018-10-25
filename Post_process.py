@@ -388,11 +388,21 @@ def prep(info, pipeline_steps):
                                               sample=pair_name,
                                               shell_id=tool_name + tool_type_suffix,
                                               info=info)
+            step_names = []
+            #  =================
+            #  Remove svaba disordered contigs
+            #  =================
+            # remove after Split multi-allelic b/c bcftools will add back contigs missing the length
+            # remove after Split MNVs because must be indexed to be without contigs section
+            if tool_name == 'svaba':
+                step_names.append('remove_contig')
+                pipe.remove_contig = parent_dir + '/util/remove_contig.py'
+                pipe.remove_chrom_vcf = list(pipe.mnv_vcf)
             # =================================
             # Merge sort variables
             # =================================
             step_name='gatk4_merge_sort_vcf'
-            step_names = [step_name]
+            step_names.append(step_name)
             pipe.dict = [info.genome_templates[info.reference]['dict']]
             pipe.temp_chrom_vcfs = list(pipe.mnv_vcf)
             pipe.sorted_vcf = [pipe.mnv_vcf[0] + '.gz']
@@ -764,7 +774,7 @@ def run_pipeline(info):
     info.pipe_name = 'annotate'
     info.cores = 2
     info.h_vmem = '32G'
-    prior_run_steps=['merge']
+    prior_run_steps=['merge_chroms']
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate',
                                       filenamer=annotate,
                                       prior_segements=prior_run_steps,
