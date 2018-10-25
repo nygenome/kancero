@@ -154,10 +154,17 @@ def main():
     #  Input variables
     #  ==========================
     parser = argparse.ArgumentParser(
-                                     description='DESCRIPTION: Takes in a BAM \
-                                     file and opptionally a new list of \
-                                     chromosomes and returns reads that map to \
-                                     them (default is chr6 or 6). Command-line \
+                                     description='DESCRIPTION: Takes in a VCF \
+                                     file and preps the file by: \
+                                     1) add tool + "_" to all INFO and FORMAT def lines \
+                                     2) "TYPE" is added \
+                                     3) "called_by" is added \
+                                     4) "num_callers" is added \
+                                     5) filter lines with special characters in REF/ALT (e.g. <DEL> in manta) \
+                                     6) fill in "TYPE", "called_by", "num_callers" \
+                                     7) "SUPPORT" FILTER line is added \
+                                     8) non "PASS"/"SUPPORT" FILTER lines are removed (if not skip-filter) \
+                                     . Command-line \
                                      options that may be omitted (i.e. are NOT \
                                      required) are shown in square brackets.')
                                      #    Documentation parameters
