@@ -450,8 +450,7 @@ def merge_callers(info, pipeline_steps):
                 #  =================
                 step_names.append('start_candidates')
                 interval_list_templates = pipe.read_template(parent_dir, 'config/interval_lists_references.json')
-                pipe.known_gene_bed = interval_list_templates[info.reference][info.interval_list]['bed']
-                pipe.known_gene_bed = [info.interval_list_file]
+                pipe.known_gene_bed = [interval_list_templates[info.reference][info.interval_list]['bed']]
                 pipe.compressed_mnv_vcf = list(pipe.vcf_compressed)
                 pipe.start_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'start' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
                 #  =================
@@ -550,6 +549,14 @@ def merge_callers(info, pipeline_steps):
                 step_names.append('split_mnv')
                 pipe.split_mnvs = parent_dir + '/postprocess/split_mnv.py'
                 pipe.mnv_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'split_mnvs' + '.v' + info.results.version + '.' + chrom + '.vcf']
+                #  =================
+                #  Remove lancet disordered contigs
+                #  =================
+                # remove after Split multi-allelic b/c bcftools will add back contigs missing the length
+                # remove after Split MNVs because must be indexed to be without contigs section
+                step_names.append('remove_contig')
+                pipe.remove_contig = parent_dir + '/util/remove_contig.py'
+                pipe.remove_chrom_vcf = list(pipe.mnv_vcf)
                 # =================================
                 # Merge sort variables
                 # =================================

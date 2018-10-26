@@ -475,9 +475,9 @@
         "version": "'0.1'",
         "arguments":[["'python'"],
                      ["program"],
-                     ["pon_file[0]"],
-                     ["counts_chrom_vcf_gz[0]"],
-                     ["pon_out_file[0]"]],
+                     ["'--bed'", "pon_file[0]"],
+                     ["'--vcf'", "counts_chrom_vcf_gz[0]"],
+                     ["'--out'", "pon_out_file[0]"]],
         "output": [["pon_out_file", "vcf_annotated"]]
     },
     "filter_vcf" :{
