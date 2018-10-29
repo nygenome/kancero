@@ -1,0 +1,107 @@
+#!/usr/bin/env python
+#	USAGE: python annotate_id.py VCF VCF_OUT
+#   DESCRIPTION: Annotates files by adding information about the
+# CosmicID to the ID field.
+################################################################################
+##################### COPYRIGHT ################################################
+# New York Genome Center
+
+# SOFTWARE COPYRIGHT NOTICE AGREEMENT
+# This software and its documentation are copyright (2018) by the New York
+# Genome Center. All rights are reserved. This software is supplied without
+# any warranty or guaranteed support whatsoever. The New York Genome Center
+# cannot be responsible for its use, misuse, or functionality.
+# Version: 0.1
+# Author: Jennifer M Shelton
+##################### /COPYRIGHT ###############################################
+################################################################################
+
+#  export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/bin:$PATH
+# . /gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/etc/profile.d/conda.sh
+# conda activate kancero
+
+import sys
+import os
+import logging as log
+import pysam
+import itertools
+##########################################################################
+##############                  Custom functions              ############
+##########################################################################
+
+
+def read_vcf(vcf_file):
+    '''
+        Read in annotated VCF file.
+    '''
+    bcf_in = pysam.VariantFile(vcf_file)  # auto-detect input format
+    return bcf_in
+
+
+def get_csq_columns(bcf_in):
+    '''
+        get column names from the bar
+        separated CSQ VEP annotation
+        results. CSQ are Consequence
+        annotations from Ensembl VEP.
+        '''
+    csq_columns = bcf_in.header.info['CSQ'].description.split()[-1].split('|') # grab the definitions
+    return csq_columns
+
+
+def get_ID(record, csq_columns):
+    '''
+        Get new ID results is a Cosmic Coding or non-coding result is available.
+    '''
+    csq_values = record.info['CSQ'][0].split('|')
+    csq_dict = dict(itertools.izip(csq_columns, csq_values))
+    coding_ids = [csq_dict['CosmicCoding'].replace('&', ';')]
+    noncoding_ids = [csq_dict['CosmicNonCoding'].replace('&', ';')]
+    ids = ';'.join([id for id in coding_ids + noncoding_ids if not id == ''])
+    return ids
+
+
+def modify_record(record, csq_columns):
+    '''
+        Add new ID field to records as needed
+    '''
+    # 'CosmicCoding', 'CosmicNonCoding'
+    ids = get_ID(record, csq_columns)
+    if ids != '':
+        record.id = ids
+    return record
+
+
+
+def write_vcf(bcf_in, vcf_out_file, csq_columns):
+    '''
+        Write out the VCF
+    '''
+    bcf_out = pysam.VariantFile(vcf_out_file, 'w', header=bcf_in.header)
+    for record in bcf_in.fetch():
+        record = modify_record(record, csq_columns)
+        exit_status = bcf_out.write(record)
+        if exit_status != 0:
+            print(exit_status)
+
+
+def main():
+    '''
+        Annotates files by adding information about the
+        Cosmic coding and non-coding entries to the ID column
+    '''
+    vcf_file = sys.argv[1]
+    vcf_out_file = sys.argv[2]
+    assert os.path.isfile(vcf_file), 'Failed to find caller VCF call file :' + vcf_file
+    assert os.path.isdir(os.path.dirname(vcf_out_file)), 'Failed to find directory for ' + vcf_out_file
+    bcf_in = read_vcf(vcf_file)
+    csq_columns = get_csq_columns(bcf_in)
+    write_vcf(bcf_in, vcf_out_file, csq_columns)
+
+
+##########################################################################
+#####       Execute main unless script is simply imported     ############
+#####                for individual functions                 ############
+##########################################################################
+if __name__ == '__main__':
+    main()
