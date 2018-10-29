@@ -142,11 +142,11 @@ def main():
     '''
         Prepare the VCF file for merging by:
         1) add tool + '_' to all INFO and FORMAT def lines
-        2) 'TYPE' is added
-        3) 'called_by' is added
-        4) 'num_callers' is added
+        2) 'TYPE' is added to header
+        3) 'called_by' is added and filled in
+        4) 'num_callers' is added and filled in
         5) filter lines with special characters in REF/ALT (e.g. <DEL> in manta)
-        6) fill in 'TYPE', 'called_by', 'num_callers'
+        6) fill in 'called_by', 'num_callers'
         7) 'SUPPORT' FILTER line is added
         8) non 'PASS'/'SUPPORT' FILTER lines are removed (if filter)
     '''
