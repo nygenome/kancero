@@ -153,12 +153,12 @@ def __main__():
             varID=":".join([CHROM,POS,REF,ALT])
             if varID in mnv_filter:
                 if FILTER != "PASS":
-                    FILTER=FILTER+","+mnv_filter[varID]
+                    FILTER=FILTER+";"+mnv_filter[varID]
                 else:
                     FILTER=mnv_filter[varID]
             if varID in uac_filter:
                 if FILTER != "PASS":
-                    FILTER=FILTER+","+uac_filter[varID]
+                    FILTER=FILTER+";"+uac_filter[varID]
                 else:
                     FILTER=uac_filter[varID]
             if varID in add_supported_by:
