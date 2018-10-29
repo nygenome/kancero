@@ -55,8 +55,7 @@ def test_af(record, alt_index, af=0.01):
     return False
 
 
-
-def is_germline(germ_in, record, alt):
+def is_germline(germ_in, record, alt, af=0.01):
     '''
         Check if matching variant is in the GRM VCF.
     '''
@@ -64,7 +63,7 @@ def is_germline(germ_in, record, alt):
         germline = False
         if germ_record.ref == record.ref:
             for alt_index, germ_alt in enumerate(germ_record.alts):
-                if test_af(germ_record, alt_index, af=0.01):
+                if test_af(germ_record, alt_index, af=af):
                     if germ_alt == alt:
                         germline = True
         return germline
