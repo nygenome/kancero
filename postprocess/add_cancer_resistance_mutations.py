@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python
 #	USAGE: python download_cosmic.py
 #   DESCRIPTION: Downloads files from COSMIC databases.
@@ -218,7 +219,8 @@ def main():
     genome = sys.argv[2]
     vcf_file = sys.argv[3]
     out = sys.argv[4]
-
+    assert os.path.isfile(vcf_file), 'Failed to find caller VCF call file :' + vcf_file
+    assert os.path.isdir(os.path.dirname(out)), 'Failed to find directory for ' + out
     cosmic_resistance = read_cosmic(cosmic_resistance_file)
     bcf_in = read_vcf(vcf_file)
     bcf_in = modify_header(bcf_in)
