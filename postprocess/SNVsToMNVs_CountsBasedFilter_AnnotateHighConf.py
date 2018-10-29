@@ -77,15 +77,15 @@ def __main__():
                     and tumor_format_dict['DP'] != "." \
                     and normal_format_dict['DP'] != ".":
                 if float(tumor_format_dict['AF']) < MIN_T_VAF:
-                    uac_filter[varID]=uac_filter[varID]+",LowTumorVAF" if varID in uac_filter else "LowTumorVAF"
+                    uac_filter[varID]=uac_filter[varID]+";LowTumorVAF" if varID in uac_filter else "LowTumorVAF"
                 if float(tumor_format_dict['AF'])>0 \
                         and (float(normal_format_dict['AF']) > MAX_N_VAF \
                         or float(normal_format_dict['AF'])>=float(tumor_format_dict['AF'])):
-                    uac_filter[varID]=uac_filter[varID]+",HighNormalVAF" if varID in uac_filter else "HighNormalVAF"
+                            uac_filter[varID]=uac_filter[varID]+";HighNormalVAF" if varID in uac_filter else "HighNormalVAF"
                 if int(tumor_format_dict['DP']) < MIN_T_DP:
-                    uac_filter[varID]=uac_filter[varID]+",LowTumorDP" if varID in uac_filter else "LowTumorDP"
+                    uac_filter[varID]=uac_filter[varID]+";LowTumorDP" if varID in uac_filter else "LowTumorDP"
                 if int(normal_format_dict['DP']) < MIN_N_DP:
-                    uac_filter[varID]=uac_filter[varID]+",LowNormalDP" if varID in uac_filter else "LowNormalDP"
+                    uac_filter[varID]=uac_filter[varID]+";LowNormalDP" if varID in uac_filter else "LowNormalDP"
             if varID in uac_filter:
                 print(varID, uac_filter[varID], tumor_format_dict['DP'],
                       normal_format_dict['DP'], tumor_format_dict['AF'],
@@ -133,9 +133,6 @@ def __main__():
                     additional_snv_callers=list(set(mnv_callers)^set(snv_callers))
                     add_supported_by[varID]=",".join([s + "_SNVs" for s in additional_snv_callers])
 
-    header["FILTER"]=[] ## Remove all of the FILTER lines from VCF header ##
-    header["FILTER"].append('##FILTER=<ID=PASS,Description="All filters passed">')
-    header["FILTER"].append('##FILTER=<ID=SUPPORT,Description="Variant from Validation caller">')
     header["FILTER"].append('##FILTER=<ID=PartOfMNV,Description="The candidate SNV is part of a MNV">')
     header["FILTER"].append('##FILTER=<ID=SplitToSNVs,Description="The candidate MNV is now split into multiple SNVs">')
     header["FILTER"].append('##FILTER=<ID=LowTumorVAF,Description="VAF of variant in tumor sample is less than {0} (as computed by NYGC\'s pileup method)">'.format(MIN_T_VAF))
