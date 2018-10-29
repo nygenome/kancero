@@ -76,7 +76,7 @@ def test_read_bed():
         Test that import is correct.
     '''
     input = Input()
-    bed_in = filter_pon.read_bed(input.bed_file)
+    bed_in = filter_pon.read_bed(input.bed_file, chrom=None)
     print(bed_in.head())
     print('Correct :')
     print(input.bed_in.head())
@@ -88,7 +88,7 @@ def test_filter_bed_num():
         Test that num filter is correct when some results are still unfiltered.
     '''
     input = Input()
-    bed_in = filter_pon.read_bed(input.bed_file)
+    bed_in = filter_pon.read_bed(input.bed_file, chrom=None)
     bed_in_filtered = filter_pon.filter_bed(input.bed_in, input.filter_func,
                                             input.key, input.low_value, input.rule)
     correct = pd.read_pickle(parent_dir + '/data/bed_in_filtered.pkl')
@@ -103,7 +103,7 @@ def test_filter_bed_num_high():
         Test that num filter is correct when some results are still unfiltered.
         '''
     input = Input()
-    bed_in = filter_pon.read_bed(input.bed_file)
+    bed_in = filter_pon.read_bed(input.bed_file, chrom=None)
     bed_in_filtered = filter_pon.filter_bed(input.bed_in, input.filter_func,
                                             input.key, input.high_value, input.rule)
     correct = pd.read_pickle(parent_dir + '/data/bed_in_empty_filtered.pkl')
@@ -119,7 +119,7 @@ def test_filter_bed_str_eq():
     '''
     input = Input()
     filter_func = input.functions['compare_str']
-    bed_in = filter_pon.read_bed(input.bed_file)
+    bed_in = filter_pon.read_bed(input.bed_file, chrom=None)
     bed_in_filtered = filter_pon.filter_bed(input.bed_in, filter_func,
                                             input.str_key, value='chr1',
                                             rule='eq')
@@ -136,7 +136,7 @@ def test_filter_bed_str_ne():
     '''
     input = Input()
     filter_func = input.functions['compare_str']
-    bed_in = filter_pon.read_bed(input.bed_file)
+    bed_in = filter_pon.read_bed(input.bed_file, chrom=None)
     bed_in_filtered = filter_pon.filter_bed(input.bed_in, filter_func,
                                             input.str_key, value='chr1',
                                             rule='ne')

@@ -39,11 +39,9 @@ def read_bed(bed_file, chrom):
     '''
     bed_in = pd.read_csv(bed_file, sep = '\t')  # auto-detect input format
     assert 'TotalUniqueSamples' in list(bed_in.columns), 'BED file missing TotalUniqueSamples column'
-    print(chrom)
     if chrom:
         bed_in = bed_in[(bed_in['#CHROM'] == chrom)].copy()
     bed_in['TotalUniqueSamples'] = bed_in['TotalUniqueSamples'].astype('int64')
-    print(bed_in.head())
     return bed_in
 
 
