@@ -48,6 +48,7 @@ def __main__():
     seen_info_header=0
     for line in content:
         line=line.strip()
+        # parse metadata
         if line.startswith("##"):
             meta_pattern = re.compile(r'''##(?P<key>.+?)=(?P<val>.+)''')
             m=meta_pattern.match(line)
@@ -55,32 +56,45 @@ def __main__():
             if keyid not in header:
                 header[keyid]=[]
             header[keyid].append(line)
+        # parse chrom header
         elif line.startswith("#CHROM"):
             header['col_headers']=[line]
+        # parse records
         else:
             (CHROM,POS,ID,REF,ALT,QUAL,FILTER,INFO,FORMAT,NORMAL,TUMOR)=line.strip().split("\t")
-
             info_pattern=re.compile('(\w+)\=([^;]+)')
             info_dict=dict(info_pattern.findall(INFO))
-	    normal_format_dict=dict(zip(FORMAT.split(":"),NORMAL.split(":")))
-	    tumor_format_dict=dict(zip(FORMAT.split(":"),TUMOR.split(":")))
-	    varID=":".join([CHROM,POS,REF,ALT])
-	    ###### Allele count specific filters #######
-	    if 'AF' in tumor_format_dict and 'AF' in normal_format_dict and 'DP' in tumor_format_dict and 'DP' in normal_format_dict and tumor_format_dict['AF'] != "." and normal_format_dict['AF'] != "." and tumor_format_dict['DP'] != "." and normal_format_dict['DP'] != ".":
-		if float(tumor_format_dict['AF']) < MIN_T_VAF:
-		    uac_filter[varID]=uac_filter[varID]+",LowTumorVAF" if varID in uac_filter else "LowTumorVAF"
-		if float(tumor_format_dict['AF'])>0 and (float(normal_format_dict['AF']) > MAX_N_VAF or float(normal_format_dict['AF'])>=float(tumor_format_dict['AF'])):
-		    uac_filter[varID]=uac_filter[varID]+",HighNormalVAF" if varID in uac_filter else "HighNormalVAF"
-		if int(tumor_format_dict['DP']) < MIN_T_DP:
-		    uac_filter[varID]=uac_filter[varID]+",LowTumorDP" if varID in uac_filter else "LowTumorDP"
-		if int(normal_format_dict['DP']) < MIN_N_DP:
-		    uac_filter[varID]=uac_filter[varID]+",LowNormalDP" if varID in uac_filter else "LowNormalDP"
-
-	    if varID in uac_filter:
-		print varID, uac_filter[varID], tumor_format_dict['DP'], normal_format_dict['DP'], tumor_format_dict['AF'],normal_format_dict['AF']
-	    ### check if variant is an MNV or part of MNV ##
-            if "MNV_ID" in info_dict and "TYPE" in info_dict:
+            normal_format_dict=dict(zip(FORMAT.split(":"),NORMAL.split(":")))
+            tumor_format_dict=dict(zip(FORMAT.split(":"),TUMOR.split(":")))
+            varID=":".join([CHROM,POS,REF,ALT])
+            ###### Allele count specific filters #######
+            if 'AF' in tumor_format_dict \
+                    and 'AF' in normal_format_dict \
+                    and 'DP' in tumor_format_dict \
+                    and 'DP' in normal_format_dict \
+                    and tumor_format_dict['AF'] != "." \
+                    and normal_format_dict['AF'] != "." \
+                    and tumor_format_dict['DP'] != "." \
+                    and normal_format_dict['DP'] != ".":
+                if float(tumor_format_dict['AF']) < MIN_T_VAF:
+                    uac_filter[varID]=uac_filter[varID]+",LowTumorVAF" if varID in uac_filter else "LowTumorVAF"
+                if float(tumor_format_dict['AF'])>0 \
+                        and (float(normal_format_dict['AF']) > MAX_N_VAF \
+                        or float(normal_format_dict['AF'])>=float(tumor_format_dict['AF'])):
+                    uac_filter[varID]=uac_filter[varID]+",HighNormalVAF" if varID in uac_filter else "HighNormalVAF"
+                if int(tumor_format_dict['DP']) < MIN_T_DP:
+                    uac_filter[varID]=uac_filter[varID]+",LowTumorDP" if varID in uac_filter else "LowTumorDP"
+                if int(normal_format_dict['DP']) < MIN_N_DP:
+                    uac_filter[varID]=uac_filter[varID]+",LowNormalDP" if varID in uac_filter else "LowNormalDP"
+            if varID in uac_filter:
+                print(varID, uac_filter[varID], tumor_format_dict['DP'],
+                      normal_format_dict['DP'], tumor_format_dict['AF'],
+                      normal_format_dict['AF'])
+            ### check if variant is an MNV or part of MNV ##
+            if "MNV_ID" in info_dict \
+                    and "TYPE" in info_dict:
                 #varID=":".join([CHROM,POS,REF,ALT])
+                # type may not be MNV if an SNV also existed in the merge
                 if info_dict["TYPE"]=="MNV":
                     MNV[varID]=info_dict
                     MNV[varID]["SNVs"]=[]
@@ -98,18 +112,22 @@ def __main__():
         MNV_ID=[]
         keep_mnv=1
         for snvID in MNV[varID]["SNVs"]:
-	    if "called_by" in SNV[snvID]:
+            print(SNV)
+            if "called_by" in SNV[snvID]:
                 called_by.append(SNV[snvID]["called_by"])
             if "supported_by" in SNV[snvID]:
                 supported_by.append(SNV[snvID]["supported_by"])
             MNV_ID.append(SNV[snvID]["MNV_ID"])
-        if len(set(called_by)) > 1 or len(set(supported_by)) > 1 or len(set(MNV_ID))>1 or set(MNV_ID) != set([MNV[varID]["MNV_ID"]]):
+        if len(set(called_by)) > 1 \
+                or len(set(supported_by)) > 1 \
+                or len(set(MNV_ID))>1 \
+                or set(MNV_ID) != set([MNV[varID]["MNV_ID"]]):
             mnv_filter[varID]="SplitToSNVs"
         else:
             for snvID in MNV[varID]["SNVs"]:
                 mnv_filter[snvID]="PartOfMNV"
             snv_callers=called_by[0].split(",")
-	    if "called_by" in MNV[varID]:
+            if "called_by" in MNV[varID]:
                 mnv_callers=MNV[varID]["called_by"].split(",")
                 if len(set(mnv_callers)) < len(set(snv_callers)):
                     additional_snv_callers=list(set(mnv_callers)^set(snv_callers))
@@ -132,36 +150,40 @@ def __main__():
         if line.startswith("#"):
             continue
         else:
-            (CHROM,POS,ID,REF,ALT,QUAL,FILTER,INFO,FORMAT,NORMAL,TUMOR)=line.strip().split("\t")
+            (CHROM,POS,ID,REF,ALT,QUAL,FILTER,INFO,FORMAT,NORMAL,TUMOR) = line.strip().split("\t")
             info_pattern=re.compile('(\w+)\=([^;]+)')
             info_dict=dict(info_pattern.findall(INFO))
             varID=":".join([CHROM,POS,REF,ALT])
             if varID in mnv_filter:
-		if FILTER != "PASS":
-		    FILTER=FILTER+","+mnv_filter[varID]
-		else:
+                if FILTER != "PASS":
+                    FILTER=FILTER+","+mnv_filter[varID]
+                else:
                     FILTER=mnv_filter[varID]
-	    if varID in uac_filter:
-		if FILTER != "PASS":
-		    FILTER=FILTER+","+uac_filter[varID]
-		else:
-		    FILTER=uac_filter[varID]
+            if varID in uac_filter:
+                if FILTER != "PASS":
+                    FILTER=FILTER+","+uac_filter[varID]
+                else:
+                    FILTER=uac_filter[varID]
             if varID in add_supported_by:
                 if "supported_by" in info_dict:
-                    info_dict["supported_by"]=info_dict["supported_by"]+","+add_supported_by[varID]
+                    info_dict["supported_by"] = info_dict["supported_by"]+","+add_supported_by[varID]
                 else:
-                    info_dict["supported_by"]=add_supported_by[varID]
+                    info_dict["supported_by"] = add_supported_by[varID]
             info_text_list=[]
             for key in sorted(info_dict.iterkeys()):
                 info_text_list.append('{0}={1}'.format(key,info_dict[key]))
             INFO=";".join(info_text_list)
-            if "num_callers" in info_dict and FILTER=="PASS":
-		num_callers=int(info_dict["num_callers"])
-		if num_callers>1 or "supported_by" in info_dict:
-		    INFO=INFO+";HighConfidence"
-            o.write("\t".join([CHROM,POS,ID,REF,ALT,QUAL,FILTER,INFO,FORMAT,NORMAL,TUMOR])+"\n")    
+            if "num_callers" in info_dict \
+                    and FILTER=="PASS":
+                num_callers=int(info_dict["num_callers"])
+                if num_callers>1 or "supported_by" in info_dict:
+                    INFO=INFO+";HighConfidence"
+            o.write("\t".join([CHROM,POS,ID,REF,
+                               ALT,QUAL,FILTER,
+                               INFO,FORMAT,NORMAL,
+                               TUMOR])+"\n")
     o.close()
-    f.close()             
+    f.close()
 
 if __name__ == "__main__":
     __main__()
