@@ -393,7 +393,7 @@ def prep(info, pipeline_steps):
             #  Remove svaba disordered contigs
             #  =================
             # remove after Split multi-allelic b/c bcftools will add back contigs missing the length
-            # remove after Split MNVs because must be indexed to be without contigs section
+            # remove after Split MNVs because must be indexed to be without contigs section_
             if tool_name == 'svaba':
                 step_names.append('remove_contig')
                 pipe.remove_contig = parent_dir + '/util/remove_contig.py'
@@ -617,19 +617,12 @@ def merge_callers(info, pipeline_steps):
                                               new_script_file=new_script_file,
                                               info=info)
             #  =================
-            #  Compress files THIS WILL GO!!!!
-            #  =================
-            step_names = ['compress_vcf']
-            pipe.vcf = list(pipe.counts_chrom_vcf)
-            pipe.vcf_compressed = [pipe.counts_chrom_vcf[0] + '.gz']
-            pipe.vcf_compressed_index = [pipe.counts_chrom_vcf[0] + '.gz.tbi']
-            step_names.append('index_vcf')
-            #  =================
-            #  Filter Panel of Normals (PON) THIS WILL CHANGE!!!!
+            #  Filter Panel of Normals (PON)
             #  =================
             step_names.append('filter_pon')
             pipe.filter_pon = parent_dir + '/postprocess/filter_pon.py'
-            pipe.counts_chrom_vcf_gz = list(pipe.vcf_compressed)
+            pipe.counts_chrom_vcf = list(pipe.counts_chrom_vcf)
+            pipe.chrom = chrom
             if info.library == 'WGS':
                 pipe.pon_file = [info.genome_templates[info.reference]['panel_of_normals']['wgs']]
             elif info.library == 'Exome':

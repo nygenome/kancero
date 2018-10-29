@@ -33,13 +33,17 @@ def read_vcf(vcf_file):
     return bcf_in
 
 
-def read_bed(bed_file):
+def read_bed(bed_file, chrom):
     '''
         Read in BED file. Require TotalUniqueSamples be integers.
     '''
     bed_in = pd.read_csv(bed_file, sep = '\t')  # auto-detect input format
     assert 'TotalUniqueSamples' in list(bed_in.columns), 'BED file missing TotalUniqueSamples column'
+    print(chrom)
+    if chrom:
+        bed_in = bed_in[(bed_in['#CHROM'] == chrom)].copy()
     bed_in['TotalUniqueSamples'] = bed_in['TotalUniqueSamples'].astype('int64')
+    print(bed_in.head())
     return bed_in
 
 
@@ -199,6 +203,10 @@ def main():
                         nargs='+',
                         help='Value(s) used to compare to custom filter',
                         default=[False])
+    parser.add_argument('-c', '--chrom',
+                        dest='chrom',
+                        help='Chrom used for filtering',
+                        default=False)
     args = parser.parse_args()
     assert os.path.isfile(args.vcf_file), 'Failed to find caller VCF call file :' + args.vcf_file
     assert os.path.isdir(os.path.dirname(args.out)), 'Failed to find directory for ' + args.out
@@ -219,7 +227,7 @@ def main():
     rule = 'gt'
     value = int(args.default)
 
-    bed_in = read_bed(bed_file)
+    bed_in = read_bed(bed_file, args.chrom)
     test_rules(filter_func, rule)
     bed_in_filtered = filter_bed(bed_in, filter_func, key, value, rule)
     # optional_filters
