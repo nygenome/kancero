@@ -93,6 +93,7 @@ def write_file(bcf_in, bcf_out, tool):
                 record.pos = record.pos + start_pos
                 record.ref = record.ref[start_pos:]
                 record.alts = [record.alts[0][start_pos:]]
+                record.info['TYPE'] = 'MNV'
                 record.info['MNV_ID'] = [mnv_id] # change if never multi-allelic
                 exit_status = bcf_out.write(record)
                 if exit_status != 0:
@@ -103,7 +104,7 @@ def write_file(bcf_in, bcf_out, tool):
                     new_record.ref = refs[i]
                     new_record.alts = [alts[i]]
                     new_record.pos = orig_record.pos + i
-                    new_record.info['TYPE'] = 'MNV' # change if multi-allelic
+                    new_record.info['TYPE'] = 'SNV' # change if multi-allelic
                     new_record.info['MNV_ID'] = [mnv_id] # change if never multi-allelic
                     exit_status = bcf_out.write(new_record)
                     if exit_status != 0:
