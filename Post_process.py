@@ -724,10 +724,10 @@ def annotate(info, pipeline_steps):
         step_names.append('annotate_id')
         pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
         pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
-        step_names.append('chasmplus')
-        pipe.chasmplus_version = info.genome_templates[info.reference]['annotation']['chasmplus_version']
-        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.chasmplus.vep.annotated.vcf']
-        pipe.out_basename = os.path.basename(pipe.vcf_annotated_chasmplus[0])
+#        step_names.append('chasmplus')
+#        pipe.chasmplus_version = info.genome_templates[info.reference]['annotation']['chasmplus_version']
+#        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.chasmplus.vep.annotated.vcf']
+#        pipe.out_basename = os.path.basename(pipe.vcf_annotated_chasmplus[0])
         # =========
         # final VCF
         # =========
