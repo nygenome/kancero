@@ -63,6 +63,12 @@ def get_CancerGeneCensus(record, csq_columns, cancer_gene_census):
     '''
         Get new INFO field results.
     '''
+#    Example results:
+#    ('Mutation Types', 'A')
+#    ('Mutation Types', 'A, O, Mis')
+#    ('Mutation Types', 'F, Mis')
+#    ('Mutation Types', 'F; Mis')
+#    ('Mutation Types', 'Promoter Mis')
     csq_values = record.info['CSQ'][0].split('|')
     csq_dict = dict(itertools.izip(csq_columns, csq_values))
     CancerGeneCensus_list = []
@@ -77,6 +83,8 @@ def get_CancerGeneCensus(record, csq_columns, cancer_gene_census):
             else:
                 result = ''
         result = convert_numpy(result).replace(', ', ',')
+        result = result.replace('; ', ',') # database has highly variable entries
+        result = result.strip() # remove leading or trailing whitespace
         result = result.replace(' ', '_')
         CancerGeneCensus_list.append(result)
     CancerGeneCensus = ('|').join(CancerGeneCensus_list)
