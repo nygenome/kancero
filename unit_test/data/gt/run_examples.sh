@@ -1,7 +1,7 @@
 
-cd "$(dirname "$0")/gt"
+cd "$(dirname "$0")"
 
-export PATH=/nfs/sw/bcftools/bcftools-1.8/bin:/nfs/sw/bcftools/bcftools-1.8:/nfs/sw/htslib/htslib-1.9/lib:/nfs/sw/htslib/htslib-1.8/include:/nfs/sw/htslib/htslib-1.8/devel:/nfs/sw/htslib/htslib-1.9/htslib:/nfs/sw/htslib/htslib-1.8/bin:/nfs/sw/htslib/htslib-1.8:$PATH
+export PATH=/nfs/sw/bcftools/bcftools-1.8/bin:/nfs/sw/bcftools/bcftools-1.8:/nfs/sw/htslib/htslib-1.8/lib:/nfs/sw/htslib/htslib-1.8/include:/nfs/sw/htslib/htslib-1.8/devel:/nfs/sw/htslib/htslib-1.8/htslib:/nfs/sw/htslib/htslib-1.8/bin:/nfs/sw/htslib/htslib-1.8:$PATH
 export LD_LIBRARY_PATH=/nfs/sw/htslib/htslib-1.8/devel:/nfs/sw/htslib/htslib-1.8/lib:/nfs/sw/htslib/htslib-1.8
 export HTSLIB_DIR=/nfs/sw/htslib/htslib-1.8
 
