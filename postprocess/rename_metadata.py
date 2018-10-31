@@ -1,7 +1,6 @@
 #!/usr/bin/env python2.7
-# USAGE: rename_vcf.py VCF_IN VCF_OUT NORMAL TUMOR PREFIX
-# DESCRIPTION: Print a VCF file with the sample order indicated in the 3rd
-# and 4th arguments and a prefix added to the sample names
+# USAGE: rename_metadata.py VCF_IN VCF_OUT PREFIX
+# DESCRIPTION: Print a VCF file with the a prefix added to INFO and FORMAT keys
 
 import sys
 import shutil
@@ -154,7 +153,7 @@ def rename_metadata(vcf_file, vcf_out_file, prefix):
 
 def vcf_writer(header, vcf_reader, vcf_out_file):
     '''
-       Write out the VCF file with corrected sample names
+       Write out a VCF file with the a prefix added to INFO and FORMAT keys
     '''
     with open(vcf_out_file, 'w') as vcf_out:
         for line in header:
