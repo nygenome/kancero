@@ -757,8 +757,8 @@ class Step(object):
 
     def validate_file(self, path, type, testing):
         ''' 
-            Python call to script to check file formats. Checks txt, vcf, maf,
-            txt0 (possibly empty files) and pdfs.
+            Python call to script to check file formats. Checks txt, vcf, bam,
+            txt0 (possibly empty files), pdfs etc.
         '''
         if type == 'vcf':
             validate = os.path.join(self.parent_dir, 'util/validate_vcf.sh')
