@@ -1,7 +1,8 @@
 #!/usr/bin/env python2.7
-# USAGE: rename_vcf.py VCF_IN VCF_OUT NORMAL TUMOR PREFIX
-# DESCRIPTION: Print a VCF file with the sample order indicated in the 3rd
-# and 4th arguments and a prefix added to the sample names
+# USAGE: rename_metadata.py VCF_IN VCF_OUT PREFIX
+# DESCRIPTION: Takes in a VCF and a tool name
+#              and preps the file by:
+#         1) add tool + "_" to all INFO and FORMAT def lines (unless the key is "GT")
 
 import sys
 import shutil
@@ -25,7 +26,7 @@ class Variant(object):
         self.ref = self.parts[3]
         self.alts = self.parts[4].split(',')
         self.qual = self.parts[5]
-        self.filters = self.parts[6].split(',')
+        self.filters = self.parts[6].split(';')
         self.info = self.parts[7].split(';')
         self.format = self.parts[8].split(':')
         self.samples = self.parts[9:]
@@ -79,7 +80,7 @@ class Variant(object):
                 self.ref,
                 ','.join(self.alts),
                 str(self.qual),
-                ','.join(self.filters),
+                ';'.join(self.filters),
                 ';'.join(['='.join([x for x in [key, value] if x != None]) for key, value in self.info_dict.iteritems()]),
                 ':'.join(self.format)]
         line += self.samples
@@ -154,7 +155,7 @@ def rename_metadata(vcf_file, vcf_out_file, prefix):
 
 def vcf_writer(header, vcf_reader, vcf_out_file):
     '''
-       Write out the VCF file with corrected sample names
+       Write out a VCF file with the a prefix added to INFO and FORMAT keys
     '''
     with open(vcf_out_file, 'w') as vcf_out:
         for line in header:
@@ -165,6 +166,11 @@ def vcf_writer(header, vcf_reader, vcf_out_file):
 
 
 def main():
+    '''
+    DESCRIPTION: Takes in a VCF and a tool name
+    and preps the file by:
+        1) add tool + "_" to all INFO and FORMAT def lines (unless the key is "GT")
+    '''
     vcf_file = sys.argv[1]
     vcf_out_file = sys.argv[2]
     prefix = sys.argv[3] + '_'
