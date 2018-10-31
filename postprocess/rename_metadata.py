@@ -25,7 +25,7 @@ class Variant(object):
         self.ref = self.parts[3]
         self.alts = self.parts[4].split(',')
         self.qual = self.parts[5]
-        self.filters = self.parts[6].split(',')
+        self.filters = self.parts[6].split(';')
         self.info = self.parts[7].split(';')
         self.format = self.parts[8].split(':')
         self.samples = self.parts[9:]
