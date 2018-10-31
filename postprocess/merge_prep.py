@@ -141,14 +141,13 @@ def write_file(bcf_in, bcf_out, tool, filter=True, support=False):
 def main():
     '''
         Prepare the VCF file for merging by:
-        1) add tool + '_' to all INFO and FORMAT def lines
-        2) 'TYPE' is added to header
-        3) 'called_by' is added and filled in
-        4) 'num_callers' is added and filled in
-        5) filter lines with special characters in REF/ALT (e.g. <DEL> in manta)
-        6) fill in 'called_by', 'num_callers'
-        7) 'SUPPORT' FILTER line is added
-        8) non 'PASS'/'SUPPORT' FILTER lines are removed (if filter)
+        1) 'TYPE' is added to header
+        2) 'called_by' is added to header
+        3) 'num_callers' is added to header
+        4) filter lines with special characters in REF/ALT (e.g. <DEL> in manta)
+        5) fill in 'called_by', 'num_callers'
+        6) 'SUPPORT' FILTER line is added
+        7) non 'PASS'/'SUPPORT' FILTER lines are removed (if not skip-filter)
     '''
     #  ==========================
     #  Input variables
@@ -156,14 +155,13 @@ def main():
     parser = argparse.ArgumentParser(
                                      description='DESCRIPTION: Takes in a VCF \
                                      file and preps the file by: \
-                                     1) add tool + "_" to all INFO and FORMAT def lines \
-                                     2) "TYPE" is added \
-                                     3) "called_by" is added \
-                                     4) "num_callers" is added \
-                                     5) filter lines with special characters in REF/ALT (e.g. <DEL> in manta) \
-                                     6) fill in "TYPE", "called_by", "num_callers" \
-                                     7) "SUPPORT" FILTER line is added \
-                                     8) non "PASS"/"SUPPORT" FILTER lines are removed (if not skip-filter) \
+                                     1) "TYPE" is added to header \
+                                     2) "called_by" is added to header \
+                                     3) "num_callers" is added to header \
+                                     4) filter lines with special characters in REF/ALT (e.g. <DEL> in manta) \
+                                     5) fill in "called_by", "num_callers" \
+                                     6) "SUPPORT" FILTER line is added \
+                                     7) non "PASS"/"SUPPORT" FILTER lines are removed (if not skip-filter) \
                                      . Command-line \
                                      options that may be omitted (i.e. are NOT \
                                      required) are shown in square brackets.')
