@@ -42,9 +42,9 @@ fi
 success=$(grep "According to the VCF specification, the input file is valid" <<< ${output})
 
 if [[ -z ${success} ]] ; then
-    >&2  echo "not successfully validated VCF"
+    >&2  echo "not successfully (and strictly) validated VCF"
 else
-     >&2  echo "successfully validated VCF"
+     >&2  echo "successfully (and strictly) validated VCF"
 fi
 
 
