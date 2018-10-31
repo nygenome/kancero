@@ -142,7 +142,7 @@
                      ["'--java-options \"-Xmx24576m -XX:ParallelGCThreads=4\"'"],
                      ["'--TMP_DIR'", "temp_dir[0]"],
                      ["'--feature-file'", "vcf_compressed[0]"]],
-        "output": [["vcf_compressed_index", "txt"]]
+        "output": [["vcf_compressed_index", "tbi"]]
     },
     "rename_metadata" :{
         "name": "rename_metadata",
@@ -227,7 +227,7 @@
                         "export HTSLIB_DIR=/nfs/sw/htslib/htslib-1.8"],
         "input_exist": [["reference_fa", "txt"]],
         "input_runtime": [["vcf_compressed", "vcf_annotated"],
-                          ["vcf_compressed_index", "txt"]],
+                          ["vcf_compressed_index", "tbi"]],
         "program": "'/nfs/sw/bcftools/bcftools-1.8/bin/bcftools'",
         "version": "'1.8'",
         "arguments":[["program"],
@@ -410,9 +410,9 @@
                         "export HTSLIB_DIR=/nfs/sw/htslib/htslib-1.8"],
         "input_exist": [],
         "input_runtime": [["vcf_compressed_lancet", "vcf_annotated"],
-                          ["vcf_compressed_index_lancet", "txt"],
+                          ["vcf_compressed_index_lancet", "tbi"],
                           ["vcf_compressed_candidate", "vcf_annotated"],
-                          ["vcf_compressed_index_candidate", "txt"]],
+                          ["vcf_compressed_index_candidate", "tbi"]],
         "program": "'/nfs/sw/bcftools/bcftools-1.8/bin/bcftools'",
         "version": "'1.8'",
         "arguments":[["program"],
