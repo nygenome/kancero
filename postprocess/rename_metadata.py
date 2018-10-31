@@ -1,6 +1,8 @@
 #!/usr/bin/env python2.7
 # USAGE: rename_metadata.py VCF_IN VCF_OUT PREFIX
-# DESCRIPTION: Print a VCF file with the a prefix added to INFO and FORMAT keys
+# DESCRIPTION: Takes in a VCF and a tool name
+#              and preps the file by:
+#         1) add tool + "_" to all INFO and FORMAT def lines (unless the key is "GT")
 
 import sys
 import shutil
@@ -164,6 +166,11 @@ def vcf_writer(header, vcf_reader, vcf_out_file):
 
 
 def main():
+    '''
+    DESCRIPTION: Takes in a VCF and a tool name
+    and preps the file by:
+        1) add tool + "_" to all INFO and FORMAT def lines (unless the key is "GT")
+    '''
     vcf_file = sys.argv[1]
     vcf_out_file = sys.argv[2]
     prefix = sys.argv[3] + '_'
