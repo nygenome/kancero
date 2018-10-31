@@ -79,7 +79,7 @@ class Variant(object):
                 self.ref,
                 ','.join(self.alts),
                 str(self.qual),
-                ','.join(self.filters),
+                ';'.join(self.filters),
                 ';'.join(['='.join([x for x in [key, value] if x != None]) for key, value in self.info_dict.iteritems()]),
                 ':'.join(self.format)]
         line += self.samples
