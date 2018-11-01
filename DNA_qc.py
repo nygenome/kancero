@@ -181,7 +181,10 @@ def sample_qc(pipeline_steps, info):
         pipe.quality_by_cycle_metrics_pre_bqsr = [pipe.MultipleMetrics_base_pre_bqsr + '.quality_by_cycle_metrics']
         pipe.all_quality_by_cycle_metrics_pre_bqsr += [pipe.MultipleMetrics_base_pre_bqsr + '.quality_by_cycle_metrics']
         pipe.quality_by_cycle_pdf_pre_bqsr = [pipe.MultipleMetrics_base_pre_bqsr + '.quality_by_cycle.pdf']
-        step_names += ['multiple_metrics_pre_bqsr']
+        if pipe.merged_dedup_bam:
+            step_names += ['multiple_metrics_pre_bqsr']
+        else:
+            log.warning('skipping pre-BQSR metrics because BAM file not found')
         # =================================
         # Add GC bias step
         # =================================
