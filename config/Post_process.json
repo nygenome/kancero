@@ -645,9 +645,9 @@
         "version": "'1.0'",
         "arguments":[["'python'"],
                      ["program"],
-                     ["vcf_annotated_civic[0]"],
+                     ["cancer_resistance_mutations[0]"],
                      ["genome"],
-                     ["vcf_annotated_cancer_gene_census[0]"],
+                     ["vcf_annotated_civic[0]"],
                      ["vcf_annotated_resistance[0]"]],
         "output": [["vcf_annotated_resistance", "vcf_annotated"]]
     },
