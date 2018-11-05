@@ -266,20 +266,26 @@ class Transcripts(object):
         '''
         cdna = Transcripts.query_ensembl(ensembl_trans_id, self.reference_build,
                              type='cdna')
-        vep_cdna = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
-                              type='cdna')
+        if self.vep_ensembl_trans_id != '':
+            vep_cdna = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
+                                  type='cdna')
+        else:
+            vep_cdna = False
         if cdna == vep_cdna:
             return True
         protein = Transcripts.query_ensembl(ensembl_trans_id, self.reference_build,
                                 type='protein')
-        vep_protein = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
-                                 type='protein')
-        if protein == vep_protein:
-            return True
+        if self.vep_ensembl_trans_id != '':
+            vep_protein = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
+                                     type='protein')
+        else:
+            vep_protein = False
         if not cdna and not protein:
             return None
         if not vep_cdna and not vep_protein:
             return None
+        if protein == vep_protein:
+            return True
         return False
 
 
