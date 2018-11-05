@@ -189,11 +189,10 @@ class Transcripts(object):
             self.same = self.compare()
         if len(self.hgvs_expressions) == 0 \
                 or not self.same: # try comparing only representative transcript if needed
-            if self.ensembl_trans_id \
-                    and self.ensembl_trans_id != '':
+            if self.ensembl_trans_id:
                 self.same_weak = self.same_variant(self.ensembl_trans_id)
                 if not self.same_weak \
-                    and self.ensembl_trans_id2 != '':
+                    and self.ensembl_trans_id2:
                     self.same_weak = self.same_variant(self.ensembl_trans_id2)
                 if self.same_weak:
                     self.same = self.same_bases()
@@ -227,8 +226,10 @@ class Transcripts(object):
             if self.same_hgvs_expressions(vep_hgvs):
                 civic_hgvs = self.same_hgvs_expressions(vep_hgvs)
                 civic_hgvs_expression_trans = civic_hgvs.split(':')[0]
-                if self.same_variant(civic_hgvs_expression_trans):
-                    return True
+                if civic_hgvs_expression_trans != '':
+                    if self.same_variant(civic_hgvs_expression_trans,
+                                         vep_ensembl_trans_id=vep_hgvs.split(':')[0]):
+                        return True
         return False
 
 
@@ -259,29 +260,25 @@ class Transcripts(object):
         return sequence
 
 
-    def same_variant(self, ensembl_trans_id):
+        def same_variant(self, ensembl_trans_id, vep_ensembl_trans_id=False):
         '''
             Test that the transcript or protein is the same for both versions.
             If CIVIC or VEP transcript is not found in either database return None.
         '''
+        if not vep_ensembl_trans_id:
+            vep_ensembl_trans_id = self.vep_ensembl_trans_id
         cdna = Transcripts.query_ensembl(ensembl_trans_id, self.reference_build,
-                             type='cdna')
-        if self.vep_ensembl_trans_id != '':
-            vep_cdna = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
-                                  type='cdna')
-        else:
-            vep_cdna = False
+                                         type='cdna')
+        vep_cdna = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
+                                             type='cdna')
+        if not cdna and not protein:
+            return None
         if cdna == vep_cdna:
             return True
         protein = Transcripts.query_ensembl(ensembl_trans_id, self.reference_build,
-                                type='protein')
-        if self.vep_ensembl_trans_id != '':
-            vep_protein = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
-                                     type='protein')
-        else:
-            vep_protein = False
-        if not cdna and not protein:
-            return None
+                                            type='protein')
+        vep_protein = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
+                                                type='protein')
         if not vep_cdna and not vep_protein:
             return None
         if protein == vep_protein:
