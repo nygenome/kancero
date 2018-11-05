@@ -40,13 +40,14 @@ def ensembl_gene_id_entrez_id(ensembl_gene_id):
         False is used for regions that do not
         correspond to a gene region or Ensembl ID
     '''
-    mg = mygene.MyGeneInfo()
-    results = mg.query(ensembl_gene_id)
-    try:
-        entrez_id = str(results['hits'][0]['entrezgene'])
-    except (KeyError, IndexError):
-        entrez_id = False
-        sys.stderr.write('WARNING: entrezgene not found for ' + str(ensembl_gene_id) + ' in ' + str(results) + '\n')
+    entrez_id = False
+    if ensembl_gene_id != '':
+        mg = mygene.MyGeneInfo()
+        results = mg.query(ensembl_gene_id)
+        try:
+            entrez_id = str(results['hits'][0]['entrezgene'])
+        except (KeyError, IndexError):
+            sys.stderr.write('WARNING: entrezgene not found for ' + str(ensembl_gene_id) + ' in ' + str(results) + '\n')
     return entrez_id
 
 
@@ -188,9 +189,11 @@ class Transcripts(object):
             self.same = self.compare()
         if len(self.hgvs_expressions) == 0 \
                 or not self.same: # try comparing only representative transcript if needed
-            if self.ensembl_trans_id:
+            if self.ensembl_trans_id \
+                    and self.ensembl_trans_id != '':
                 self.same_weak = self.same_variant(self.ensembl_trans_id)
-                if not self.same_weak:
+                if not self.same_weak \
+                    and self.ensembl_trans_id2 != '':
                     self.same_weak = self.same_variant(self.ensembl_trans_id2)
                 if self.same_weak:
                     self.same = self.same_bases()
