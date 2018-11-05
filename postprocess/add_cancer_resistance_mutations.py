@@ -89,7 +89,13 @@ def get_csqs(record, csq_columns):
     '''
         Get new INFO field results.
     '''
-    csq_values = record.info['CSQ'][0].split('|')
+    try:
+        csq_values = record.info['CSQ'][0].split('|')
+    except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
+        line = str(record)
+        csq_line = line.split('\t')[7].split('CSQ=')[1]
+        csq_line = csq_line.split(';CIVIC=')[0]
+        csq_values = csq_line.split('|')
     alt_count = len(record.alts)
     csq_columns
     csq_dicts = {}
