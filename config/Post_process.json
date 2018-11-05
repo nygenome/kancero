@@ -620,7 +620,7 @@
         "name": "add_civic",
         "libraries" : ["WGS", "Exome"],
         "inhouse" : "True",
-        "dependencies" : ["mygene", "pysam >= 0.11.2.1"],
+        "dependencies" : ["mygene", "pysam >= 0.11.2.1", "numpy", "pyliftover"],
         "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
         "input_exist": [],
         "input_runtime": [["vcf_annotated_cancer_gene_census", "vcf_annotated"]],

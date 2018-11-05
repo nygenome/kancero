@@ -29,6 +29,7 @@ import requests
 import mygene
 import pprint
 import numpy as np
+from pyliftover import LiftOver
 ##########################################################################
 ##############                  Custom functions              ############
 ##########################################################################
@@ -113,6 +114,8 @@ class Civic_variant(object):
         self.name = self.response.json()['name']
         self.variant_bases = self.response.json()['coordinates']['variant_bases']
         self.reference_bases = self.response.json()['coordinates']['reference_bases']
+        self.chrom = self.response.json()['coordinates']['chromosome']
+        self.civic_pos = self.response.json()['coordinates']['start']
         self.hgvs_expressions = self.response.json()['hgvs_expressions']
         self.representative_transcript = self.response.json()['coordinates']['representative_transcript']
         self.representative_transcript2 = self.response.json()['coordinates']['representative_transcript2']
@@ -171,10 +174,16 @@ class Transcripts(object):
         genome builds for similarity.
     '''
     
-    def __init__(self, vep_hgvs_expressions, reference_build,
+    def __init__(self, civic_pos, vep_pos,
+                 civic_chrom, vep_chrom,
+                 vep_hgvs_expressions, reference_build,
                  ensembl_trans_id, ensembl_trans_id2,
                  vep_ensembl_trans_id, vep_reference_build,
                  hgvs_expressions, vep_bases, civic_bases):
+        self.civic_pos = civic_pos
+        self.vep_pos = vep_pos
+        self.civic_chrom = civic_chrom
+        self.vep_chrom = vep_chrom
         self.vep_hgvs_expressions = vep_hgvs_expressions
         self.ensembl_trans_id = ensembl_trans_id # civic representative_transcript
         self.ensembl_trans_id2 = ensembl_trans_id2 # civic representative_transcript2
@@ -198,7 +207,42 @@ class Transcripts(object):
                     self.same = self.same_bases()
 
 
+    @classmethod
+    def lifting_over(cls, chrom, pos):
+        '''
+            Convert positions so both are GRCh38
+        '''
+        # add chr prefix for liftover
+        if not chrom.startswith('chr'):
+            chrom = 'chr' + chrom
+        lo = LiftOver('hg19', 'hg38')
+        results = lo.convert_coordinate(chrom,
+                                        pos)
+        if not results:
+            return False
+        target_chromosome, target_pos, target_strand, conversion_chain_score = results[0]
+        if len(results) > 1:
+            log.warning('position maps to multiple genomic targets in GRCh38. skipping annotation... ' + str(chrom) + ' ' + str(pos))
+            return False
+        return target_pos
 
+
+    def convert_position(self):
+        '''
+            Convert positions so both are GRCh38 (unless both are already GRCh37)
+        '''
+        # skip if both GRCh37 of GRCh38
+        if self.reference_build == self.vep_reference_build:
+            return self.civic_pos, self.vep_pos
+        # convert is only one GRCh38
+        elif self.reference_build == 'GRCh37':
+            civic_pos = self.lifting_over(self.civic_chrom, self.civic_pos)
+            return civic_pos, self.vep_pos
+        elif self.vep_reference_build == 'GRCh37':
+            vep_pos = self.lifting_over(self.vep_chrom, self.vep_pos)
+            return self.civic_pos, vep_pos
+    
+    
     def same_bases(self):
         '''
             Compare ref and alt bases. Converts None to
@@ -207,13 +251,18 @@ class Transcripts(object):
             3' end but our variants are left aligned. This can be
             helpful for variants with unambiguous locations.
         '''
-        if not self.civic_bases['ref']:
-            self.civic_bases['ref'] = ''
-        if not self.civic_bases['alt']:
-            self.civic_bases['alt'] = ''
-        if self.civic_bases['ref'].upper() == self.vep_bases['ref'].upper() \
-                and self.civic_bases['alt'].upper() == self.vep_bases['alt'].upper():
-            return 'weak'
+        if self.civic_chrom and self.vep_chrom:
+            civic_pos, vep_pos = self.convert_position()
+            if  civic_pos == vep_pos \
+                    and civic_pos \
+                    and vep_pos:
+                if not self.civic_bases['ref']:
+                    self.civic_bases['ref'] = ''
+                if not self.civic_bases['alt']:
+                    self.civic_bases['alt'] = ''
+                if self.civic_bases['ref'].upper() == self.vep_bases['ref'].upper() \
+                        and self.civic_bases['alt'].upper() == self.vep_bases['alt'].upper():
+                    return 'weak'
         return False
         
         
@@ -300,7 +349,7 @@ class Transcripts(object):
 
 def in_civic(vep_hgvs_expressions,
              ensembl_gene_id, ensembl_transcript_id,
-             ref, alt,
+             vep_chrom, vep_pos, ref, alt,
              VEP_version):
     '''
         Returns the variant if variant is found in civic. Currently the
@@ -323,7 +372,11 @@ def in_civic(vep_hgvs_expressions,
         if gene.variants:
             for variant in gene.variants:
                 var = Civic_variant(variant)
-                tran = Transcripts(vep_hgvs_expressions,
+                tran = Transcripts(var.civic_pos,
+                                   vep_pos,
+                                   var.chrom,
+                                   vep_chrom,
+                                   vep_hgvs_expressions,
                                    var.reference_build,
                                    ensembl_trans_id=var.representative_transcript,
                                    ensembl_trans_id2=var.representative_transcript2,
@@ -380,12 +433,16 @@ def get_Civic(record, csq_columns, VEP_version):
         ensembl_transcript_id = csq_dict['Feature']
     else:
         ensembl_transcript_id = False
-    ref = record.ref
     annotation = []
     for alt in record.alts:
-        var, match_strength = in_civic(vep_hgvs_expressions, ensembl_gene_id,
-                                       ensembl_transcript_id, ref, alt,
-                                       VEP_version)
+        var, match_strength = in_civic(vep_hgvs_expressions=vep_hgvs_expressions,
+                                       ensembl_gene_id=ensembl_gene_id,
+                                       ensembl_transcript_id=ensembl_transcript_id,
+                                       vep_chrom=record.chrom,
+                                       vep_pos=record.pos,
+                                       ref=record.ref,
+                                       alt=alt,
+                                       VEP_version=VEP_version)
         if var:
             clinical_significances = ' & '.join([convert_numpy(x) for x in var.clinical_significances])
             drug_interaction_types = ' & '.join([convert_numpy(x) for x in var.drug_interaction_types])
