@@ -372,24 +372,44 @@ def in_civic(vep_hgvs_expressions,
         if gene.variants:
             for variant in gene.variants:
                 var = Civic_variant(variant)
-                tran = Transcripts(var.civic_pos,
-                                   vep_pos,
-                                   var.chrom,
-                                   vep_chrom,
-                                   vep_hgvs_expressions,
-                                   var.reference_build,
-                                   ensembl_trans_id=var.representative_transcript,
-                                   ensembl_trans_id2=var.representative_transcript2,
-                                   vep_ensembl_trans_id=ensembl_transcript_id,
-                                   vep_reference_build=VEP_version,
-                                   hgvs_expressions=var.hgvs_expressions,
-                                   vep_bases={'ref' : ref, 'alt' : alt},
-                                   civic_bases={'ref' : var.reference_bases,
-                                                'alt' : var.variant_bases})
-                if tran.same:
-                    if tran.same == 'weak':
-                        return var, 'transcript_base_match'
-                    return var, 'hgvs_match'
+                if len(var.variant_types) == 1:  # review calls with 1 variant type second
+                    tran = Transcripts(var.civic_pos,
+                                       vep_pos,
+                                       var.chrom,
+                                       vep_chrom,
+                                       vep_hgvs_expressions,
+                                       var.reference_build,
+                                       ensembl_trans_id=var.representative_transcript,
+                                       ensembl_trans_id2=var.representative_transcript2,
+                                       vep_ensembl_trans_id=ensembl_transcript_id,
+                                       vep_reference_build=VEP_version,
+                                       hgvs_expressions=var.hgvs_expressions,
+                                       vep_bases={'ref' : ref, 'alt' : alt},
+                                       civic_bases={'ref' : var.reference_bases,
+                                                    'alt' : var.variant_bases})
+                    if tran.same:
+                        if tran.same == 'weak':
+                            return var, 'transcript_base_match'
+                        return var, 'hgvs_match'
+                    else: # review calls with 2+ variant types second
+                        tran = Transcripts(var.civic_pos,
+                                           vep_pos,
+                                           var.chrom,
+                                           vep_chrom,
+                                           vep_hgvs_expressions,
+                                           var.reference_build,
+                                           ensembl_trans_id=var.representative_transcript,
+                                           ensembl_trans_id2=var.representative_transcript2,
+                                           vep_ensembl_trans_id=ensembl_transcript_id,
+                                           vep_reference_build=VEP_version,
+                                           hgvs_expressions=var.hgvs_expressions,
+                                           vep_bases={'ref' : ref, 'alt' : alt},
+                                           civic_bases={'ref' : var.reference_bases,
+                                           'alt' : var.variant_bases})
+                        if tran.same:
+                            if tran.same == 'weak':
+                                return var, 'transcript_base_match'
+                            return var, 'hgvs_match'
     return False, False
 
 

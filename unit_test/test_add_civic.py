@@ -132,9 +132,41 @@ def test_get_civic_variant_id():
 def test_in_civic():
     '''
         Test that you can get an existing variant.
-    '''
+        '''
     input = Input()
     var, match_strength = add_civic.in_civic(vep_hgvs_expressions=input.vep_hgvs_expressions,
+                                             ensembl_gene_id=input.ensembl_gene_id,
+                                             ensembl_transcript_id=input.ensembl_transcript_id,
+                                             vep_chrom=input.chrom,
+                                             vep_pos=input.pos,
+                                             ref=input.ref,
+                                             alt=input.alt,
+                                             VEP_version=input.VEP_version)
+    print(var, match_strength)
+    print(var.name)
+    print(var.civic_variant_id)
+    print(var.civic_actionability_score)
+    print(var.clinical_significances)
+    print(var.drug_interaction_types)
+    print(var.drug_names)
+    print(var.disease_names)
+    assert var.name == 'L1198F', 'wrong match name'
+    assert match_strength == 'hgvs_match', 'wrong match strength'
+    assert var.civic_variant_id == 1275, 'failed to get variant id'
+    assert var.civic_actionability_score == 0.0, 'failed to get actionability_score'
+    assert var.clinical_significances == [u'Sensitivity/Response', u'Uncertain Significance'], 'failed to get clinical significances'
+    assert var.drug_interaction_types == [None, None], 'failed to get drug interactions'
+    assert var.drug_names == [u'Crizotinib'], 'failed to get drug names'
+    assert var.disease_names == [u'Non-small Cell Lung Carcinoma', u'Non-small Cell Lung Carcinoma'] , 'failed to get disease names'
+
+
+def test_in_civic_mix():
+    '''
+        Test that you can get an existing variant with mismatched trancript ID.
+    '''
+    input = Input()
+    HGVSc = 'ENST00000389048.7:c.3592C>T'
+    var, match_strength = add_civic.in_civic(vep_hgvs_expressions=[HGVSc, input.HGVSp],
                                              ensembl_gene_id=input.ensembl_gene_id,
                                              ensembl_transcript_id=input.ensembl_transcript_id,
                                              vep_chrom=input.chrom,
