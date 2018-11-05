@@ -260,7 +260,7 @@ class Transcripts(object):
         return sequence
 
 
-        def same_variant(self, ensembl_trans_id, vep_ensembl_trans_id=False):
+    def same_variant(self, ensembl_trans_id, vep_ensembl_trans_id=False):
         '''
             Test that the transcript or protein is the same for both versions.
             If CIVIC or VEP transcript is not found in either database return None.
@@ -269,18 +269,18 @@ class Transcripts(object):
             vep_ensembl_trans_id = self.vep_ensembl_trans_id
         cdna = Transcripts.query_ensembl(ensembl_trans_id, self.reference_build,
                                          type='cdna')
-        vep_cdna = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
-                                             type='cdna')
-        if not cdna and not protein:
-            return None
-        if cdna == vep_cdna:
-            return True
         protein = Transcripts.query_ensembl(ensembl_trans_id, self.reference_build,
                                             type='protein')
-        vep_protein = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
+        if not cdna and not protein:
+            return None
+        vep_cdna = Transcripts.query_ensembl(vep_ensembl_trans_id, self.vep_reference_build,
+                                             type='cdna')
+        vep_protein = Transcripts.query_ensembl(vep_ensembl_trans_id, self.vep_reference_build,
                                                 type='protein')
         if not vep_cdna and not vep_protein:
             return None
+        if cdna == vep_cdna:
+            return True
         if protein == vep_protein:
             return True
         return False
