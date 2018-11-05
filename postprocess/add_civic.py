@@ -23,10 +23,8 @@
 import sys
 import os
 import logging as log
-import pandas as pd
 import pysam
 import itertools
-import numpy as np
 import requests
 import mygene
 import pprint
@@ -70,6 +68,9 @@ class Civic_gene(object):
         response = requests.get('https://civicdb.org/api/genes/'
                                 + self.entrez_id
                                 + '?identifier_type=entrez_id')
+        # transcript not listed
+        if response.status_code == 400:
+            return False
         assert response.ok, 'Failed to get response from civic' + str(response.status_code)
         return response
     
@@ -78,16 +79,20 @@ class Civic_gene(object):
         '''
         Get civic ID from the API results
         '''
-        civic_gene_id = self.response.json()['id']
-        return civic_gene_id
+        if self.response:
+            civic_gene_id = self.response.json()['id']
+            return civic_gene_id
+        return False
     
     
     def get_variant_ids(self):
         '''
             Get civic variant ID from the API results
             '''
-        variants = [variant['id'] for variant in self.response.json()['variants']]
-        return variants
+        if self.response:
+            variants = [variant['id'] for variant in self.response.json()['variants']]
+            return variants
+        return False
 
 
 class Civic_variant(object):
@@ -103,6 +108,9 @@ class Civic_variant(object):
                               for i in range(len(self.response.json()['variant_types']))]
 #        if len(self.variant_types) > 1:
 #            print(self.variant_types)
+        self.name = self.response.json()['name']
+        self.variant_bases = self.response.json()['coordinates']['variant_bases']
+        self.reference_bases = self.response.json()['coordinates']['reference_bases']
         self.hgvs_expressions = self.response.json()['hgvs_expressions']
         self.representative_transcript = self.response.json()['coordinates']['representative_transcript']
         self.representative_transcript2 = self.response.json()['coordinates']['representative_transcript2']
@@ -136,6 +144,24 @@ class Civic_variant(object):
         assert response.ok, 'Failed to get response from civic' + str(response.status_code)
         return response
 
+    
+    @classmethod
+    def get_civic_variant_id(cls, chrom, hgvs_g):
+        '''
+            Use chrom and HGVS g dot notation (for GRCH37) to get Civic ID.
+            For example 'chr2:g.29432682C>G'
+            GRCh38 will be default in the future for the service
+        '''
+        
+        response = requests.get('http://myvariant.info/v1/variant/' + chrom + ':' + hgvs_g)
+        # transcript not listed
+        if response.status_code == 400:
+            return False
+        assert response.ok, 'Failed to get response from civic' + str(response.status_code)
+        civic_variant_id = response.json()['civic']['variant_id']
+        return civic_variant_id
+
+
 
 class Transcripts(object):
     '''
@@ -143,28 +169,66 @@ class Transcripts(object):
         genome builds for similarity.
     '''
     
-    def __init__(self, ensembl_trans_id,
-                 reference_build,
-                 ensembl_trans_id2,
-                 reference_build2,
-                 hgvs_expressions):
-        self.ensembl_trans_id = ensembl_trans_id
+    def __init__(self, vep_hgvs_expressions, reference_build,
+                 ensembl_trans_id, ensembl_trans_id2,
+                 vep_ensembl_trans_id, vep_reference_build,
+                 hgvs_expressions, vep_bases, civic_bases):
+        self.vep_hgvs_expressions = vep_hgvs_expressions
+        self.ensembl_trans_id = ensembl_trans_id # civic representative_transcript
+        self.ensembl_trans_id2 = ensembl_trans_id2 # civic representative_transcript2
         self.reference_build = reference_build
-        self.ensembl_trans_id2 = ensembl_trans_id2
-        self.reference_build2 = reference_build2
+        self.vep_ensembl_trans_id = vep_ensembl_trans_id # VEP annotation
+        self.vep_reference_build = vep_reference_build # VEP annotation
         self.hgvs_expressions = hgvs_expressions
-        print('test', self.ensembl_trans_id)
-        self.same = self.same_variant(self.ensembl_trans_id)
-        if self.same == None:
-            for hgvs_expression in self.hgvs_expressions:
-                if self.same != None \
-                        and hgvs_expression_trans != None:
-                    print(hgvs_expression_trans)
-                    hgvs_expression_trans = hgvs_expression.split(':')[0]
-                    self.same = self.same_variant(hgvs_expression_trans)
-    
+        self.vep_bases = vep_bases
+        self.civic_bases = civic_bases
+        if len(self.hgvs_expressions) > 0:
+            self.same = self.compare()
+        else: # try comparing only representative transcript if needed
+            self.same = False
+            if self.ensembl_trans_id:
+                self.same_weak = self.same_variant(self.ensembl_trans_id)
+                if not self.same_weak:
+                    self.same_weak = self.same_variant(self.ensembl_trans_id2)
+                if self.same_weak:
+                    self.same = self.same_bases()
 
-    def query_ensembl(self, ensembl_trans_id, reference_build, type='cdna'):
+
+
+    def same_bases(self):
+        '''
+            Compare ref and alt bases. Converts None to
+            empty string for Civic bases. This search is not
+            ideal because VEP will shift only protein the the
+            3' end but our variants are left aligned. This can be
+            helpful for variants with unambiguous locations.
+        '''
+        if not self.civic_bases['ref']:
+            self.civic_bases['ref'] = ''
+        if not self.civic_bases['alt']:
+            self.civic_bases['alt'] = ''
+        if self.civic_bases['ref'].upper() == self.vep_bases['ref'].upper() \
+                and self.civic_bases['alt'].upper() == self.vep_bases['alt'].upper():
+            return 'weak'
+        return False
+        
+        
+    def compare(self):
+        '''
+            Test if any HGVS expresssions match. Allows for older-version
+            but identical trancript cDNA or protein sequence.
+        '''
+        for vep_hgvs in self.vep_hgvs_expressions:
+            if self.same_hgvs_expressions(vep_hgvs):
+                civic_hgvs = self.same_hgvs_expressions(vep_hgvs)
+                civic_hgvs_expression_trans = civic_hgvs.split(':')[0]
+                if self.same_variant(civic_hgvs_expression_trans):
+                    return True
+        return False
+
+
+    @classmethod
+    def query_ensembl(cls, ensembl_trans_id, reference_build, type='cdna'):
         '''
             get fasta record from ensembl.
             Build matches "VEP_version" in genome json
@@ -172,13 +236,13 @@ class Transcripts(object):
         if reference_build == 'GRCh38':
             response = requests.get('https://rest.ensembl.org/sequence/id/' \
                                     + ensembl_trans_id \
-                                    + '?type=cdna;content-type=text/x-fasta',
+                                    + '?type=' + type + ';content-type=text/x-fasta',
                                     headers={ "Content-Type" : "text/x-fasta"})
         elif reference_build == 'GRCh37':
-                response = requests.get('https://grch37.rest.ensembl.org/sequence/id/' \
-                                        + ensembl_trans_id \
-                                        + '?type=cdna;content-type=text/x-fasta',
-                                        headers={ "Content-Type" : "text/x-fasta"})
+            response = requests.get('https://grch37.rest.ensembl.org/sequence/id/' \
+                                    + ensembl_trans_id \
+                                    + '?type=' + type + ';content-type=text/x-fasta',
+                                    headers={ "Content-Type" : "text/x-fasta"})
         else:
             log.error('genome build not an option for transcript search ' + reference_build)
             sys.exit(1)
@@ -192,21 +256,24 @@ class Transcripts(object):
 
     def same_variant(self, ensembl_trans_id):
         '''
-            Test that the transcript or protein is the same for both versions
+            Test that the transcript or protein is the same for both versions.
+            If CIVIC or VEP transcript is not found in either database return None.
         '''
-        cdna = self.query_ensembl(ensembl_trans_id, self.reference_build,
+        cdna = Transcripts.query_ensembl(ensembl_trans_id, self.reference_build,
                              type='cdna')
-        cdna2 = self.query_ensembl(self.ensembl_trans_id2, self.reference_build2,
+        vep_cdna = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
                               type='cdna')
-        if cdna == cdna2:
+        if cdna == vep_cdna:
             return True
-        protein = self.query_ensembl(ensembl_trans_id, self.reference_build,
+        protein = Transcripts.query_ensembl(ensembl_trans_id, self.reference_build,
                                 type='protein')
-        protein2 = self.query_ensembl(self.ensembl_trans_id2, self.reference_build2,
+        vep_protein = Transcripts.query_ensembl(self.vep_ensembl_trans_id, self.vep_reference_build,
                                  type='protein')
-        if protein == protein2:
+        if protein == vep_protein:
             return True
-        if not cdna2 and not protein2:
+        if not cdna and not protein:
+            return None
+        if not vep_cdna and not vep_protein:
             return None
         return False
 
@@ -217,151 +284,176 @@ class Transcripts(object):
         '''
         vep_c_p = vep_hgvs_expression.split(':')[-1]
         for hgvs_expression in self.hgvs_expressions:
+            print(hgvs_expression)
             c_p = hgvs_expression.split(':')[-1]
             if c_p == vep_c_p:
-                return True
+                return hgvs_expression
         return False
 
 
-def in_civic(ensembl_gene_id, ensembl_transcript_id, HGVSc, HGVSp, VEP_version):
+def in_civic(vep_hgvs_expressions,
+             ensembl_gene_id, ensembl_transcript_id,
+             ref, alt,
+             VEP_version):
     '''
-        Returns the variant if variant is in civic. Currently the
+        Returns the variant if variant is found in civic. Currently the
         transcript cDNA or translated Protein FASTA must match
-        between the VEP annotated transcript and one of the civic
-        representative_transcripts. If that matches then the
+        between the VEP annotated transcript and one of the civic HGVS
+        transcripts. If that matches then the
         VEP HGVSc or HGVSp must match a civic hgvs_expressions
         suffix. This allows matches between civic GRCh37 annotations
         and VEP GRCh38 annotations (where the number of bases to
-        the variant are the same in the genome builds).
+        the variant are the same in the genome builds). This type of
+        match is logged as a 'hgvs_match'.
+        
+        If no HGVS expression exists in a CIVIC variant record
+        than the CIVIC representative transcripts are compared to the
+        VEP HGVS transcripts for a 'transcript_only_match'.
     '''
     entrez_id = ensembl_gene_id_entrez_id(ensembl_gene_id) # default '0'
     if entrez_id:
         gene = Civic_gene(entrez_id)
-        for variant in gene.variants:
-            var = Civic_variant(variant)
-            # check that civic variant has a transcript associated
-            if not var.representative_transcript is None:
-                tran = Transcripts(ensembl_trans_id=var.representative_transcript,
-                                   reference_build=var.reference_build,
-                                   ensembl_trans_id2=ensembl_transcript_id,
-                                   reference_build2=VEP_version,
-                                   hgvs_expressions=var.hgvs_expressions)
+        if gene.variants:
+            for variant in gene.variants:
+                var = Civic_variant(variant)
+                tran = Transcripts(vep_hgvs_expressions,
+                                   var.reference_build,
+                                   ensembl_trans_id=var.representative_transcript,
+                                   ensembl_trans_id2=var.representative_transcript2,
+                                   vep_ensembl_trans_id=ensembl_transcript_id,
+                                   vep_reference_build=VEP_version,
+                                   hgvs_expressions=var.hgvs_expressions,
+                                   vep_bases={'ref' : ref, 'alt' : alt},
+                                   civic_bases={'ref' : var.reference_bases,
+                                                'alt' : var.variant_bases})
                 if tran.same:
-                    for hgvs in [HGVSc, HGVSp]:
-                        if tran.same_hgvs_expressions(hgvs):
-                            return var
-    return False
+                    if tran.same == 'weak':
+                        return var, 'transcript_base_match'
+                    return var, 'hgvs_match'
+    return False, False
 
 
-ensembl_gene_id = 'ENSG00000171094'
-ensembl_transcript_id = 'ENST00000389048.7'
-HGVSc = 'ENST00000389048.3:c.3592C>T'
-HGVSp = 'ENSP00000353393.4:p.Lys1612%3D'
-VEP_version = 'GRCh38'
-var = in_civic(ensembl_gene_id, ensembl_transcript_id, HGVSc, HGVSp, VEP_version)
 
-if var:
-    print(var.civic_variant_id)
-    print(var.civic_actionability_score)
-    print(var.clinical_significances)
-    print(var.drug_interaction_types)
-    print(var.drug_names)
-    print(var.disease_names)
+def get_gene_name(record, csq_columns):
+    '''
+        Get new INFO field results.
+    '''
+    csq_values = record.info['CSQ'][0].split('|')
+    csq_dict = dict(itertools.izip(csq_columns, csq_values))
+    gene_name = csq_dict['NEAREST']
+    return gene_name
 
 
-#def convert_numpy(x):
-#    '''
-#        Convert Numpy nan to blank
-#    '''
-#    if isinstance(x, float):
-#        if np.isnan(x):
-#            return ''
-#    return str(x)
-#
-#
-#def get_gene_name(record, csq_columns):
-#    '''
-#        Get new INFO field results.
-#    '''
-#    csq_values = record.info['CSQ'][0].split('|')
-#    csq_dict = dict(itertools.izip(csq_columns, csq_values))
-#    gene_name = csq_dict['NEAREST']
-#    return gene_name
-#
-#
-#def modify_header(bcf_in):
-#    '''
-#        Add new INFO field
-#    '''
-#    bcf_in.header.info.add(id='CancerGeneCensus', number='.',
-#                           type='String',
-#                           description='Consequence annotations from \
-#                           Cancer Gene Census. Format: \
-#                           Tier|Hallmark|Somatic|Germline|Tumour Types(Somatic)|Tumour Types(Germline)|Cancer Syndrome|Tissue Type|Molecular Genetics|Role in Cancer|Mutation Types'
-#                           )
-#    return bcf_in
-#
-#
-#def modify_record(record, cancer_gene_census, csq_columns):
-#    '''
-#        Add new INFO field to each record
-#    '''
-#    record.info['CancerGeneCensus'] = get_CancerGeneCensus(record, csq_columns,
-#                                                   cancer_gene_census)
-#    return record
-#
-#
-#def get_census(cancer_gene_census_file):
-#    '''
-#        Read  in the Cancer Gene Census file
-#    '''
-#    cancer_gene_census = pd.read_csv(cancer_gene_census_file)
-#    return cancer_gene_census
-#
-#
-#def read_vcf(vcf_file):
-#    '''
-#        Read in annotated VCF file.
-#    '''
-#    bcf_in = pysam.VariantFile(vcf_file)  # auto-detect input format
-#    return bcf_in
-#
-#
-#def write_vcf(bcf_in, vcf_out_file, cancer_gene_census, csq_columns):
-#    '''
-#        Write out the download
-#    '''
-#    bcf_out = pysam.VariantFile(vcf_out_file, 'w', header=bcf_in.header)
-#    for record in bcf_in.fetch():
-#        record = modify_record(record, cancer_gene_census, csq_columns)
-#        exit_status = bcf_out.write(record)
-#        if exit_status != 0:
-#            print(exit_status)
-#
-#def prep_resitance_mutations():
-#    '''
-#        Convert to new record from tsv file
-#    '''
-#
-#
-#def main():
-#    '''
-#        Annotates files by adding information about the
-#        Cosmic Genome Census entry for the nearest gene
-#    '''
-#    cancer_gene_census_file = sys.argv[1]
-#    vcf_file = sys.argv[2]
-#    vcf_out_file = sys.argv[3]
-#    cancer_gene_census = get_census(cancer_gene_census_file)
-#    bcf_in = read_vcf(vcf_file)
-#    bcf_in = modify_header(bcf_in)
-#    csq_columns = bcf_in.header.info['CSQ'].description.split()[-1].split('|') # grab the definitions
-#    write_vcf(bcf_in, vcf_out_file, cancer_gene_census, csq_columns)
-#
-#
-###########################################################################
-######       Execute main unless script is simply imported     ############
-######                for individual functions                 ############
-###########################################################################
-#if __name__ == '__main__':
-#    main()
+def clean(entry):
+    '''
+        commas and semi-colons have meaning in VEP-style entries.
+        The semi-colon is the sep for the INFO line and the comma
+        is the sep for the VEP-style multi-allelic entry. replace
+        these for saftey parsing
+    '''
+    entry = [x.replace(';', ' and ')]
+    entry = [x.replace(',', ' and ')]
+    return entry
+
+def get_Civic(record, csq_columns, VEP_version):
+    '''
+        Get CIVIC results. Can't handle multi-allelic in
+        present state
+    '''
+    try:
+        csq_values = record.info['CSQ'][0].split('|')
+    except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
+        line = str(record)
+        csq_line = line.split('\t')[7].split('CSQ=')[1]
+        csq_line = csq_line.split(';CancerGeneCensus=')[0]
+        csq_values = csq_line.split('|')
+    csq_dict = dict(itertools.izip(csq_columns, csq_values))
+    ensembl_gene_id = csq_dict['Gene']
+    vep_hgvs_expressions = [csq_dict['HGVSc'], csq_dict['HGVSp']]
+    if csq_dict['Feature_type'] == 'Transcript':
+        ensembl_transcript_id = csq_dict['Feature']
+    else:
+        ensembl_transcript_id = False
+    ref = record.ref
+    annotation = []
+    for alt in record.alts:
+        var, match_strength = in_civic(vep_hgvs_expressions, ensembl_gene_id,
+                                       ensembl_transcript_id, ref, alt,
+                                       VEP_version)
+        if var:
+            results = [var.name, var.civic_variant_id, var.civic_actionability_score,
+                       var.clinical_significances, var.drug_interaction_types, var.drug_names,
+                       var.disease_names, match_strength]
+            results = [clean(x) for x in results]
+            results = [' & '.join(list(x)) for x in results]
+            annotation.append('|'.join(results))
+    if len(annotation) == 0:
+        return '|||||||'
+    else:
+        return ','.join(annotation)
+
+
+
+def modify_header(bcf_in):
+    '''
+        Add new INFO field
+    '''
+    bcf_in.header.info.add(id='CIVIC', number='.',
+                           type='String',
+                           description='Actionability annotations from \
+                           CIVIC. Format: \
+                           variant_name|variant_id|actionability_score|clinical_significance|drug_interaction_type|drugs|disease|match_strength'
+                           )
+    return bcf_in
+
+
+def modify_record(record, csq_columns, VEP_version):
+    '''
+        Add new INFO field to each record
+    '''
+    results = get_Civic(record, csq_columns, VEP_version)
+    if results:
+        record.info['CIVIC'] = results
+    return record
+
+
+def read_vcf(vcf_file):
+    '''
+        Read in annotated VCF file.
+    '''
+    bcf_in = pysam.VariantFile(vcf_file)  # auto-detect input format
+    return bcf_in
+
+
+def write_vcf(bcf_in, vcf_out_file, csq_columns, VEP_version):
+    '''
+        Write out the download
+    '''
+    bcf_out = pysam.VariantFile(vcf_out_file, 'w', header=bcf_in.header)
+    for record in bcf_in.fetch():
+        record = modify_record(record, csq_columns, VEP_version)
+        exit_status = bcf_out.write(record)
+        if exit_status != 0:
+            print(exit_status)
+
+
+def main():
+    '''
+        Annotates files by adding information about the
+        CIVIC entry for the gene annotated with HGVS notation
+    '''
+    vcf_file = sys.argv[1]
+    vcf_out_file = sys.argv[2]
+    VEP_version = sys.argv[3]
+    bcf_in = read_vcf(vcf_file)
+    bcf_in = modify_header(bcf_in)
+    csq_columns = bcf_in.header.info['CSQ'].description.split()[-1].split('|') # grab the definitions
+    write_vcf(bcf_in, vcf_out_file, csq_columns, VEP_version)
+
+
+##########################################################################
+#####       Execute main unless script is simply imported     ############
+#####                for individual functions                 ############
+##########################################################################
+if __name__ == '__main__':
+    main()

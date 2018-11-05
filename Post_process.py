@@ -716,6 +716,9 @@ def annotate(info, pipeline_steps):
         pipe.vcf_annotated_cancer_gene_census = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.cosmic_census.vep.annotated.vcf']
         pipe.add_cancer_gene_census = parent_dir + '/postprocess/add_cancer_gene_census.py'
         step_names.append('add_cosmic')
+        pipe.add_civic =  parent_dir + '/postprocess/add_civic.py'
+        pipe.vcf_annotated_civic = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.civic.vep.annotated.vcf']
+        step_names.append('add_civic')
         pipe.genome = info.reference
         step_names.append('add_cancer_resistance_mutations')
         pipe.cancer_resistance_mutations = [info.genome_templates[info.reference]['cancer_resistance_mutations']]
