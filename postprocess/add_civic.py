@@ -28,6 +28,7 @@ import itertools
 import requests
 import mygene
 import pprint
+import numpy as np
 ##########################################################################
 ##############                  Custom functions              ############
 ##########################################################################
@@ -182,10 +183,11 @@ class Transcripts(object):
         self.hgvs_expressions = hgvs_expressions
         self.vep_bases = vep_bases
         self.civic_bases = civic_bases
+        self.same = False
         if len(self.hgvs_expressions) > 0:
             self.same = self.compare()
-        else: # try comparing only representative transcript if needed
-            self.same = False
+        if len(self.hgvs_expressions) == 0 \
+                or not self.same: # try comparing only representative transcript if needed
             if self.ensembl_trans_id:
                 self.same_weak = self.same_variant(self.ensembl_trans_id)
                 if not self.same_weak:
@@ -284,7 +286,6 @@ class Transcripts(object):
         '''
         vep_c_p = vep_hgvs_expression.split(':')[-1]
         for hgvs_expression in self.hgvs_expressions:
-            print(hgvs_expression)
             c_p = hgvs_expression.split(':')[-1]
             if c_p == vep_c_p:
                 return hgvs_expression
@@ -333,17 +334,6 @@ def in_civic(vep_hgvs_expressions,
     return False, False
 
 
-
-def get_gene_name(record, csq_columns):
-    '''
-        Get new INFO field results.
-    '''
-    csq_values = record.info['CSQ'][0].split('|')
-    csq_dict = dict(itertools.izip(csq_columns, csq_values))
-    gene_name = csq_dict['NEAREST']
-    return gene_name
-
-
 def clean(entry):
     '''
         commas and semi-colons have meaning in VEP-style entries.
@@ -351,9 +341,19 @@ def clean(entry):
         is the sep for the VEP-style multi-allelic entry. replace
         these for saftey parsing
     '''
-    entry = [x.replace(';', ' and ')]
-    entry = [x.replace(',', ' and ')]
+    entry = entry.replace(';', ' and ')
+    entry = entry.replace(',', ' and ')
     return entry
+
+
+def convert_numpy(x):
+    '''
+        Convert Numpy nan to blank
+        '''
+    if isinstance(x, float):
+        if np.isnan(x):
+            return ''
+    return str(x)
 
 def get_Civic(record, csq_columns, VEP_version):
     '''
@@ -381,17 +381,20 @@ def get_Civic(record, csq_columns, VEP_version):
                                        ensembl_transcript_id, ref, alt,
                                        VEP_version)
         if var:
+            clinical_significances = ' & '.join([convert_numpy(x) for x in var.clinical_significances])
+            drug_interaction_types = ' & '.join([convert_numpy(x) for x in var.drug_interaction_types])
+            drug_names = ' & '.join([convert_numpy(x) for x in var.drug_names])
+            disease_names = ' & '.join([convert_numpy(x) for x in var.disease_names])
             results = [var.name, var.civic_variant_id, var.civic_actionability_score,
-                       var.clinical_significances, var.drug_interaction_types, var.drug_names,
-                       var.disease_names, match_strength]
+                       clinical_significances, drug_interaction_types, drug_names,
+                       disease_names, match_strength]
+            results = [convert_numpy(x) for x in results]
             results = [clean(x) for x in results]
-            results = [' & '.join(list(x)) for x in results]
             annotation.append('|'.join(results))
     if len(annotation) == 0:
         return '|||||||'
     else:
         return ','.join(annotation)
-
 
 
 def modify_header(bcf_in):
@@ -400,9 +403,7 @@ def modify_header(bcf_in):
     '''
     bcf_in.header.info.add(id='CIVIC', number='.',
                            type='String',
-                           description='Actionability annotations from \
-                           CIVIC. Format: \
-                           variant_name|variant_id|actionability_score|clinical_significance|drug_interaction_type|drugs|disease|match_strength'
+                           description='Actionability annotations from CIVIC. Format: variant_name|variant_id|actionability_score|clinical_significance|drug_interaction_type|drugs|disease|match_strength'
                            )
     return bcf_in
 
