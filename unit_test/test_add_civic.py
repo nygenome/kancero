@@ -41,10 +41,14 @@ class Input(object):
     def __init__(self):
         self.ensembl_gene_id = 'ENSG00000171094'
         self.ensembl_transcript_id = 'ENST00000389048.7'
-        self.HGVSc = 'ENST00000389048.3:c.3592C>T'
+        self.HGVSc = 'ENST00000389048.7:c.3592C>T'
         self.HGVSp = 'ENSP00000353393.4:p.Lys1612%3D'
         self.VEP_version = 'GRCh38'
         self.vep_hgvs_expressions = [self.HGVSc, self.HGVSp]
+        self.chrom = 'chr2'
+        self.civic_chrom = '2'
+        self.pos_GRCh37 = 29443625
+        self.pos = 29220759 # GRCh38
         self.ref = 'C'
         self.alt = 'T'
         self.vcf_file = parent_dir + '/data/vep.vcf'
@@ -130,11 +134,15 @@ def test_in_civic():
         Test that you can get an existing variant.
     '''
     input = Input()
-    var, match_strength = add_civic.in_civic(input.vep_hgvs_expressions,
-                                             input.ensembl_gene_id,
-                                             input.ensembl_transcript_id,
-                                             input.ref, input.alt,
-                                             input.VEP_version)
+    var, match_strength = add_civic.in_civic(vep_hgvs_expressions=input.vep_hgvs_expressions,
+                                             ensembl_gene_id=input.ensembl_gene_id,
+                                             ensembl_transcript_id=input.ensembl_transcript_id,
+                                             vep_chrom=input.chrom,
+                                             vep_pos=input.pos,
+                                             ref=input.ref,
+                                             alt=input.alt,
+                                             VEP_version=input.VEP_version)
+
     print(var, match_strength)
     print(var.name)
     print(var.civic_variant_id)
@@ -193,11 +201,14 @@ def test_in_civic_bad_ensemble_id():
         Test that you can get an existing variant.
     '''
     input = Input()
-    var, match_strength = add_civic.in_civic(input.vep_hgvs_expressions,
-                                             'ENSGfake',
-                                             input.ensembl_transcript_id,
-                                             input.ref, input.alt,
-                                             input.VEP_version)
+    var, match_strength = add_civic.in_civic(vep_hgvs_expressions=input.vep_hgvs_expressions,
+                                             ensembl_gene_id='ENSGfake',
+                                             ensembl_transcript_id=input.ensembl_transcript_id,
+                                             vep_chrom=input.chrom,
+                                             vep_pos=input.pos,
+                                             ref=input.ref,
+                                             alt=input.alt,
+                                             VEP_version=input.VEP_version)
     print(var)
     assert var == False, 'returned result for bad gene id'
 
@@ -211,6 +222,8 @@ def test_in_civic_bad_ensemble_id():
 #    var, match_strength = add_civic.in_civic(vep_hgvs_expressions,
 #                                             input.ensembl_gene_id,
 #                                             input.ensembl_transcript_id,
+#                                             vep_chrom=input.chrom,
+#                                             input.pos,
 #                                             input.ref, input.alt,
 #                                             input.VEP_version)
 #    assert var == False, 'returned result for bad gene id'
