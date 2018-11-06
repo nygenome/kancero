@@ -69,12 +69,14 @@ def get_CancerGeneCensus(record, csq_columns, cancer_gene_census):
 #    ('Mutation Types', 'F, Mis')
 #    ('Mutation Types', 'F; Mis')
 #    ('Mutation Types', 'Promoter Mis')
+#    grab the nearest from the first annotation ALT
     try:
-        csq_values = record.info['CSQ'][0].split('|')
+        csq_line = record.info['CSQ'][0]
     except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
         line = str(record)
-        csq_line = line.split('\t')[7].split('CSQ=')[1]
-        csq_values = csq_line.split('|')
+        csq_line = line.split('\t')[7].split('CSQ=')[-1]
+    csq_line = csq_line.split(',')[0]
+    csq_values = csq_line.split('|')
     csq_dict = dict(itertools.izip(csq_columns, csq_values))
     CancerGeneCensus_list = []
     for key in ['Tier', 'Hallmark', 'Somatic', 'Germline',

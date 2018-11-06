@@ -53,11 +53,22 @@ def get_ID(record, csq_columns):
     '''
         Get new ID results is a Cosmic Coding or non-coding result is available.
     '''
-    csq_values = record.info['CSQ'][0].split('|')
-    csq_dict = dict(itertools.izip(csq_columns, csq_values))
-    coding_ids = [csq_dict['CosmicCoding'].replace('&', ';')]
-    noncoding_ids = [csq_dict['CosmicNonCoding'].replace('&', ';')]
-    ids = ';'.join([id for id in coding_ids + noncoding_ids if not id == ''])
+    alt_count = len(record.alts)
+    coding_ids = []
+    noncoding_ids = []
+    for i in range(alt_count):
+        try:
+            csq_line = record.info['CSQ'][i]
+        except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
+            line = str(record)
+            csq_line = line.split('\t')[7].split('CSQ=')[1]
+            csq_line = csq_line.split(';CancerGeneCensus=')[0]
+        csq_line = csq_line.split(',')[i]
+        csq_values = csq_line[i].split('|')
+        csq_dict = dict(itertools.izip(csq_columns, csq_values))
+        coding_ids += [csq_dict['CosmicCoding'].replace('&', ';')]
+        noncoding_ids += [csq_dict['CosmicNonCoding'].replace('&', ';')]
+        ids = ';'.join([id for id in coding_ids + noncoding_ids if not id == ''])
     return ids
 
 

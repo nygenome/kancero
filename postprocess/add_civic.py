@@ -439,22 +439,29 @@ def get_Civic(record, csq_columns, VEP_version):
         Get CIVIC results. Can't handle multi-allelic in
         present state
     '''
-    try:
-        csq_values = record.info['CSQ'][0].split('|')
-    except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
-        line = str(record)
-        csq_line = line.split('\t')[7].split('CSQ=')[1]
-        csq_line = csq_line.split(';CancerGeneCensus=')[0]
+    alt_count = len(record.alts)
+    csq_values = []
+    csq_dicts = {}
+    for i in range(alt_count):
+        try:
+            csq_line = record.info['CSQ'][i]
+        except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
+            line = str(record)
+            csq_line = line.split('\t')[7].split('CSQ=')[1]
+            csq_line = csq_line.split(';CancerGeneCensus=')[0]
+        csq_line = csq_line.split(',')[i]
         csq_values = csq_line.split('|')
-    csq_dict = dict(itertools.izip(csq_columns, csq_values))
-    ensembl_gene_id = csq_dict['Gene']
-    vep_hgvs_expressions = [csq_dict['HGVSc'], csq_dict['HGVSp']]
-    if csq_dict['Feature_type'] == 'Transcript':
-        ensembl_transcript_id = csq_dict['Feature']
-    else:
-        ensembl_transcript_id = False
-    annotation = []
-    for alt in record.alts:
+        csq_dict = dict(itertools.izip(csq_columns, csq_values))
+        csq_dicts[i] = csq_dict
+
+        ensembl_gene_id = csq_dicts[i]['Gene']
+        vep_hgvs_expressions = [csq_dicts[i]['HGVSc'], csq_dicts[i]['HGVSp']]
+        if csq_dicts[i]['Feature_type'] == 'Transcript':
+            ensembl_transcript_id = csq_dicts[i]['Feature']
+        else:
+            ensembl_transcript_id = False
+        annotation = []
+        alt = record.alts[i]
         var, match_strength = in_civic(vep_hgvs_expressions=vep_hgvs_expressions,
                                        ensembl_gene_id=ensembl_gene_id,
                                        ensembl_transcript_id=ensembl_transcript_id,
