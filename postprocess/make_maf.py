@@ -161,8 +161,13 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
                 Verification_Status, Validation_Status, Mutation_Status, Sequencing_Phase,
                 Sequence_Source, Validation_Method, Score, BAM_file, Sequencer, t_alt_count, t_ref_count,
                 n_alt_count, n_ref_count, HGVSc, HGVSp, HGVSp_Short]
-        line = '\t'.join([str(x) for x in line]) + '\n+'
-        yield line
+        cleaned_line = []
+        for item in line:
+            if '' == item:
+                item = 'NA'
+            cleaned_line += [item]
+        cleaned_line = '\t'.join([str(x) for x in cleaned_line]) + '\n+'
+        yield cleaned_line
 
 
 def write_file(bcf_in, out, csq_columns, library, VEP_version):
