@@ -100,6 +100,7 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
     csq_dicts = get_csqs(record, csq_columns)
     cosmic_resistance_annotation = {}
     header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'HGVSp_Short']
+    yield '#' + '\t'.join(header) + '\n'
     for i, alt in enumerate(record.alts):
         if csq_dicts[i]['SYMBOL_SOURCE'] == 'HGNC':
             hugo = csq_dicts[i]['SYMBOL']
@@ -169,7 +170,6 @@ def write_file(bcf_in, out, csq_columns, library, VEP_version):
     '''
         Write out the header
     '''
-    bcf_out = pysam.VariantFile(out, 'w', header=bcf_in.header)
     with open(out, 'w') as o:
         for record in bcf_in.fetch():
             for alt_line in make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
