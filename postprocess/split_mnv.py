@@ -53,7 +53,7 @@ def get_type(record):
     '''
     if len(record.ref) == 1 and len(record.alts[0]) == 1:
         type = 'SNV'
-    elif ',' in record.ref or ',' in record.alts[0]:
+    elif len(record.alts) > 1:
         type = 'MULTI'
     elif len(record.ref) == 1 and len(record.alts[0]) > 1 and record.ref[0] == record.alts[0][0]:
         type = 'INS'
@@ -64,6 +64,28 @@ def get_type(record):
     return type
 
 
+def print_record(record, bcf_out):
+    '''
+        Write out a vcf record.
+    '''
+    exit_status = bcf_out.write(record)
+    if exit_status != 0:
+        print(exit_status)
+
+
+def determine_anchor_base(record):
+    '''
+        determine anchor base
+    '''
+    # without anchor base
+    start_pos = 0
+    # with anchor base
+    for alt in record.alts:
+        if alt[0] == record.ref[0]:
+            start_pos = 1
+    return start_pos
+
+
 def write_file(bcf_in, bcf_out, tool):
     '''
        Split MNV records
@@ -72,51 +94,47 @@ def write_file(bcf_in, bcf_out, tool):
         if len(record.alts) > 1:
             log.error('VCF file must have only one ALT per line')
             sys.exit(1)
-        is_mnv = False
-        if len(record.ref) > 1:
-            if len(record.ref) == len(record.alts[0]):
-                #  =================================
-                #  determine anchor base
-                #  =================================
-                # without anchor base
-                start_pos = 0
-                # with anchor base
-                for alt in record.alts:
-                    if alt == record.ref:
-                        start_pos = 1
-                mnv_id = '_'.join([tool, record.contig, str(record.pos),
-                                   record.ref, record.alts[0]])
-                refs = list(record.ref)
-                alts = list(record.alts[0])
-                orig_record = record.copy()
-                # print full record
-                record.pos = record.pos + start_pos
-                record.ref = record.ref[start_pos:]
-                record.alts = [record.alts[0][start_pos:]]
-                record.info['TYPE'] = 'MNV'
-                record.info['MNV_ID'] = [mnv_id] # change if never multi-allelic
-                exit_status = bcf_out.write(record)
-                if exit_status != 0:
-                    print(exit_status)
-                # print split records (skipping the first anchor base)
-                for i in range(start_pos, len(refs)):
-                    new_record = orig_record.copy()
-                    new_record.ref = refs[i]
-                    new_record.alts = [alts[i]]
-                    new_record.pos = orig_record.pos + i
-                    new_record.info['TYPE'] = 'SNV' # change if multi-allelic
-                    new_record.info['MNV_ID'] = [mnv_id] # change if never multi-allelic
-                    exit_status = bcf_out.write(new_record)
-                    if exit_status != 0:
-                        print(exit_status)
-                is_mnv = True
-        if not is_mnv:
+        if len(record.ref) > 1 \
+                and len(record.ref) == len(record.alts[0]):
+            start_pos = determine_anchor_base(record)
+            mnv_id = '_'.join([tool, record.contig, str(record.pos),
+                               record.ref, record.alts[0]])
+            refs = list(record.ref)
+            alts = list(record.alts[0])
+            orig_record = record.copy()
+            # print full record
+            record.pos = record.pos + start_pos
+            record.ref = record.ref[start_pos:]
+            record.alts = [record.alts[0][start_pos:]]
+            record.info['TYPE'] = 'MNV'
+            record.info['MNV_ID'] = [mnv_id] # change if never multi-allelic
+            print_record(record, bcf_out)
+            # print split records
+            for new_record in split_records(start_pos, refs,
+                                            orig_record, alts,
+                                            mnv_id):
+                print_record(new_record, bcf_out)
+        else:
             # print non-MNVs
             record.info['TYPE'] = get_type(record) # change if multi-allelic
-            exit_status = bcf_out.write(record)
-            if exit_status != 0:
-                print(exit_status)
+            print_record(record, bcf_out)
     return True
+
+
+
+def split_records(start_pos, refs, orig_record, alts, mnv_id):
+    '''
+        print split records (skipping the first anchor base)
+        (if start_pos is 1)
+    '''
+    for i in range(start_pos, len(refs)):
+        new_record = orig_record.copy()
+        new_record.ref = refs[i]
+        new_record.alts = [alts[i]]
+        new_record.pos = orig_record.pos + i
+        new_record.info['TYPE'] = 'SNV' # change if multi-allelic
+        new_record.info['MNV_ID'] = [mnv_id] # change if never multi-allelic
+        yield new_record
 
 
 def main():
