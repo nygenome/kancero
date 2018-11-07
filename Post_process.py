@@ -451,7 +451,7 @@ def merge_callers(info, pipeline_steps):
                 step_names.append('start_candidates')
                 interval_list_templates = pipe.read_template(parent_dir, 'config/interval_lists_references.json')
                 pipe.known_gene_bed = [interval_list_templates[info.reference][info.interval_list]['bed']]
-                pipe.compressed_mnv_vcf = list(pipe.vcf_compressed)
+#                pipe.compressed_mnv_vcf = list(pipe.vcf_compressed)
                 pipe.start_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'start' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
                 #  =================
                 #  finish candidate list
@@ -619,7 +619,7 @@ def merge_callers(info, pipeline_steps):
             #  =================
             #  Filter Panel of Normals (PON)
             #  =================
-            step_names.append('filter_pon')
+            step_names = ['filter_pon']
             pipe.filter_pon = parent_dir + '/postprocess/filter_pon.py'
             pipe.counts_chrom_vcf = list(pipe.counts_chrom_vcf)
             pipe.chrom = chrom
@@ -729,8 +729,6 @@ def annotate(info, pipeline_steps):
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
         pipe.vcf_annotated_id = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.vcf']
 #        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
-        step_names.append('annotate_id')
-        pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
 #        step_names.append('chasmplus')
 #        pipe.chasmplus_version = info.genome_templates[info.reference]['annotation']['chasmplus_version']
 #        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.chasmplus.vep.annotated.vcf']
