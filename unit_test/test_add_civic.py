@@ -70,6 +70,39 @@ class Input(object):
         pass
 
 
+def test_lengthen_AA():
+    '''
+        Convert from short protein names.
+        '''
+    input = Input()
+    part = 'p.V569_Y578del'
+    new = add_civic.Transcripts.lengthen_AA(part)
+    print(new)
+    assert new == 'p.Val569_Tyr578del', 'failed to lengthen protein code'
+
+
+def test_lengthen_AA_many():
+    '''
+        Convert from short protein names.
+        '''
+    input = Input()
+    part = 'p.K818_D820>N'
+    new = add_civic.Transcripts.lengthen_AA(part)
+    print(new)
+    assert new == 'p.Lys818_Asp820>Asn', 'failed to lengthen protein code'
+
+
+def test_lengthen_AA_fail():
+    '''
+        Convert from short protein names.
+        '''
+    input = Input()
+    part = 'p.?fs'
+    new = add_civic.Transcripts.lengthen_AA(part)
+    print(new)
+    assert new == part, 'failed to keep protein code same'
+
+
 def test_ensembl_gene_id_entrez_id():
     '''
         Get entrez_id from ensemble transcript ID.

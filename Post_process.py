@@ -726,7 +726,11 @@ def annotate(info, pipeline_steps):
         pipe.add_cancer_resistance_mutations = parent_dir + '/postprocess/add_cancer_resistance_mutations.py'
         step_names.append('annotate_id')
         pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
-        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
+        final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
+        pipe.vcf_annotated_id = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.vcf']
+#        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
+        step_names.append('annotate_id')
+        pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
 #        step_names.append('chasmplus')
 #        pipe.chasmplus_version = info.genome_templates[info.reference]['annotation']['chasmplus_version']
 #        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.chasmplus.vep.annotated.vcf']
@@ -738,6 +742,10 @@ def annotate(info, pipeline_steps):
         pipe.vcf_annotated = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.vcf']
         pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.txt']
         step_names.append('table_vcf')
+        pipe.make_maf = parent_dir + '/postprocess/make_maf.py'
+        pipe.maf = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.maf']
+        pipe.library = info.library
+        step_names.append('vcf_to_maf')
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)

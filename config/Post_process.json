@@ -581,6 +581,8 @@
                      ["'--nearest'", "'symbol'"],
                      ["'--biotype'"],
                      ["'--tsl'"],
+                     ["'--af'"],
+                     ["'--af_1kg'"],
                      ["'--appris'"],
                      ["'--gene_phenotype'"],
                      ["'--pubmed'"],
@@ -589,8 +591,8 @@
                      ["'--pick_allele'"],
                      ["'--dir_plugins'", "pluginDir[0]"],
                      ["'--plugin'", "'CADD,' + vep_caddSnp[0] + ',' + vep_caddIndel[0]"],
-                     ["'--custom'","vep_gnomadExomes[0] + ',GnomadExomes,vcf,exact,0,AF,AN,Hom'"],
-                     ["'--custom'","vep_gnomadGenomes[0] + ',GnomadGenomes,vcf,exact,0,AF,AN,Hom'"],
+                     ["'--custom'","vep_gnomadExomes[0] + ',GnomadExomes,vcf,exact,0,AF,AN,Hom,AF_AFR,AF_AMR,AF_ASJ,AF_EAS,AF_FIN,AF_NFE,AF_OTH'"],
+                     ["'--custom'","vep_gnomadGenomes[0] + ',GnomadGenomes,vcf,exact,0,AF,AN,Hom,AF_AFR,AF_AMR,AF_ASJ,AF_EAS,AF_FIN,AF_NFE,AF_OTH'"],
                      ["'--custom'","vep_clinvarXMLTrait[0] + ',CLN,vcf,exact,0,VARIATION_ID,MOLECULAR_CONSEQUENCE,CLINICAL_SIGNIFICANCE,CONFLICTED,REVIEW_STATUS,TRAITS,PMIDS,XREFS,ORIGIN'"],
                      ["'--custom'","vep_omim[0] + ',OMIM,vcf,overlap,0,MUT,NOMUT'"],
                      ["'--custom'","cosmic_coding[0] + ',CosmicCoding,vcf,exact,0,CNT,CDS,AA'"],
@@ -698,5 +700,23 @@
                      ["vcf_annotated[0]"],
                      ["'>'", "vcf_annotated_txt[0]"]],
         "output": [["vcf_annotated_txt", "txt"]]
+    },
+    "vcf_to_maf" :{
+        "name": "vcf_to_maf",
+        "libraries" : ["WGS", "Exome"],
+        "inhouse" : "True",
+        "dependencies" : ["pysam >= 0.11.2.1"],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
+        "input_exist": [["cancer_resistance_mutations", "txt"]],
+        "input_runtime": [["vcf_annotated", "vcf_annotated"]],
+        "program": "make_maf",
+        "version": "'0.1'",
+        "arguments":[["'python'"],
+                     ["program"],
+                     ["vcf_annotated[0]"],
+                     ["maf[0]"],
+                     ["library"],
+                     ["VEP_version"]],
+        "output": [["may", "txt"]]
     }
 }
