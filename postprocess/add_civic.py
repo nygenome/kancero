@@ -335,6 +335,25 @@ class Transcripts(object):
         return False
 
 
+    @classmethod
+    def lengthen_AA(cls, AAMutation):
+        '''
+            Lengthen to the three letter AA code
+        '''
+        AA_dict = {'Cys': 'C', 'Asp': 'D', 'Ser': 'S', 'Gln': 'Q', 'Lys': 'K',
+            'Ile': 'I', 'Pro': 'P', 'Thr': 'T', 'Phe': 'F', 'Asn': 'N',
+            'Gly': 'G', 'His': 'H', 'Leu': 'L', 'Arg': 'R', 'Trp': 'W',
+            'Ala': 'A', 'Val':'V', 'Glu': 'E', 'Tyr': 'Y', 'Met': 'M'}
+        lengthen_dict = {AA_dict[key]: key for key in AA_dict} # short to long
+        long_mutation = ['' for AA in AAMutation]
+        for i, AA in enumerate(AAMutation):
+            if not AAMutation[i:i + 3] in AA_dict \
+                    and AA in lengthen_dict:
+                AA = lengthen_dict[AA]
+            long_mutation[i] = AA
+        return ''.join(long_mutation)
+
+
     def same_hgvs_expressions(self, vep_hgvs_expression):
         '''
             Compare expressions if transcript or protein matches.
@@ -342,6 +361,8 @@ class Transcripts(object):
         vep_c_p = vep_hgvs_expression.split(':')[-1]
         for hgvs_expression in self.hgvs_expressions:
             c_p = hgvs_expression.split(':')[-1]
+            if c_p.startswith('p.'):
+                c_p = Transcripts.lengthen_AA(c_p)
             if c_p == vep_c_p:
                 return hgvs_expression
         return False
@@ -434,13 +455,12 @@ def convert_numpy(x):
             return ''
     return str(x)
 
-def get_Civic(record, csq_columns, VEP_version):
+
+def get_csqs(record, csq_columns):
     '''
-        Get CIVIC results. Can't handle multi-allelic in
-        present state
-    '''
+        Get new INFO field results.
+        '''
     alt_count = len(record.alts)
-    csq_values = []
     csq_dicts = {}
     for i in range(alt_count):
         try:
@@ -448,12 +468,22 @@ def get_Civic(record, csq_columns, VEP_version):
         except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
             line = str(record)
             csq_line = line.split('\t')[7].split('CSQ=')[1]
-            csq_line = csq_line.split(';CancerGeneCensus=')[0]
+            csq_line = csq_line.split(';')[0]
         csq_line = csq_line.split(',')[i]
         csq_values = csq_line.split('|')
         csq_dict = dict(itertools.izip(csq_columns, csq_values))
         csq_dicts[i] = csq_dict
+    return csq_dicts
 
+
+def get_Civic(record, csq_columns, VEP_version):
+    '''
+        Get CIVIC results. Can't handle multi-allelic in
+        present state
+    '''
+    csq_dicts = get_csqs(record, csq_columns)
+    alt_count = len(record.alts)
+    for i in range(alt_count):
         ensembl_gene_id = csq_dicts[i]['Gene']
         vep_hgvs_expressions = [csq_dicts[i]['HGVSc'], csq_dicts[i]['HGVSp']]
         if csq_dicts[i]['Feature_type'] == 'Transcript':

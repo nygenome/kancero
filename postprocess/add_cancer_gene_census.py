@@ -59,6 +59,37 @@ def convert_numpy(x):
     return str(x)
 
 
+def get_csq_columns(bcf_in):
+    '''
+        get column names from the bar
+        separated CSQ VEP annotation
+        results. CSQ are Consequence
+        annotations from Ensembl VEP.
+        '''
+    csq_columns = bcf_in.header.info['CSQ'].description.split()[-1].split('|') # grab the definitions
+    return csq_columns
+
+
+def get_csqs(record, csq_columns):
+    '''
+        Get new INFO field results.
+    '''
+    alt_count = len(record.alts)
+    csq_dicts = {}
+    for i in range(alt_count):
+        try:
+            csq_line = record.info['CSQ'][i]
+        except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
+            line = str(record)
+            csq_line = line.split('\t')[7].split('CSQ=')[1]
+            csq_line = csq_line.split(';')[0]
+        csq_line = csq_line.split(',')[i]
+        csq_values = csq_line.split('|')
+        csq_dict = dict(itertools.izip(csq_columns, csq_values))
+        csq_dicts[i] = csq_dict
+    return csq_dicts
+
+
 def get_CancerGeneCensus(record, csq_columns, cancer_gene_census):
     '''
         Get new INFO field results.
@@ -70,32 +101,29 @@ def get_CancerGeneCensus(record, csq_columns, cancer_gene_census):
 #    ('Mutation Types', 'F; Mis')
 #    ('Mutation Types', 'Promoter Mis')
 #    grab the nearest from the first annotation ALT
-    try:
-        csq_line = record.info['CSQ'][0]
-    except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
-        line = str(record)
-        csq_line = line.split('\t')[7].split('CSQ=')[-1]
-    csq_line = csq_line.split(',')[0]
-    csq_values = csq_line.split('|')
-    csq_dict = dict(itertools.izip(csq_columns, csq_values))
-    CancerGeneCensus_list = []
-    for key in ['Tier', 'Hallmark', 'Somatic', 'Germline',
-                'Tumour Types(Somatic)', 'Tumour Types(Germline)',
-                'Cancer Syndrome', 'Tissue Type', 'Molecular Genetics',
-                'Role in Cancer', 'Mutation Types']:
-        result = get_record(csq_dict['NEAREST'], key, cancer_gene_census)
-        if key == 'Hallmark':
-            if result == 'Yes':
-                result = 'https://cancer.sanger.ac.uk/cosmic/census-page/' + csq_dict['NEAREST']
-            else:
-                result = ''
-        result = convert_numpy(result).replace(', ', ',')
-        result = result.replace('; ', ',') # database has highly variable entries
-        result = result.strip() # remove leading or trailing whitespace
-        result = result.replace(' ', '_')
-        CancerGeneCensus_list.append(result)
-    CancerGeneCensus = ('|').join(CancerGeneCensus_list)
-    return CancerGeneCensus
+    CancerGeneCensus_lists = []
+    csq_dicts = get_csqs(record, csq_columns)
+    for i, alt in enumerate(record.alts):
+        CancerGeneCensus_list = []
+        for key in ['Tier', 'Hallmark', 'Somatic', 'Germline',
+                    'Tumour Types(Somatic)', 'Tumour Types(Germline)',
+                    'Cancer Syndrome', 'Tissue Type', 'Molecular Genetics',
+                    'Role in Cancer', 'Mutation Types']:
+            result = get_record(csq_dicts[i]['NEAREST'], key, cancer_gene_census)
+            if key == 'Hallmark':
+                if result == 'Yes':
+                    result = 'https://cancer.sanger.ac.uk/cosmic/census-page/' + csq_dicts[i]['NEAREST']
+                else:
+                    result = ''
+            result = convert_numpy(result).replace(', ', ',')
+            result = result.replace('; ', ',') # database has highly variable entries
+            result = result.strip() # remove leading or trailing whitespace
+            result = result.replace(' ', '_')
+            CancerGeneCensus_list.append(result)
+        CancerGeneCensus = ('|').join(CancerGeneCensus_list)
+        CancerGeneCensus_lists.append(CancerGeneCensus)
+    CancerGeneCensus_line = ','.join(CancerGeneCensus_lists)
+    return CancerGeneCensus_line
 
 
 def modify_header(bcf_in):
@@ -164,7 +192,7 @@ def main():
     cancer_gene_census = get_census(cancer_gene_census_file)
     bcf_in = read_vcf(vcf_file)
     bcf_in = modify_header(bcf_in)
-    csq_columns = bcf_in.header.info['CSQ'].description.split()[-1].split('|') # grab the definitions
+    csq_columns = get_csq_columns(bcf_in)
     write_vcf(bcf_in, vcf_out_file, cancer_gene_census, csq_columns)
 
 

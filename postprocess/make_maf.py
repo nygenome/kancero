@@ -1,7 +1,7 @@
 
 #!/usr/bin/env python
-#	USAGE: python download_cosmic.py
-#   DESCRIPTION: Downloads files from COSMIC databases.
+#	USAGE: python make_maf.py VCF MAF LIBRARY GENOME
+#   DESCRIPTION: Makes MAF file from VCF file.
 ################################################################################
 ##################### COPYRIGHT ################################################
 # New York Genome Center
@@ -19,7 +19,6 @@
 # export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/bin:$PATH
 #. /gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/etc/profile.d/conda.sh
 #conda activate kancero
-# qsub -l h_rss=60G -P compbio -M jshelton@nygenome.org -m abe /gpfs/commons/home/jshelton/stable/kancero/util/download_cosmic.py
 
 import sys
 import os
@@ -74,7 +73,7 @@ def get_csqs(record, csq_columns):
         except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
             line = str(record)
             csq_line = line.split('\t')[7].split('CSQ=')[1]
-            csq_line = csq_line.split(';CancerGeneCensus=')[0]
+            csq_line = csq_line.split(';')[0]
         csq_line = csq_line.split(',')[i]
         csq_values = csq_line.split('|')
         csq_dict = dict(itertools.izip(csq_columns, csq_values))

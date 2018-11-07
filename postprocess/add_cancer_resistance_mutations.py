@@ -1,7 +1,7 @@
 
 #!/usr/bin/env python
-#	USAGE: python download_cosmic.py
-#   DESCRIPTION: Downloads files from COSMIC databases.
+    #	USAGE: python add_cancer_resistance_mutations.py cosmic_resistance_file genome vcf_file out
+#   DESCRIPTION: Annotates from Cosmic DB of resistance mutations.
 ################################################################################
 ##################### COPYRIGHT ################################################
 # New York Genome Center
@@ -19,7 +19,6 @@
 # export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/bin:$PATH
 #. /gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/etc/profile.d/conda.sh
 #conda activate kancero
-# qsub -l h_rss=60G -P compbio -M jshelton@nygenome.org -m abe /gpfs/commons/home/jshelton/stable/kancero/util/download_cosmic.py
 
 import sys
 import os
@@ -27,6 +26,7 @@ import logging as log
 import pysam
 import pandas as pd
 import itertools
+import re
 ##########################################################################
 ##############                  Custom functions              ############
 ##########################################################################
@@ -44,6 +44,31 @@ def modify_header(bcf_in):
                            )
     return bcf_in
 
+
+def lengthen_AA(AAMutation):
+    '''
+        Lengthen to the three letter AA code
+    '''
+    AA_dict = {'Cys': 'C', 'Asp': 'D', 'Ser': 'S', 'Gln': 'Q', 'Lys': 'K',
+        'Ile': 'I', 'Pro': 'P', 'Thr': 'T', 'Phe': 'F', 'Asn': 'N',
+        'Gly': 'G', 'His': 'H', 'Leu': 'L', 'Arg': 'R', 'Trp': 'W',
+        'Ala': 'A', 'Val':'V', 'Glu': 'E', 'Tyr': 'Y', 'Met': 'M'}
+    HGVS_conserved_words = {'del' : '1', 'dup' : '2',
+                            'ins' : '3', 'inv' : '4',
+                            'con' : '5', 'fs' : '6',
+                            'ext' : '7', '-' : '8',
+                            '+' : '9', '_' : '0'}
+    conserved_revert_dict = {HGVS_conserved_words[key]: key for key in HGVS_conserved_words} # number to word
+    lengthen_dict = {AA_dict[key]: key for key in AA_dict} # short to long
+    long_mutation = ['' for AA in AAMutation]
+    for i, AA in enumerate(AAMutation):
+        if not AAMutation[i:i + 3] in AA_dict \
+                and AA in lengthen_dict:
+            AA = lengthen_dict[AA]
+        long_mutation[i] = AA
+    return ''.join(long_mutation)
+
+
 def parse_HGVSp(HGVSp, AAMutations):
     '''
         Get protein mutation from the HGVS protein sequence name
@@ -53,7 +78,8 @@ def parse_HGVSp(HGVSp, AAMutations):
         return False
     observed_AAMutation = HGVSp.split(':')[1]
     for AAMutation in AAMutations:
-        if AAMutation == observed_AAMutation:
+        long_AAMutation = lengthen_AA(AAMutation)
+        if long_AAMutation == observed_AAMutation:
             return AAMutation
     return False
 
@@ -89,17 +115,17 @@ def get_csqs(record, csq_columns):
     '''
         Get new INFO field results.
     '''
-    try:
-        csq_values = record.info['CSQ'][0].split('|')
-    except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
-        line = str(record)
-        csq_line = line.split('\t')[7].split('CSQ=')[1]
-        csq_line = csq_line.split(';CIVIC=')[0]
-        csq_values = csq_line.split('|')
     alt_count = len(record.alts)
-    csq_columns
     csq_dicts = {}
     for i in range(alt_count):
+        try:
+            csq_line = record.info['CSQ'][i]
+        except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
+            line = str(record)
+            csq_line = line.split('\t')[7].split('CSQ=')[1]
+            csq_line = csq_line.split(';')[0]
+        csq_line = csq_line.split(',')[i]
+        csq_values = csq_line.split('|')
         csq_dict = dict(itertools.izip(csq_columns, csq_values))
         csq_dicts[i] = csq_dict
     return csq_dicts
@@ -124,7 +150,7 @@ def read_cosmic(cosmic_resistance_file):
 def get_record(match_Mutation, key, region_cosmic_resistance, match_key):
     '''
         Get value for field from Cancer Gene Census records
-        '''
+    '''
     try:
         value = region_cosmic_resistance[(region_cosmic_resistance[match_key] == match_Mutation)][key].values[0]
     except (KeyError, IndexError):
@@ -132,7 +158,8 @@ def get_record(match_Mutation, key, region_cosmic_resistance, match_key):
     return value
 
 
-def match_cosmic(cosmic_resistance, record, genome, csq_columns):
+def match_cosmic(cosmic_resistance, record, genome,
+                 csq_columns):
     '''
         Check if HGVSp or HGVSc is at the same position
         in the Cosmic Restance database return values
@@ -207,7 +234,8 @@ def match_cosmic(cosmic_resistance, record, genome, csq_columns):
     return cosmic_resistance_annotation_line
 
 
-def write_file(bcf_in, out, genome, csq_columns, cosmic_resistance):
+def write_file(bcf_in, out, genome, csq_columns,
+               cosmic_resistance):
     '''
         Write out the header
     '''
@@ -231,7 +259,8 @@ def main():
     bcf_in = read_vcf(vcf_file)
     bcf_in = modify_header(bcf_in)
     csq_columns = get_csq_columns(bcf_in)
-    write_file(bcf_in, out, genome, csq_columns, cosmic_resistance)
+    write_file(bcf_in, out, genome, csq_columns,
+               cosmic_resistance)
 
 
 ##########################################################################
