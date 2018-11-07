@@ -223,15 +223,15 @@ def __main__():
         if line.startswith("#"):
             o.write(line)
 	    if line.startswith("##FORMAT") and seen==0:
-		o.write('##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles">\n')
+		o.write('##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
 		o.write('##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Depth of coverage: Number of reads covering site">\n')
-		o.write('##FORMAT=<ID=AF,Number=A,Type=Float,Description="Allele fraction of alternate allele in the sample">\n')
-		o.write('##FORMAT=<ID=F1R2,Number=R,Type=Integer,Description="Count of reads in F1R2 pair orientation supporting each allele">\n')
-		o.write('##FORMAT=<ID=F2R1,Number=R,Type=Integer,Description="Count of reads in F2R1 pair orientation supporting each allele">\n')
-		o.write('##FORMAT=<ID=FWD,Number=R,Type=Integer,Description="Count of reads in forward strand supporting each allele">\n')
-		o.write('##FORMAT=<ID=REV,Number=R,Type=Integer,Description="Count of reads in forward strand supporting each allele">\n')
-		o.write('##FORMAT=<ID=PROPER_PAIRED,Number=R,Type=Integer,Description="Count of reads that are properly paired supporting each allele">\n')
-		o.write('##FORMAT=<ID=NOT_PROPER_PAIRED,Number=R,Type=Integer,Description="Count of reads that are not properly paired (discordant read pairs) supporting each allele">\n')
+		o.write('##FORMAT=<ID=AF,Number=A,Type=Float,Description="Allele fraction of alternate allele in the sample. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+		o.write('##FORMAT=<ID=F1R2,Number=R,Type=Integer,Description="Count of reads in F1R2 pair orientation supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+		o.write('##FORMAT=<ID=F2R1,Number=R,Type=Integer,Description="Count of reads in F2R1 pair orientation supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+		o.write('##FORMAT=<ID=FWD,Number=R,Type=Integer,Description="Count of reads in forward strand supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+		o.write('##FORMAT=<ID=REV,Number=R,Type=Integer,Description="Count of reads in forward strand supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+		o.write('##FORMAT=<ID=PROPER_PAIRED,Number=R,Type=Integer,Description="Count of reads that are properly paired supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+		o.write('##FORMAT=<ID=NOT_PROPER_PAIRED,Number=R,Type=Integer,Description="Count of reads that are not properly paired (discordant read pairs) supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
 		seen=1
         else:
 	    new_ids=["AD","DP","AF","F1R2","F2R1","FWD","REV","PROPER_PAIRED","NOT_PROPER_PAIRED"]
