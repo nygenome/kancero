@@ -717,6 +717,6 @@
                      ["maf[0]"],
                      ["library"],
                      ["VEP_version"]],
-        "output": [["may", "txt"]]
+        "output": [["maf", "txt"]]
     }
 }
