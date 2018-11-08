@@ -1421,13 +1421,19 @@ def read_file(file):
     return(buffer)
 
 
-def get_insert_size(insert_size_file):
+def get_insert_size(insert_size_file, info):
     '''
      Get MultipleMetrics.insert_size_metrics
     '''
     reformatted = False
     if not os.path.isfile(insert_size_file):
-        insert_size_file = insert_size_file.replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio')
+        insert_size_file_list = info.resolve_input_path([insert_size_file])
+        print('insert_size_file_list', insert_size_file_list)
+        if insert_size_file_list:
+            insert_size_file = insert_size_file_list[0]
+        else:
+            log.error('could not find insert_size_file : ' + insert_size_file)
+            sys.exit(1)
     insert_size_out = read_file(insert_size_file)
     median_insert_size = reformat_multiple_metrics(insert_size_out,
                                                  'MEDIAN_INSERT_SIZE',
@@ -1591,7 +1597,7 @@ def bicseq2(info, pipeline_steps):
         pipe.sample_temp_dir = [tmp_out_prefix + '/' + pipe.tumor + '/']
         pipe.params = [pipe.sample_temp_dir[0] + '/' + pipe.tumor + '.params.out']
         pipe.config_file = tumor_config_file
-        pipe.median_insert_size = get_insert_size(tumor_insert_size_metrics[0])
+        pipe.median_insert_size = get_insert_size(tumor_insert_size_metrics[0], info)
         pipe.temp_norm = list(tumor_norms)
         step_names.append('bicseq2_norm')
         pipeline_steps += pipe.make_chain(step_names=step_names,
@@ -1604,7 +1610,7 @@ def bicseq2(info, pipeline_steps):
         pipe.GCvsRD = [tmp_out_prefix + '/' + pipe.normal + '.GCvsRD.pdf']
         pipe.sample_temp_dir = [tmp_out_prefix + '/' + pipe.normal + '/']
         pipe.params = [pipe.sample_temp_dir[0] + '/' + pipe.normal + '.params.out']
-        pipe.median_insert_size = get_insert_size(normal_insert_size_metrics[0])
+        pipe.median_insert_size = get_insert_size(normal_insert_size_metrics[0], info)
         pipe.config_file = normal_config_file
         pipe.temp_norm = list(normal_norms)
         step_names = ['bicseq2_norm']
