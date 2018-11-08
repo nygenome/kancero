@@ -30,6 +30,42 @@ import Colorer
 ##########################################################################
 
 
+class Input(object):
+    
+    
+    def __init__(self):
+        self.project_dir = '/nfs/sweng/validation/data/analysis/NYGC/Project_preprocess_somatic_GRCh37'
+        self.out_dir = '/gpfs/commons/groups/compbio/jshelton/unit_test/Project_preprocess_somatic_GRCh37'
+        self.TN_file = parent_dir + '/data/tumor_normal_pairs_WGS_preprocess.txt'
+        self.library = 'WGS'
+        self.reference = 'Human_GRCh38_full_analysis_set_plus_decoy_hla'
+        self.reference_fa = '/gpfs/commons/datasets/old-nygc-resources/GRCh38_1000genomes/GRCh38_full_analysis_set_plus_decoy_hla.fa'
+        self.interval_list=None
+        self.padding=None
+        self.samples = ['CA-0103N-D-W', 'CA-0103T-D-W', 'CA-0105N-D-W',
+                   'CA-0105T-D-W', 'NA12878']
+        self. run_steps = []
+        self.info = pipe.Project(pipeline_steps=[],
+                           pipe_name='',
+                           out_dir=self.out_dir,
+                           project=self.project_dir,
+                           alternate_project_dirs=[],
+                           library=self.library,
+                           genome_templates_file = 'config/dna_genome_references.json',
+                           json_templates_file = 'config/PipelineSNV_beta.json',
+                           interval_list=self.interval_list,
+                           resolve=False, # resolve input BAMs in case from ER
+                           reference=self.reference,
+                           TN_file=self.TN_file,
+                           job_type='array',
+                           parent_dir=parent_dir + '/..',
+                           q_project='compbio_test',
+                           run_steps=self.run_steps,
+                           dry_run=False,
+                           port=False,
+                           testing=True)
+
+
 def get_pairs(TN_file):
     '''
         Return list of tumor normal tuples.
@@ -88,9 +124,10 @@ def test_get_insert_size():
         Test getting of the MEAN insert size from Multiple Metrics output.
     '''
     import PipelineSNV_beta
+    input = Input()
     insert_size_file = parent_dir + '/data/CA-0103N-D-W.dedup.MultipleMetrics.insert_size_metrics'
     # get the median
-    median_insert_size = PipelineSNV_beta.get_insert_size(insert_size_file)
+    median_insert_size = PipelineSNV_beta.get_insert_size(insert_size_file, input.info)
     print('median_insert_size', median_insert_size)
     assert median_insert_size == '392', 'median_insert_size not the correct value'
 
