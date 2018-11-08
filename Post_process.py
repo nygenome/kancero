@@ -259,6 +259,7 @@ def deliver(info, pipeline_steps):
         if info.library == 'WGS':
             pipe.manta_vcf = [info.results.final_vcfs['manta'][''][pair_name]]
             pipe.bicseq2_txt = [info.results.final_vcfs['bicseq2'][''][pair_name]]
+            pipe.bicseq2_png = [pipe.bicseq2_txt[0].replace('.txt', '.png')]
             pipe.lumpy_vcf = [info.results.final_vcfs['lumpy'][''][pair_name]]
             pipe.svaba_sv_vcf = [info.results.final_vcfs['svaba']['sv'][pair_name]]
         if info.library == 'Exome':
