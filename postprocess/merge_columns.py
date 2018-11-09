@@ -83,7 +83,7 @@ class Variant(Naming):
 
     def replace_empty(self, value, key, sep=','):
         '''
-            Test if a format field is not empty. In pysam this will be
+            Replace an empty field with ".". In pysam this will be
             a tuple with None as the only value.
         '''
         if isinstance(value, tuple):

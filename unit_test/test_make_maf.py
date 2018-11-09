@@ -79,6 +79,18 @@ def test_ensembl_gene_id_entrez_id():
     print(entrez_id)
     assert '238' == entrez_id, 'failed to match entrez id'
 
+
+def test_get_csq_columns():
+    '''
+        Get entrez_id from ensemble transcript ID.
+        '''
+    input = Input()
+    columns = make_maf.get_csq_columns(input.bcf_in)
+    print(columns)
+    correct = ['Allele', 'Consequence', 'IMPACT', 'SYMBOL', 'Gene', 'Feature_type', 'Feature', 'BIOTYPE', 'EXON', 'INTRON', 'HGVSc', 'HGVSp', 'cDNA_position', 'CDS_position', 'Protein_position', 'Amino_acids', 'Codons', 'Existing_variation', 'DISTANCE', 'STRAND', 'FLAGS', 'VARIANT_CLASS', 'SYMBOL_SOURCE', 'HGNC_ID', 'TSL', 'APPRIS', 'GIVEN_REF', 'USED_REF', 'SOURCE', 'GENE_PHENO', 'NEAREST', 'SIFT', 'PolyPhen', 'DOMAINS', 'HGVS_OFFSET', 'CLIN_SIG', 'SOMATIC', 'PHENO', 'PUBMED', 'MOTIF_NAME', 'MOTIF_POS', 'HIGH_INF_POS', 'MOTIF_SCORE_CHANGE', 'CADD_PHRED', 'CADD_RAW', 'GnomadExomes', 'GnomadExomes_AF', 'GnomadExomes_AN', 'GnomadExomes_Hom', 'GnomadGenomes', 'GnomadGenomes_AF', 'GnomadGenomes_AN', 'GnomadGenomes_Hom', 'CLN', 'CLN_VARIATION_ID', 'CLN_MOLECULAR_CONSEQUENCE', 'CLN_CLINICAL_SIGNIFICANCE', 'CLN_CONFLICTED', 'CLN_REVIEW_STATUS', 'CLN_TRAITS', 'CLN_PMIDS', 'CLN_XREFS', 'CLN_ORIGIN', 'OMIM', 'OMIM_MUT', 'OMIM_NOMUT', 'CosmicCoding', 'CosmicCoding_CNT', 'CosmicCoding_CDS', 'CosmicCoding_AA', 'CosmicNonCoding']
+    assert columns == correct, 'failed to read CSQ columns'
+
+
 def test_get_csqs():
     '''
         Test ability to parse csq
