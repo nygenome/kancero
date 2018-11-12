@@ -51,6 +51,8 @@ class Input(object):
         self.pos = 29220759 # GRCh38
         self.ref = 'C'
         self.alt = 'T'
+        self.normal = 'CA-0103N-D-W'
+        self.tumor = 'CA-0103T-D-W'
         self.vcf_file = parent_dir + '/data/multi_col.vcf'
         self.bcf_in = pysam.VariantFile(self.vcf_file)
         self.samples = ['strelka2_CA-0103N-D-W', 'strelka2_CA-0103T-D-W', '2:strelka2_CA-0103N-D-W', '2:strelka2_CA-0103T-D-W', 'mutect2_CA-0103N-D-W', 'mutect2_CA-0103T-D-W', 'svaba_CA-0103N-D-W', 'svaba_CA-0103T-D-W', 'lancet_CA-0103N-D-W', 'lancet_CA-0103T-D-W', 'manta_CA-0103N-D-W', 'manta_CA-0103T-D-W', '2:lancet_CA-0103N-D-W', '2:lancet_CA-0103T-D-W']
@@ -73,7 +75,7 @@ def test_naming():
         Test that naming gets tumor and normal
     '''
     input = Input()
-    names = merge_columns.Naming(input.samples)
+    names = merge_columns.Naming(input.samples, input.tumor, input.normal)
     assert names.normal == 'CA-0103N-D-W', 'failed to get normal name'
     assert names.tumor == 'CA-0103T-D-W', 'failed to get tumor name'
 
@@ -84,7 +86,7 @@ def test_variant():
     '''
     input = Input()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     assert out.format == 'strelka2_DP:strelka2_DP2:strelka2_TAR:strelka2_TIR:strelka2_TOR:strelka2_DP50:strelka2_FDP50:strelka2_SUBDP50:strelka2_BCN50'
 
 
@@ -94,11 +96,11 @@ def test_variant_samples():
     '''
     input = Input()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     print(out.final_normal_samples)
     assert ['strelka2_CA-0103N-D-W'] == out.final_normal_samples, 'Failed to report strelka is the only tool that found this variant'
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     print(out.final_normal_samples)
     assert ['mutect2_CA-0103N-D-W'] == out.final_normal_samples, 'Failed to report mutect is the only tool that found this variant'
 
@@ -109,7 +111,7 @@ def test_uniqify_gt():
     '''
     input = Input()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     assert 'strelka2_GT' == out.uniqify_gt('GT', 'strelka2_CA-0103T-D-W'), 'fail to add tool'
     assert 'fake' == out.uniqify_gt('fake', 'strelka2_CA-0103T-D-W'), 'added tool'
 
@@ -118,7 +120,7 @@ def test_find_keys():
     input = Input()
     record = input.bcf_in.next()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     print(out.find_keys(record, 'mutect2_CA-0103T-D-W'))
     correct = ['mutect2_GT', 'mutect2_AD', 'mutect2_AF', 'mutect2_F1R2', 'mutect2_F2R1', 'mutect2_MBQ', 'mutect2_MFRL', 'mutect2_MMQ', 'mutect2_MPOS', 'mutect2_SA_MAP_AF', 'mutect2_SA_POST_PROB']
     assert correct == out.find_keys(record, 'mutect2_CA-0103T-D-W'), 'failed to add tool to mutect2 GT'
@@ -137,12 +139,12 @@ def test_get_uniq_keys():
     '''
     input = Input()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     print(out.get_uniq_keys())
     correct = ['strelka2_DP', 'strelka2_DP2', 'strelka2_TAR', 'strelka2_TIR', 'strelka2_TOR', 'strelka2_DP50', 'strelka2_FDP50', 'strelka2_SUBDP50', 'strelka2_BCN50']
     assert  out.get_uniq_keys() == correct, 'failed to find uniq keys with values'
     record.samples['strelka2_CA-0103T-D-W']['mutect2_MMQ'] = 0
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     print(out.get_uniq_keys())
     correct += ['mutect2_MMQ']
     assert out.get_uniq_keys() == correct, 'failed to find uniq keys with values'
@@ -154,7 +156,7 @@ def test_reduce_samples():
     '''
     input = Input()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     # strelka2
     print(str(record.samples['strelka2_CA-0103T-D-W']))
     print(out.final_tumor_samples)
@@ -164,7 +166,7 @@ def test_reduce_samples():
     assert '' == out.reduce_samples(['mutect2_CA-0103T-D-W']), 'failed to reduce strelka2 output'
     # mutect2
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     print(out.final_tumor_samples)
     print(out.reduce_samples(out.final_tumor_samples))
     print(out.reduce_samples(['strelka2_CA-0103T-D-W']))
@@ -180,7 +182,7 @@ def test_deuniqify_gt():
     input = Input()
     record = input.bcf_in.next()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     sample_name = 'mutect2_CA-0103T-D-W'
     print(out.deuniqify_gt('kgevdkved_GT', sample_name))
     # not in header FORMAT keys and ends in GT!
@@ -200,7 +202,7 @@ def test_not_empty_numbers_false():
     '''
     input = Input()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     sample_name = 'mutect2_CA-0103T-D-W' # empty in the first line
     format_keys = record.samples[sample_name].keys()
     print(format_keys)
@@ -221,7 +223,7 @@ def test_not_empty_strings_false():
     input = Input()
     record = input.bcf_in.next()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     sample_name = 'strelka2_CA-0103T-D-W' # empty in the second line
     format_keys = record.samples[sample_name].keys()
     print(format_keys)
@@ -238,7 +240,7 @@ def test_not_empty_strings():
     input = Input()
     record = input.bcf_in.next()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     sample_name = 'mutect2_CA-0103T-D-W' # empty in the second line
     format_keys = record.samples[sample_name].keys()
     print(format_keys)
@@ -253,7 +255,7 @@ def test_not_empty_numbers():
         '''
     input = Input()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     sample_name = 'strelka2_CA-0103T-D-W' # empty in the first line
     format_keys = record.samples[sample_name].keys()
     print(format_keys)
@@ -273,7 +275,7 @@ def test_replace_empty_num():
     '''
     input = Input()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     sample_name = 'mutect2_CA-0103T-D-W' # empty in the first line
     format_keys = record.samples[sample_name].keys()
     print(format_keys)
@@ -294,7 +296,7 @@ def test_replace_empty_strings():
     input = Input()
     record = input.bcf_in.next()
     record = input.bcf_in.next()
-    out = merge_columns.Variant(record, input.samples)
+    out = merge_columns.Variant(record, input.samples, input.tumor, input.normal)
     sample_name = 'strelka2_CA-0103T-D-W' # empty in the second line
     format_keys = record.samples[sample_name].keys()
     print(format_keys)

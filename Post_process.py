@@ -602,6 +602,8 @@ def merge_callers(info, pipeline_steps):
             pipe.merge_columns = parent_dir + '/postprocess/merge_columns.py'
             pipe.supported_chrom_vcf = list(pipe.merged_chrom_vcf)
             pipe.column_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'single_column' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipe.normal = info.pair_info[pair_name].normal
+            pipe.tumor = info.pair_info[pair_name].tumor
             #  =================
             #  add vcf counts
             #  =================

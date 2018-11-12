@@ -28,29 +28,33 @@ class Naming(object):
         <tool>_<sample_name>.
     '''
     
-    def __init__(self, samples):
+    def __init__(self, samples, tumor, normal):
         self.samples = samples
+        self.normal = normal
+        self.tumor = tumor
         self.get_lists()
-        self.get_originals()
     
     
     def get_lists(self):
         '''
             Make list of tumor-only and normal-only sample names
+            NOTE: N/T order is reversed by bcftools merge.
         '''
-        self.normal_samples = self.samples[::2]
-        self.tumor_samples = self.samples[1::2]
+        if self.get_originals(self.samples[0]) == self.normal:
+            self.tumor_samples = self.samples[1::2]
+            self.normal_samples = self.samples[::2]
+        elif self.get_originals(self.samples[0]) == self.tumor:
+            self.tumor_samples = self.samples[::2]
+            self.normal_samples = self.samples[1::2]
         self.pairs = [sample_name for sample_name in zip(self.normal_samples, self.tumor_samples)]
 
 
-    def get_originals(self):
+    def get_originals(self, sample):
         '''
-            get original sample names
+            get original sample names. NOTE: N/T order is
+            reversed by bcftools merge if alpha order is reversed.
         '''
-        normal = self.samples[0]
-        tumor = self.samples[1]
-        self.normal = '_'.join(normal.split('_')[1:])
-        self.tumor = '_'.join(tumor.split('_')[1:])
+        return '_'.join(sample.split('_')[1:])
 
 
 class Variant(Naming):
@@ -60,11 +64,13 @@ class Variant(Naming):
         the min number of samples in the VCF.
     '''
     
-    def __init__(self, record, samples):
+    def __init__(self, record, samples, tumor, normal):
         self.record = record
         self.line = str(record)
         self.samples = samples
-        Naming.__init__(self, self.samples)
+        self.tumor = tumor
+        self.normal = normal
+        Naming.__init__(self, self.samples, self.tumor, self.normal)
         self.parts = self.line.split('\t')
         # GT fields found
         self.gt_tools = set()
@@ -243,17 +249,17 @@ def read_vcf(vcf_file):
     return bcf_in
 
 
-def vcf_writer(bcf_in, vcf_out_file):
+def vcf_writer(bcf_in, vcf_out_file, tumor, normal):
     '''
         Write out the VCF file with corrected information
     '''
     with open(vcf_out_file, 'w') as vcf_out:
         samples = [sample_name for sample_name in bcf_in.header.samples]
-        names = Naming(samples)
+        names = Naming(samples, tumor, normal)
         lines = []
         gt_tools = set()
         for record in bcf_in.fetch():
-            out = Variant(record, samples)
+            out = Variant(record, samples, tumor, normal)
             gt_tools.update(out.gt_tools)
             lines.append(out.write())
         #  ==========================
@@ -289,6 +295,8 @@ def main():
     #  ==========================
     vcf_in = sys.argv[1]
     vcf_out_file = sys.argv[2]
+    tumor = sys.argv[3]
+    normal = sys.argv[4]
     
     assert os.path.isfile(vcf_in), 'Failed to find caller VCF call file :' + vcf_in
     assert os.path.isdir(os.path.dirname(vcf_out_file)), 'Failed to find directory for ' + vcf_out_file
@@ -296,7 +304,7 @@ def main():
     #  Run prep
     #  ==========================
     bcf_in = read_vcf(vcf_in)
-    vcf_writer(bcf_in, vcf_out_file)
+    vcf_writer(bcf_in, vcf_out_file, tumor, normal)
 
 
 

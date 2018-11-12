@@ -438,6 +438,8 @@
         "arguments":[["'python'"],
                      ["program"],
                      ["supported_chrom_vcf[0]"],
+                     ["tumor"],
+                     ["normal"],
                      ["column_chrom_vcf[0]"]],
         "output": [["column_chrom_vcf", "vcf_annotated"]]
     },
