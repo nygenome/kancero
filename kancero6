@@ -94,14 +94,24 @@ def observe_read_length_fastq(fastq, testing):
     '''
     if not testing:
         lengths = []
-        with gzip.open(fastq, 'rb') as fastq_lines:
-            for num, line in enumerate(fastq_lines):
-                if num >= 10000:
-                    break
-                seq = fastq_lines.next()
-                second_header = fastq_lines.next()
-                qual = fastq_lines.next()
-                lengths.append(len(seq))
+        if fastq.endswith('.gz'):
+            with gzip.open(fastq, 'rb') as fastq_lines:
+                for num, line in enumerate(fastq_lines):
+                    if num >= 10000:
+                        break
+                    seq = fastq_lines.next()
+                    second_header = fastq_lines.next()
+                    qual = fastq_lines.next()
+                    lengths.append(len(seq))
+        else:
+            with open(fastq) as fastq_lines:
+                for num, line in enumerate(fastq_lines):
+                    if num >= 10000:
+                        break
+                    seq = fastq_lines.next()
+                    second_header = fastq_lines.next()
+                    qual = fastq_lines.next()
+                    lengths.append(len(seq))
         read_length = max(lengths)
         return(str(read_length))
     else:
@@ -1545,6 +1555,10 @@ def pipeline_command(args, about, genomes, pipelines):
         fastqs = glob.glob(about.project + '/Sample_' + samples[0] + '/fastq/*.fastq.gz')
         fastqs_compbio = glob.glob(about.project + '/Sample_' + samples[0] + '/compbio/fastq/*.fastq.gz')
         fastqs += fastqs_compbio
+        if len(fastqs) == 0:
+            fastqs = glob.glob(about.project + '/Sample_' + samples[0] + '/fastq/*.fastq')
+            fastqs_compbio = glob.glob(about.project + '/Sample_' + samples[0] + '/compbio/fastq/*.fastq')
+            fastqs += fastqs_compbio
         fastqs = filter(lambda fastq: 'mmu_filtered' not in fastq, fastqs) # remove processed reads from list
         fastqs = filter(lambda fastq: 'trimmed' not in fastq, fastqs) # remove processed reads from list
         observed_read_length = observe_read_length_fastq(fastqs[0], testing=False)
