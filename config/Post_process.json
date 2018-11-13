@@ -438,9 +438,9 @@
         "arguments":[["'python'"],
                      ["program"],
                      ["supported_chrom_vcf[0]"],
+                     ["column_chrom_vcf[0]"],
                      ["tumor"],
-                     ["normal"],
-                     ["column_chrom_vcf[0]"]],
+                     ["normal"]],
         "output": [["column_chrom_vcf", "vcf_annotated"]]
     },
     "add_vcf_counts" :{

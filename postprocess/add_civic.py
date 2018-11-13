@@ -74,9 +74,10 @@ class Civic_gene(object):
         # transcript not listed
         if response.status_code == 400:
             return False
-        if response.status_code == 404:
+        elif response.status_code == 404:
             return False
-        assert response.ok, 'Failed to get response from civic' + str(response.status_code)
+        else:
+            assert response.ok, 'Failed to get response from civic' + str(response.status_code)
         return response
     
     
