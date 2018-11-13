@@ -278,7 +278,7 @@
                           "rjson",
                           "RJSONIO",
                           "dplyr"],
-        "environment": ["export PATH=/gpfs/commons/home/jshelton/miniconda2/bin:$PATH"],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/r-environment/bin:$PATH"],
         "input_exist": [["genome_templates", "txt"]],
         "input_runtime": [["binest_cov", "txt"]],
         "program": "plot_bin_cov",
