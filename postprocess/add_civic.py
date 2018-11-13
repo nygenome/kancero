@@ -75,6 +75,7 @@ class Civic_gene(object):
         if response.status_code == 400:
             return False
         elif response.status_code == 404:
+            log.warning(' got 404 for https://civicdb.org/api/genes/' + self.entrez_id + '?identifier_type=entrez_id')
             return False
         else:
             assert response.ok, 'Failed to get response from civic' + str(response.status_code)
