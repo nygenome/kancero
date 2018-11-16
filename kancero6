@@ -686,6 +686,7 @@ def parse_args():
     pipeline_create_qc_reports.add_argument('--genome',
                                             choices=['Human_GRCh37',
                                                      'Human_GRCh37_decoy',
+                                                     'Human_GRCh37_external',
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                                      'Mouse_GRCm38_mm10',
                                                      'Rat_Rnor_6_0'])

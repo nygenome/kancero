@@ -11,7 +11,8 @@
         "script_templates" : "config/PipelineSNV_beta.json",
         "supported_genomes" : ["Human_GRCh37",
                                "Human_GRCh37_decoy",
-                               "Human_GRCh38_full_analysis_set_plus_decoy_hla"]
+                               "Human_GRCh38_full_analysis_set_plus_decoy_hla",
+                               "Human_GRCh37_external"]
     },
     "Snv_Indel_CNV_SV_Exome_v6" :  {
         "type" : ["Exome"],

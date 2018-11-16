@@ -81,6 +81,62 @@
             "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.excavator.bed",
             "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list."
         }
+    },
+    "Human_GRCh37_external" : {
+        "organism" : "Human",
+        "production_key": "GRCh37_external",
+        "default_interval_list" : {
+                "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list",
+                "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list.bed",
+                "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
+                "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list.excavator.bed",
+                "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list."
+            },
+        "knownGene_intervals_bed" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg19_exons_padding_5_union.list",
+            "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg19_exons_padding_5_union.bed",
+            "bed_50" : "",
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg19_exons_padding_5_union_bed_splits/knownGene_hg19_exons_padding_5_union."
+        },
+        "random_interval_list" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37_decoy/internal/human_g1k_v37_decoy.interval_list"
+        },
+        "SureSelect_V6plusCOSMIC.target.b37" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list",
+            "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list.bed",
+            "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
+            "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list.excavator.bed",
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list."
+        }
+    },
+    "Human_GRCh37_external" : {
+        "organism" : "Human",
+        "production_key": "GRCh37_external",
+        "default_interval_list" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list",
+            "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list.bed",
+            "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
+            "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.bed",
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target.b37.interval_list."
+        },
+        "knownGene_intervals_bed" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg19_exons_padding_5_union.list",
+            "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg19_exons_padding_5_union.bed",
+            "bed_50" : "",
+            "excavator2_bed" : "",
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg19_exons_padding_5_union_bed_splits/knownGene_hg19_exons_padding_5_union."
+        },
+        "random_interval_list" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/human_g1k_v37.interval_list"
+        },
+        "SureSelect_V6plusCOSMIC.target.b37" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list",
+            "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list.bed",
+            "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
+            "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.bed",
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target.b37.interval_list."
+        }
     }
+
 }
 
