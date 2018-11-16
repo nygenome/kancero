@@ -94,17 +94,15 @@ def is_too_long(ref, alt, MAX_INDEL_LEN):
 def read_pileup_return_count(samfile, chr, pos, ref,
                              alt, MIN_MQ=10, MIN_BQ=10,
                              testing=False):
-    ref_reads=dict()
-    alt_reads=dict()
-    other_reads=dict()
-    all_reads=dict()
-    other_alleles=dict()
-    f1r2_reads=dict()
-    f2r1_reads=dict()
-    properly_paired_reads=dict()
-    fwd_reads=dict()
-    rev_reads=dict()
-    pileup=samfile.pileup(chr, pos - 1, pos)
+    ref_reads = []
+    alt_reads = []
+    other_reads = []
+    f1r2_reads = []
+    f2r1_reads = []
+    properly_paired_reads = []
+    fwd_reads = []
+    rev_reads = []
+    pileup = samfile.pileup(chr, pos - 1, pos)
     for pileupcolumn in pileup:
         if pileupcolumn.pos == pos - 1:
             for pileupread in pileupcolumn.pileups:
@@ -112,8 +110,6 @@ def read_pileup_return_count(samfile, chr, pos, ref,
                 pos_in_read = pileupread.query_position_or_next
 #                print ('pos_in_read', pos_in_read, pos, ref, alt)
 #                print('VERSION', pysam.__version__)
-#               ==========================
-#               pysam == 0.8.2.1 or pos_in_read == None for some lines breaking the script
                 #  ==========================
                 #  pysam filters secondary, dup, and qcfail by default unless nofilter is used
                 #  ==========================
@@ -133,69 +129,73 @@ def read_pileup_return_count(samfile, chr, pos, ref,
                 read_name = pileupread.alignment.query_name
                 # Check strand of reads
                 if pileupread.alignment.is_reverse is False:
-                    fwd_reads[read_name]=1
+                    fwd_reads.append(read_name)
                 else:
-                    rev_reads[read_name]=1
+                    rev_reads.append(read_name)
                 #Check if properly paired
                 if pileupread.alignment.is_proper_pair is True:
-                    properly_paired_reads[read_name]=1
+                    properly_paired_reads.append(read_name)
                     #If properly paired, check if read-pair in F1R2 or F2R1 orientation
                     if pileupread.alignment.is_reverse is False and pileupread.alignment.is_read1:
-                        f1r2_reads[read_name]=1
+                        f1r2_reads.append(read_name)
                     else:
-                        f2r1_reads[read_name]=1
-                if pos_in_read + len(ref) > pileupread.alignment.query_alignment_end or pos_in_read + len(alt) > pileupread.alignment.query_alignment_end:
-                    continue                
-                if read_name not in all_reads:
-                    all_reads[read_name]=0
-                all_reads[read_name]+=1
+                        f2r1_reads.append(read_name)
+                # ref = 'AAAAAAAAAAA' alt = 'A' alignment 'GGAGG' # passes
+                # ref = 'A' alt = 'AAAAAAAAAAA' alignment 'GGAAAAAAAAAAAGG' # passes
+                # filter reads that don't span the indel
+                if pos_in_read + len(ref) > pileupread.alignment.query_alignment_end \
+                        or pos_in_read + len(alt) > pileupread.alignment.query_alignment_end:
+                    continue
                 ## Check if read has ref allele or alt allele
                 if pileupread.indel == 0 and pileupread.alignment.query_sequence[pos_in_read:pos_in_read+len(ref)] == ref:
-                    if read_name not in ref_reads:
-                        ref_reads[read_name]=0
-                    ref_reads[read_name]+=1
+                    ref_reads.append(read_name)
                 elif pileupread.indel == len(alt) - len(ref) and pileupread.alignment.query_sequence[pos_in_read:pos_in_read+len(alt)] == alt:
-                    if read_name not in alt_reads:
-                        alt_reads[read_name]=0
-                    alt_reads[read_name]+=1
+                    alt_reads.append(read_name)
                 else:
-                    if read_name not in other_reads:
-                        other_reads[read_name]=0
-                    other_reads[read_name]+=1
-    remove_reads=dict()
-    for key in ref_reads:
-        if ref_reads[key] != all_reads[key]:
-            remove_reads[key]=1
-    for key in alt_reads:
-        if alt_reads[key] != all_reads[key]:
-            remove_reads[key]=1
-    for key in other_reads:
-        if other_reads[key] != all_reads[key]:
-            remove_reads[key]=1
-    for key in remove_reads:
-        ref_reads.pop(key,None)
-        alt_reads.pop(key,None)
-        other_reads.pop(key,None)
-        all_reads.pop(key,None)
-    ref_count=len(ref_reads.keys())
-    alt_count=len(alt_reads.keys())
-    other_count=len(other_reads.keys())
-    dp=len(all_reads.keys())
-    vaf=compute_vaf(alt_count,dp)
-    f1r2_ref=len(list(set(ref_reads.keys()) & set(f1r2_reads.keys())))
-    f1r2_alt=len(list(set(alt_reads.keys()) & set(f1r2_reads.keys())))
-    f2r1_ref=len(list(set(ref_reads.keys()) & set(f2r1_reads.keys())))
-    f2r1_alt=len(list(set(alt_reads.keys()) & set(f2r1_reads.keys())))
-    fwd_ref=len(list(set(ref_reads.keys()) & set(fwd_reads.keys())))
-    fwd_alt=len(list(set(alt_reads.keys()) & set(fwd_reads.keys())))
-    rev_ref=len(list(set(ref_reads.keys()) & set(rev_reads.keys())))
-    rev_alt=len(list(set(alt_reads.keys()) & set(rev_reads.keys())))
-    proper_paired_ref=len(list(set(ref_reads.keys()) & set(properly_paired_reads.keys())))
-    proper_paired_alt=len(list(set(alt_reads.keys()) & set(properly_paired_reads.keys())))
-    not_proper_paired_ref=len(ref_reads.keys())-proper_paired_ref
-    not_proper_paired_alt=len(alt_reads.keys())-proper_paired_alt
-    #new_ids=["AD","DP","AF","F1R2","F2R1","FWD","REV","PROPER_PAIRED","NOT_PROPER_PAIRED"]
-    return('{0},{1}'.format(ref_count,alt_count), str(dp), str(vaf),'{0},{1}'.format(f1r2_ref,f1r2_alt), '{0},{1}'.format(f2r1_ref,f2r1_alt), '{0},{1}'.format(fwd_ref,fwd_alt), '{0},{1}'.format(rev_ref,rev_alt), '{0},{1}'.format(proper_paired_ref,proper_paired_alt), '{0},{1}'.format(not_proper_paired_ref,not_proper_paired_alt))
+                    other_reads.append(read_name)
+    # check sets to make sure reads don't show up in multiple sets
+    # supporting multiple calls
+    ref_reads_set = set(ref_reads) - set(alt_reads) - set(other_reads)
+    alt_reads_set = set(alt_reads) - set(ref_reads) - set(other_reads)
+    other_reads_set = set(other_reads) - set(ref_reads) - set(alt_reads)
+    all_reads_set = alt_reads_set|ref_reads_set|other_reads_set
+    # make read-type sets
+    f1r2_reads_set = set(f1r2_reads)
+    f2r1_reads_set = set(f2r1_reads)
+    fwd_reads_set = set(fwd_reads)
+    rev_reads_set = set(rev_reads)
+    properly_paired_reads_set = set(properly_paired_reads)
+    # tally set in ref and alt, non-ref/alt, all reads
+    ref_count = len(ref_reads_set)
+    alt_count = len(alt_reads_set)
+    # other_count=len(other_reads_set) # not used
+    dp = len(all_reads_set)
+    # get VAF
+    vaf = compute_vaf(alt_count,dp)
+    # get read set count by pair info ref/alt
+    f1r2_ref = len(ref_reads_set.intersection(f1r2_reads_set))
+    f1r2_alt = len(alt_reads_set.intersection(f1r2_reads_set))
+    f2r1_ref = len(ref_reads_set.intersection(f2r1_reads_set))
+    f2r1_alt = len(alt_reads_set.intersection(f2r1_reads_set))
+    # get read set count by orientation ref/alt
+    fwd_ref = len(ref_reads_set.intersection(fwd_reads_set))
+    fwd_alt = len(alt_reads_set.intersection(fwd_reads_set))
+    rev_ref = len(ref_reads_set.intersection(rev_reads_set))
+    rev_alt = len(alt_reads_set.intersection(rev_reads_set))
+    # tally properly paired sets ref/alt
+    proper_paired_ref = len(ref_reads_set.intersection(properly_paired_reads_set))
+    proper_paired_alt = len(alt_reads_set.intersection(properly_paired_reads_set))
+    # tally not properly paired sets ref/alt
+    not_proper_paired_ref = len(ref_reads_set) - proper_paired_ref
+    not_proper_paired_alt = len(alt_reads_set) - proper_paired_alt
+    return ('{0},{1}'.format(ref_count, alt_count),
+            str(dp), str(vaf),
+            '{0},{1}'.format(f1r2_ref, f1r2_alt),
+            '{0},{1}'.format(f2r1_ref, f2r1_alt),
+            '{0},{1}'.format(fwd_ref, fwd_alt),
+            '{0},{1}'.format(rev_ref,rev_alt),
+            '{0},{1}'.format(proper_paired_ref, proper_paired_alt),
+            '{0},{1}'.format(not_proper_paired_ref, not_proper_paired_alt))
 
 
 def __main__():
