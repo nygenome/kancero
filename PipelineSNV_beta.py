@@ -1680,7 +1680,7 @@ def optitype(info, pipeline_steps):
         # =================================
         # Use bwa to take the reads that mapped to chr6 or non-canonical
         # chromosomes, and now map to an HLA reference.
-        pipe.hla_reference = ['/gpfs/commons/home/jshelton/immuno_oncology_data/hla_reference_dna.fasta']
+        pipe.hla_reference = ['/gpfs/commons/groups/nygcfaculty/kancero/data/hla_reference_dna.fasta']
         pipe.non_canonical_and_chr6_fastq_prefix = [tmp_out_prefix + '/' + pipe.normal + '.non_canonical_and_chr6']
         pipe.fished_fastq1 = [tmp_out_prefix + '/' + pipe.normal + '.R1.fished.fastq']
         step_names += ['align_to_hla1']
