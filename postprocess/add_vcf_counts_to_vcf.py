@@ -67,7 +67,33 @@ def compute_vaf(alt_count,dp):
     return (0 if dp==0 else round(float(alt_count)/dp,4))
 
 
-def read_pileup_return_count(samfile,chr,pos,ref,alt,MIN_MQ=10,MIN_BQ=10):
+def is_complex(ref, alt):
+    '''
+        Test if a variant is complex. Skips variants
+        with an anchor base.
+    '''
+    complex = False
+    if len(ref) != len(alt) \
+        and len(ref) > 1 \
+        and len(alt) > 1 \
+        and ref[0] != alt[0]:
+            complex = True
+    return complex
+
+
+def is_too_long(ref, alt, MAX_INDEL_LEN):
+    '''
+    Test if an INDEL is too long given the length cut off.
+    '''
+    too_long = False
+    if (len(ref) > MAX_INDEL_LEN or len(alt) > MAX_INDEL_LEN):
+        too_long = True
+    return too_long
+
+
+def read_pileup_return_count(samfile, chr, pos, ref,
+                             alt, MIN_MQ=10, MIN_BQ=10,
+                             testing=False):
     ref_reads=dict()
     alt_reads=dict()
     other_reads=dict()
@@ -78,23 +104,31 @@ def read_pileup_return_count(samfile,chr,pos,ref,alt,MIN_MQ=10,MIN_BQ=10):
     properly_paired_reads=dict()
     fwd_reads=dict()
     rev_reads=dict()
-    #count=dict()
-    pileup=samfile.pileup(chr, pos-1, pos)
+    pileup=samfile.pileup(chr, pos - 1, pos)
     for pileupcolumn in pileup:
-        #print pileupcolumn.pos
-        if pileupcolumn.pos == pos-1:
+        if pileupcolumn.pos == pos - 1:
             for pileupread in pileupcolumn.pileups:
-                pos_in_read = pileupread.query_position
-#                print pos_in_read
+                # if the position in the read is .is_del pos is none so take next
+                pos_in_read = pileupread.query_position_or_next
+#                print ('pos_in_read', pos_in_read, pos, ref, alt)
 #                print('VERSION', pysam.__version__)
 #               ==========================
 #               pysam == 0.8.2.1 or pos_in_read == None for some lines breaking the script
-#               ==========================
+                #  ==========================
+                #  pysam filters secondary, dup, and qcfail by default unless nofilter is used
+                #  ==========================
                 BQ = pileupread.alignment.query_qualities[pos_in_read]
                 MQ = pileupread.alignment.mapping_quality
-                dup = pileupread.alignment.is_duplicate
-                qc_fail = pileupread.alignment.is_qcfail
-                if BQ < MIN_BQ or MQ < MIN_MQ or dup is True or qc_fail is True:
+                if testing:
+                    if pileupread.alignment.is_duplicate:
+                        print('is_duplicate')
+                        sys.exit(0)
+                    if pileupread.alignment.is_qcfail:
+                        print('is_qcfail')
+                        sys.exit(0)
+                if BQ < MIN_BQ \
+                        or MQ < MIN_MQ \
+                        or pileupread.alignment.is_supplementary:
                     continue
                 read_name = pileupread.alignment.query_name
                 # Check strand of reads
@@ -163,35 +197,6 @@ def read_pileup_return_count(samfile,chr,pos,ref,alt,MIN_MQ=10,MIN_BQ=10):
     #new_ids=["AD","DP","AF","F1R2","F2R1","FWD","REV","PROPER_PAIRED","NOT_PROPER_PAIRED"]
     return('{0},{1}'.format(ref_count,alt_count), str(dp), str(vaf),'{0},{1}'.format(f1r2_ref,f1r2_alt), '{0},{1}'.format(f2r1_ref,f2r1_alt), '{0},{1}'.format(fwd_ref,fwd_alt), '{0},{1}'.format(rev_ref,rev_alt), '{0},{1}'.format(proper_paired_ref,proper_paired_alt), '{0},{1}'.format(not_proper_paired_ref,not_proper_paired_alt))
 
-#    return(count["dp"],count["ref"],count["alt"],vaf)
-
-
-# def parse_pileup(pileup, pos, ref, alt, MIN_BQ=10, MIN_MQ=10):
-#     if len(ref) != 1 or len(alt) != 1:
-#         raise ValueError("Cannot handle multi-allelic variants or indels.")
-#     ref_count=0
-#     alt_count=0
-#     dp=0
-#     for pileupcolumn in pileup:
-#         if pileupcolumn.pos != pos:
-#             continue
-#         for pileupread in pileupcolumn.pileups:
-#             pos_in_read = pileupread.query_position
-#             BQ = pileupread.alignment.query_qualities[pos_in_read]
-#             MQ = pileupread.alignment.mapping_quality
-#             dup = pileupread.alignment.is_duplicate
-#             qc_fail = pileupread.alignment.is_qcfail
-#             base = pileupread.alignment.query_sequence[pileupread.query_position]
-#             if BQ < MIN_BQ or MQ < MIN_MQ or dup is True or qc_fail is True:
-#                 continue
-#             dp+=1
-#             if base == ref:
-#                 ref_count+=1
-#             elif base == alt:
-#                 alt_count+=1
-#     vaf=compute_vaf(alt_count,dp)
-#     return(dp,ref_count,alt_count,vaf)
-
 
 def __main__():
     parser = ArgumentParser(prog='parse_vcf_add_pileup_counts',
@@ -230,32 +235,44 @@ def __main__():
     for line in f:
         if line.startswith("#"):
             o.write(line)
-        if line.startswith("##FORMAT") and seen==0:
-            o.write('##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
-            o.write('##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Depth of coverage: Number of reads covering site">\n')
-            o.write('##FORMAT=<ID=AF,Number=A,Type=Float,Description="Allele fraction of alternate allele in the sample. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
-            o.write('##FORMAT=<ID=F1R2,Number=R,Type=Integer,Description="Count of reads in F1R2 pair orientation supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
-            o.write('##FORMAT=<ID=F2R1,Number=R,Type=Integer,Description="Count of reads in F2R1 pair orientation supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
-            o.write('##FORMAT=<ID=FWD,Number=R,Type=Integer,Description="Count of reads in forward strand supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
-            o.write('##FORMAT=<ID=REV,Number=R,Type=Integer,Description="Count of reads in forward strand supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
-            o.write('##FORMAT=<ID=PROPER_PAIRED,Number=R,Type=Integer,Description="Count of reads that are properly paired supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
-            o.write('##FORMAT=<ID=NOT_PROPER_PAIRED,Number=R,Type=Integer,Description="Count of reads that are not properly paired (discordant read pairs) supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
-            seen=1
+            if line.startswith("##FORMAT") and seen==0:
+                o.write('##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+                o.write('##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Depth of coverage: Number of reads covering site">\n')
+                o.write('##FORMAT=<ID=AF,Number=A,Type=Float,Description="Allele fraction of alternate allele in the sample. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+                o.write('##FORMAT=<ID=F1R2,Number=R,Type=Integer,Description="Count of reads in F1R2 pair orientation supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+                o.write('##FORMAT=<ID=F2R1,Number=R,Type=Integer,Description="Count of reads in F2R1 pair orientation supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+                o.write('##FORMAT=<ID=FWD,Number=R,Type=Integer,Description="Count of reads in forward strand supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+                o.write('##FORMAT=<ID=REV,Number=R,Type=Integer,Description="Count of reads in forward strand supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+                o.write('##FORMAT=<ID=PROPER_PAIRED,Number=R,Type=Integer,Description="Count of reads that are properly paired supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+                o.write('##FORMAT=<ID=NOT_PROPER_PAIRED,Number=R,Type=Integer,Description="Count of reads that are not properly paired (discordant read pairs) supporting each allele. Not annotated for indels greater than ' + str(MAX_INDEL_LEN) + ' bp">\n')
+                seen=1
         else:
             new_ids=["AD", "DP", "AF", "F1R2", "F2R1", "FWD", "REV",
                      "PROPER_PAIRED", "NOT_PROPER_PAIRED"]
             line=line.strip()
             toks=line.split("\t")
-            ### toks[8] = toks[8]+":"+":".join(new_ids)
-            #FORMAT=toks[8].split(":")
-            if (len(toks[3]) > MAX_INDEL_LEN or len(toks[4]) > MAX_INDEL_LEN) or ((len(toks[3])>1 or len(toks[4])>1) and len(toks[3]) != len(toks[4]) and toks[3][0] != toks[4][0]):
+            chrom = toks[0]
+            pos = toks[1]
+            ref = toks[3]
+            alt = toks[4]
+            too_long = is_too_long(ref, alt, MAX_INDEL_LEN)
+            complex = is_complex(ref, alt)
+            if complex or too_long:
                 o.write("\t".join(toks)+"\n")
             else:
                 toks[8] = toks[8]+":"+":".join(new_ids)
-                (AD,DP,AF,F1R2,F2R1,FWD,REV,PROPER_PAIRED,NOT_PROPER_PAIRED)=read_pileup_return_count(NormalSamFile,toks[0],int(toks[1]),toks[3],toks[4],MIN_MQ=10,MIN_BQ=10)
-                toks[9]=toks[9]+":"+":".join([AD,DP,AF,F1R2,F2R1,FWD,REV,PROPER_PAIRED,NOT_PROPER_PAIRED])
-                (AD,DP,AF,F1R2,F2R1,FWD,REV,PROPER_PAIRED,NOT_PROPER_PAIRED)=read_pileup_return_count(TumorSamFile,toks[0],int(toks[1]),toks[3],toks[4],MIN_MQ=10,MIN_BQ=10)
-                toks[10]=toks[10]+":"+":".join([AD,DP,AF,F1R2,F2R1,FWD,REV,PROPER_PAIRED,NOT_PROPER_PAIRED])
+                (AD,DP,AF,F1R2,F2R1,FWD,REV,PROPER_PAIRED,NOT_PROPER_PAIRED) = read_pileup_return_count(NormalSamFile, chrom,
+                                                                                                        int(pos),
+                                                                                                        ref, alt,
+                                                                                                        MIN_MQ=10, MIN_BQ=10)
+                toks[9]=toks[9]+":"+":".join([AD, DP, AF, F1R2, F2R1, FWD, REV,
+                                              PROPER_PAIRED, NOT_PROPER_PAIRED])
+                (AD,DP,AF,F1R2,F2R1,FWD,REV,PROPER_PAIRED,NOT_PROPER_PAIRED) = read_pileup_return_count(TumorSamFile, chrom,
+                                                                                                        int(pos),
+                                                                                                        ref, alt,
+                                                                                                        MIN_MQ=10, MIN_BQ=10)
+                toks[10]=toks[10]+":"+":".join([AD, DP, AF, F1R2, F2R1, FWD, REV,
+                                                PROPER_PAIRED, NOT_PROPER_PAIRED])
                 o.write("\t".join(toks)+"\n")
     f.close()
     o.close()
