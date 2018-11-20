@@ -406,8 +406,7 @@ usage: kancero conpair project [-h] [--out_dir OUT_DIR] [--genome GENOME]
 
 
 ```
-/gpfs/commons/home/jshelton/pipelines/somatic/kancero \
--c \ 
+kancero/kancero6 \
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS \
 conpair project \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS/compbio/metadata/tumor_normal_pairs.txt \
@@ -432,8 +431,7 @@ usage: kancero conpair summary [-h] [--q_project Q_PROJECT]
 
 
 ```
-/gpfs/commons/home/jshelton/pipelines/somatic/kancero \
--c \ 
+kancero/kancero6 \ 
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS \
 conpair summary \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS/metadata/tumor_normal_pairs.txt \
@@ -463,7 +461,7 @@ Before running this, make sure that pre-processing pipeline for WGS, Exome and R
 
 
 ```
-~/pipelines/somatic/kancero \
+kancero/kancero6 \
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS \
 conpair CA \
 --sample_name CA-0059T--CA-0059N \
@@ -499,7 +497,7 @@ Use `--other_projects` to specify the additional project directory.
 
 
 ```
-~/pipelines/somatic/kancero -c \
+kancero/kancero6 \
 --other_projects /data/analysis/Project_WGS_test_kancero \
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS \
 conpair sample \
@@ -522,7 +520,7 @@ You must specify exactly two samples:
 `--sample` will be treated as ’tumor' and `--sample2` will be treated as 'normal'.
 
 ```
-~/pipelines/somatic/kancero -c \
+kancero/kancero6 \
 --other_projects /data/analysis/Project_WGS_test_kancero \
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS \
 conpair sample \
