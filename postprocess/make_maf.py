@@ -108,14 +108,19 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
         center = 'NYGenome'
         ncbi_build = VEP_version
         chrom = record.chrom
-        start = record.pos
-        # get position
-        if record.info['TYPE'] == 'INS':
-            end = record.pos + len(alt) + 1
-        elif record.info['TYPE'] == 'DEL':
-            end = record.pos + len(ref) - len(alt) - 1
+        if record.info['TYPE'] == 'DEL':
+            start = record.pos + 1 # skip anchor base
         else:
-            end = record.pos + len(alt) - 1
+            start = record.pos
+        # get end position for 1-based inclusive coordinates
+        if record.info['TYPE'] == 'SNP':
+            end = record.pos
+        if record.info['TYPE'] == 'INS':
+            end = record.pos + 1
+        elif record.info['TYPE'] == 'DEL':
+            end = (record.pos + 1) + len(record.ref) - len(alt) - 1 # add one to skip anchor
+        else:
+            end = record.pos + len(ref) - 1
         strand = '+'
         variant_classification = csq_dicts[i]['Consequence']
         variant_type = record.info['TYPE']
