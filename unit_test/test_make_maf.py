@@ -125,7 +125,7 @@ def test_make_row():
         maf_rows.append(maf_row)
         print(maf_row)
     print(maf_rows)
-    correct = ['ABHD2\t11057\tNYGenome\tGRCH38\tchr15\t89185611\t89185611\t+\tintron_variant\tDEL\tGA\tGA\tG\trs951262372\tbySubmitter\tCA-0103T-D-E\tCA-0103N-D-E\tNA\tNA\tNA\tNA\tNA\tNA\tUnknown\tUntested\tSomatic\tPhase_I\tWGS\tnone\tNA\tNA\tIllumina\t7\t186\t1\t84\tENST00000352732.9:c.815+106del\tNA\tNA\n+']
+    correct = ['ABHD2\t11057\tNYGenome\tGRCH38\tchr15\t89185612\t89185612\t+\tintron_variant\tDEL\tA\tA\t-\trs951262372\tbySubmitter\tCA-0103T-D-E\tCA-0103N-D-E\tNA\tNA\tNA\tNA\tNA\tNA\tUnknown\tUntested\tSomatic\tPhase_I\tWGS\tnone\tNA\tNA\tIllumina\t7\t186\t1\t84\tENST00000352732.9:c.815+106del\tNA\tNA\n']
     assert maf_rows == correct, 'failed to write expected MAF row'
 
 def test_row_length():
