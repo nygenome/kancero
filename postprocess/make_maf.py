@@ -81,6 +81,30 @@ def get_csqs(record, csq_columns):
     return csq_dicts
 
 
+def group_mnv(record):
+    '''
+        Convert inhouse MNV type to GDC-like calls.
+        This does not work for multiple alts.
+        Only the first alt will be considered because
+        type only takes one value.
+    '''
+    if record.info['TYPE'] == 'SNV':
+        record.info['TYPE'] = 'SNP'
+    elif record.info['TYPE'] == 'MNV':
+        if len(record.ref) == 2 \
+                and len(record.alts[0]) == 2:
+            record.info['TYPE'] = 'DNP'
+        elif len(record.ref) == 3 \
+                and len(record.alts[0]) == 3:
+            record.info['TYPE'] = 'TNP'
+        elif len(record.ref) > 3 \
+                and len(record.alts[0]) > 3 \
+                and len(record.ref) == len(record.alts[0]):
+            record.info['TYPE'] = 'ONP'
+    return record
+
+
+
 def read_vcf(vcf_file):
     '''
         Read in annotated VCF file.
@@ -123,6 +147,7 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
             end = record.pos + len(record.ref) - 1
         strand = '+'
         variant_classification = csq_dicts[i]['Consequence']
+        record = group_mnv(record)
         variant_type = record.info['TYPE']
         if record.info['TYPE'] == 'INS':
             reference_allele = '-'
@@ -139,24 +164,24 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
         if csq_dicts[i]['Existing_variation'].startswith('rs'):
             dbSNP_RS = csq_dicts[i]['Existing_variation']
         else:
-            dbSNP_RS = 'NA'
+            dbSNP_RS = ''
         dbSNP_Val_Status = 'bySubmitter'
         Tumor_Sample_Barcode = bcf_in.header.samples[1]
         Matched_Norm_Sample_Barcode = bcf_in.header.samples[0]
-        Match_Norm_Seq_Allele1 = 'NA'
-        Match_Norm_Seq_Allele2 = 'NA'
-        Tumor_Validation_Allele1 = 'NA'
-        Tumor_Validation_Allele2 = 'NA'
-        Match_Norm_Validation_Allele1 = 'NA'
-        Match_Norm_Validation_Allele2 = 'NA'
+        Match_Norm_Seq_Allele1 = ''
+        Match_Norm_Seq_Allele2 = ''
+        Tumor_Validation_Allele1 = ''
+        Tumor_Validation_Allele2 = ''
+        Match_Norm_Validation_Allele1 = ''
+        Match_Norm_Validation_Allele2 = ''
         Verification_Status = 'Unknown'
         Validation_Status = 'Untested'
         Mutation_Status = 'Somatic'
         Sequencing_Phase = 'Phase_I'
         Sequence_Source = library
         Validation_Method = 'none'
-        Score = 'NA'
-        BAM_file= 'NA'
+        Score = ''
+        BAM_file= ''
         Sequencer = 'Illumina'
         if 'AD' in record.samples[bcf_in.header.samples[1]].keys() \
                 and 'AD' in record.samples[bcf_in.header.samples[0]].keys():
@@ -165,28 +190,33 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
             n_alt_count = record.samples[bcf_in.header.samples[0]]['AD'][1]
             n_ref_count = record.samples[bcf_in.header.samples[0]]['AD'][0]
         else:
-            t_alt_count = 'NA'
-            t_ref_count = 'NA'
-            n_alt_count = 'NA'
-            n_ref_count = 'NA'
+            t_alt_count = ''
+            t_ref_count = ''
+            n_alt_count = ''
+            n_ref_count = ''
         HGVSc = csq_dicts[i]['HGVSc']
         HGVSp = csq_dicts[i]['HGVSp']
-        HGVSp_Short = 'NA'
-        line = [hugo, entrez_id, center, ncbi_build, chrom, start, end, strand, variant_classification,
-                variant_type, reference_allele, Tumor_Seq_Allele1, Tumor_Seq_Allele2, dbSNP_RS,
-                dbSNP_Val_Status, Tumor_Sample_Barcode, Matched_Norm_Sample_Barcode, Match_Norm_Seq_Allele1,
-                Match_Norm_Seq_Allele2, Tumor_Validation_Allele1, Tumor_Validation_Allele2,
+        HGVSp_Short = ''
+        line = [hugo, entrez_id, center, ncbi_build, chrom, start, end, strand,
+                variant_classification, variant_type, reference_allele,
+                Tumor_Seq_Allele1, Tumor_Seq_Allele2, dbSNP_RS,
+                dbSNP_Val_Status, Tumor_Sample_Barcode,
+                Matched_Norm_Sample_Barcode, Match_Norm_Seq_Allele1,
+                Match_Norm_Seq_Allele2, Tumor_Validation_Allele1,
+                Tumor_Validation_Allele2,
                 Match_Norm_Validation_Allele1, Match_Norm_Validation_Allele2,
-                Verification_Status, Validation_Status, Mutation_Status, Sequencing_Phase,
-                Sequence_Source, Validation_Method, Score, BAM_file, Sequencer, t_alt_count, t_ref_count,
+                Verification_Status, Validation_Status, Mutation_Status,
+                Sequencing_Phase,
+                Sequence_Source, Validation_Method, Score, BAM_file,
+                Sequencer, t_alt_count, t_ref_count,
                 n_alt_count, n_ref_count, HGVSc, HGVSp, HGVSp_Short]
-        cleaned_line = []
-        for item in line:
-            if '' == item:
-                item = 'NA'
-            cleaned_line += [item]
-        cleaned_line = '\t'.join([str(x) for x in cleaned_line]) + '\n'
-        yield cleaned_line
+#        cleaned_line = []
+#        for item in line:
+#            if '' == item:
+#                item = ''
+#            cleaned_line += [item]
+        joined_line = '\t'.join([str(x) for x in line]) + '\n'
+        yield joined_line
 
 
 def write_file(bcf_in, out, csq_columns, library, VEP_version):
@@ -195,7 +225,7 @@ def write_file(bcf_in, out, csq_columns, library, VEP_version):
     '''
     with open(out, 'w') as o:
         header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'HGVSp_Short']
-        o.write('#' + '\t'.join(header) + '\n')
+        o.write('\t'.join(header) + '\n')
         for record in bcf_in.fetch():
             for alt_line in make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
                 o.write(alt_line)
