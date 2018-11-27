@@ -109,13 +109,28 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
         ncbi_build = VEP_version
         chrom = record.chrom
         start = record.pos
-        end = record.pos + len(alt) - 1
+        # get position
+        if record.info['TYPE'] == 'INS':
+            end = record.pos + len(alt) + 1
+        elif record.info['TYPE'] == 'DEL':
+            end = record.pos + len(ref) - len(alt) - 1
+        else:
+            end = record.pos + len(alt) - 1
         strand = '+'
         variant_classification = csq_dicts[i]['Consequence']
         variant_type = record.info['TYPE']
-        reference_allele = record.ref
-        Tumor_Seq_Allele1 = record.ref # get from haplotype caller ?
-        Tumor_Seq_Allele2 = alt
+        if record.info['TYPE'] == 'INS':
+            reference_allele = '-'
+            Tumor_Seq_Allele1 = '-'
+            Tumor_Seq_Allele2 = alt[1:]
+        elif record.info['TYPE'] == 'DEL':
+            reference_allele = record.ref[1:]
+            Tumor_Seq_Allele1 = record.ref[1:]
+            Tumor_Seq_Allele2 = '-'
+        else:
+            reference_allele = record.ref
+            Tumor_Seq_Allele1 = record.ref
+            Tumor_Seq_Allele2 = alt
         if csq_dicts[i]['Existing_variation'].startswith('rs'):
             dbSNP_RS = csq_dicts[i]['Existing_variation']
         else:
@@ -165,7 +180,7 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
             if '' == item:
                 item = 'NA'
             cleaned_line += [item]
-        cleaned_line = '\t'.join([str(x) for x in cleaned_line]) + '\n+'
+        cleaned_line = '\t'.join([str(x) for x in cleaned_line]) + '\n'
         yield cleaned_line
 
 
