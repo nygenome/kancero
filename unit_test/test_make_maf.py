@@ -123,9 +123,9 @@ def test_make_row():
     maf_rows = []
     for maf_row in make_maf.make_row(record, input.csq_columns, input.bcf_in, library = 'WGS', VEP_version='GRCH38'):
         maf_rows.append(maf_row)
-        print(maf_row)
-    print(maf_rows)
-    correct = ['ABHD2\t11057\tNYGenome\tGRCH38\tchr15\t89185612\t89185612\t+\tintron_variant\tDEL\tA\tA\t-\trs951262372\tbySubmitter\tCA-0103T-D-E\tCA-0103N-D-E\tNA\tNA\tNA\tNA\tNA\tNA\tUnknown\tUntested\tSomatic\tPhase_I\tWGS\tnone\tNA\tNA\tIllumina\t7\t186\t1\t84\tENST00000352732.9:c.815+106del\tNA\tNA\n']
+        print('maf_row', maf_row)
+    print('maf_rows', maf_rows)
+    correct = ['ABHD2\t11057\tNYGenome\tGRCH38\tchr15\t89185612\t89185612\t+\tintron_variant\tDEL\tA\tA\t-\trs951262372\tbySubmitter\tCA-0103T-D-E\tCA-0103N-D-E\t\t\t\t\t\t\tUnknown\tUntested\tSomatic\tPhase_I\tWGS\tnone\t\t\tIllumina\t7\t186\t1\t84\tENST00000352732.9:c.815+106del\t\t\n']
     assert maf_rows == correct, 'failed to write expected MAF row'
 
 def test_row_length():
@@ -140,4 +140,71 @@ def test_row_length():
         maf_rows.append(maf_row)
     cols = maf_rows[0].split('\t')
     assert len(cols) == len(header), 'length of header does not match length of columns'
+
+def test_group_mnv():
+    '''
+        test conversion of DNP
+    '''
+    input = Input()
+    record = input.bcf_in.next()
+    record.ref = 'TA'
+    record.alts = ('CG',)
+    record.info['TYPE'] = 'MNV'
+    new = make_maf.group_mnv(record)
+    print(new.info['TYPE'])
+    assert 'DNP' == new.info['TYPE']
+
+def test_group_mnv_tnp():
+    '''
+        test conversion of TNP
+        '''
+    input = Input()
+    record = input.bcf_in.next()
+    record.ref = 'TAC'
+    record.alts = ('CGA',)
+    record.info['TYPE'] = 'MNV'
+    new = make_maf.group_mnv(record)
+    print(new.info['TYPE'])
+    assert 'TNP' == new.info['TYPE']
+
+def test_group_mnv_onp():
+    '''
+        test conversion of ONP
+        '''
+    input = Input()
+    record = input.bcf_in.next()
+    record.ref = 'ACCTAC'
+    record.alts = ('TCGCGA',)
+    record.info['TYPE'] = 'MNV'
+    new = make_maf.group_mnv(record)
+    print(new.info['TYPE'])
+    assert 'ONP' == new.info['TYPE']
+
+
+def test_group_mnv_snp():
+    '''
+        test conversion of SNV
+        '''
+    input = Input()
+    record = input.bcf_in.next()
+    record.ref = 'A'
+    record.alts = ('T',)
+    record.info['TYPE'] = 'SNV'
+    new = make_maf.group_mnv(record)
+    print(new.info['TYPE'])
+    assert 'SNP' == new.info['TYPE']
+
+
+def test_group_mnv_false():
+    '''
+        test conversion of ONP
+        '''
+    input = Input()
+    record = input.bcf_in.next()
+    record.ref = 'ACCTAC'
+    record.alts = ('A',)
+    record.info['TYPE'] = 'DEL'
+    new = make_maf.group_mnv(record)
+    print(new.info['TYPE'])
+    assert 'DEL' == new.info['TYPE']
 
