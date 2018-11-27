@@ -107,7 +107,10 @@ def read_pileup_return_count(samfile, chr, pos, ref,
         if pileupcolumn.pos == pos - 1:
             for pileupread in pileupcolumn.pileups:
                 # if the position in the read is .is_del pos is none so take next
-                pos_in_read = pileupread.query_position_or_next
+                pos_in_read = pileupread.query_position
+                # skip reads where the position is already a deletion (is_del)
+                if not pos_in_read:
+                    continue
 #                print ('pos_in_read', pos_in_read, pos, ref, alt)
 #                print('VERSION', pysam.__version__)
                 #  ==========================
@@ -147,17 +150,20 @@ def read_pileup_return_count(samfile, chr, pos, ref,
                         or pos_in_read + len(alt) > pileupread.alignment.query_alignment_end:
                     continue
                 ## Check if read has ref allele or alt allele
-                if pileupread.indel == 0 and pileupread.alignment.query_sequence[pos_in_read:pos_in_read+len(ref)] == ref:
+                if pileupread.indel == 0 and pileupread.alignment.query_sequence[pos_in_read:pos_in_read + len(ref)] == ref:
                     ref_reads.append(read_name)
-                elif pileupread.indel == len(alt) - len(ref) and pileupread.alignment.query_sequence[pos_in_read:pos_in_read+len(alt)] == alt:
+                elif pileupread.indel == len(alt) - len(ref) and pileupread.alignment.query_sequence[pos_in_read:pos_in_read + len(alt)] == alt:
                     alt_reads.append(read_name)
                 else:
                     other_reads.append(read_name)
     # check sets to make sure reads don't show up in multiple sets
     # supporting multiple calls
-    ref_reads_set = set(ref_reads) - set(alt_reads) - set(other_reads)
-    alt_reads_set = set(alt_reads) - set(ref_reads) - set(other_reads)
-    other_reads_set = set(other_reads) - set(ref_reads) - set(alt_reads)
+    set_ref_raw = set(ref_reads)
+    set_alt_raw = set(alt_reads)
+    set_other_raw = set(other_reads)
+    ref_reads_set = set_ref_raw - set_alt_raw - set_other_raw
+    alt_reads_set = set_alt_raw - set_ref_raw - set_other_raw
+    other_reads_set = set_other_raw - set_ref_raw - set_alt_raw
     all_reads_set = alt_reads_set|ref_reads_set|other_reads_set
     # make read-type sets
     f1r2_reads_set = set(f1r2_reads)
@@ -171,7 +177,7 @@ def read_pileup_return_count(samfile, chr, pos, ref,
     # other_count=len(other_reads_set) # not used
     dp = len(all_reads_set)
     # get VAF
-    vaf = compute_vaf(alt_count,dp)
+    vaf = compute_vaf(alt_count, dp)
     # get read set count by pair info ref/alt
     f1r2_ref = len(ref_reads_set.intersection(f1r2_reads_set))
     f1r2_alt = len(alt_reads_set.intersection(f1r2_reads_set))
