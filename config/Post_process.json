@@ -717,10 +717,12 @@
         "version": "'0.1'",
         "arguments":[["'python'"],
                      ["program"],
-                     ["vcf_annotated[0]"],
-                     ["maf[0]"],
-                     ["library"],
-                     ["VEP_version"]],
+                     ["'--vcf'", "vcf_annotated[0]"],
+                     ["'--maf'", "maf[0]"],
+                     ["'--library'", "library"],
+                     ["'--vep-version'", "VEP_version"],
+                     ["'--tumor'", "tumor"],
+                     ["'--normal'", "normal"]],
         "output": [["maf", "txt"]]
     }
 }
