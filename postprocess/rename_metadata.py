@@ -90,7 +90,10 @@ class Variant(object):
 
 def fix_header(line, prefix):
     '''
-        Add prefix as needed.
+        Add prefix as needed. Replace AD with standard AD line because
+        GATK also makes this replacement and it conflicts with Lancet similar but unique
+        wording.
+
     '''
     if '##FORMAT=' in line or \
             '##INFO=' in line:
@@ -98,6 +101,8 @@ def fix_header(line, prefix):
         if id == None:
             log.error('FORMAT or INFO line missing ID field: ' + line)
             sys.exit()
+        if id.group(1) == 'AD':
+            line = '##FORMAT=<ID=lancet_AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles in the order listed">\n'
         if id.group(1) != 'GT':
             line = line.replace('ID=' + id.group(1),
                                 'ID=' + prefix + id.group(1))
