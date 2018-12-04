@@ -714,6 +714,7 @@ def annotate(info, pipeline_steps):
         pipe.cosmic_coding = [info.genome_templates[info.reference]['cosmic_coding']]
         pipe.cosmic_noncoding = [info.genome_templates[info.reference]['cosmic_noncoding']]
         pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.vep.annotated.vcf']
+        pipe.fathmm_py = [parent_dir + '/postprocess/fathmm.py']
         step_names.append('vep')
         pipe.cosmic_census = [info.genome_templates[info.reference]['cosmic_census']]
         pipe.vcf_annotated_cancer_gene_census = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.cosmic_census.vep.annotated.vcf']
