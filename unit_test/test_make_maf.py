@@ -121,7 +121,7 @@ def test_make_row():
     input = Input()
     record = input.bcf_in.next()
     maf_rows = []
-    for maf_row in make_maf.make_row(record, input.csq_columns, input.bcf_in, library = 'WGS', VEP_version='GRCH38'):
+    for maf_row in make_maf.make_row(record, input.csq_columns, input.bcf_in, library = 'WGS', normal='CA-0103N-D-E', tumor='CA-0103T-D-E', VEP_version='GRCH38'):
         maf_rows.append(maf_row)
         print('maf_row', maf_row)
     print('maf_rows', maf_rows)
@@ -136,7 +136,7 @@ def test_row_length():
     header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'HGVSp_Short']
     record = input.bcf_in.next()
     maf_rows = []
-    for maf_row in make_maf.make_row(record, input.csq_columns, input.bcf_in, library = 'WGS', VEP_version='GRCH38'):
+    for maf_row in make_maf.make_row(record, input.csq_columns, input.bcf_in, library = 'WGS', normal='CA-0103N-D-E', tumor='CA-0103T-D-E', VEP_version='GRCH38'):
         maf_rows.append(maf_row)
     cols = maf_rows[0].split('\t')
     assert len(cols) == len(header), 'length of header does not match length of columns'
