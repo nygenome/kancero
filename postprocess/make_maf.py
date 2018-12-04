@@ -83,7 +83,7 @@ def get_csqs(record, csq_columns):
 
 def group_mnv(record):
     '''
-        Convert inhouse MNV type to GDC-like calls.
+        Convert inhouse MNV and SNV type to GDC-like calls.
         This does not work for multiple alts.
         Only the first alt will be considered because
         type only takes one value.
@@ -210,11 +210,6 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
                 Sequence_Source, Validation_Method, Score, BAM_file,
                 Sequencer, t_alt_count, t_ref_count,
                 n_alt_count, n_ref_count, HGVSc, HGVSp, HGVSp_Short]
-#        cleaned_line = []
-#        for item in line:
-#            if '' == item:
-#                item = ''
-#            cleaned_line += [item]
         joined_line = '\t'.join([str(x) for x in line]) + '\n'
         yield joined_line
 
