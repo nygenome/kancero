@@ -1048,6 +1048,7 @@ def manta(info, pipeline_steps):
         step_names = ['manta_wgs']
         pipe.manta_dir = [tmp_out_prefix + '/output']
         pipe.manta_gz = [pipe.manta_dir[0] + '/results/variants/somaticSV.vcf.gz']
+        pipe.call_regions = info.add_to_pipe('call_regions')
         pipe.runWorkflow = [pipe.manta_dir[0] + '/runWorkflow.py']
         pipe.final_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v]
         pipe.variants_dir = [pipe.manta_dir[0] + '/results/variants']
@@ -1323,6 +1324,7 @@ def strelka2(info, pipeline_steps):
         #  strelka2
         #  =================
         step_name = 'strelka2'
+        pipe.call_regions = info.add_to_pipe('call_regions')
         tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.strelka_dir = [tmp_out_prefix + '/output']
         tmp_out_prefix_manta = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v_manta + '/tmp'
@@ -1761,14 +1763,14 @@ def run_pipeline(info):
                                     validate_pipeline=False)
     info.pipe_name = 'lumpy'
     info.cores = 4
-    info.h_vmem = '90G'
+    info.h_vmem = '120G' # 90G failed on 10X genomics data
     pipeline_steps = make_pipelines(info, pipe_segment='lumpy',
                                     filenamer=lumpy,
                                     prior_segements=[],
                                     pipeline_steps=pipeline_steps)
     info.pipe_name = 'svtyper'
     info.cores = 1
-    info.h_vmem = '16G'
+    info.h_vmem = '50G'
     pipeline_steps = make_pipelines(info, pipe_segment='svtyper',
                                     filenamer=svtyper,
                                     prior_segements=['lumpy'],
