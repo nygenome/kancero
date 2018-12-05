@@ -100,8 +100,8 @@ def fix_header(line, prefix):
         if id == None:
             log.error('FORMAT or INFO line missing ID field: ' + line)
             sys.exit()
-        if id.group(1) == 'AD':
-            line = '##FORMAT=<ID=lancet_AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles in the order listed">\n'
+        if id.group(1) == 'AD' and '##FORMAT=' in line:
+            line = '##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles in the order listed">\n'
         if id.group(1) != 'GT':
             line = line.replace('ID=' + id.group(1),
                                 'ID=' + prefix + id.group(1))
