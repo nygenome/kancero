@@ -476,7 +476,7 @@
         "blacklist_snv" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.snv.v1.bed",
         "blacklist_indel" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.indel.v1.bed",
         "ensembl_genes" : "/gpfs/commons/datasets/old-nygc-resources/Ensembl/GRCh37/ensembl_genes_unique_sorted.GRCh37.gencodev18.short.bed",
-        "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh37.callregions.bed.gz",
+        "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh37.callregions.chrprefix.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/Cosmic_Coding_And_NonCoding_v75.vcf",
             "cancer_gene_census" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/cancer_gene_census.tsv",
