@@ -108,6 +108,7 @@ def read_pileup_return_count(samfile, chr, pos, ref,
     rev_reads = []
     pileup = samfile.pileup(chr, pos - 1, pos)
     possible_complex=False
+    anchor_mismatch=0
     for pileupcolumn in pileup:
         if pileupcolumn.pos == pos - 1:
             for pileupread in pileupcolumn.pileups:
@@ -159,6 +160,8 @@ def read_pileup_return_count(samfile, chr, pos, ref,
                         ref_reads.append(read_name)
                     elif pileupread.alignment.query_sequence[pos_in_read:pos_in_read + len(alt)] == alt:
                         alt_reads.append(read_name)
+                        if pileupread.indel != 0:
+		            anchor_mismatch+=1
                     else:
                         other_reads.append(read_name)
                 elif variant_type == "COMPLEX":
@@ -202,7 +205,7 @@ def read_pileup_return_count(samfile, chr, pos, ref,
                         elif pileupread.indel  == len(alt) - len(ref) and pileupread.alignment.query_sequence[pos_in_read+1:pos_in_read + len(alt)] == alt[1:]:
                             alt_reads.append(read_name)
                             if pileupread.alignment.query_sequence[pos_in_read] != alt[0]:
-                                possible_complex=True
+                                anchor_mismatch+=1
                         else:
                             other_reads.append(read_name)
                     else:
@@ -212,11 +215,14 @@ def read_pileup_return_count(samfile, chr, pos, ref,
                         elif pileupread.indel == len(alt) - len(ref): ## and pileupread.alignment.query_sequence[pos_in_read:pos_in_read + len(alt)] == alt:
                             alt_reads.append(read_name)
                             if pileupread.alignment.query_sequence[pos_in_read] != alt[0]:
-                                possible_complex=True
+                                anchor_mismatch+=1
                         else:
                             other_reads.append(read_name)
 
-
+    ## If there are more than 2 reads that support the alternate allele of an indel variant, but the anchor base does not match, we report that as a PossiblyComplex event ##
+    ## Similarly, if there are more than 2 reads that support alt allele of an SNV, but have an indel immediately following the SNV variant, we report that as a PossiblyComplex event ##
+    if anchor_mismatch > 2:
+        possible_complex=True
     # check sets to make sure reads don't show up in multiple sets
     # supporting multiple calls
     set_ref_raw = set(ref_reads)
@@ -301,7 +307,6 @@ def __main__():
     seen=0
     for line in f:
         if line.startswith("#"):
-            o.write(line)
             if line.startswith("##FORMAT") and seen==0:
                 o.write('##INFO=<ID=PossiblyComplex,Number=0,Type=Flag,Description="The variant is probably part of a complex event.">\n')
                 o.write('##FORMAT=<ID=nygc_AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles computed using a custom pileup-based approach.">\n')
@@ -314,6 +319,7 @@ def __main__():
                 o.write('##FORMAT=<ID=nygc_PROPER_PAIRED,Number=R,Type=Integer,Description="Count of reads that are properly paired supporting each allele computed using a custom pileup-based approach.">\n')
                 o.write('##FORMAT=<ID=nygc_NOT_PROPER_PAIRED,Number=R,Type=Integer,Description="Count of reads that are not properly paired (discordant read pairs) supporting each allele computed using a custom pileup-based approach.">\n')
                 seen=1
+            o.write(line)
         else:
             new_ids=["nygc_AD", "nygc_DP", "nygc_AF", "nygc_F1R2", "nygc_F2R1", "nygc_FWD", "nygc_REV",
                      "nygc_PROPER_PAIRED", "nygc_NOT_PROPER_PAIRED"]
