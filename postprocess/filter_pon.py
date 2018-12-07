@@ -37,7 +37,7 @@ def read_bed(bed_file, chrom):
     '''
         Read in BED file. Require TotalUniqueSamples be integers.
     '''
-    bed_in = pd.read_csv(bed_file, sep = '\t')  # auto-detect input format
+    bed_in = pd.read_csv(bed_file, sep = '\t', dtype={'#CHROM': str})  # auto-detect input format
     assert 'TotalUniqueSamples' in list(bed_in.columns), 'BED file missing TotalUniqueSamples column'
     if chrom:
         bed_in = bed_in[(bed_in['#CHROM'] == chrom)].copy()

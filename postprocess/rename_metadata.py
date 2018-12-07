@@ -90,7 +90,9 @@ class Variant(object):
 
 def fix_header(line, prefix):
     '''
-        Add prefix as needed.
+        Add prefix as needed. Replace AD with standard AD line because
+        GATK also makes this replacement and it conflicts with Lancet similar but unique
+        wording.
     '''
     if '##FORMAT=' in line or \
             '##INFO=' in line:
@@ -98,6 +100,8 @@ def fix_header(line, prefix):
         if id == None:
             log.error('FORMAT or INFO line missing ID field: ' + line)
             sys.exit()
+        if id.group(1) == 'AD' and '##FORMAT=' in line:
+            line = '##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles in the order listed">\n'
         if id.group(1) != 'GT':
             line = line.replace('ID=' + id.group(1),
                                 'ID=' + prefix + id.group(1))
@@ -152,6 +156,10 @@ def rename_metadata(vcf_file, vcf_out_file, prefix):
         shutil.move(vcf_out_file, vcf_file)
     return True
 
+
+def correct_ad_line():
+    '''
+    '''
 
 def vcf_writer(header, vcf_reader, vcf_out_file):
     '''

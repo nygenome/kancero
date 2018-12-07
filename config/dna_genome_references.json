@@ -10,6 +10,7 @@
         "blacklist_snv" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.snv.v1.bed",
         "blacklist_indel" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.indel.v1.bed",
         "ensembl_genes" : "/gpfs/commons/datasets/old-nygc-resources/Ensembl/GRCh37/ensembl_genes_unique_sorted.GRCh37.gencodev18.short.bed",
+        "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh37.callregions.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/Cosmic_Coding_And_NonCoding_v75.vcf",
             "cancer_gene_census" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/cancer_gene_census.tsv",
@@ -91,6 +92,7 @@
         "blacklist_snv" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.snv.v1.bed",
         "blacklist_indel" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.indel.v1.bed",
         "ensembl_genes" : "/gpfs/commons/datasets/old-nygc-resources/Ensembl/GRCh37/ensembl_genes_unique_sorted.GRCh37.gencodev18.short.bed",
+        "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh37.callregions.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v73/Cosmic_Coding_And_NonCoding_v73.vcf",
             "cancer_gene_census" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v73/cancer_gene_census.tsv",
@@ -169,6 +171,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
         "ensembl_genes" : "",
+        "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh38.callregions.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
@@ -242,6 +245,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
 	"ensembl_genes" : "",
+        "call_regions" : "",
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
@@ -290,6 +294,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
         "ensembl_genes" : "",
+        "call_regions" : "",
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
@@ -350,6 +355,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
         "ensembl_genes" : "",
+        "call_regions" : "",
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
@@ -408,6 +414,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
         "ensembl_genes" : "",
+        "call_regions" : "",
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
@@ -469,6 +476,7 @@
         "blacklist_snv" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.snv.v1.bed",
         "blacklist_indel" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.indel.v1.bed",
         "ensembl_genes" : "/gpfs/commons/datasets/old-nygc-resources/Ensembl/GRCh37/ensembl_genes_unique_sorted.GRCh37.gencodev18.short.bed",
+        "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh37.callregions.chrprefix.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/Cosmic_Coding_And_NonCoding_v75.vcf",
             "cancer_gene_census" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/cancer_gene_census.tsv",
@@ -494,7 +502,7 @@
         },
         "known_germline_variants" : "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Common_Germline_variants/GRCH37/Final_file/gnomad-and-ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.normalized.modified.PASS.vcf.gz",
         "panel_of_normals" : {
-            "wgs": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/WGS/Final_files/WGS_PON_GRCh37.bed",
+            "wgs": "/gpfs/commons/home/jshelton/annotation/WGS_PON_GRCh37.bed",
             "exome": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/Exomes/Final_files/Exome_PON_GRCh37.bed"
         },
         "preprocess" : {

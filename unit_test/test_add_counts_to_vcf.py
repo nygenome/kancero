@@ -156,8 +156,8 @@ def test_read_pileup_return_count():
                                                                                                                           record.ref, ','.join(record.alts),
                                                                                                                           MIN_MQ=10, MIN_BQ=10,
                                                                                                                           testing=True)
-    normal_correct = ['74,1', '118', '0.0085', '27,0', '47,1',
-                      '46,0', '28,1', '74,1', '0,0']
+    normal_correct = ['73,1', '114', '0.0088', '27,0', '46,1', '46,0', '27,1', '73,1', '0,0'] # without is_del reads
+#    normal_correct = ['74,1', '118', '0.0085', '27,0', '47,1', '46,0', '28,1', '74,1', '0,0']
     normal_result = [AD, DP, AF, F1R2, F2R1, FWD, REV,
                      PROPER_PAIRED,NOT_PROPER_PAIRED]
     print(normal_result)
@@ -169,8 +169,9 @@ def test_read_pileup_return_count():
                                                                                                                           record.ref, ','.join(record.alts),
                                                                                                                           MIN_MQ=10, MIN_BQ=10,
                                                                                                                           testing=True)
-    tumor_correct = ['121,12', '231', '0.0519', '39,2',
-                     '83,10', '59,4', '64,8', '121,12', '0,0']
+    tumor_correct = ['119,12', '227', '0.0529', '37,2', '83,10', '57,4', '64,8', '119,12', '0,0']
+#    tumor_correct = ['121,12', '231', '0.0519', '39,2',
+#                     '83,10', '59,4', '64,8', '121,12', '0,0']
     tumor_result = [AD, DP, AF, F1R2, F2R1, FWD, REV,
                      PROPER_PAIRED,NOT_PROPER_PAIRED]
     print(tumor_result)
@@ -201,8 +202,9 @@ def test_read_pileup_return_count_del():
                                                                                                                           record.ref, ','.join(record.alts),
                                                                                                                           MIN_MQ=10, MIN_BQ=10,
                                                                                                                           testing=True)
-    normal_correct = ['80,1', '83', '0.012', '11,0', '70,1',
-                      '23,0', '58,1', '80,1', '0,0']
+    # correct when is_del is skipped
+    normal_correct = ['76,1', '79', '0.0127', '11,0', '66,1', '23,0', '54,1', '76,1', '0,0']
+#    normal_correct = ['80,1', '83', '0.012', '11,0', '70,1', '23,0', '58,1', '80,1', '0,0']
     normal_result = [AD, DP, AF, F1R2, F2R1, FWD, REV,
                      PROPER_PAIRED,NOT_PROPER_PAIRED]
     print('normal_result', normal_result)
@@ -214,8 +216,9 @@ def test_read_pileup_return_count_del():
                                                                                                                           record.ref, ','.join(record.alts),
                                                                                                                           MIN_MQ=10, MIN_BQ=10,
                                                                                                                           testing=True)
-    tumor_correct = ['170,7', '184', '0.038', '26,1', '144,6', '49,2',
-                     '121,5', '170,7', '0,0']
+    tumor_correct = ['168,7', '181', '0.0387', '26,1', '142,6', '49,2', '119,5', '168,7', '0,0']
+#    tumor_correct = ['170,7', '184', '0.038', '26,1', '144,6', '49,2',
+#                     '121,5', '170,7', '0,0']
     tumor_result = [AD, DP, AF, F1R2, F2R1, FWD, REV,
                      PROPER_PAIRED,NOT_PROPER_PAIRED]
     print('tumor_result', tumor_result)

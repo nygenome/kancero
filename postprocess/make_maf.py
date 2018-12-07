@@ -27,6 +27,7 @@ import pysam
 import pandas as pd
 import itertools
 import mygene
+import argparse
 ##########################################################################
 ##############                  Custom functions              ############
 ##########################################################################
@@ -83,7 +84,7 @@ def get_csqs(record, csq_columns):
 
 def group_mnv(record):
     '''
-        Convert inhouse MNV type to GDC-like calls.
+        Convert inhouse MNV and SNV type to GDC-like calls.
         This does not work for multiple alts.
         Only the first alt will be considered because
         type only takes one value.
@@ -113,7 +114,8 @@ def read_vcf(vcf_file):
     return bcf_in
 
 
-def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
+def make_row(record, csq_columns, bcf_in, library,
+             normal, tumor, VEP_version='GRCH38'):
     '''
         Fill in MAF row
     '''
@@ -122,6 +124,13 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
     #  =======================
     csq_dicts = get_csqs(record, csq_columns)
     cosmic_resistance_annotation = {}
+    if normal == bcf_in.header.samples[1]:
+        normal_index = 1
+        tumor_index = 0
+    elif tumor == bcf_in.header.samples[1]:
+        normal_index = 0
+        tumor_index = 1
+    
     for i, alt in enumerate(record.alts):
         if csq_dicts[i]['SYMBOL_SOURCE'] == 'HGNC':
             hugo = csq_dicts[i]['SYMBOL']
@@ -166,8 +175,8 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
         else:
             dbSNP_RS = ''
         dbSNP_Val_Status = 'bySubmitter'
-        Tumor_Sample_Barcode = bcf_in.header.samples[1]
-        Matched_Norm_Sample_Barcode = bcf_in.header.samples[0]
+        Tumor_Sample_Barcode = bcf_in.header.samples[tumor_index]
+        Matched_Norm_Sample_Barcode = bcf_in.header.samples[normal_index]
         Match_Norm_Seq_Allele1 = ''
         Match_Norm_Seq_Allele2 = ''
         Tumor_Validation_Allele1 = ''
@@ -185,10 +194,10 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
         Sequencer = 'Illumina'
         if 'AD' in record.samples[bcf_in.header.samples[1]].keys() \
                 and 'AD' in record.samples[bcf_in.header.samples[0]].keys():
-            t_alt_count = record.samples[bcf_in.header.samples[1]]['AD'][1]
-            t_ref_count = record.samples[bcf_in.header.samples[1]]['AD'][0]
-            n_alt_count = record.samples[bcf_in.header.samples[0]]['AD'][1]
-            n_ref_count = record.samples[bcf_in.header.samples[0]]['AD'][0]
+            t_alt_count = record.samples[bcf_in.header.samples[tumor_index]]['AD'][1]
+            t_ref_count = record.samples[bcf_in.header.samples[tumor_index]]['AD'][0]
+            n_alt_count = record.samples[bcf_in.header.samples[normal_index]]['AD'][1]
+            n_ref_count = record.samples[bcf_in.header.samples[normal_index]]['AD'][0]
         else:
             t_alt_count = ''
             t_ref_count = ''
@@ -210,16 +219,12 @@ def make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
                 Sequence_Source, Validation_Method, Score, BAM_file,
                 Sequencer, t_alt_count, t_ref_count,
                 n_alt_count, n_ref_count, HGVSc, HGVSp, HGVSp_Short]
-#        cleaned_line = []
-#        for item in line:
-#            if '' == item:
-#                item = ''
-#            cleaned_line += [item]
         joined_line = '\t'.join([str(x) for x in line]) + '\n'
         yield joined_line
 
 
-def write_file(bcf_in, out, csq_columns, library, VEP_version):
+def write_file(bcf_in, out, csq_columns, library,
+               normal, tumor, VEP_version):
     '''
         Write out the header
     '''
@@ -227,21 +232,53 @@ def write_file(bcf_in, out, csq_columns, library, VEP_version):
         header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'HGVSp_Short']
         o.write('\t'.join(header) + '\n')
         for record in bcf_in.fetch():
-            for alt_line in make_row(record, csq_columns, bcf_in, library, VEP_version='GRCH38'):
+            for alt_line in make_row(record, csq_columns, bcf_in, library,
+                                     normal, tumor, VEP_version='GRCH38'):
                 o.write(alt_line)
 
 
 
 def main():
-    vcf_file = sys.argv[1]
-    out = sys.argv[2]
-    library = sys.argv[3]
-    VEP_version = sys.argv[4]
-    assert os.path.isfile(vcf_file), 'Failed to find caller VCF call file :' + vcf_file
-    assert os.path.isdir(os.path.dirname(out)), 'Failed to find directory for ' + out
-    bcf_in = read_vcf(vcf_file)
+    '''
+        Script to make MAF file from VEP annotated VCF files
+    '''
+    ######################################################################
+    ############        Get commandline arguments             ############
+    ######################################################################
+    parser = argparse.ArgumentParser(
+                                     description='DESCRIPTION: Takes in a VCF \
+                                     file and returns a MAF. Command-line \
+                                     options that may be omitted (i.e. are NOT \
+                                     required) are shown in square brackets.')
+                                     #    Documentation parameters
+    #    Parameter options
+    parser.add_argument('-v', '--vcf',
+                     dest='vcf_file',
+                     help='Annotated VCF file')
+    parser.add_argument('-m', '--maf',
+                     dest='maf',
+                     help='MAF output file')
+    parser.add_argument('-l', '--library',
+                     dest='library',
+                     help='Sequence library type',
+                     choices=['WGS', 'Exome'])
+    parser.add_argument('-vep', '--vep-version',
+                     dest='VEP_version',
+                     help='VEP genome version',
+                     choices=['GRCh37', 'GRCh38'])
+    parser.add_argument('-t', '--tumor',
+                     dest='tumor',
+                     help='Tumor sample name')
+    parser.add_argument('-n', '--normal',
+                        dest='normal',
+                        help='Normal sample name')
+    args = parser.parse_args()
+    assert os.path.isfile(args.vcf_file), 'Failed to find caller VCF call file :' + args.vcf_file
+    assert os.path.isdir(os.path.dirname(args.maf)), 'Failed to find directory for ' + args.maf
+    bcf_in = read_vcf(args.vcf_file)
     csq_columns = get_csq_columns(bcf_in)
-    write_file(bcf_in, out, csq_columns, library, VEP_version)
+    write_file(bcf_in, args.maf, csq_columns, args.library,
+               args.normal, args.tumor, args.VEP_version)
 
 
 ##########################################################################
