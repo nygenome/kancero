@@ -85,7 +85,7 @@ if __name__ == "__main__":
     #    chrom_list_file = '/gpfs/commons/datasets/old-nygc-resources/Annotation/GRCh37/chrom_lengths.txt'
     #    chrom_list_file = '/gpfs/commons/home/jshelton/Annotation/GRCh38/chrom_lengths.txt'
     chroms = make_chroms(chrom_list_file)
-#    fix_chrom(vcf_file, fixed_vcf, prefix='chr') # turn off because already ran
+    fix_chrom(vcf_file, fixed_vcf, prefix='chr') # turn off because already ran
     if len(sys.argv) > 3:
         fixed_vcf_header = fixed_vcf.replace('.vcf', '_header.vcf')
         fix_chrom_dictionary(fixed_vcf, fixed_vcf_header, chroms, prefix='chr')
