@@ -608,7 +608,7 @@ class Step(object):
             # =================================
             # Test values
             # =================================
-            if not isinstance(sub_line[-1], collections.Iterable):
+            if isinstance(eval(sub_line[-1]), basestring):
                 log.error('First item in JSON step recipe is a dictionary \
                           but the second item is not an iterable. This \
                           style of entry is reserved for array-style flags \
@@ -1323,6 +1323,7 @@ def parse_environment(environment):
     for env in environment:
         if env.startswith('export PATH='):
             path = env.split('export PATH=')[1]
+            path = re.sub(':\$PATH$', '', path)
             paths.append(path)
     return paths
 
@@ -1339,29 +1340,26 @@ def write_header():
 
 
 
-def write_environment(paths, cwl_lines, yml_lines):
+def write_environment(paths, cwl_lines, yml_lines,
+                      tab = '    '):
     '''
         Compose YML and CWL lines for the environment
     '''
     if len(paths) > 0:
         cwl_lines += ['requirements:']
-        cwl_lines += ['\tEnvVarRequirement:']
-        cwl_lines += ['\t\tenvDef:']
+        cwl_lines += [tab * 1 + 'EnvVarRequirement:']
+        cwl_lines += [tab * 2 + 'envDef:']
         path_yml_variable = ''
         path_bash_variable = []
-        for i, path in enumerate(paths):
-            path_yml_variable += 'path' + str(i)
-            path_bash_variable += ['$PATH' + str(i)]
-            cwl_lines += ['\t\t\tPATH' + str(i) + ': $(inputs.path' + str(i) + ')']
-            yml_lines += ['path' + str(i) + ': ' + path]
-        cwl_lines += ['\t\t\tPATH: $(inputs.' + path_yml_variable + ')']
-        path_bash_variable = ':'.join(path_bash_variable)
-        yml_lines += ['path_yml_variable: ' + path_bash_variable]
+        path_line = ':'.join(paths + ['$PATH'])
+        cwl_lines += [tab * 3 + 'PATH: $(inputs.path)']
+        yml_lines += ['path: ' + path_line]
     return cwl_lines, yml_lines
 
 
 def write_base_command(step_template, step_name,
-                       program, cwl_lines, yml_lines):
+                       program, cwl_lines, yml_lines,
+                       tab = '    '):
     '''
         Compose YML and CWL lines for the base command
     '''
@@ -1369,72 +1367,129 @@ def write_base_command(step_template, step_name,
     seen_program = False
     pos = 1
     files_in_command = []
+    outputs = [item for outlist in step_template['output'] for item in eval(outlist[0])]
+    input_list = step_template['input_runtime'] + step_template['input_exist']
+    inputs = [item for inlist in input_list for item in eval(inlist[0])]
+    outputs = set(outputs) - set(inputs)
+    base_args = []
     for sub_line in step_template['arguments']:
-        if isinstance(sub_line[0], dict):
+        if isinstance(sub_line[0], collections.Mapping):
             log.warning('Your command is includes and array input. \
-                        Currently this command will not be correctly converted \
-                        to CWL. You will need to manually finish :' + step_name)
-            return cwl_lines, yml_lines
-        elif not seen_program:
-            base_args = []
+                        Currently this command may not be correctly converted \
+                        to CWL. You will need to manually recheck :' + step_name)
+        if not seen_program:
             for arg in sub_line:
                 base_args += [eval(arg)]
                 if arg == 'program':
                     seen_program = True
-            cwl_lines[-1] += ', '.join(base_args)
             if seen_program:
+                    cwl_lines[-1] += ', '.join(base_args)
                     cwl_lines[-1] += ']'
                     cwl_lines += ['inputs:']
         else:
             #  ===========
             #  type
             #  ===========
+            real_arg_type = False
+            separator = True
+            arg_prefix = False
+            out_file = False
+            if isinstance(sub_line[0], collections.Mapping):
+                # =================================
+                # array type
+                # =================================
+                if sub_line[0]['type'] == 'array':
+                    real_arg_type = 'array'
+                    if 'prefix' in sub_line[0]:
+                        arg_prefix = eval(sub_line[0]['prefix'])
+                    else:
+                        arg_prefix = ''
+                    separator = False
+                    if 'separate' in sub_line[0]:
+                        if not eval(sub_line[0]['separate']):
+                            separator = ''
+                else:
+                    log.error('For more complex arguments Pipe currently only \
+                              supports array input lines')
+                    sys.exit(1)
+            else:
+                if sub_line[0].startswith("'-"):
+                    arg_prefix = sub_line[0].replace("'", "")
             if '[0]' in sub_line[-1]:
-                arg_type = 'File'
+                if eval(sub_line[-1]) in outputs:
+                    out_file = True
+                    arg_type = 'string'
+                else:
+                    arg_type = 'File'
+            elif not isinstance(eval(sub_line[-1]), basestring):
+                if eval(sub_line[-1])[0] in outputs:
+                    out_file = True
+                    arg_type = 'string'
+                else:
+                    arg_type = 'File'
             elif sub_line[-1].replace("'", "").isdigit():
-                arg_type = 'string'
+                arg_type = 'int'
             elif sub_line[-1].replace("'", "").replace('.','',1).isdigit():
-                arg_type = 'string'
-            elif len(sub_line) == 1 and sub_line[0].replace("'", "").startswith('-'):
+                arg_type = 'float'
+            elif len(sub_line) == 1 and arg_prefix and arg_prefix.startswith("'-"):
                 arg_type = 'boolean'
             else:
                 arg_type = 'string'
             #  ===========
             #  arg ID
             #  ===========
-            if arg_type == 'File':
+            if arg_type == 'File' or out_file:
                 arg_id = sub_line[-1].replace("'", "").replace('[0]', '').replace('-', '')
                 files_in_command += arg_id
             else:
-                arg_id = sub_line[0].replace("'", "").replace('-', '')
-            cwl_lines += ['\t' + arg_id + ':']
-            cwl_lines += ['\t\ttype: ' + arg_type]
+                if real_arg_type:
+                    arg_id = arg_prefix.replace("'", "").replace('-', '')
+                else:
+                    arg_id = sub_line[0].replace("'", "").replace('-', '')
+            cwl_lines += [tab + arg_id + ':']
+            if real_arg_type:
+                cwl_lines += [tab * 2 + 'type: ' + real_arg_type]
+                cwl_lines += [tab * 2 + 'items: ' + arg_type]
+            else:
+                cwl_lines += [tab * 2 + 'type: ' + arg_type]
             #  ===========
             #  bindings
             #  ===========
-            cwl_lines += ['\t\tinputBinding:']
+            cwl_lines += [tab * 2 + 'inputBinding:']
             arg_pos = str(pos)
             pos += 1
-            cwl_lines += ['\t\t\tposition: ' + arg_pos]
+            cwl_lines += [tab * 3 + 'position: ' + arg_pos]
             #  ===========
             # flag
             #  ===========
             # need exception for java-options?
-            if sub_line[0].startswith("'-"):
-                arg_prefix = sub_line[0].replace("'", "")
-                cwl_lines += ['\t\t\tprefix: ' + arg_prefix]
-            yml_lines += [arg_id + ': ' + eval(sub_line[-1])]
+            if arg_prefix:
+                cwl_lines += [tab * 3 + 'prefix: ' + arg_prefix]
+                if separator:
+                    if separator == '':
+                        cwl_lines += [tab * 3 + 'separate: false']
+            if arg_type == 'File':
+                yml_lines += [arg_id + ':']
+                yml_lines += [tab * 1 + 'class: File']
+                if real_arg_type:
+                    yml_lines += [tab * 1 + 'path: [' + ','.join(eval(sub_line[-1])) + ']']
+                else:
+                    yml_lines += [tab * 1 + 'path: ' + eval(sub_line[-1])]
+            elif real_arg_type:
+                yml_lines += [arg_id + ': [' + ','.join(eval(sub_line[-1])) + ']']
+            else:
+                yml_lines += [arg_id + ': ' + eval(sub_line[-1])]
     if len(step_template['output']) > 0:
         cwl_lines += ['outputs: ']
         for i, output in enumerate(step_template['output']):
-            cwl_lines += ['\toutput_file' + str(i) + ':']
-            cwl_lines += ['\t\ttype: File']
-            cwl_lines += ['\t\toutputBinding:']
+            cwl_lines += [tab * 1 + 'output_file' + str(i) + ':']
+            cwl_lines += [tab * 2 + 'type: File']
+            cwl_lines += [tab * 2 + 'outputBinding:']
             output_var = str(output[0].replace("'", ""))
             if output_var in files_in_command:
-                cwl_lines += ['\t\t\tglob: $(inputs.' + str(output[0].replace("'", "")) + ')']
+                cwl_lines += [tab * 3 + 'glob: $(inputs.' + str(output[0].replace("'", "")) + ')']
             else:
-                cwl_lines += ['\t\t\tglob: ' + eval(output[0])[0]]
+                cwl_lines += [tab * 3 + 'glob: ' + eval(output[0])[0]]
 
     return cwl_lines, yml_lines
 

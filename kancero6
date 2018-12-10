@@ -1016,6 +1016,7 @@ def qc_command(args, about, genomes):
                                     run_steps=run_steps,
                                     dry_run=False,
                                     port=args['port'],
+                                    cwl=args['port'],
                                     testing=False)
         info.json_templates_file = 'config/dna_qc_beta.json' # GATK4.0
         info.new_bam = False
@@ -1671,6 +1672,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
+                            cwl=args['port'],
                             testing=False)
         
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
@@ -1707,6 +1709,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
+                            cwl=args['port'],
                             need_bams=True,
                             testing=False)
         for pair_name in info.pair_names:
@@ -1756,6 +1759,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
+                            cwl=args['port'],
                             need_bams=True,
                             testing=False)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
@@ -1820,6 +1824,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
+                            cwl=args['port'],
                             testing=False)
         info.read_length = str(args['read_length'])
         info.read1_substring = args['substr']
