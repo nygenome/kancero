@@ -607,8 +607,11 @@ def merge_callers(info, pipeline_steps):
             #  =================
             #  add vcf counts
             #  =================
-            step_names.append('add_vcf_counts')
-            pipe.add_vcf_counts = parent_dir + '/postprocess/add_vcf_counts_to_vcf.py'
+            step_names.append('add_nygc_allele_counts_to_vcf')
+            pipe.add_nygc_allele_counts_to_vcf = parent_dir + '/postprocess/add_nygc_allele_counts_to_vcf.py'
+            pipe.pre_counts_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'pre_count' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            step_names.append('add_final_allele_counts_to_vcf')
+            pipe.add_final_allele_counts_to_vcf = parent_dir + '/postprocess/add_final_allele_counts_to_vcf.py'
             pipe.counts_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'final' + '.v' + info.results.version + '.' + chrom + '.vcf']
             if info.library == 'WGS':
                 new_script_file = False
