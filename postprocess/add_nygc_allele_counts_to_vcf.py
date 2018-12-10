@@ -161,11 +161,11 @@ def read_pileup_return_count(samfile, chr, pos, ref,
                     elif pileupread.alignment.query_sequence[pos_in_read:pos_in_read + len(alt)] == alt:
                         alt_reads.append(read_name)
                         if pileupread.indel != 0:
-		            anchor_mismatch+=1
+                            anchor_mismatch+=1
                     else:
                         other_reads.append(read_name)
                 elif variant_type == "COMPLEX":
-		    ### Exact length and sequence of allele match required for complex events. Example: if the variant is AC>T, and if a read has deletion of C but the nt at anchor position is A, it will go into other_reads ###
+                ### Exact length and sequence of allele match required for complex events. Example: if the variant is AC>T, and if a read has deletion of C but the nt at anchor position is A, it will go into other_reads ###
                     if pileupread.indel == 0 and pileupread.alignment.query_sequence[pos_in_read:pos_in_read + len(ref)] == ref:
                         ref_reads.append(read_name)
                     elif pileupread.indel == len(alt) - len(ref) and pileupread.alignment.query_sequence[pos_in_read:pos_in_read + len(alt)] == alt:
@@ -182,21 +182,20 @@ def read_pileup_return_count(samfile, chr, pos, ref,
                     ### deletion matches alt allele, we consider that read supporting the alt allele,
                     ### and if there is no deletion at that position (even if there are mismatches in
                     ### the bases spanning the deletion), it's considered to support reference allele.
-
                     ### Examples for insertions:
                     ### Let's say that the variant is chr1:12345 A > AT
-                        ### Scenario1: The read has a C at chr1:12345 along with insertion of T
-		        ###            This read will be used to add support to the alternate allele
-			### Scenario2: Read has a mismatch (let's say 'C') at chr1:12345, but no indel
-                        ###            This read will be used to add support to the reference allele
-                        ### Scenario3: Read has a different insertion, let's say 'G' insted of 'T'
-                        ###            This read will go into the other_reads category.
-		    ### Example for deletions:
+                    ### Scenario1: The read has a C at chr1:12345 along with insertion of T
+                    ###            This read will be used to add support to the alternate allele
+                    ### Scenario2: Read has a mismatch (let's say 'C') at chr1:12345, but no indel
+                    ###            This read will be used to add support to the reference allele
+                    ### Scenario3: Read has a different insertion, let's say 'G' insted of 'T'
+                    ###            This read will go into the other_reads category.
+                    ### Example for deletions:
                     ### Let's say the variant is chr1:12345 AT > A
-                        ### Scenario1: The read has a C at chr1:12345 along with deletion of T
-                        ###            It will be used to add support to the alt allele.
-                        ### Scenario2: The read has a A at chr1:12345 followed by a 2nt deletion
-                        ###            This read will go into the other_reads_category
+                    ### Scenario1: The read has a C at chr1:12345 along with deletion of T
+                    ###            It will be used to add support to the alt allele.
+                    ### Scenario2: The read has a A at chr1:12345 followed by a 2nt deletion
+                    ###            This read will go into the other_reads_category
                     ###################################################################################
                     if len(ref)==1:
                         #Variant is an insertion
