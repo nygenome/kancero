@@ -745,10 +745,17 @@ def annotate(info, pipeline_steps):
         # =========
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
         pipe.vcf_annotated = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.vcf']
-        pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.txt']
+        # =========
+        # main VCF
+        # =========
+        step_names.append('main_vcf')
+        pipe.make_main_vcf = parent_dir + '/postprocess/make_main_vcf.py'
+        main_indicator = 'refined'
+        pipe.main_vcf = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.vcf']
+        pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.txt']
         step_names.append('table_vcf')
         pipe.make_maf = parent_dir + '/postprocess/make_maf.py'
-        pipe.maf = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.maf']
+        pipe.maf = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.maf']
         pipe.library = info.library
         step_names.append('vcf_to_maf')
         pipeline_steps += pipe.make_chain(step_names=step_names,
