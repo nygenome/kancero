@@ -500,7 +500,7 @@
                 "union" : ""
             }
         },
-        "known_germline_variants" : "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Common_Germline_variants/GRCH37/Final_file/gnomad-and-ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.normalized.modified.PASS.vcf.gz",
+        "known_germline_variants" : "/gpfs/commons/groups/nygcfaculty/kancero/data/gnomad-and-ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.normalized.modified.PASS.chr.vcf.gz",
         "panel_of_normals" : {
             "wgs": "/gpfs/commons/home/jshelton/annotation/WGS_PON_GRCh37.bed",
             "exome": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/Exomes/Final_files/Exome_PON_GRCh37.bed"
