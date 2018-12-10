@@ -52,6 +52,20 @@ def add_info_header(bcf_out,
     return bcf_out
 
 
+def af_1000g(bcf_out):
+    '''
+        Add description for VEP annotation.
+    '''
+    for af in ['AF', 'AFR_AF', 'AMR_AF', 'EAS_AF', 'EUR_AF', 'SAS_AF']:
+        description = af + ' field from phase3 1000genomes'
+        bcf_out = add_info_header(bcf_out,
+                                  id=af,
+                                  number='.',
+                                  type='String',
+                                  description=description)
+    return bcf_out
+
+
 def add_filter_header(bcf_out,
                       id,
                       description):
@@ -201,6 +215,7 @@ def main():
     #  Run prep
     #  ==========================
     bcf_in = read_vcf(args.vcf_file)
+    bcf_in = af_1000g(bcf_out=bcf_in)
     bcf_in = add_info_header(bcf_out=bcf_in,
                               id='called_by',
                               number='.',
