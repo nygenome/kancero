@@ -30,6 +30,7 @@ import mygene
 import pprint
 import numpy as np
 from pyliftover import LiftOver
+import time
 ##########################################################################
 ##############                  Custom functions              ############
 ##########################################################################
@@ -293,18 +294,32 @@ class Transcripts(object):
             Build matches "VEP_version" in genome json
         '''
         if reference_build == 'GRCh38':
-            response = requests.get('https://rest.ensembl.org/sequence/id/' \
-                                    + ensembl_trans_id \
-                                    + '?type=' + type + ';content-type=text/x-fasta',
-                                    headers={ "Content-Type" : "text/x-fasta"})
+            url = 'https://rest.ensembl.org/sequence/id/' \
+                    + ensembl_trans_id \
+                    + '?type=' + type + ';content-type=text/x-fasta'
         elif reference_build == 'GRCh37':
-            response = requests.get('https://grch37.rest.ensembl.org/sequence/id/' \
-                                    + ensembl_trans_id \
-                                    + '?type=' + type + ';content-type=text/x-fasta',
-                                    headers={ "Content-Type" : "text/x-fasta"})
+            url = 'https://grch37.rest.ensembl.org/sequence/id/' \
+                    + ensembl_trans_id \
+                    + '?type=' + type + ';content-type=text/x-fasta'
         else:
             log.error('genome build not an option for transcript search ' + reference_build)
             sys.exit(1)
+        try:
+            response = requests.get(url,
+                                    headers={ "Content-Type" : "text/x-fasta"})
+        except requests.exceptions.SSLError:
+            time.sleep(5)
+            try:
+                response = requests.get(url,
+                                        headers={ "Content-Type" : "text/x-fasta"})
+            except requests.exceptions.SSLError:
+                log.warning('Failed to wait long enough between responses and Max retries exceeded with url  for ' + ensembl_trans_id)
+                return False
+        # internal server error
+        if response.status_code == 500:
+            log.warning(url)
+            log.warning('Failed to get response with server side error status code ' + str(response.status_code) + ' for ' + ensembl_trans_id)
+            return False
         # transcript not listed
         if response.status_code == 400:
             return False
