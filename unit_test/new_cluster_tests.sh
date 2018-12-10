@@ -854,16 +854,24 @@ pipeline run_beta \
 #  Mantis
 #  ==============================
 # Exome
-/gpfs/commons/home/jshelton/stable/pipelines/somatic/kancero \
---colorized \
---repository /gpfs/commons/home/jshelton/stable/pipelines/somatic \
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
 --project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
 pipeline run_beta \
 --TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
 --out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
 --q_project compbio \
 --library Exome \
---analyses SNV INDEL SV CNV \
+--port \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
+
+/gpfs/commons/home/jshelton/stable/kancero/kancero6 \
+--project /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting \
+pipeline run_beta \
+--TN_file /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_WGS_porting/metadata/tumor_normal_pairs_run_beta.txt \
+--out_dir /gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_porting_2 \
+--q_project compbio \
+--library Exome \
 --port \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
