@@ -139,18 +139,21 @@ class Variant(object):
     
     
     def write(self):
-        line = [self.chrom,
-                self.pos,
-                self.id,
-                self.ref,
-                ','.join(self.alts),
-                str(self.qual),
-                ';'.join(self.filters),
-                ';'.join(['='.join([x for x in [key, value] if x != None]) for key, value in self.info_dict.iteritems()]),
-                ':'.join(self.format)]
-        line += self.samples
-        self.new_line = '\t'.join(line)
-        return self.new_line
+        if ';'.join(self.filters) == 'PASS':
+            line = [self.chrom,
+                    self.pos,
+                    self.id,
+                    self.ref,
+                    ','.join(self.alts),
+                    str(self.qual),
+                    ';'.join(self.filters),
+                    ';'.join(['='.join([x for x in [key, value] if x != None]) for key, value in self.info_dict.iteritems()]),
+                    ':'.join(self.format)]
+            line += self.samples
+            self.new_line = '\t'.join(line)
+            return self.new_line
+        else:
+            return False
 
 
 def read_vcf(vcf_file):
@@ -183,7 +186,8 @@ def write_vcf(bcf_in, vcf_out_file, csq_columns):
         for record in bcf_in:
             csq_out = modify_record(record, csq_columns, good_fields)
             line = Variant(record, csq_out).write()
-            vcf_out.write(line + '\n')
+            if line:
+                vcf_out.write(line + '\n')
 
 
 def main():
