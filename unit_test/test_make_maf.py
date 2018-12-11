@@ -69,6 +69,63 @@ class Input(object):
     def tear_down():
         pass
 
+def test_get_variant_classification():
+    '''
+        Check conversion from VEP consequence to MAF variant_classification
+    '''
+    consequences = 'intron_variant&NMD_transcript_variant'
+    type = 'SNV'
+    print(make_maf.get_variant_classification(consequences, type))
+    assert make_maf.get_variant_classification(consequences, type) == 'Silent', 'failed to find silent variant'
+
+
+def test_get_variant_classification():
+    '''
+        Check conversion from VEP consequence to MAF variant_classification
+        '''
+    consequences = 'missense_variant'
+    type = 'SNV'
+    print(make_maf.get_variant_classification(consequences, type))
+    assert make_maf.get_variant_classification(consequences, type) == 'Missense_Mutation', 'failed to find Missense_Mutation'
+
+
+def test_get_variant_classification_multi():
+    '''
+        Check conversion from VEP consequence to MAF variant_classification
+        '''
+    consequences = 'intron_variant&missense_variant'
+    type = 'MNV'
+    print(make_maf.get_variant_classification(consequences, type))
+    correct = ['Missense_Mutation,Silent', 'Silent,Missense_Mutation']
+    assert make_maf.get_variant_classification(consequences, type) in correct, 'failed to find Missense_Mutation and Silent'
+
+def test_get_variant_classification_frame():
+    '''
+        Check conversion from VEP consequence to MAF variant_classification
+    '''
+    consequences = 'frameshift_variant'
+    type = 'DEL'
+    print(make_maf.get_variant_classification(consequences, type))
+    assert make_maf.get_variant_classification(consequences, type) == 'Frame_Shift_Del', 'failed to find frameshift deletion'
+
+
+def test_get_dbsnp_rs():
+    '''
+        TEST removal of cosmic and split of multiples
+    '''
+    Existing_variation = 'rs369838179&COSM3961543&COSM3961544'
+    print(make_maf.get_dbsnp_rs(Existing_variation))
+    assert make_maf.get_dbsnp_rs(Existing_variation) == 'rs369838179'
+
+
+def test_get_dbsnp_rs_multi():
+    '''
+        TEST removal of cosmic and split of multiples
+        '''
+    Existing_variation = 'rs1491203882&rs796295951'
+    print(make_maf.get_dbsnp_rs(Existing_variation))
+    assert make_maf.get_dbsnp_rs(Existing_variation) == 'rs1491203882,rs796295951'
+
 
 def test_ensembl_gene_id_entrez_id():
     '''
@@ -121,11 +178,11 @@ def test_make_row():
     input = Input()
     record = input.bcf_in.next()
     maf_rows = []
-    for maf_row in make_maf.make_row(record, input.csq_columns, input.bcf_in, library = 'WGS', normal='CA-0103N-D-E', tumor='CA-0103T-D-E', VEP_version='GRCH38'):
+    for maf_row in make_maf.make_row(record, input.csq_columns, input.bcf_in, library = 'WGS', normal='CA-0103N-D-E', tumor='CA-0103T-D-E', VEP_version='GRCh38'):
         maf_rows.append(maf_row)
         print('maf_row', maf_row)
     print('maf_rows', maf_rows)
-    correct = ['ABHD2\t11057\tNYGenome\tGRCH38\tchr15\t89185612\t89185612\t+\tintron_variant\tDEL\tA\tA\t-\trs951262372\tbySubmitter\tCA-0103T-D-E\tCA-0103N-D-E\t\t\t\t\t\t\tUnknown\tUntested\tSomatic\tPhase_I\tWGS\tnone\t\t\tIllumina\t7\t186\t1\t84\tENST00000352732.9:c.815+106del\t\t\n']
+    correct = ['ABHD2\t11057\tNYGenome\tGRCh38\tchr15\t89185612\t89185612\t+\tSilent\tDEL\tA\tA\t-\trs951262372\tbySubmitter\tCA-0103T-D-E\tCA-0103N-D-E\t\t\t\t\t\t\tUnknown\tUntested\tSomatic\tPhase_I\tWGS\tnone\t\t\tIllumina\t7\t186\t1\t84\tENST00000352732.9:c.815+106del\t\n']
     assert maf_rows == correct, 'failed to write expected MAF row'
 
 def test_row_length():
@@ -133,7 +190,7 @@ def test_row_length():
         Compare row and header length.
     '''
     input = Input()
-    header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'HGVSp_Short']
+    header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp']
     record = input.bcf_in.next()
     maf_rows = []
     for maf_row in make_maf.make_row(record, input.csq_columns, input.bcf_in, library = 'WGS', normal='CA-0103N-D-E', tumor='CA-0103T-D-E', VEP_version='GRCH38'):
