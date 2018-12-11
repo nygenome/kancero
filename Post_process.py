@@ -677,6 +677,14 @@ def merge_chroms(info, pipeline_steps):
         pipe.temp_chrom_vcfs = list(info.final_chrom_vcfs[pair_name])
         pipe.sorted_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.vcf']
         pipe.sorted_vcf_idx = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.vcf.idx']
+        #  =================
+        #  Reorder column
+        #  =================
+        step_names.append('reorder_vcf_columns')
+        pipe.normal = info.pair_info[pair_name].normal
+        pipe.tumor = info.pair_info[pair_name].tumor
+        pipe.raw_snv_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.vcf']
+        pipe.unfiltered_snv_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.vcf']
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)

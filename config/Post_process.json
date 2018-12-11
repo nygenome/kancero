@@ -14,6 +14,23 @@
                      ["sample_dir[0]"]],
         "output": [["deliverables_copy", "txt"]]
     },
+    "reorder_vcf_columns" :{
+        "name": "reorder_vcf_columns",
+        "libraries" : ["Exome", "WGS"],
+        "inhouse" : "True",
+        "dependencies" : ["pandas"],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
+        "input_exist": [],
+        "input_runtime": [["raw_snv_vcf", "txt"]],
+        "program": "reorder_vcf",
+        "version": "'0'",
+        "arguments":[["'python2.7'"],
+                     ["program"],
+                     ["raw_snv_vcf[0]"],
+                     ["unfiltered_snv_vcf[0]"],
+                     ["normal", "tumor"]],
+        "output": [["unfiltered_snv_vcf", "txt"]]
+    },
     "reheader_vcf" :{
         "name": "reheader_vcf",
         "libraries" : ["WGS", "Exome"],
