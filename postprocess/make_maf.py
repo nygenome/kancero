@@ -114,8 +114,73 @@ def read_vcf(vcf_file):
     return bcf_in
 
 
+def get_dbsnp_rs(Existing_variation):
+    '''
+        Remove Cosmic IDs and split by comma.
+    '''
+    ids = Existing_variation.split('&')
+    good_ids = [id for id in ids if id.startswith('rs')]
+    return ','.join(good_ids)
+
+
+def set_frame_shift(type):
+    '''
+        Set the variant classification based on whether the variant is
+        an insertion or a deletion.
+    '''
+    if type == 'DEL':
+        variant_classification = 'Frame_Shift_Del'
+    elif type == 'INS':
+        variant_classification = 'Frame_Shift_Ins'
+    else:
+        variant_classification = False
+    return variant_classification
+
+
+def get_variant_classification(consequences, type):
+    '''
+        Convert VEP consequences to MAF variant_classification.
+    '''
+    consequences_to_class = {'intergenic_variant' : 'Silent',
+                                'upstream_gene_variant' : 'Silent',
+                                '5_prime_UTR_variant' : 'Silent',
+                                'splice_acceptor_variant' : 'Splice_Site',
+                                'splice_donor_variant' : 'Splice_Site',
+                                'splice_region_variant' : 'Splice_Site',
+                                'missense_variant' : 'Missense_Mutation',
+                                'synonymous_variant' : 'Silent',
+                                'frameshift_variant' : set_frame_shift(type),
+                                'inframe_insertion' : 'In_Frame_Ins',
+                                'inframe_deletion' : 'In_Frame_Del',
+                                'stop_gained' : 'Nonsense_Mutation',
+                                'stop_retained_variant' : 'Silent',
+                                'stop_lost' : 'Nonstop_Mutation',
+                                'intron_variant' : 'Silent',
+                                '3_prime_UTR_variant' : 'Silent',
+                                'downstream_gene_variant' : 'Silent',
+                                'initiator_codon_variant' : 'Translation_Start_Site',
+                                'regulatory_region_variant' : 'Silent',
+                                'TF_binding_site_variant' : 'Silent',
+                                'mature_miRNA_variant' : 'RNA',
+                                'regulatory_region_ablation' : 'Silent',
+                                'regulatory_region_amplification' : 'Silent',
+                                'TFBS_ablation' : 'Silent',
+                                'TFBS_amplification' : 'Silent',
+                                'non_coding_transcript_variant' : 'Silent',
+                                'NMD_transcript_variant' : 'Silent',
+                                'incomplete_terminal_codon_variant' : 'Silent',
+                                'non_coding_transcript_exon_variant' : 'RNA',
+                                'transcript_ablation' : 'Splice_Site',
+                                'transcript_amplification' : 'Silent',
+                                'feature_elongation' : False,
+                                'feature_truncation' : False }
+    variant_classifications = [consequences_to_class[consequences] for consequences in consequences.split('&') if consequences_to_class[consequences]]
+    return ','.join(set(variant_classifications))
+
+
+
 def make_row(record, csq_columns, bcf_in, library,
-             normal, tumor, VEP_version='GRCH38'):
+             normal, tumor, VEP_version='GRCh38'):
     '''
         Fill in MAF row
     '''
@@ -155,7 +220,8 @@ def make_row(record, csq_columns, bcf_in, library,
         else:
             end = record.pos + len(record.ref) - 1
         strand = '+'
-        variant_classification = csq_dicts[i]['Consequence']
+        variant_classification = get_variant_classification(csq_dicts[i]['Consequence'],
+                                                            record.info['TYPE'])
         record = group_mnv(record)
         variant_type = record.info['TYPE']
         if record.info['TYPE'] == 'INS':
@@ -170,10 +236,7 @@ def make_row(record, csq_columns, bcf_in, library,
             reference_allele = record.ref
             Tumor_Seq_Allele1 = record.ref
             Tumor_Seq_Allele2 = alt
-        if csq_dicts[i]['Existing_variation'].startswith('rs'):
-            dbSNP_RS = csq_dicts[i]['Existing_variation']
-        else:
-            dbSNP_RS = ''
+        dbSNP_RS = get_dbsnp_rs(csq_dicts[i]['Existing_variation'])
         dbSNP_Val_Status = 'bySubmitter'
         Tumor_Sample_Barcode = bcf_in.header.samples[tumor_index]
         Matched_Norm_Sample_Barcode = bcf_in.header.samples[normal_index]
@@ -205,7 +268,6 @@ def make_row(record, csq_columns, bcf_in, library,
             n_ref_count = ''
         HGVSc = csq_dicts[i]['HGVSc']
         HGVSp = csq_dicts[i]['HGVSp']
-        HGVSp_Short = ''
         line = [hugo, entrez_id, center, ncbi_build, chrom, start, end, strand,
                 variant_classification, variant_type, reference_allele,
                 Tumor_Seq_Allele1, Tumor_Seq_Allele2, dbSNP_RS,
@@ -218,8 +280,9 @@ def make_row(record, csq_columns, bcf_in, library,
                 Sequencing_Phase,
                 Sequence_Source, Validation_Method, Score, BAM_file,
                 Sequencer, t_alt_count, t_ref_count,
-                n_alt_count, n_ref_count, HGVSc, HGVSp, HGVSp_Short]
+                n_alt_count, n_ref_count, HGVSc, HGVSp]
         joined_line = '\t'.join([str(x) for x in line]) + '\n'
+        joined_line = joined_line.replace('&', ',')
         yield joined_line
 
 
@@ -229,11 +292,11 @@ def write_file(bcf_in, out, csq_columns, library,
         Write out the header
     '''
     with open(out, 'w') as o:
-        header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'HGVSp_Short']
+        header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp']
         o.write('\t'.join(header) + '\n')
         for record in bcf_in.fetch():
             for alt_line in make_row(record, csq_columns, bcf_in, library,
-                                     normal, tumor, VEP_version='GRCH38'):
+                                     normal, tumor, VEP_version=VEP_version):
                 o.write(alt_line)
 
 
