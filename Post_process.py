@@ -681,6 +681,7 @@ def merge_chroms(info, pipeline_steps):
         #  Reorder column
         #  =================
         step_names.append('reorder_vcf_columns')
+        pipe.reorder_vcf = parent_dir + '/util/reorder_vcf.py'
         pipe.normal = info.pair_info[pair_name].normal
         pipe.tumor = info.pair_info[pair_name].tumor
         pipe.raw_snv_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.vcf']
