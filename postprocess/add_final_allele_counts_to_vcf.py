@@ -106,7 +106,7 @@ def __main__():
         if line.startswith("#"):
             o.write(line)
             if line.startswith("##FORMAT") and seen==0:
-                o.write('##INFO=<ID=AlleleCountSource,Number=1,Type=String,Description="Name of caller or method that was used for the AD,DP and AF fields"')
+                o.write('##INFO=<ID=AlleleCountSource,Number=1,Type=String,Description="Name of caller or method that was used for the AD,DP and AF fields"\n')
                 o.write('##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles.">\n')
                 o.write('##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Depth of coverage: Number of (filtered) reads covering site.">\n')
                 o.write('##FORMAT=<ID=AF,Number=A,Type=Float,Description="Allele fraction of alternate allele in the sample.">\n')
