@@ -2,7 +2,7 @@
 # USAGE: validate_bam.sh bam
 # DESCRIPTION: returns True if BAM passes validation
 bam=$1
-samtools='/data/NYGC/Software/samtools/samtools-1.3.1/bin/samtools'
+samtools='/nfs/sw/samtools/samtools-1.3.1/bin/samtools'
 
 # pause because the cluster may report the job done before writting is finished
 #sleep 5
