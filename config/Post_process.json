@@ -725,8 +725,8 @@
         "arguments":[["'python2.7'"],
                    ["program"],
                    ["vcf_annotated_resistance[0]"],
-                   ["vcf_annotated[0]"]],
-        "output": [["vcf_annotated", "vcf_annotated"]]
+                   ["vcf_annotated_id[0]"]],
+        "output": [["vcf_annotated_id", "vcf_annotated"]]
     },
     "chasmplus" :{
         "name": "chasmplus",
