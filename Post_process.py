@@ -765,6 +765,8 @@ def annotate(info, pipeline_steps):
         main_indicator = 'final'
         pipe.main_vcf = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.vcf']
         pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.txt']
+        pipe.normal = info.pair_info[pair_name].normal
+        pipe.tumor = info.pair_info[pair_name].tumor
         step_names.append('table_vcf')
         pipe.make_txt = parent_dir + '/postprocess/make_txt.py'
         
