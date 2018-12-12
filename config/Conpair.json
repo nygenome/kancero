@@ -2,11 +2,11 @@
     "pileup" :{
         "name": "pileup",
         "libraries" : ["WGS", "Exome", "RNA"],
-        "environment": ["export PATH=/data/NYGC/software/java/jre1.7.0_25/bin/:$PATH"],
+        "environment": ["export PATH=/nfs/sw/java/jdk-1.7.0.79/bin/:$PATH"],
         "input_exist": [["reference_fa", "txt"],
                         ["marker_file", "txt"]],
         "input_runtime": [["final_bam", "bam"]],
-        "program": "'/data/NYGC/Software/GenomeAnalysisTK/GenomeAnalysisTK-3.4-0/GenomeAnalysisTK.jar'",
+        "program": "'/nfs/sw/gatk/gatk-3.4-0/GenomeAnalysisTK.jar'",
         "version": "'3.4-0'",
         "arguments":[["'java'"],
                      ["'\"-Xmx12g\"'"],
@@ -25,7 +25,7 @@
     "remove_col_prefix" :{
         "name": "remove_col_prefix",
         "libraries" : ["WGS", "Exome", "RNA"],
-        "environment": ["export PATH=/data/NYGC/software/java/jre1.7.0_25/bin/:$PATH"],
+        "environment": ["export PATH=/nfs/sw/java/jdk-1.7.0.79/bin/:$PATH"],
         "input_exist": [],
         "input_runtime": [["pileup", "txt"]],
         "program": "remove_col_prefix",
