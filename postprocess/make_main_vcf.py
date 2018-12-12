@@ -169,7 +169,7 @@ def write_vcf(bcf_in, vcf_out_file, csq_columns):
         Write out the download
     '''
     # CSQ to keep
-    good_fields = ['BIOTYPE', 'CLN_CLINICAL_SIGNIFICANCE', 'Consequence',
+    good_fields = ['Gene', 'BIOTYPE', 'CLN_CLINICAL_SIGNIFICANCE', 'Consequence',
                    'CosmicCoding', 'CosmicCoding_AA', 'CosmicNonCoding',
                    'Existing_variation', 'AF_1000G', 'GnomadExomes_AF', 'GnomadGenomes_AF',
                    'HGVSc', 'HGVSp', 'IMPACT', 'NEAREST', 'PolyPhen',
