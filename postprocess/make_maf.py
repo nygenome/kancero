@@ -137,7 +137,32 @@ def set_frame_shift(type):
     return variant_classification
 
 
-def get_variant_classification(consequences, type):
+def set_protein_altering(type, ref, alt):
+    '''
+        Set the variant classification based on whether the variant is
+        an insertion or a deletion.
+    '''
+    inframe = False
+    if abs(len(ref) - len(alt)) % 3 == 0:
+        inframe = True
+    if inframe:
+        if type == 'DEL':
+            variant_classification = 'In_Frame_Del'
+        elif type == 'INS':
+            variant_classification = 'In_Frame_Ins'
+        else:
+            variant_classification = False
+    else:
+        if type == 'DEL':
+            variant_classification = 'Frame_Shift_Del'
+        elif type == 'INS':
+            variant_classification = 'Frame_Shift_Ins'
+        else:
+            variant_classification = False
+    return variant_classification
+
+
+def get_variant_classification(consequences, type, ref, alt):
     '''
         Convert VEP consequences to MAF variant_classification.
     '''
@@ -150,6 +175,7 @@ def get_variant_classification(consequences, type):
                                 'missense_variant' : 'Missense_Mutation',
                                 'synonymous_variant' : 'Silent',
                                 'frameshift_variant' : set_frame_shift(type),
+                                'protein_altering_variant' : set_protein_altering(type, ref, alt),
                                 'inframe_insertion' : 'In_Frame_Ins',
                                 'inframe_deletion' : 'In_Frame_Del',
                                 'stop_gained' : 'Nonsense_Mutation',
@@ -173,7 +199,11 @@ def get_variant_classification(consequences, type):
                                 'transcript_ablation' : 'Splice_Site',
                                 'transcript_amplification' : 'Silent',
                                 'feature_elongation' : False,
-                                'feature_truncation' : False }
+                                'feature_truncation' : False,
+                                'start_lost' : 'Translation_Start_Site',
+                                'start_retained_variant' : 'Silent',
+                                'coding_sequence_variant' : 'Missense_Mutation'
+                            }
     variant_classifications = [consequences_to_class[consequences] for consequences in consequences.split('&') if consequences_to_class[consequences]]
     return ','.join(set(variant_classifications))
 
@@ -221,7 +251,9 @@ def make_row(record, csq_columns, bcf_in, library,
             end = record.pos + len(record.ref) - 1
         strand = '+'
         variant_classification = get_variant_classification(csq_dicts[i]['Consequence'],
-                                                            record.info['TYPE'])
+                                                            record.info['TYPE'],
+                                                            record.ref,
+                                                            alt)
         record = group_mnv(record)
         variant_type = record.info['TYPE']
         if record.info['TYPE'] == 'INS':
