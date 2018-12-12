@@ -171,11 +171,11 @@ def write_vcf(bcf_in, vcf_out_file, csq_columns):
     # CSQ to keep
     good_fields = ['BIOTYPE', 'CLN_CLINICAL_SIGNIFICANCE', 'Consequence',
                    'CosmicCoding', 'CosmicCoding_AA', 'CosmicNonCoding',
-                   'Existing_variation', 'GnomadExomes_AF', 'GnomadGenomes_AF',
+                   'Existing_variation', 'AF_1000G', 'GnomadExomes_AF', 'GnomadGenomes_AF',
                    'HGVSc', 'HGVSp', 'IMPACT', 'NEAREST', 'PolyPhen',
                    'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
     # Import the header after removal of extra metadata
-    header = str(bcf_in.header)
+    header = str(bcf_in.header).rstrip()
     csq_format = '|'.join(good_fields)
     # Write new header with corrected CSQ and fewer metadata keys overall
     with open(vcf_out_file, 'w') as vcf_out:
