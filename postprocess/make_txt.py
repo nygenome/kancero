@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python
 #	USAGE: python make_maf.py --vcf VCF --txt TXT -n NORMAL -t TUMOR
 #   DESCRIPTION: Makes MAF file from VCF file.
@@ -34,10 +33,10 @@ import argparse
 def get_csq_columns(bcf_in):
     '''
         get column names from the bar
-        separated CSQ VEP annotation 
-        results. CSQ are Consequence 
+        separated CSQ VEP annotation
+        results. CSQ are Consequence
         annotations from Ensembl VEP.
-    '''
+        '''
     csq_columns = bcf_in.header.info['CSQ'].description.split()[-1].split('|') # grab the definitions
     return csq_columns
 
@@ -86,6 +85,9 @@ def make_row(record, csq_columns, bcf_in,
     elif tumor == bcf_in.header.samples[1]:
         normal_index = 0
         tumor_index = 1
+    else:
+        log.error('VCF sample names do not match listed tumor or normal name')
+        sys.exit(1)
     for i, alt in enumerate(record.alts):
         consequence = csq_dicts[i]['Consequence']
         impact = csq_dicts[i]['IMPACT']
