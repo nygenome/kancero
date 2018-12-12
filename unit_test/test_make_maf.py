@@ -75,8 +75,10 @@ def test_get_variant_classification():
     '''
     consequences = 'intron_variant&NMD_transcript_variant'
     type = 'SNV'
-    print(make_maf.get_variant_classification(consequences, type))
-    assert make_maf.get_variant_classification(consequences, type) == 'Silent', 'failed to find silent variant'
+    ref = 'A'
+    alt = 'T'
+    print(make_maf.get_variant_classification(consequences, type, ref, alt))
+    assert make_maf.get_variant_classification(consequences, type, ref, alt) == 'Silent', 'failed to find silent variant'
 
 
 def test_get_variant_classification():
@@ -85,8 +87,10 @@ def test_get_variant_classification():
         '''
     consequences = 'missense_variant'
     type = 'SNV'
-    print(make_maf.get_variant_classification(consequences, type))
-    assert make_maf.get_variant_classification(consequences, type) == 'Missense_Mutation', 'failed to find Missense_Mutation'
+    ref = 'A'
+    alt = 'T'
+    print(make_maf.get_variant_classification(consequences, type, ref, alt))
+    assert make_maf.get_variant_classification(consequences, type, ref, alt) == 'Missense_Mutation', 'failed to find Missense_Mutation'
 
 
 def test_get_variant_classification_multi():
@@ -95,9 +99,11 @@ def test_get_variant_classification_multi():
         '''
     consequences = 'intron_variant&missense_variant'
     type = 'MNV'
-    print(make_maf.get_variant_classification(consequences, type))
+    ref = 'AGC'
+    alt = 'TCG'
+    print(make_maf.get_variant_classification(consequences, type, ref, alt))
     correct = ['Missense_Mutation,Silent', 'Silent,Missense_Mutation']
-    assert make_maf.get_variant_classification(consequences, type) in correct, 'failed to find Missense_Mutation and Silent'
+    assert make_maf.get_variant_classification(consequences, type, ref, alt) in correct, 'failed to find Missense_Mutation and Silent'
 
 def test_get_variant_classification_frame():
     '''
@@ -105,8 +111,10 @@ def test_get_variant_classification_frame():
     '''
     consequences = 'frameshift_variant'
     type = 'DEL'
-    print(make_maf.get_variant_classification(consequences, type))
-    assert make_maf.get_variant_classification(consequences, type) == 'Frame_Shift_Del', 'failed to find frameshift deletion'
+    ref = 'AGC'
+    alt = 'A'
+    print(make_maf.get_variant_classification(consequences, type, ref, alt))
+    assert make_maf.get_variant_classification(consequences, type, ref, alt) == 'Frame_Shift_Del', 'failed to find frameshift deletion'
 
 
 def test_get_dbsnp_rs():
