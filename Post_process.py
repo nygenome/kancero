@@ -742,8 +742,7 @@ def annotate(info, pipeline_steps):
         pipe.add_cancer_resistance_mutations = parent_dir + '/postprocess/add_cancer_resistance_mutations.py'
         step_names.append('annotate_id')
         pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
-        final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
-        pipe.vcf_annotated_id = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.vcf']
+        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
 #        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
 #        step_names.append('chasmplus')
 #        pipe.chasmplus_version = info.genome_templates[info.reference]['annotation']['chasmplus_version']
@@ -753,16 +752,22 @@ def annotate(info, pipeline_steps):
         # final VCF
         # =========
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
-        pipe.vcf_annotated = [final_dir + '/' + pair_name + '.' + 'annotated' + '.v' + info.results.version + '.vcf']
+        pipe.vcf_annotated = [final_dir + '/' + pair_name + '.' + 'annotated.supplemental' + '.v' + info.results.version + '.vcf']
+        
+        step_names.append('rename_csq_vcf')
+        pipe.rename_csq_vcf = parent_dir + '/postprocess/rename_csq_vcf.py'
+        pipe.vcf_csq_renamed = list(pipe.vcf_annotated)
         # =========
         # main VCF
         # =========
         step_names.append('main_vcf')
         pipe.make_main_vcf = parent_dir + '/postprocess/make_main_vcf.py'
-        main_indicator = 'refined'
+        main_indicator = 'final'
         pipe.main_vcf = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.vcf']
         pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.txt']
         step_names.append('table_vcf')
+        pipe.make_txt = parent_dir + '/postprocess/make_txt.py'
+        
         pipe.make_maf = parent_dir + '/postprocess/make_maf.py'
         pipe.maf = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.maf']
         pipe.library = info.library
