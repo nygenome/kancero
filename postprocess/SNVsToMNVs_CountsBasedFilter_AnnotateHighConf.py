@@ -112,7 +112,7 @@ def __main__():
         MNV_ID=[]
         keep_mnv=1
         for snvID in MNV[varID]["SNVs"]:
-            print(SNV)
+#            print(SNV)
             if "called_by" in SNV[snvID]:
                 called_by.append(SNV[snvID]["called_by"])
             if "supported_by" in SNV[snvID]:
