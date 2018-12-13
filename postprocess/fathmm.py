@@ -237,8 +237,8 @@ def Process(Protein, Substitution, Weights=None, Cutoff=None, Phenotype=None):
 #
 if __name__ == '__main__':
     #
-    dbCursor = MySQLdb.connect(host = 'jshelton-vm.nygenome.org',
-                               user = getpass.getuser(),
+    dbCursor = MySQLdb.connect(host = 'fathmm-db01',
+                               user = 'fathmm',
                                read_default_file = '/etc/my.cnf',
                                read_default_group = 'mysqld',
                                passwd = 'Pick-Century-2',
