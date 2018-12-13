@@ -113,7 +113,10 @@ def make_row(record, csq_columns, bcf_in,
             t_ref_count = ''
             n_alt_count = ''
             n_ref_count = ''
-        t_VAF = record.samples[bcf_in.header.samples[tumor_index]]['AF'][i]
+        if 'AF' in record.samples[bcf_in.header.samples[1]].keys():
+            t_VAF = record.samples[bcf_in.header.samples[tumor_index]]['AF'][i]
+        else:
+            t_VAF = ''
         line = [record.chrom, record.pos, record.id, record.ref, alt,
                 consequence, impact, GENE_SYMBOL, HGVSc, HGVSp, type,
                 PolyPhen, AF_1000G, GnomadExomes_AF, GnomadGenomes_AF,

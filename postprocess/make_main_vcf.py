@@ -140,7 +140,8 @@ class Variant(object):
     
     def write(self):
         if ':'.join(self.format) == '':
-            return False
+            self.format = '.'
+            self.samples = ['.', '.']
         if ';'.join(self.filters) == 'PASS':
             line = [self.chrom,
                     self.pos,
