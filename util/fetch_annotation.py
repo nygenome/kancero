@@ -80,9 +80,9 @@ def check_file(bcf_in, csq_columns, check='FATHMM'):
     for record in bcf_in.fetch():
         csq_dicts = get_csqs(record, csq_columns)
         found.append(csq_dicts[0][check])
-        if not csq_dicts[0][check] == '':
-            print(str(record))
-            print(csq_dicts[0][check])
+#        if not csq_dicts[0][check] == '':
+#            print(str(record))
+#            print(csq_dicts[0][check])
     return set(found)
 
 
@@ -92,7 +92,7 @@ def main():
     assert os.path.isfile(vcf_file), 'Failed to find caller VCF call file :' + vcf_file
     bcf_in = read_vcf(vcf_file)
     csq_columns = get_csq_columns(bcf_in)
-    result = check_file(bcf_in, csq_columns)
+    result = check_file(bcf_in, csq_columns, check='AF')
     print(result)
 
 
