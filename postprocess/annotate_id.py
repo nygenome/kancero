@@ -86,11 +86,26 @@ def get_ID(record, csq_columns):
     return ids
 
 
+def fix_gt(gt):
+    '''
+        change GT 0/0/0/1/0, 0/0/0/1, 0/0/1, etc to 0/1
+    '''
+    if len(gt.split('/')) > 2:
+        gt = '0/1'
+    return gt
+
+
 def modify_record(record, csq_columns):
     '''
         Add new ID field to records as needed
     '''
     # 'CosmicCoding', 'CosmicNonCoding'
+    gts = [key for key in record.samples[0].keys() if key.endswith('_GT')]
+    for key in gts:
+        gt = record.samples[0][key]
+        record.samples[0][key] = fix_gt(gt)
+        gt = record.samples[1][key]
+        record.samples[1][key] = fix_gt(gt)
     ids = get_ID(record, csq_columns)
     if ids != '':
         record.id = ids
@@ -113,7 +128,8 @@ def write_vcf(bcf_in, vcf_out_file, csq_columns):
 def main():
     '''
         Annotates files by adding information about the
-        Cosmic coding and non-coding entries to the ID column
+        Cosmic coding and non-coding entries to the ID column.
+        Also changes GT 0/0/0/1/0, 0/0/0/1, 0/0/1, etc to 0/1.
     '''
     vcf_file = sys.argv[1]
     vcf_out_file = sys.argv[2]
