@@ -208,7 +208,12 @@ def prep_vcfs(info, pipeline_steps):
                                               step_name='manta_wgs',
                                               type='',
                                               info=info,
-                                              ext='.filtered.vcf'),
+                                              ext='.vcf'),
+                        'manta_filtered' : Tool_basics(tool='manta',
+                                            step_name='manta_wgs',
+                                            type='',
+                                            info=info,
+                                            ext='.filtered.vcf'),
                         'strelka2_indel' : Tool_basics(tool='strelka2',
                                                        step_name='strelka2',
                                                        type='indel',
@@ -252,7 +257,7 @@ def deliver(info, pipeline_steps):
         #  Copy files
         #  =================
         if info.library == 'WGS':
-            pipe.manta_vcf = [info.results.final_vcfs['manta'][''][pair_name]]
+            pipe.manta_vcf = [info.results.final_vcfs['manta_filtered'][''][pair_name]]
             pipe.bicseq2_txt = [info.results.final_vcfs['bicseq2'][''][pair_name]]
             pipe.bicseq2_png = [pipe.bicseq2_txt[0].replace('.txt', '.png')]
             pipe.lumpy_vcf = [info.results.final_vcfs['lumpy'][''][pair_name]]
