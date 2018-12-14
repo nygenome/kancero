@@ -648,7 +648,7 @@
                      ["'--vcf'"],
                      ["'--pick_allele'"],
                      ["'--dir_plugins'", "pluginDir[0]"],
-                     ["'--plugin'", "'FATHMM,\"/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/fathmm/bin/python ' + fathmm_py[0] + '\"'"],
+                     ["'--plugin'", "'FATHMM,\"/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/fathmm/bin/python -w Cancer ' + fathmm_py[0] + '\"'"],
                      ["'--plugin'", "'CADD,' + vep_caddSnp[0] + ',' + vep_caddIndel[0]"],
                      ["'--custom'","vep_gnomadExomes[0] + ',GnomadExomes,vcf,exact,0,AF,AN,Hom,AF_AFR,AF_AMR,AF_ASJ,AF_EAS,AF_FIN,AF_NFE,AF_OTH'"],
                      ["'--custom'","vep_gnomadGenomes[0] + ',GnomadGenomes,vcf,exact,0,AF,AN,Hom,AF_AFR,AF_AMR,AF_ASJ,AF_EAS,AF_FIN,AF_NFE,AF_OTH'"],
