@@ -265,6 +265,7 @@ def deliver(info, pipeline_steps):
         pipe.strelka2_snv_vcf = [info.results.final_vcfs['strelka2']['snv'][pair_name]]
         pipe.mutect2_vcf = [info.results.final_vcfs['mutect2'][''][pair_name]]
         pipe.svaba_indel_vcf = [info.results.final_vcfs['svaba']['indel'][pair_name]]
+        pipe.sample_dir = list(info.pair_info[pair_name].sample_dir)
         pipe.final_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.vcf']
         pipe.final_txt = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.txt']
         pipe.final_maf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.maf']
@@ -286,7 +287,6 @@ def deliver(info, pipeline_steps):
                                 pipe.final_maf + \
                                 pipe.supplemental_vcf
         pipe.deliverables_list = ' '.join(pipe.deliverables)
-        pipe.sample_dir = list(info.pair_info[pair_name].sample_dir)
         pipe.deliverables_copy = [pipe.sample_dir[0] + '/' + os.path.basename(deliverable)
                                   for deliverable in pipe.deliverables]
         step_names = ['deliver_calls']
