@@ -74,7 +74,7 @@ class Tool_result(object):
         self.tool_metadata = tool_metadata
         self.version = self.info.pipeline_version
         self.final_vcfs = self.get_finals()
-        
+
         
     def get_finals(self):
         '''
@@ -209,11 +209,6 @@ def prep_vcfs(info, pipeline_steps):
                                               type='',
                                               info=info,
                                               ext='.vcf'),
-                        'manta_filtered' : Tool_basics(tool='manta',
-                                            step_name='manta_wgs',
-                                            type='',
-                                            info=info,
-                                            ext='.filtered.vcf'),
                         'strelka2_indel' : Tool_basics(tool='strelka2',
                                                        step_name='strelka2',
                                                        type='indel',
@@ -256,8 +251,11 @@ def deliver(info, pipeline_steps):
         #  =================
         #  Copy files
         #  =================
+        pipe.sample_dir = list(info.pair_info[pair_name].sample_dir)
         if info.library == 'WGS':
-            pipe.manta_vcf = [info.results.final_vcfs['manta_filtered'][''][pair_name]]
+            manta_vcf = [info.results.final_vcfs['manta'][''][pair_name]]
+            tool_info = info.results.tool_metadata['manta']
+            pipe.manta_vcf = [os.path.dirname(manta_vcf[0]) + '/' + pair_name + '.' + tool_info.tool + '.v' + tool_info.version + '.filtered.vcf']
             pipe.bicseq2_txt = [info.results.final_vcfs['bicseq2'][''][pair_name]]
             pipe.bicseq2_png = [pipe.bicseq2_txt[0].replace('.txt', '.png')]
             pipe.lumpy_vcf = [info.results.final_vcfs['lumpy'][''][pair_name]]
@@ -270,7 +268,6 @@ def deliver(info, pipeline_steps):
         pipe.strelka2_snv_vcf = [info.results.final_vcfs['strelka2']['snv'][pair_name]]
         pipe.mutect2_vcf = [info.results.final_vcfs['mutect2'][''][pair_name]]
         pipe.svaba_indel_vcf = [info.results.final_vcfs['svaba']['indel'][pair_name]]
-        pipe.sample_dir = list(info.pair_info[pair_name].sample_dir)
         pipe.final_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.vcf']
         pipe.final_txt = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.txt']
         pipe.final_maf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.maf']
@@ -321,7 +318,7 @@ def prep(info, pipeline_steps):
         for tool_name, tool_type in [('strelka2', 'indel'), ('strelka2', 'snv'),
                       ('mutect2', ''), ('svaba', 'indel'),
                       ('lancet', ''), ('manta', '')]:
-            if info.library != 'WGS' and tool_name == 'manta':
+            if info.library != 'WGS' and tool_name in ['manta']:
                 continue
             if tool_type == '':
                 tool_type_suffix = tool_type
