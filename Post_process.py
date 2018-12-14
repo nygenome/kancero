@@ -270,7 +270,6 @@ def deliver(info, pipeline_steps):
         pipe.final_txt = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.txt']
         pipe.final_maf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.maf']
         pipe.supplemental_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.supplemental.v' + info.results.version + '.vcf']
-        pipe.supplemental_vcf = [info.results.final_vcfs['supplemental_vcf'][''][pair_name]]
         if info.library == 'WGS':
             pipe.deliverables = pipe.manta_vcf + pipe.bicseq2_txt + \
                                 pipe.lumpy_vcf + pipe.svaba_sv_vcf + \
