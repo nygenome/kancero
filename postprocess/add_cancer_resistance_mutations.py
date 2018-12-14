@@ -38,10 +38,7 @@ def modify_header(bcf_in):
     '''
     bcf_in.header.info.add(id='CosmicResistanceMutation', number='.',
                            type='String',
-                           description='Consequence annotations from \
-                           Cancer Gene Census. Format: \
-                           ID Mutation|Drug Name|Tier'
-                           )
+                           description='Consequence annotations from Cancer Gene Census. Format: ID Mutation|Drug Name|Tier')
     return bcf_in
 
 

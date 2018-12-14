@@ -132,9 +132,7 @@ def modify_header(bcf_in):
     '''
     bcf_in.header.info.add(id='CancerGeneCensus', number='.',
                            type='String',
-                           description='Consequence annotations from \
-                           Cancer Gene Census. Format: \
-                           Tier|Hallmark|Somatic|Germline|Tumour Types(Somatic)|Tumour Types(Germline)|Cancer Syndrome|Tissue Type|Molecular Genetics|Role in Cancer|Mutation Types'
+                           description='Consequence annotations from Cancer Gene Census. Format: Tier|Hallmark|Somatic|Germline|Tumour Types(Somatic)|Tumour Types(Germline)|Cancer Syndrome|Tissue Type|Molecular Genetics|Role in Cancer|Mutation Types'
                            )
     return bcf_in
 
