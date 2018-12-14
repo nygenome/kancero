@@ -176,6 +176,7 @@ def write_vcf(bcf_in, vcf_out_file, csq_columns):
                    'CosmicCoding', 'CosmicCoding_AA', 'CosmicNonCoding',
                    'Existing_variation', 'AF_1000G', 'GnomadExomes_AF', 'GnomadGenomes_AF',
                    'HGVSc', 'HGVSp', 'IMPACT', 'NEAREST', 'PolyPhen',
+                   'FATHMM', 'FATHMM_SOMATIC',
                    'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
     # Import the header after removal of extra metadata
     header = str(bcf_in.header).rstrip()
