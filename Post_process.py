@@ -270,6 +270,11 @@ def deliver(info, pipeline_steps):
         pipe.strelka2_snv_vcf = [info.results.final_vcfs['strelka2']['snv'][pair_name]]
         pipe.mutect2_vcf = [info.results.final_vcfs['mutect2'][''][pair_name]]
         pipe.svaba_indel_vcf = [info.results.final_vcfs['svaba']['indel'][pair_name]]
+        pipe.final_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.vcf']
+        pipe.final_txt = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.txt']
+        pipe.final_maf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.maf']
+        pipe.supplemental_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.supplemental.v' + info.results.version + '.vcf']
+        pipe.supplemental_vcf = [info.results.final_vcfs['supplemental_vcf'][''][pair_name]]
         if info.library == 'WGS':
             pipe.deliverables = pipe.manta_vcf + pipe.bicseq2_txt + \
                                 pipe.lumpy_vcf + pipe.svaba_sv_vcf + \
@@ -281,6 +286,10 @@ def deliver(info, pipeline_steps):
                                 pipe.lancet_vcf + pipe.strelka2_indel_vcf + \
                                 pipe.strelka2_snv_vcf + pipe.mutect2_vcf + \
                                 pipe.svaba_indel_vcf
+        pipe.deliverables += pipe.final_vcf + \
+                                pipe.final_txt \
+                                pipe.final_maf \
+                                pipe.supplemental_vcf
         pipe.deliverables_list = ' '.join(pipe.deliverables)
         pipe.sample_dir = list(info.pair_info[pair_name].sample_dir)
         pipe.deliverables_copy = [pipe.sample_dir[0] + '/' + os.path.basename(deliverable)
@@ -752,7 +761,7 @@ def annotate(info, pipeline_steps):
         # final VCF
         # =========
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
-        pipe.vcf_annotated = [final_dir + '/' + pair_name + '.' + 'annotated.supplemental' + '.v' + info.results.version + '.vcf']
+        pipe.vcf_annotated = [final_dir + '/' + pair_name + '.' + 'annotated.snv.indel.supplemental' + '.v' + info.results.version + '.vcf']
         
         step_names.append('rename_csq_vcf')
         pipe.rename_csq_vcf = parent_dir + '/postprocess/rename_csq_vcf.py'
@@ -762,7 +771,7 @@ def annotate(info, pipeline_steps):
         # =========
         step_names.append('main_vcf')
         pipe.make_main_vcf = parent_dir + '/postprocess/make_main_vcf.py'
-        main_indicator = 'final'
+        main_indicator = 'snv.indel.final'
         pipe.main_vcf = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.vcf']
         pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.txt']
         pipe.normal = info.pair_info[pair_name].normal
@@ -785,14 +794,6 @@ def run_pipeline(info):
         Function to run test workflow for caller VCF merging from kancero.
     '''
     pipeline_steps = info.pipeline_steps
-    info.pipe_name = 'deliver'
-    info.cores = 1
-    info.h_vmem = '4G'
-    prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype']
-    pipeline_steps = pipe.make_pipelines(info, pipe_segment='deliver',
-                                         filenamer=deliver,
-                                         prior_segements=prior_run_steps,
-                                         pipeline_steps=pipeline_steps)
     info.tools_to_prep = ['strelka2_indel', 'strelka2_snv',
                           'mutect2', 'svaba_indel',
                           'lancet', 'manta']
@@ -829,6 +830,14 @@ def run_pipeline(info):
                                       prior_segements=prior_run_steps,
                                       pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
+    info.pipe_name = 'deliver'
+    info.cores = 1
+    info.h_vmem = '4G'
+    prior_run_steps=['annotate']
+    pipeline_steps = pipe.make_pipelines(info, pipe_segment='deliver',
+                                         filenamer=deliver,
+                                         prior_segements=prior_run_steps,
+                                         pipeline_steps=pipeline_steps)
     info.record_job_ids()
     return True
 
