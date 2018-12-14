@@ -102,6 +102,18 @@ def make_row(record, csq_columns, bcf_in,
         CosmicCoding = csq_dicts[i]['CosmicCoding']
         CosmicCoding_AA = csq_dicts[i]['CosmicCoding_AA']
         CosmicNonCoding = csq_dicts[i]['CosmicNonCoding']
+        fathmm = csq_dicts[i]['FATHMM']
+        fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
+        sift = csq_dicts[i]['SIFT']
+        HighConfidence = record.info['HighConfidence']
+        if 'called_by' in record.info:
+            called_by = ','.join(record.info['called_by'])
+        else:
+            called_by = ''
+        if 'supported_by' in record.info:
+            supported_by = ','.join(record.info['supported_by'])
+        else:
+            supported_by = ''
         if 'AD' in record.samples[bcf_in.header.samples[1]].keys() \
                 and 'AD' in record.samples[bcf_in.header.samples[0]].keys():
             t_alt_count = record.samples[bcf_in.header.samples[tumor_index]]['AD'][1]
@@ -122,7 +134,8 @@ def make_row(record, csq_columns, bcf_in,
                 PolyPhen, AF_1000G, GnomadExomes_AF, GnomadGenomes_AF,
                 CosmicCoding, CosmicCoding_AA, CosmicNonCoding,
                 n_ref_count, n_alt_count, t_ref_count, t_alt_count,
-                t_VAF]
+                t_VAF, fathmm, fathmm_somatic, sift,
+                HighConfidence, called_by, supported_by]
         line = [str(part).replace('&', ',') for part in line]
         yield line
 
@@ -138,7 +151,8 @@ def write_file(bcf_in, out, csq_columns,
                   'GnomadExomes_AF', 'GnomadGenomes_AF', 'CosmicCoding',
                   'CosmicCoding_AA', 'CosmicNonCoding',
                   'n_ref_count', 'n_alt_count', 't_ref_count', 't_alt_count',
-                  't_VAF']
+                  't_VAF', 'FATHMM', 'FATHMM_SOMATIC', 'SIFT', 'HighConfidence',
+                  'called_by', 'supported_by']
         o.write('\t'.join(header) + '\n')
         header_len = len(header)
         for record in bcf_in.fetch():
