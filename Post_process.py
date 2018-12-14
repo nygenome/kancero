@@ -282,8 +282,8 @@ def deliver(info, pipeline_steps):
                                 pipe.strelka2_snv_vcf + pipe.mutect2_vcf + \
                                 pipe.svaba_indel_vcf
         pipe.deliverables += pipe.final_vcf + \
-                                pipe.final_txt \
-                                pipe.final_maf \
+                                pipe.final_txt + \
+                                pipe.final_maf + \
                                 pipe.supplemental_vcf
         pipe.deliverables_list = ' '.join(pipe.deliverables)
         pipe.sample_dir = list(info.pair_info[pair_name].sample_dir)
