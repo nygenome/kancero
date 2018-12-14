@@ -208,7 +208,7 @@ def prep_vcfs(info, pipeline_steps):
                                               step_name='manta_wgs',
                                               type='',
                                               info=info,
-                                              ext='.vcf'),
+                                              ext='.filtered.vcf'),
                         'strelka2_indel' : Tool_basics(tool='strelka2',
                                                        step_name='strelka2',
                                                        type='indel',
@@ -233,12 +233,7 @@ def prep_vcfs(info, pipeline_steps):
                                             step_name='svaba_wgs',
                                             type='sv',
                                                info=info,
-                                               ext='.vcf'),
-                        'manta' : Tool_basics(tool='manta',
-                                              step_name='manta_wgs',
-                                              type='',
-                                              info=info,
-                                              ext='.vcf')}
+                                               ext='.vcf')}
     #  =================
     #  Get filenames
     #  =================
