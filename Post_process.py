@@ -268,10 +268,10 @@ def deliver(info, pipeline_steps):
         pipe.strelka2_snv_vcf = [info.results.final_vcfs['strelka2']['snv'][pair_name]]
         pipe.mutect2_vcf = [info.results.final_vcfs['mutect2'][''][pair_name]]
         pipe.svaba_indel_vcf = [info.results.final_vcfs['svaba']['indel'][pair_name]]
-        pipe.final_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.vcf']
-        pipe.final_txt = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.txt']
-        pipe.final_maf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.final.v' + info.results.version + '.maf']
-        pipe.supplemental_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.annotated.snv.indel.supplemental.v' + info.results.version + '.vcf']
+        pipe.final_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.results.version + '.annotated.vcf']
+        pipe.final_txt = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.results.version + '.annotated.txt']
+        pipe.final_maf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.results.version + '.annotated.maf']
+        pipe.supplemental_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.supplemental.v' + info.results.version + '.annotated.vcf']
         if info.library == 'WGS':
             pipe.deliverables = pipe.manta_vcf + pipe.bicseq2_txt + \
                                 pipe.lumpy_vcf + pipe.svaba_sv_vcf + \
@@ -757,7 +757,7 @@ def annotate(info, pipeline_steps):
         # final VCF
         # =========
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
-        pipe.vcf_annotated = [final_dir + '/' + pair_name + '.' + 'annotated.snv.indel.supplemental' + '.v' + info.results.version + '.vcf']
+        pipe.vcf_annotated = [final_dir + '/' + pair_name + '.snv.indel.supplemental' + '.v' + info.results.version + '.annotated.vcf']
         
         step_names.append('rename_csq_vcf')
         pipe.rename_csq_vcf = parent_dir + '/postprocess/rename_csq_vcf.py'
@@ -767,16 +767,16 @@ def annotate(info, pipeline_steps):
         # =========
         step_names.append('main_vcf')
         pipe.make_main_vcf = parent_dir + '/postprocess/make_main_vcf.py'
-        main_indicator = 'snv.indel.final'
-        pipe.main_vcf = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.vcf']
-        pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.txt']
+        main_indicator = '.snv.indel.final'
+        pipe.main_vcf = [final_dir + '/' + pair_name +  main_indicator + '.v' + info.results.version + '.annotated.vcf']
+        pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + main_indicator + '.v' + info.results.version + '.annotated.txt']
         pipe.normal = info.pair_info[pair_name].normal
         pipe.tumor = info.pair_info[pair_name].tumor
         step_names.append('table_vcf')
         pipe.make_txt = parent_dir + '/postprocess/make_txt.py'
         
         pipe.make_maf = parent_dir + '/postprocess/make_maf.py'
-        pipe.maf = [final_dir + '/' + pair_name + '.' + 'annotated.' + main_indicator + '.v' + info.results.version + '.maf']
+        pipe.maf = [final_dir + '/' + pair_name + main_indicator + '.v' + info.results.version + '.annotated.maf']
         pipe.library = info.library
         step_names.append('vcf_to_maf')
         pipeline_steps += pipe.make_chain(step_names=step_names,
