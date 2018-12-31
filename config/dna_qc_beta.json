@@ -260,7 +260,7 @@
         "dependencies" : [],
         "environment": [],
         "input_exist": [],
-        "input_runtime": [["final_bai", "txt"]],
+        "input_runtime": [["final_bai", "bai"]],
         "program": "binest",
         "version": "'v0.8.2'",
         "arguments":[["program"],
