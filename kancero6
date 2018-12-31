@@ -487,6 +487,7 @@ def parse_args():
                                 choices=['Human_GRCh37',
                                          'Human_GRCh37_decoy',
                                          'Human_GRCh37_external',
+                                         'Human_GRCh38_external',
                                          'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                          'Mouse_GRCm38_mm10'])
     qc_pre_calling.add_argument('-p', '--port',
@@ -687,6 +688,7 @@ def parse_args():
                                             choices=['Human_GRCh37',
                                                      'Human_GRCh37_decoy',
                                                      'Human_GRCh37_external',
+                                                     'Human_GRCh38_external',
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                                      'Mouse_GRCm38_mm10',
                                                      'Rat_Rnor_6_0'])
@@ -736,6 +738,8 @@ def parse_args():
                               action='store_true', dest='gatk3')
     pipeline_pre.add_argument('--TN_file')
     pipeline_pre.add_argument('--genome', choices=['Human_GRCh37',
+                                                   'Human_GRCh37_external',
+                                                   'Human_GRCh38_external',
                                                    'Human_GRCh37_decoy',
                                                    'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                                    'Mouse_GRCm38_mm10',
@@ -1432,6 +1436,8 @@ def pipeline_command(args, about, genomes, pipelines):
         # ========================
         about.genome, args = choose(['Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                      'Human_GRCh37_decoy',
+                                     'Human_GRCh37_external',
+                                     'Human_GRCh38_external',
                                      'Human_GRCh37',
                                      'Mouse_GRCm38_mm10',
                                      'Rat_Rnor_6_0'], args, 'genome',
