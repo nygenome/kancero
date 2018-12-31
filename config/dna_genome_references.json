@@ -236,6 +236,84 @@
             "txt" : "Conpair/data/markers/GRCh38.autosomes.phase3_shapeit2_mvncall_integrated.20130502.SNV.genotype.sselect_v4_MAF_0.4_LD_0.8.liftover.txt"
         }
     },
+    "Human_GRCh38_external" : {
+        "organism" : "Human",
+        "production_key": "GRCh38_external",
+        "reference" : "/gpfs/commons/home/gnarzisi/software/10x/refdata-GRCh38-2.1.0/fasta/genome.fa",
+        "chrom_fasta_dir" : "/gpfs/commons/home/rsanghvi/repositories/Reference_genomes/Homo_sapiens/GRCh38/chromosomes/",
+        "reference_2bit" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/external/GRCh38_full_analysis_set_plus_decoy_hla.2bit",
+        "dict" : "/gpfs/commons/home/gnarzisi/software/10x/refdata-GRCh38-2.1.0/fasta/genome.dict",
+        "gene_id_entrez" : "",
+        "blacklist_snv" : "",
+        "blacklist_indel" : "",
+        "ensembl_genes" : "",
+        "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh38.callregions.bed.gz",
+        "annotation" : {
+            "cosmic_for_annotation" : "",
+            "cancer_gene_census" : "",
+            "snpeff_version" : "",
+            "ENSEMBL_version" : "",
+            "VEP_version" : "GRCh38",
+            "chasmplus_version" : "hg38",
+            "vep_fastaReference" : "/gpfs/commons/resources/vep_pipeline_custom/assemblies/Homo_sapiens.GRCh38.dna.primary_assembly.fa",
+            "vep_caddSnp" : "/gpfs/commons/resources/vep_pipeline_custom/custom/cadd/GRCh38/whole_genome_SNVs.v1.3.tsv.gz",
+            "vep_caddIndel" : "/gpfs/commons/resources/vep_pipeline_custom/custom/cadd/GRCh38/InDels.v1.3.tsv.gz",
+            "vep_gnomadExomes" : "/gpfs/commons/resources/vep_pipeline_custom/custom/gnomAD/GRCh38/gnomad.exomes.r2.0.1.sites.GRCh38.noVEP.vcf.gz",
+            "vep_gnomadGenomes" : "/gpfs/commons/resources/vep_pipeline_custom/custom/gnomAD/GRCh38/gnomad.genomes.r2.0.1.sites.GRCh38.noVEP.vcf.gz",
+            "vep_clinvarXMLTrait" : "/gpfs/commons/resources/vep_pipeline_custom/custom/ClinVar/GRCh38/clinvar.variant_trait.20180306.vcf.gz",
+            "vep_omim" : "/gpfs/commons/resources/vep_pipeline_custom/custom/omim/GRCh38/mendelian.20180220.vcf.gz",
+            "census" : "/gpfs/commons/home/avabhyankar/resources/scripts/pipelines/resources/annotations/somatic_tiers/census.vcf.gz",
+            "1000G" :  "",
+            "additional_annotation" : {
+                "snv" : "",
+                "indel": "",
+                "union" : ""
+            }
+        },
+        "known_germline_variants" : "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Common_Germline_variants/GRCH38/Final_file/gnomad-and-ALL_GRCh38_sites.20170504.normalized.modified.PASS.vcf.gz",
+        "panel_of_normals" : {
+            "wgs": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/WGS/Final_files/WGS_PON_GRCh38.bed",
+            "exome": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/Exomes/Final_files/Exome_PON_GRCh38.bed"
+        },
+        "facets_markers" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/FACETs_v0.5.2/dbsnp_137--1000Gp3.snv.union.uniq_GRCh38.vcf",
+        "facets_genome" :"hg38",
+        "gnomad_biallelic" : "/gpfs/commons/datasets/old-nygc-resources/gnomAD/gnomad_data/vcf/GRCh38/gnomad.genomes.r2.0.2.sites.ALL.liftover.b38.chr_af_pass_biallelic.vcf",
+        "preprocess" : {
+            "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz","/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Homo_sapiens_assembly38.known_indels.vcf.gz"],
+            "known_germline_for_bqsr" : ["/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Homo_sapiens_assembly38.dbsnp138.vcf"]
+        },
+        "cosmic_coding" : "/gpfs/commons/groups/nygcfaculty/kancero/data/recompressed/CosmicCodingMuts.vcf.gz",
+        "cosmic_noncoding" : "/gpfs/commons/groups/nygcfaculty/kancero/data/recompressed/CosmicNonCodingVariants.vcf.gz",
+        "cosmic_census" : "/gpfs/commons/groups/nygcfaculty/kancero/data/cancer_gene_census.csv",
+        "cancer_resistance_mutations" : "/gpfs/commons/groups/nygcfaculty/kancero/data/CosmicResistanceMutations.tsv",
+        "mantis_bed" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/mantis_repeatfinder-hg38.chr.bed",
+        "svaba_dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/dbsnp_146.indels.hg38.vcf",
+        "excavator2_reference" : "hg38",
+        "uniq_coord" : {"100" : "/gpfs/commons/home/rsanghvi/repositories/Mappability/GRCh38/100bp",
+                        "125" : "/gpfs/commons/home/rsanghvi/repositories/Mappability/GRCh38/125bp",
+                        "151" : "/gpfs/commons/home/rsanghvi/repositories/Mappability/GRCh38/151bp"},
+        "mappability_bigwig" : {"100" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/GRCh38_full_analysis_set_plus_decoy_hla_100bp.bw",
+                                "125" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/GRCh38_full_analysis_set_plus_decoy_hla_125bp.bw",
+                                "151" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/GRCh38_full_analysis_set_plus_decoy_hla_151bp.bw"},
+        "dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/external/dbsnp_146.hg38.vcf",
+        "cosmic_for_mutect" : "",
+        "genomic_intervals" : "/gpfs/commons/datasets/old-nygc-resources/muTect/GRCh38_No_Alt.chrom.intervals",
+        "genomic_exclusions" : "/gpfs/commons/home/mjohnson/git_repos/benchmark/SV_scripts/sv_calling_and_annotation/calling/lumpy/GRCh38_contigs.bed",
+        "knownGene_intervals_bed" : "data/interval_lists/knownGene_hg20_exons_padding_5_union_chr.bed",
+        "knownGene_intervals_list" : "data/interval_lists/knownGene_hg20_exons_padding_5_union_chr.list",
+        "pdx_reference" : {
+            "Mouse": {
+                "reference" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/mmuGRCm38.70-hsaGRCh38_full_analysis_set_plus_decoy_hla.fasta"
+            }
+        },
+        "hs_metrics_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/wgs_capture_intervals/window1kb_step10kb.GRCh38.interval_list",
+        "chrom_lengths" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/chrom_lengths.txt",
+        "ref_seq_gene_list" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/refGene_GRCh38_filt_sort.txt",
+        "conpair" : {
+            "marker" : "Conpair/data/markers/GRCh38.autosomes.phase3_shapeit2_mvncall_integrated.20130502.SNV.genotype.sselect_v4_MAF_0.4_LD_0.8.liftover.bed",
+            "txt" : "Conpair/data/markers/GRCh38.autosomes.phase3_shapeit2_mvncall_integrated.20130502.SNV.genotype.sselect_v4_MAF_0.4_LD_0.8.liftover.txt"
+        }
+    },
     "Mouse_NCBIM37_mm9" : {
         "organism" : "Mouse",
         "reference" : "/gpfs/commons/datasets/old-nygc-resources/Reference_genomes/Mus_musculus/NCBIM37.67/Mus_musculus.NCBIM37.67.dna.fasta",
