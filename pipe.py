@@ -776,6 +776,8 @@ class Step(object):
             validate = os.path.join(self.parent_dir, 'util/validate_bam.sh')
         elif type == 'tbi':
             validate = os.path.join(self.parent_dir, 'util/validate_index.sh')
+        elif type == 'bai':
+            validate = os.path.join(self.parent_dir, 'util/validate_bai.sh')
         elif type == 'dir':
             validate = self.check_dirs([[[path], type]], testing)
             return(True)
@@ -820,6 +822,8 @@ class Step(object):
             validate = os.path.join(self.parent_dir, 'util/validate_txt0.sh')
         elif type == 'tbi':
             validate = os.path.join(self.parent_dir, 'util/validate_index.sh')
+        elif type == 'bai':
+            validate = os.path.join(self.parent_dir, 'util/validate_bai.sh')
         elif type == 'bam':
             validate = os.path.join(self.parent_dir, 'util/validate_bam.sh')
         elif type == 'dir':
