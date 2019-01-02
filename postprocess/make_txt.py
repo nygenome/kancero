@@ -88,6 +88,9 @@ def make_row(record, csq_columns, bcf_in,
     else:
         log.error('VCF sample names do not match listed tumor or normal name')
         sys.exit(1)
+    id = record.id
+    if record.id == None:
+        id = '.'
     for i, alt in enumerate(record.alts):
         consequence = csq_dicts[i]['Consequence']
         impact = csq_dicts[i]['IMPACT']
@@ -129,7 +132,7 @@ def make_row(record, csq_columns, bcf_in,
             t_VAF = record.samples[bcf_in.header.samples[tumor_index]]['AF'][i]
         else:
             t_VAF = ''
-        line = [record.chrom, record.pos, record.id, record.ref, alt,
+        line = [record.chrom, record.pos, id, record.ref, alt,
                 consequence, impact, GENE_SYMBOL, HGVSc, HGVSp, type,
                 PolyPhen, AF_1000G, GnomadExomes_AF, GnomadGenomes_AF,
                 CosmicCoding, CosmicCoding_AA, CosmicNonCoding,
@@ -137,6 +140,7 @@ def make_row(record, csq_columns, bcf_in,
                 t_VAF, fathmm, fathmm_somatic, sift,
                 HighConfidence, called_by, supported_by]
         line = [str(part).replace('&', ',') for part in line]
+        line = [str(part).replace(';', ',') for part in line]
         yield line
 
 
