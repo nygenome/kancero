@@ -621,7 +621,6 @@
                      ["'--buffer_size'", "'10000000'"],
                      ["'--fork'", "'16'"],
                      ["'--no_stats'"],
-                     ["'--no_escape'"],
                      ["'--use_transcript_ref'"],
                      ["'--offline'"],
                      ["'--assembly'", "VEP_version"],
