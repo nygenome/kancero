@@ -13,7 +13,8 @@
                                "Human_GRCh37_decoy",
                                "Human_GRCh38_full_analysis_set_plus_decoy_hla",
                                "Human_GRCh37_external",
-                               "Human_GRCh38_external"]
+                               "Human_GRCh38_external",
+                               "Mouse_GRCm38_mm10"]
     },
     "Snv_Indel_CNV_SV_Exome_v6" :  {
         "type" : ["Exome"],
