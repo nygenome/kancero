@@ -136,7 +136,11 @@
             "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list.excavator.bed",
             "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list."
         }
+    },
+    "Mouse_GRCm38_mm10" : {
+	"random_interval_list" : {
+	    "interval_list" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/Mus_musculus.GRCm38.70.dna.interval_list"
+	}
     }
-
 }
 
