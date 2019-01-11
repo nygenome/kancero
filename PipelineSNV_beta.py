@@ -1157,9 +1157,13 @@ def mantis(info, pipeline_steps):
             pipe.normal_final_bai = [info.pair_info[pair_name].normal_final_bam[0] + '.bai']
             if not info.testing:
                 if not os.path.isfile(pipe.tumor_final_bai[0]):
+                    if os.path.islink(pipe.tumor_final_bai[0]):
+                        os.unlink(pipe.tumor_final_bai[0])
                     os.symlink(re.sub(r'.bam$', '.bai', pipe.tumor_final_bam[0]),
                                pipe.tumor_final_bai[0])
                 if not os.path.isfile(pipe.normal_final_bai[0]):
+                    if os.path.islink(pipe.normal_final_bai[0]):
+                        os.unlink(pipe.normal_final_bai[0])
                     os.symlink(re.sub(r'.bam$', '.bai', pipe.normal_final_bam[0]),
                                pipe.normal_final_bai[0])
             #  =================
@@ -1661,6 +1665,8 @@ def optitype(info, pipeline_steps):
         pipe.normal_final_bai_2 = [re.sub(r'.bam$', '.bai', pipe.normal_final_bam[0])]
         if not info.testing:
             if not os.path.isfile(pipe.normal_final_bai[0]):
+                if os.path.islink(pipe.normal_final_bai[0]):
+                    os.unlink(pipe.normal_final_bai[0])
                 os.symlink(pipe.normal_final_bai_2[0],
                            pipe.normal_final_bai[0])
         pipe.subset_bam = parent_dir + '/util/subset_bam.py'
