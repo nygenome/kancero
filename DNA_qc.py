@@ -105,7 +105,7 @@ def run_qc(info):
                                         filenamer=Contamination.calculate_contam_single,
                                         prior_segements=[],
                                         pipeline_steps=pipeline_steps)
-    info.json_templates_file = qc_json_templates_file # reset step template
+        info.json_templates_file = qc_json_templates_file # reset step template
     info.pipeline_steps = pipeline_steps
     info.record_job_ids()
     return True
