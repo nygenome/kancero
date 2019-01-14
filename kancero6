@@ -567,13 +567,13 @@ def parse_args():
                                             'manta', 'facets', 'excavator2',
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
-                                            'svtyper_filter', 'bicseq2', 'optitype'],
+                                            'svtyper_filter', 'bicseq2', 'optitype', 'kourami'],
                                    dest='run_steps',
                                    choices=['strelka2', 'lancet',  'lancet_post',
                                             'manta', 'facets', 'excavator2',
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
-                                            'svtyper_filter', 'bicseq2', 'optitype'])
+                                            'svtyper_filter', 'bicseq2', 'optitype', 'kourami'])
     # ====================================
     # Run a post-processing  menu (v6 beta)
     # ====================================
@@ -1655,7 +1655,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         SlideDeck.run_slide_deck(info)
     elif 'run_beta' == args['pipeline_menu']:
         run_steps = args['run_steps']
-#        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype']
+#        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype', 'kourami']
         # Interval list
         if about.library == 'WGS':
             about.interval_list = 'knownGene_intervals_bed' # add for lancet
