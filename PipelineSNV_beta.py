@@ -1714,6 +1714,52 @@ def optitype(info, pipeline_steps):
     return pipeline_steps, len(info.pair_names)
 
 
+def kourami(info, pipeline_steps):
+    '''
+        Make array jobs for kourami. (only runs on human GRCh38)
+    '''
+    if info.reference == 'Human_GRCh38_full_analysis_set_plus_decoy_hla':
+        pipe.reference_fa = info.reference_fa
+        kourami_version = info.get_software_version('kourami')
+        tool = 'kourami'
+        if info.port:
+            tool_v = tool
+        else:
+            tool_v = tool + '_' + kourami_version
+        for pair_name in info.pair_names:
+            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
+            pipe.temp_dir = [tmp_out_prefix]
+            pipe.normal = info.pair_info[pair_name].normal
+            pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+            pipe.kourami_dir = [tmp_out_prefix + '/output']
+            # =================================
+            # Extract reads and align
+            # =================================
+            pipe.kourami_ref = '/nfs/sw/kourami/kourami-0.9.6/resources/hs38NoAltDH.fa'
+            pipe.KouramiPanel_bam = [pipe.kourami_dir[0] + '/' + pipe.normal + '_on_KouramiPanel.bam']
+            step_names = ['kourami_prepare']
+            # =================================
+            # run kourami
+            # =================================
+            pipe.kourami_db = ['/nfs/sw/kourami/kourami-0.9.6/db']
+            pipe.kourami_result = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '.result']
+            pipe.kourami_typed_drb1 = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_DRB1.typed.fa']
+            pipe.kourami_typed_dqb1 = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_DQB1.typed.fa']
+            pipe.kourami_typed_dqa1 = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_DQA1.typed.fa']
+            pipe.kourami_typed_a = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_A.typed.fa']
+            pipe.kourami_typed_b = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_B.typed.fa']
+            pipe.kourami_typed_c = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_C.typed.fa']
+            pipe.kourami_log = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '.log']
+            step_names += ['kourami']
+            # =================================
+            # Write jobs
+            # =================================
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              info=info)
+    return pipeline_steps, len(info.pair_names)
+
+
 
 
 
@@ -1856,6 +1902,13 @@ def run_pipeline(info):
     info.cores = 1
     info.h_vmem = '8G'
     pipeline_steps = make_pipelines(info, pipe_segment='bicseq2',
+                                    filenamer=bicseq2,
+                                    prior_segements=[],
+                                    pipeline_steps=pipeline_steps)
+    info.pipe_name = 'kourami'
+    info.cores = 1
+    info.h_vmem = '16G'
+    pipeline_steps = make_pipelines(info, pipe_segment='kourami',
                                     filenamer=bicseq2,
                                     prior_segements=[],
                                     pipeline_steps=pipeline_steps)

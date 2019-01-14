@@ -46,10 +46,14 @@ def add_filter_header(bcf_out,
 
 def test_af(record, alt_index, af=0.01):
     '''
-        Test if AF > 0.01 in one germline database.
+        Test if AF > 0.01 in one germline database. PASS
+        variants that don't have AF listed (for example
+        in records from mouse databases)
     '''
     samples = record.samples.keys()
     for sample_name in samples:
+        if not 'AF' in record.format.keys():
+            return True
         if record.samples[sample_name]['AF'][alt_index] > 0.01:
             return True
     return False

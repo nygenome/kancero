@@ -96,14 +96,16 @@ def run_qc(info):
     #  ===============
     #  Contamination
     #  ===============
-    qc_json_templates_file = info.json_templates_file
-    info.json_templates_file = 'config/Contamination.json' # GATK4
-    info.pipe_name = 'calculate_contamination'
-    pipeline_steps = make_pipelines(info, pipe_segment='calculate_contamination',
-                                    filenamer=Contamination.calculate_contam_single,
-                                    prior_segements=[],
-                                    pipeline_steps=pipeline_steps)
-    info.json_templates_file = qc_json_templates_file # reset step template
+    if 'gnomad_biallelic' in info.genome_templates[info.reference] \
+            and info.genome_templates[info.reference]['gnomad_biallelic'] != '':
+        qc_json_templates_file = info.json_templates_file
+        info.json_templates_file = 'config/Contamination.json' # GATK4
+        info.pipe_name = 'calculate_contamination'
+        pipeline_steps = make_pipelines(info, pipe_segment='calculate_contamination',
+                                        filenamer=Contamination.calculate_contam_single,
+                                        prior_segements=[],
+                                        pipeline_steps=pipeline_steps)
+        info.json_templates_file = qc_json_templates_file # reset step template
     info.pipeline_steps = pipeline_steps
     info.record_job_ids()
     return True
