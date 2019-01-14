@@ -81,7 +81,7 @@ def run_alignment(info):
                 info.cores = '2'
             else:
                 info.cores = '4'
-            info.h_vmem = '60G'
+        info.h_vmem = '100G' # 60G failed too frequently
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                 filenamer=sample_merge_pipe,
                                                 prior_segements=['prep_flowcell_' + sample],
