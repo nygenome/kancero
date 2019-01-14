@@ -1146,58 +1146,59 @@ def mantis(info, pipeline_steps):
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
     pipe.mantis_bed = info.add_to_pipe('mantis_bed')
-    for pair_name in info.pair_names:
-        step_names = []
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
-        mantis_dir = tmp_out_prefix + '/output'
-        pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
-        pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
-        pipe.tumor_final_bai = [info.pair_info[pair_name].tumor_final_bam[0] + '.bai']
-        pipe.normal_final_bai = [info.pair_info[pair_name].normal_final_bam[0] + '.bai']
-        if not info.testing:
-            if not os.path.isfile(pipe.tumor_final_bai[0]):
-                if os.path.islink(pipe.tumor_final_bai[0]):
-                    os.unlink(pipe.tumor_final_bai[0])
-                os.symlink(re.sub(r'.bam$', '.bai', pipe.tumor_final_bam[0]),
-                           pipe.tumor_final_bai[0])
-            if not os.path.isfile(pipe.normal_final_bai[0]):
-                if os.path.islink(pipe.normal_final_bai[0]):
-                    os.unlink(pipe.normal_final_bai[0])
-                os.symlink(re.sub(r'.bam$', '.bai', pipe.normal_final_bam[0]),
-                           pipe.normal_final_bai[0])
-        #  =================
-        #  combine interval list and bed file
-        #  =================
-        step_names += ['bedtools_intersect']
-        if info.library == 'Exome':
-            pipe.interval_list_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed']]
-        elif info.library == 'WGS':
-            pipe.interval_list_bed = [info.interval_list_templates[info.reference]['default_interval_list']['bed']]
-        pipe.mantis_bed_by_interval_list = [mantis_dir + '/' + os.path.basename(pipe.interval_list_bed[0].replace('.bed', '')) + '_by_' + os.path.basename(pipe.mantis_bed[0]) + '.bed']
-        #  =================
-        #  Mantis Exome
-        #  =================
-        step_names += ['mantis_exome']
-        pipe.temp_dir = [mantis_dir]
-        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
-        if info.library == 'Exome':
-            pipe.mantis_exome_txt = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt']
-            pipe.mantis_wxs_status = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt.status']
-            pipe.mantis_wxs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts_filtered.txt']
-            pipe.mantis_wxs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
-            pipe.mantis_wxs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
-        #  =================
-        #  Mantis WGS
-        #  =================
-        if info.library == 'WGS':
-            pipe.mantis_exome_txt = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt']
-            pipe.mantis_wxs_status = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt.status']
-            pipe.mantis_wxs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts_filtered.txt']
-            pipe.mantis_wxs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
-            pipe.mantis_wxs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
-                                          info=info)
+    if not pipe.mantis_bed[0] == "":
+        for pair_name in info.pair_names:
+            step_names = []
+            tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
+            mantis_dir = tmp_out_prefix + '/output'
+            pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
+            pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+            pipe.tumor_final_bai = [info.pair_info[pair_name].tumor_final_bam[0] + '.bai']
+            pipe.normal_final_bai = [info.pair_info[pair_name].normal_final_bam[0] + '.bai']
+            if not info.testing:
+                if not os.path.isfile(pipe.tumor_final_bai[0]):
+                    if os.path.islink(pipe.tumor_final_bai[0]):
+                        os.unlink(pipe.tumor_final_bai[0])
+                    os.symlink(re.sub(r'.bam$', '.bai', pipe.tumor_final_bam[0]),
+                               pipe.tumor_final_bai[0])
+                if not os.path.isfile(pipe.normal_final_bai[0]):
+                    if os.path.islink(pipe.normal_final_bai[0]):
+                        os.unlink(pipe.normal_final_bai[0])
+                    os.symlink(re.sub(r'.bam$', '.bai', pipe.normal_final_bam[0]),
+                               pipe.normal_final_bai[0])
+            #  =================
+            #  combine interval list and bed file
+            #  =================
+            step_names += ['bedtools_intersect']
+            if info.library == 'Exome':
+                pipe.interval_list_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed']]
+            elif info.library == 'WGS':
+                pipe.interval_list_bed = [info.interval_list_templates[info.reference]['default_interval_list']['bed']]
+            pipe.mantis_bed_by_interval_list = [mantis_dir + '/' + os.path.basename(pipe.interval_list_bed[0].replace('.bed', '')) + '_by_' + os.path.basename(pipe.mantis_bed[0]) + '.bed']
+            #  =================
+            #  Mantis Exome
+            #  =================
+            step_names += ['mantis_exome']
+            pipe.temp_dir = [mantis_dir]
+            out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
+            if info.library == 'Exome':
+                pipe.mantis_exome_txt = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt']
+                pipe.mantis_wxs_status = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.txt.status']
+                pipe.mantis_wxs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts_filtered.txt']
+                pipe.mantis_wxs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
+                pipe.mantis_wxs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
+            #  =================
+            #  Mantis WGS
+            #  =================
+            if info.library == 'WGS':
+                pipe.mantis_exome_txt = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt']
+                pipe.mantis_wxs_status = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt.status']
+                pipe.mantis_wxs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts_filtered.txt']
+                pipe.mantis_wxs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
+                pipe.mantis_wxs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              info=info)
     return pipeline_steps, len(info.pair_names)
 
 
