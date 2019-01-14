@@ -634,13 +634,15 @@ def merge_callers(info, pipeline_steps):
                 pipe.pon_file = [info.genome_templates[info.reference]['panel_of_normals']['wgs']]
             elif info.library == 'Exome':
                 pipe.pon_file = [info.genome_templates[info.reference]['panel_of_normals']['exome']]
-            if pipe.pon_file[0] == '':
+            if pipe.pon_file[0] != '':
                 step_names = ['filter_pon']
                 pipe.filter_pon = parent_dir + '/postprocess/filter_pon.py'
                 pipe.counts_chrom_vcf = list(pipe.counts_chrom_vcf)
                 pipe.chrom = chrom
                 filter = '.pon'
                 pipe.pon_out_file = [pipe.temp_chrom_dir[0] + '/' + pair_name + filter + '.' + 'final' + '.v' + info.results.version + '.vcf']
+            else:
+                pipe.pon_out_file = list(pipe.counts_chrom_vcf)
             #  =================
             #  Filter Germline
             #  =================
@@ -723,46 +725,54 @@ def annotate(info, pipeline_steps):
         pipe.cacheDir = ['/gpfs/commons/resources/ensembl_vep']
         pipe.vep_fastaReference = [info.genome_templates[info.reference]['annotation']['vep_fastaReference']]
         pipe.pluginDir = ['/gpfs/commons/resources/vep_pipeline_custom/Plugins']
-        pipe.vep_caddSnp = [info.genome_templates[info.reference]['annotation']['vep_caddSnp']]
-        pipe.vep_caddIndel = [info.genome_templates[info.reference]['annotation']['vep_caddIndel']]
-        pipe.vep_gnomadExomes = [info.genome_templates[info.reference]['annotation']['vep_gnomadExomes']]
-        pipe.vep_gnomadGenomes = [info.genome_templates[info.reference]['annotation']['vep_gnomadGenomes']]
-        pipe.vep_clinvarXMLTrait = [info.genome_templates[info.reference]['annotation']['vep_clinvarXMLTrait']]
-        pipe.vep_omim = [info.genome_templates[info.reference]['annotation']['vep_omim']]
-        pipe.cosmic_coding = [info.genome_templates[info.reference]['cosmic_coding']]
-        pipe.cosmic_noncoding = [info.genome_templates[info.reference]['cosmic_noncoding']]
-        pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.vep.annotated.vcf']
-        pipe.fathmm_py = [parent_dir + '/postprocess/fathmm.py']
-        step_names.append('vep')
-        pipe.cosmic_census = [info.genome_templates[info.reference]['cosmic_census']]
-        pipe.vcf_annotated_cancer_gene_census = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.cosmic_census.vep.annotated.vcf']
-        pipe.add_cancer_gene_census = parent_dir + '/postprocess/add_cancer_gene_census.py'
-        step_names.append('add_cosmic')
-#        pipe.add_civic =  parent_dir + '/postprocess/add_civic.py'
-#        pipe.vcf_annotated_civic = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.civic.vep.annotated.vcf']
-#        step_names.append('add_civic')
-        pipe.genome = info.reference
-        step_names.append('add_cancer_resistance_mutations')
-        pipe.cancer_resistance_mutations = [info.genome_templates[info.reference]['cancer_resistance_mutations']]
-        pipe.vcf_annotated_resistance = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.resistance.vep.annotated.vcf']
-        pipe.add_cancer_resistance_mutations = parent_dir + '/postprocess/add_cancer_resistance_mutations.py'
-        step_names.append('annotate_id')
-        pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
-        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
-#        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
-#        step_names.append('chasmplus')
-#        pipe.chasmplus_version = info.genome_templates[info.reference]['annotation']['chasmplus_version']
-#        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.chasmplus.vep.annotated.vcf']
-#        pipe.out_basename = os.path.basename(pipe.vcf_annotated_chasmplus[0])
-        # =========
-        # final VCF
-        # =========
+        # ================
+        # final VCF naming
+        # ================
         final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
         pipe.vcf_annotated = [final_dir + '/' + pair_name + '.snv.indel.supplemental' + '.v' + info.results.version + '.annotated.vcf']
-        
-        step_names.append('rename_csq_vcf')
-        pipe.rename_csq_vcf = parent_dir + '/postprocess/rename_csq_vcf.py'
-        pipe.vcf_csq_renamed = list(pipe.vcf_annotated)
+        if info.reference in ['Mouse_GRCm38_mm10']:
+            pipe.vcf_annotated_vep = list(pipe.vcf_annotated)
+        else:
+            pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.vep.annotated.vcf']
+        pipe.fathmm_py = [parent_dir + '/postprocess/fathmm.py']
+        if info.reference in ['Mouse_GRCm38_mm10']:
+            step_names.append('vep_mouse')
+        else:
+            #  =================
+            #  Human steps
+            #  =================
+            step_names.append('vep')
+            pipe.vep_caddSnp = [info.genome_templates[info.reference]['annotation']['vep_caddSnp']]
+            pipe.vep_caddIndel = [info.genome_templates[info.reference]['annotation']['vep_caddIndel']]
+            pipe.vep_gnomadExomes = [info.genome_templates[info.reference]['annotation']['vep_gnomadExomes']]
+            pipe.vep_gnomadGenomes = [info.genome_templates[info.reference]['annotation']['vep_gnomadGenomes']]
+            pipe.vep_clinvarXMLTrait = [info.genome_templates[info.reference]['annotation']['vep_clinvarXMLTrait']]
+            pipe.vep_omim = [info.genome_templates[info.reference]['annotation']['vep_omim']]
+            pipe.cosmic_coding = [info.genome_templates[info.reference]['cosmic_coding']]
+            pipe.cosmic_noncoding = [info.genome_templates[info.reference]['cosmic_noncoding']]
+            pipe.cosmic_census = [info.genome_templates[info.reference]['cosmic_census']]
+            pipe.vcf_annotated_cancer_gene_census = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.cosmic_census.vep.annotated.vcf']
+            pipe.add_cancer_gene_census = parent_dir + '/postprocess/add_cancer_gene_census.py'
+            step_names.append('add_cosmic')
+    #        pipe.add_civic =  parent_dir + '/postprocess/add_civic.py'
+    #        pipe.vcf_annotated_civic = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.civic.vep.annotated.vcf']
+    #        step_names.append('add_civic')
+            pipe.genome = info.reference
+            step_names.append('add_cancer_resistance_mutations')
+            pipe.cancer_resistance_mutations = [info.genome_templates[info.reference]['cancer_resistance_mutations']]
+            pipe.vcf_annotated_resistance = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.resistance.vep.annotated.vcf']
+            pipe.add_cancer_resistance_mutations = parent_dir + '/postprocess/add_cancer_resistance_mutations.py'
+            step_names.append('annotate_id')
+            pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
+            pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
+    #        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
+    #        step_names.append('chasmplus')
+    #        pipe.chasmplus_version = info.genome_templates[info.reference]['annotation']['chasmplus_version']
+    #        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.chasmplus.vep.annotated.vcf']
+    #        pipe.out_basename = os.path.basename(pipe.vcf_annotated_chasmplus[0])
+            step_names.append('rename_csq_vcf')
+            pipe.rename_csq_vcf = parent_dir + '/postprocess/rename_csq_vcf.py'
+            pipe.vcf_csq_renamed = list(pipe.vcf_annotated)
         # =========
         # main VCF
         # =========

@@ -379,7 +379,7 @@
             "ENSEMBL_version" : "GRCm38.79",
             "VEP_version" : "",
             "chasmplus_version" : "",
-            "vep_fastaReference" : "",
+            "vep_fastaReference" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/Mus_musculus.GRCm38.dna_rm.primary_assembly.fa.gz",
             "vep_caddSnp" : "",
             "vep_caddIndel" : "",
             "vep_gnomadExomes" : "",
@@ -393,7 +393,7 @@
                 "union" : ""
             }
         },
-        "known_germline_variants" : "",
+        "known_germline_variants" : "/gpfs/commons/datasets/old-nygc-resources/Mus_musculus/GRCm38.70/dbSNP_v138.vcf.gz",
         "panel_of_normals" : {
             "wgs": "",
             "exome": ""
