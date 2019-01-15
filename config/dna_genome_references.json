@@ -393,7 +393,7 @@
                 "union" : ""
             }
         },
-        "known_germline_variants" : "/gpfs/commons/datasets/old-nygc-resources/Mus_musculus/GRCm38.70/dbSNP_v138.vcf.gz",
+        "known_germline_variants" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/00-All.normalized.vcf.gz",
         "panel_of_normals" : {
             "wgs": "",
             "exome": ""
@@ -403,7 +403,7 @@
             "known_germline_for_bqsr" : []
         },
         "facets_genome" : "mm10",
-	"svaba_dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/Mus_musculus/mm10/mm10.dbSNPv138_MGPv3.indels.vcf",
+	"svaba_dbsnp" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/dbsnp_build150_mm10.indels.vcf",
         "facets_markers" : "",
         "mantis_bed" : "",
         "excavator2_reference" : "",
@@ -413,7 +413,7 @@
         "mappability_bigwig" : {"100" : "",
                                 "125" : "",
                                 "151" : ""},
-        "dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/Mus_musculus/GRCm38.70/dbSNP_v138.vcf",
+        "dbsnp" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/00-All.normalized.vcf.gz",
         "genomic_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Mus_musculus/GRCm38.70/Mus_musculus.GRCm38.70.dna.intervals",
         "genomic_exclusions" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/mm10_exclude_contigs.bed",
         "genomic_bed" : "",
