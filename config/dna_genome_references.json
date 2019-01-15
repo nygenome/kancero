@@ -399,8 +399,8 @@
             "exome": ""
         },
         "preprocess" : {
-            "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCm38_indels.txt"],
-            "known_germline_for_bqsr" : ["/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCm38_indels.txt", "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/germline_variants/GRCm38_snvs.txt"]
+            "known_germline_for_realign" : [],
+            "known_germline_for_bqsr" : []
         },
         "facets_genome" : "mm10",
 	"svaba_dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/Mus_musculus/mm10/mm10.dbSNPv138_MGPv3.indels.vcf",
