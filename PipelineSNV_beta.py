@@ -1736,7 +1736,7 @@ def kourami(info, pipeline_steps):
             # =================================
             # Extract reads and align
             # =================================
-            pipe.kourami_ref = '/nfs/sw/kourami/kourami-0.9.6/resources/hs38NoAltDH.fa'
+            pipe.kourami_ref = ['/nfs/sw/kourami/kourami-0.9.6/resources/hs38NoAltDH.fa']
             pipe.KouramiPanel_bam = [pipe.kourami_dir[0] + '/' + pipe.normal + '_on_KouramiPanel.bam']
             step_names = ['kourami_prepare']
             # =================================
@@ -1910,7 +1910,7 @@ def run_pipeline(info):
     info.cores = 1
     info.h_vmem = '16G'
     pipeline_steps = make_pipelines(info, pipe_segment='kourami',
-                                    filenamer=bicseq2,
+                                    filenamer=kourami,
                                     prior_segements=[],
                                     pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
