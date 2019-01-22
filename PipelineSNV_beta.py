@@ -1733,6 +1733,7 @@ def kourami(info, pipeline_steps):
             pipe.normal = info.pair_info[pair_name].normal
             pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
             pipe.kourami_dir = [tmp_out_prefix + '/output']
+            pipe.kourami_final_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v]
             # =================================
             # Extract reads and align
             # =================================
@@ -1743,14 +1744,14 @@ def kourami(info, pipeline_steps):
             # run kourami
             # =================================
             pipe.kourami_db = ['/nfs/sw/kourami/kourami-0.9.6/db']
-            pipe.kourami_result = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '.result']
-            pipe.kourami_typed_drb1 = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_DRB1.typed.fa']
-            pipe.kourami_typed_dqb1 = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_DQB1.typed.fa']
-            pipe.kourami_typed_dqa1 = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_DQA1.typed.fa']
-            pipe.kourami_typed_a = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_A.typed.fa']
-            pipe.kourami_typed_b = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_B.typed.fa']
-            pipe.kourami_typed_c = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '_C.typed.fa']
-            pipe.kourami_log = [pipe.kourami_dir[0] + '/Sample_' + pipe.normal + '.log']
+            pipe.kourami_result = [pipe.kourami_dir[0] + '/' + pipe.normal + '.result']
+            pipe.kourami_typed_drb1 = [pipe.kourami_dir[0] + '/' + pipe.normal + '_DRB1.typed.fa']
+            pipe.kourami_typed_dqb1 = [pipe.kourami_dir[0] + '/' + pipe.normal + '_DQB1.typed.fa']
+            pipe.kourami_typed_dqa1 = [pipe.kourami_dir[0] + '/' + pipe.normal + '_DQA1.typed.fa']
+            pipe.kourami_typed_a = [pipe.kourami_dir[0] + '/' + pipe.normal + '_A.typed.fa']
+            pipe.kourami_typed_b = [pipe.kourami_dir[0] + '/' + pipe.normal + '_B.typed.fa']
+            pipe.kourami_typed_c = [pipe.kourami_dir[0] + '/' + pipe.normal + '_C.typed.fa']
+            pipe.kourami_log = [pipe.kourami_dir[0] + '/' + pipe.normal + '.log']
             step_names += ['kourami']
             # =================================
             # Write jobs
