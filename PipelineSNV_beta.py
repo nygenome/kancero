@@ -885,7 +885,11 @@ def lancet(info, pipeline_steps):
         Make array jobs for lancet.
         Default lancet padding is 300 so no need to add 300 here
     '''
-    lancet_version = info.get_software_version('lancet_exome')
+    if info.pipe_name == 'lancet_wgs':
+        step = 'lancet_wgs'
+    else:
+        step = 'lancet_exome'
+    lancet_version = info.get_software_version(step)
     tool = 'lancet'
     if info.port:
         tool_v = tool
@@ -894,7 +898,7 @@ def lancet(info, pipeline_steps):
     pipe.reference_fa = info.reference_fa
     info.run_info = Parallel_run(info, tool=tool,
                                  tool_v=tool_v,
-                                 step_name='lancet_exome',
+                                 step_name=step,
                                  type='')
     for pair_name in info.pair_names:
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -903,7 +907,8 @@ def lancet(info, pipeline_steps):
         pipe.lancet_dir = [tmp_out_prefix + '/output']
         pipe.lancet_exome_vcfs = []
         for chrom in info.chroms:
-            step_names = ['lancet_exome']
+            step_names = [step]
+            pipe.region = chrom
             pipe.lancet_chr_dir = [pipe.lancet_dir[0] + '/' + str(chrom) + '/']
             pipe.chrom_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed_split_prefix'] + str(chrom) + '.bed']
             pipe.lancet_chrom_vcf = [pipe.lancet_dir[0] + '/' + str(chrom) + '/' + pair_name + '_' + str(chrom) + '.' + tool + '.v' + lancet_version + '.vcf']
@@ -919,12 +924,16 @@ def lancet(info, pipeline_steps):
 def lancet_post(info, pipeline_steps):
     '''
         Make array jobs for lancet sort, merge and reorder.
-    '''
+        '''
+    if info.pipe_name == 'lancet_post_wgs':
+        step = 'lancet_wgs'
+    else:
+        step = 'lancet_exome'
     #  ========================================
     #  Create Caller pipeline object for
     #  each sample
     #  ========================================
-    alignment_step_names = ['lancet_exome']
+    alignment_step_names = [step]
     pipeline_steps = info.run_info.caller_post(pipeline_steps,
                                                alignment_step_names=alignment_step_names)
     return pipeline_steps, len(info.pair_names)
@@ -1811,6 +1820,25 @@ def run_pipeline(info):
                                     prior_segements=[],
                                     pipeline_steps=pipeline_steps)
     info.pipe_name = 'lancet_post'
+    pipeline_steps = make_pipelines(info, pipe_segment='lancet_post',
+                                    filenamer=lancet_post,
+                                    prior_segements=['lancet'],
+                                    pipeline_steps=pipeline_steps,
+                                    validate_pipeline=False)
+    info.pipe_name = 'lancet_wgs'
+    if info.library == 'Exome':
+#        info.cores = 6
+        info.cores = 2
+        info.h_vmem = '16G'
+    elif info.library == 'WGS':
+#        info.cores = 8
+        info.cores = 2
+        info.h_vmem = '40G'
+    pipeline_steps = make_pipelines(info, pipe_segment='lancet',
+                                    filenamer=lancet,
+                                    prior_segements=[],
+                                    pipeline_steps=pipeline_steps)
+    info.pipe_name = 'lancet_post_wgs'
     pipeline_steps = make_pipelines(info, pipe_segment='lancet_post',
                                     filenamer=lancet_post,
                                     prior_segements=['lancet'],

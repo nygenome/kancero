@@ -570,7 +570,8 @@ def parse_args():
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami'],
                                    dest='run_steps',
                                    choices=['strelka2', 'lancet',  'lancet_post',
-                                            'manta', 'facets', 'excavator2',
+                                            'manta', 'facets', 'excavator2', 
+                                            'lancet_wgs',  'lancet_post_wgs',
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami'])
