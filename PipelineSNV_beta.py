@@ -1834,14 +1834,14 @@ def run_pipeline(info):
 #        info.cores = 8
         info.cores = 2
         info.h_vmem = '40G'
-    pipeline_steps = make_pipelines(info, pipe_segment='lancet',
+    pipeline_steps = make_pipelines(info, pipe_segment='lancet_wgs',
                                     filenamer=lancet,
                                     prior_segements=[],
                                     pipeline_steps=pipeline_steps)
     info.pipe_name = 'lancet_post_wgs'
-    pipeline_steps = make_pipelines(info, pipe_segment='lancet_post',
+    pipeline_steps = make_pipelines(info, pipe_segment='lancet_post_wgs',
                                     filenamer=lancet_post,
-                                    prior_segements=['lancet'],
+                                    prior_segements=['lancet_wgs'],
                                     pipeline_steps=pipeline_steps,
                                     validate_pipeline=False)
     info.pipe_name = 'lumpy'
