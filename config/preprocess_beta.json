@@ -144,7 +144,7 @@
         "version": "'4.0.0'",
         "arguments":[["program"],
                      ["'DownsampleSam'"],
-                     ["'--java-options \"-Xmx24576m -XX:ParallelGCThreads=1\"'"],
+                     ["'--java-options \"-Xmx80g -XX:ParallelGCThreads=1\"'"],
                      ["'--TMP_DIR'", "temp_dir[0]"],
                      ["'--STRATEGY'", "'Chained'"],
                      ["'--RANDOM_SEED'", "'1'"],
