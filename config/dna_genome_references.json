@@ -194,7 +194,7 @@
         },
         "known_germline_variants" : "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Common_Germline_variants/GRCH38/Final_file/gnomad-and-ALL_GRCh38_sites.20170504.normalized.modified.PASS.vcf.gz",
         "panel_of_normals" : {
-            "wgs": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/WGS/Final_files/WGS_PON_GRCh38.bed",
+            "wgs": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/WGS/Final_files/WGS_PON_GRCh38.v1.1.bed",
             "exome": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/Exomes/Final_files/Exome_PON_GRCh38.bed"
         },
         "facets_markers" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/FACETs_v0.5.2/dbsnp_137--1000Gp3.snv.union.uniq_GRCh38.vcf",
@@ -272,7 +272,7 @@
         },
         "known_germline_variants" : "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Common_Germline_variants/GRCH38/Final_file/gnomad-and-ALL_GRCh38_sites.20170504.normalized.modified.PASS.vcf.gz",
         "panel_of_normals" : {
-            "wgs": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/WGS/Final_files/WGS_PON_GRCh38.bed",
+            "wgs": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/WGS/Final_files/WGS_PON_GRCh38.v1.1.bed",
             "exome": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/Exomes/Final_files/Exome_PON_GRCh38.bed"
         },
         "facets_markers" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/FACETs_v0.5.2/dbsnp_137--1000Gp3.snv.union.uniq_GRCh38.vcf",
