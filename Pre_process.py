@@ -265,6 +265,7 @@ def prep_flowcell(pipeline_steps, info):
                         pipe.read2 = [info.flowcell_lanes[index][flowcell][lane][set_number]['second']]
                     except KeyError:
                         log.error('no pair for forward reads for ' + pipe.read1)
+                    info.read_length = info.observe_read_length_fastq(pipe.read1[0])
                     read2_substring = get_read2_substring(info.read1_substring)
                     pipe.fastq_dir = [sample_dir + '/fastq']
                     new_script_file = True

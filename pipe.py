@@ -36,7 +36,7 @@ import scandir # fast recursive file searches
 import glob
 import itertools
 import collections
-
+import gzip
 
 #######################################
 # Generic function that calls each
@@ -1042,6 +1042,44 @@ class Project(object):
             if 'hla_safe_reference' in self.genome_templates[self.reference]:
                 self.hla_safe_reference_fa = [self.genome_templates[self.reference]['hla_safe_reference']]
                 self.hla_alias = [self.parent_dir + '/data/' + self.genome_templates[self.reference]['hla_alias']]
+
+                    
+    def observe_read_length_fastq(self, fastq, testing=False):
+        '''
+            Reports the maxium read length obsevered in the first 10000 FASTQ reads.
+        '''
+        if not testing:
+            lengths = []
+            with gzip.open(fastq, 'rb') as fastq_lines:
+                for num, line in enumerate(fastq_lines):
+                    if num >= 10000:
+                        break
+                    seq = fastq_lines.next()
+                    second_header = fastq_lines.next()
+                    qual = fastq_lines.next()
+                    lengths.append(len(seq))
+            read_length = max(lengths)
+            return(str(read_length))
+        else:
+            return('100') # value to use in tests
+
+
+    def observe_read_length_bam(self, bam, testing=False):
+        '''
+            Reports the maxium read length obsevered in the first 10000 BAM reads.
+        '''
+        if not testing:
+            lengths = []
+            sam = pysam.AlignmentFile(bam, 'rb')
+            for num, record in enumerate(sam):
+                if num >= 10000:
+                    break
+                lengths.append(len(record.query_sequence))
+            read_length = max(lengths)
+            return(str(read_length))
+        else:
+            return('100') # value to use in tests
+
 
 
     def make_dir(self, dir):

@@ -340,6 +340,7 @@ def excavator2(info, pipeline_steps):
         for num, pair_name in enumerate(info.pair_names):
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
             pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+            info.read_length = info.observe_read_length_bam(pipe.normal_final_bam[0])
             tumor = info.pair_info[pair_name].tumor
             normal = info.pair_info[pair_name].normal
             #  =================
@@ -583,6 +584,7 @@ def lumpy(info, pipeline_steps):
         for pair_name in info.pair_names:
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
             pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+            info.read_length = info.observe_read_length_bam(pipe.normal_final_bam[0])
             tumor = info.pair_info[pair_name].tumor
             normal = info.pair_info[pair_name].normal
             #  =================
@@ -1571,6 +1573,7 @@ def bicseq2(info, pipeline_steps):
         pipe.normal = info.pair_info[pair_name].normal
         pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
         pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+        info.read_length = info.observe_read_length_bam(pipe.normal_final_bam[0])
         pipe.bicseq2_dir = [tmp_out_prefix + '/output']
         MultipleMetrics_base = info.pair_info[pair_name].tumor_dir_in[0] + '/qc/' + pipe.tumor + '.MultipleMetrics'
         tumor_insert_size_metrics = [MultipleMetrics_base + '.insert_size_metrics']
