@@ -4,7 +4,6 @@
 Table of Contents  
 =================
   * [Running cancer pre-processing pipeline (ER + manually)](#pre-processing) 
-  	* Running the CA panel pre-processing pipeline (manually)
   	* Running the PDX preprocessing pipeline
   * [Running QC report generation](#qc_report)
   * [Running concordance and contamination checking](#concordance_contamination)
@@ -50,7 +49,7 @@ It’s easiest to copy or link original FASTQ files to the `<PROJECT_DIR>/Sample
 ```
 # kancero preprocessing menu for v6 pipeline
 usage: kancero6 pipeline pre-process [-h] [-p] [-s] [-g3] [--TN_file TN_FILE]
-                                     [--genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh38_full_analysis_set_plus_decoy_hla,Mouse_GRCm38_mm10,Rat_Rnor_6_0}]
+                                     [--genome {Human_GRCh37,Human_GRCh37_external,Human_GRCh38_external,Human_GRCh37_decoy,Human_GRCh38_full_analysis_set_plus_decoy_hla,Mouse_GRCm38_mm10,Rat_Rnor_6_0}]
                                      --library {WGS,Exome}
                                      [--interval-list INTERVAL_LIST]
                                      [--padding PADDING] [--out_dir OUT_DIR]
@@ -65,7 +64,7 @@ optional arguments:
   -s, --spark           Run GATK4 with Spark where possible
   -g3, --gatk3          Run GATK3.5 with where possible
   --TN_file TN_FILE
-  --genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh38_full_analysis_set_plus_decoy_hla,Mouse_GRCm38_mm10,Rat_Rnor_6_0}
+  --genome {Human_GRCh37,Human_GRCh37_external,Human_GRCh38_external,Human_GRCh37_decoy,Human_GRCh38_full_analysis_set_plus_decoy_hla,Mouse_GRCm38_mm10,Rat_Rnor_6_0}
   --library {WGS,Exome}
   --interval-list INTERVAL_LIST
                         File basename
@@ -101,10 +100,7 @@ Copy/move(/link) FASTQ files created to appropriate `<PROJECT_DIR>/Sample_<SAMPL
 #### Examples
   * [Kancero for v6 (WGS and Exome)](#kancero_wgs_exome)
   * [East River (WGS and Exome)](#er_wgs_exome)
-  * [CA panel pre-processing pipeline (manually will not work in new directories)](#CA_panel)
   * [Kancero for v6 PDX preprocessing pipeline](#kancero_pdx_for_v6)
-  * [PDX preprocessing pipeline for v5B (manually will not work in new directories)](#kancero_pdx_for_v5B)
-
 
 
 <a name="kancero_wgs_exome"/>
@@ -173,60 +169,6 @@ Samples to run pre-processing pipeline on - If you want to run joint indel reali
   * If it’s an exome project, mention the name of the interval file to be used. If you want to use a new interval list, you will first have to create a .interval_list file (see files in pipelines/somatic/data/interval_lists/ for example), and send that file to Production Help
 
 
-<a name="CA_panel"/>
-
-
-##### CA panel pre-processing pipeline (manually will not work in new directories)
-(git: pipelines/somatic/preprocess/panels)
-
-
-```
-# HELP MENU
-usage: preprocess_CA_panel_project.py [-h] [--repository REPOSITORY] [--interval_list INTERVAL_LIST] [--run_bqsr] [--clip_overlap]
-                                      [--post_markdup_only] [--genome GENOME]
-                                      PROJECT_DIR
-
-Run pre-processing pipeline on somatic WGS or Exome project
-
-positional arguments:
-  PROJECT_DIR                    Project directory
-
-optional arguments:
-  -h, --help                     show this help message and exit
-  --repository REPOSITORY        path to pipelines/somatic directory (default: /gpfs/commons/home/jshelton/pipelines/somatic/preprocess)
-  --interval_list INTERVAL_LIST  Interval list file (for exome projects) (default: None)
-  --run_bqsr                     Enable BQSR. (default: False)
-  --clip_overlap                 Enable overlap clipping for exome projects. (default: False)
-  --post_markdup_only            Skips alignment,addRG,merge and markdup steps and directly starts indel-realignment on existing *.dedup.bam files
-                                 (default: False)
-  --genome GENOME                Genome reference (should match what is in json file) (default: None)
-```
-
-
-The pipeline runs bwa-mem, indel realignment (jointly if same participant IDs used for multiple samples (see below)), downsampling to 1000x coverage and picard, flagstat, etc. qc scripts. 
-The pipeline does not run: mark duplicates, bqsr and clipping
-
-Steps:
-1. The script expects FASTQ files in `<PROJECT_DIR>/Sample_<SAMPLE_NAME>/fastq` directory. It also expects the FASTQ file names have to follow the following naming convention
-`<SAMPLE_NAME>_<INDEX>_<FLOWCELL>_<LANE>_*.R?.fastq.gz`
-Example: 
-`CTG-0435-D_AGCACCTC-_BC7JV4ANXX_L005_001.R1.fastq.gz` or `CTG-0435-D_AGCACCTC-_BC7JV4ANXX_L005_001.filtered.R1.fastq.gz`
-If you don’t know the INDEX or FLOWCELL Ids, use any string. 
-2. Create a tab-delimited file called sample_info.txt in the <PROJECT_DIR>/metadata folder. This file should have at least two columns: 1. Sample name and 2. Participant ID. All samples with the same participant ID will be jointly indel realigned. 
-
-3. Run 
-
-
-```
-# Example run
-pipelines/somatic/preprocess/panels/preprocess_CA_panel_project.py \
---interval_list ilmn_truseq_GRCh38_full_analysis_set_plus_decoy_hla \
---genome GRCh38_full_analysis_set_plus_decoy_hla \
-/nfs/sweng/validation/data/analysis/NYGC/myproject_Panel \
---clip_overlap
-```
-
-
 <a name="kancero_pdx_for_v6"/>
 
 
@@ -261,97 +203,63 @@ pipeline pre-process \
 --out /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome_testing \
 --pdx True
  ```
- 
- <a name="kancero_pdx_for_v5B"/>
- 
- 
-##### PDX preprocessing pipeline for v5B (manually will not work in new directories)
-
-
-(git: pipelines/pdx)
-
-
-General description:
-Starting with the raw fastqs in `Sample_SAMPLE/fastq`, the pipeline maps against the joint reference of mouse and human. Subsequently, it extracts all read pairs from the bam that either don’t map or for which at least one of the mates maps against human. The raw fastqs are moved to the directory `Sample_SAMPLE/fastq.original` and the new, filtered fastqs are written to `Sample_SAMPLE/fastq`.
-Number (and fraction) of mouse reads are written to Sample_SAMPLE/qc/mmu_hsa/.
-After running the preprocessing pipeline, production help can run the standard somatic pipeline on the project.
-
-Mouse fraction stats for all samples can be found in `Project_PROJECT/QC/`: a text file with mouse fractions per sample and a barplot.
-
-Requirements:
-Raw fastq files must be in `/data/analysis/CUSTOMER_ID/Project_PROJECT_ID/Sample_*/fastq`
-You need write permissions for the project directory and all subdirectories (incl. the fastq)
-Sample list in `metadata/samples.txt`
-
-Note:
-If analysis and qc directories exist for the samples, currently the pipeline moves them to `analysis_TIMESTAMP` and `qc_TIMESTAMP` and generates new directories
-
-Running the pipeline:
-(see also Lina’s `checklist.txt` in pdx pipeline directory)
-
-1.  Run filtering
-
-
-```
-run_pdx_pipeline_preprocessing.sh 
--P $PROJECT_DIR 
-[-R REPOSITORY_DIR] 
-[-S SAMPLE_FILE] 
-[-A ALIGNER] 
-[-M MEMORY]
-```
-
-	
-Note: The only required parameter is the full path to the project directory. Typically, you also 
-	need to pass the repository. Standard aligner is bwa-aln (bwa-mem is implemented but hasn’t 
-	been thoroughly tested). Standard memory setting is at 120G, which is plenty for exomes. 
-	We’ve had memory problems with WGS samples and some exomes, which led to the addition of 
-	the memory parameter.
-
-2.  Report mouse fractions (`$PROJECT_DIR/QC/mouse_fractions.txt`) in JIRA.
-
-3. Request Production Help to run the somatic pre-processing pipeline. See http://jira.nygenome.org:8080/browse/PR-5872 for example. 
-
-4.  Once the pipeline has been run, generate QC report (see section on Running QC report generation for details). Share the generated QC report and file called $PROJECT_DIR/QC/mouse_frac_adjusted_coverage.txt in JIRA. The last column in this file is adjusted coverage. Report these values and check with Project Manager if coverage has been met. 
-
-5. Run regular somatic SNV/indel pipeline on the project
-
-*** Note: if this is a Paz project, and if v4 pipeline has been run through ER on the project, there is one additional step to run. 
-	Run /data/analysis/PazK/genes_of_interest/annotate_and_filter_gatk_vcf.sh
-	See /data/analysis/PazK/genes_of_interest/EXAMPLE_COMMANDS for some examples.
-	And when delivering files, make sure to add analysis/{sample}.variantCalls.snpEff.annotated.genes_of_interest.vcf
-and 
-analysis/{sample}.variantCalls.snpEff.annotated.genes_of_interest.txt
-to the delivery template.
-See example: http://jira.nygenome.org:8080/browse/DELV-2744
 
 
 <a name="qc_report"/>
 
 
-2.Running QC report generation (does not run with the new directory structure)
+2.Running QC report generation
 ===============================================================================
 
+Run (can be WGS or Exome):
 
-[git: pipelines/qc_dna]
+```
+usage: kancero6 pipeline create-qc-reports-beta [-h] [--TN_file TN_FILE]
+                                                --library
+                                                {WGS,Exome,RNA,Targeted,Methylome}
+                                                [--genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh37_external,Human_GRCh38_external,Human_GRCh38_full_analysis_set_plus_decoy_hla,Mouse_GRCm38_mm10,Rat_Rnor_6_0}]
+                                                [--analyst ANALYST]
+                                                --project_name PROJECT_NAME
+                                                [--q_project Q_PROJECT]
+                                                [--out_dir OUT_DIR]
+                                                [--no-autocorrelation {True,False}]
 
-Requires a samples list file in `PROJECT_DIR/metadata/samples.txt`. If it doesn’t find the samples.txt file, it will look for T/N pairing information file in: `PROJECT_DIR/metadata/tumor_normal_pairs.txt`
-
-Run (can be WGS, Exome or Panel):
+optional arguments:
+  -h, --help            show this help message and exit
+  --TN_file TN_FILE
+  --library {WGS,Exome,RNA,Targeted,Methylome}
+  --genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh37_external,Human_GRCh38_external,Human_GRCh38_full_analysis_set_plus_decoy_hla,Mouse_GRCm38_mm10,Rat_Rnor_6_0}
+  --analyst ANALYST     Analyst name
+  --project_name PROJECT_NAME
+                        Project name
+  --q_project Q_PROJECT
+                        Project name for input on cluster
+  --out_dir OUT_DIR     Project name for output on cluster
+  --no-autocorrelation {True,False}
+                        Project has no autocorrelation file (e.g. mouse runs)
+                        (default='False')
+```
 
 
 ```
-# NOTE: run from production branch
-pipelines/qc_dna/qc_project.py \
---project <PROJECT_DIR> \
---data_type WGS 
+# Example:
+
+kancero/kancero6 \
+--project /gpfs/commons/projects/MY_PROJECT \
+pipeline create-qc-reports-beta \
+--TN_file /gpfs/commons/projects/MY_PROJECT/tumor_normal_pairs.txt \
+--project_name MY_PROJECT \
+--q_project compbio \
+--out_dir /gpfs/commons/projects/MY_PROJECT \
+--library WGS \
+--genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
+--analyst "Jennifer Shelton"
 ```
 
 
-Results will be generated in `PROJECT_DIR/QC` and the summary PDF will be called `<PROJECT_DIR>_QC.pdf`
+Results will be generated in `/gpfs/commons/projects/MY_PROJECT/compbio/QC` and the summary PDF will be called `TUMOR--NORMAL_v6.html`
 
-*Note: You can also view QC plots in http://outpost.nygenome.org/ However, the qc_project.py will also check if samples have been run through the correct aligner and GATK version, and also if the samples have been jointly indel realigned. 
-
+*Note: You can also view QC plots in http://outpost.nygenome.org/ 
 
  <a name="concordance_contamination"/>
  
