@@ -37,6 +37,7 @@ import glob
 import itertools
 import collections
 import gzip
+import pysam
 
 #######################################
 # Generic function that calls each
