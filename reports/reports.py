@@ -301,7 +301,13 @@ def plot_insert_size(data_values_t):
         for i in list(range(remainder)):
             i = (row_count * col_count) - remainder + i # continue cycle
             i = (row_count * col_count) - i - 1 # reverse plot cycle
-            current_ax = ax[indices[i][0], indices[i][1]]
+            try:
+                current_ax = ax[indices[i][0], indices[i][1]]
+            except (TypeError, IndexError) as e:
+                if len(ax.shape) == 1 and ax.shape[0]:
+                    current_ax = ax[i,] # for plots with only one row when matplot leaves second value blank
+                else:
+                    current_ax = ax
             current_ax.axes.get_xaxis().set_visible(False)
             current_ax.axes.get_yaxis().set_visible(False)
             for child in current_ax.get_children():
@@ -381,7 +387,13 @@ def plot_quality_by_cycle(data_values_t):
         for i in list(range(remainder)):
             i = (row_count * col_count) - remainder + i # continue cycle
             i = (row_count * col_count) - i - 1 # reverse plot cycle
-            current_ax = ax[indices[i][0], indices[i][1]]
+            try:
+                current_ax = ax[indices[i][0], indices[i][1]]
+            except (TypeError, IndexError) as e:
+                if len(ax.shape) == 1 and ax.shape[0]:
+                    current_ax = ax[i,] # for plots with only one row when matplot leaves second value blank
+                else:
+                    current_ax = ax
             current_ax.axes.get_xaxis().set_visible(False)
             current_ax.axes.get_yaxis().set_visible(False)
             for child in current_ax.get_children():
@@ -465,7 +477,13 @@ def plot_quality_distribution(data_values_t, data_values_t_before):
             for i in list(range(remainder)):
                 i = (row_count * col_count) - remainder + i # continue cycle
                 i = (row_count * col_count) - i - 1 # reverse plot cycle
-                current_ax = ax[indices[i][0], indices[i][1]]
+                try:
+                    current_ax = ax[indices[i][0], indices[i][1]]
+                except (TypeError, IndexError) as e:
+                    if len(ax.shape) == 1 and ax.shape[0]:
+                        current_ax = ax[i,] # for plots with only one row when matplot leaves second value blank
+                    else:
+                        current_ax = ax
                 current_ax.axes.get_xaxis().set_visible(False)
                 current_ax.axes.get_yaxis().set_visible(False)
                 for child in current_ax.get_children():
