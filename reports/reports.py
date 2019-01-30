@@ -195,11 +195,11 @@ def plot_coverage_wgs(data, library, ax):
     current_palette = sns.color_palette('Set2')
     ax.plot([x_min, x_max], [target_cov[library]['normal'],
                              target_cov[library]['normal']],
-            color=current_palette[0],
+            color=current_palette[1],
             linestyle='--')
     ax.plot([x_min, x_max], [target_cov[library]['tumor'],
                              target_cov[library]['tumor']],
-            color=current_palette[1],
+            color=current_palette[0],
             linestyle='--')
     plt.xticks(rotation=90)
     return ax
