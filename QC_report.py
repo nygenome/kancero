@@ -157,8 +157,8 @@ def sample_reformat(pipeline_steps, info):
     if info.library == 'WGS':
         data['wgs_metrics_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.CollectWgsMetrics.txt', info), axis=1)
         data['autocorrelation_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.autocorroutput.1.100.txt', info), axis=1)
-        data['hs_metrics_ptc_autocorr_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.HsMetrics.perTargetCoverage.txt.autocorr', info), axis=1)
     if info.library == 'Exome':
+        data['hs_metrics_ptc_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.HsMetrics.perTargetCoverage.txt', info), axis=1)
         data['depth_of_coverage_exome_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.DepthOfCoverage.sample_summary', info), axis=1)
     data['flagstat_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.FlagStat.txt', info), axis=1)
     data['alignment_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.MultipleMetrics.alignment_summary_metrics', info), axis=1)
@@ -168,7 +168,6 @@ def sample_reformat(pipeline_steps, info):
     data['quality_dist_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.MultipleMetrics.quality_distribution_metrics', info), axis=1)
     data['quality_dist_file_pre_bqsr'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.dedup.MultipleMetrics.quality_distribution_metrics', info), axis=1)
     data['hs_metrics_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.HsMetrics.txt', info), axis=1)
-    data['hs_metrics_ptc_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.HsMetrics.perTargetCoverage.txt', info), axis=1)
     data['gc_bias_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.GcBiasMetrics.gc_bias_summary', info), axis=1)
     data['binest_cov_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.binest.coverage.txt', info), axis=1)
     data['type'] = data.apply(lambda row: get_type(row.sample_id, info), axis=1)
@@ -190,16 +189,14 @@ def sample_reformat(pipeline_steps, info):
     pipe.all_quality_distribution_metrics_pre_bqsr = data.quality_dist_file_pre_bqsr.values
     pipe.all_FlagStat = data.flagstat_file.values
     pipe.all_HsMetrics = data.hs_metrics_file.values
-    pipe.all_HsMetrics_perTargetCoverage = data.hs_metrics_ptc_file.values
     pipe.all_gc_bias_summary = data.gc_bias_file.values
     pipe.all_binest_coverage = data.binest_cov_file.values
     if info.library == 'Exome':
         pipe.all_depth_of_coverage_exome = data.depth_of_coverage_exome_file
+        pipe.all_HsMetrics_perTargetCoverage = data.hs_metrics_ptc_file.values
     if info.library == 'WGS':
         pipe.all_CollectWgsMetrics = data.wgs_metrics_file.values
         pipe.all_autocorroutput_1_100 = data.autocorrelation_file.values
-        pipe.all_HsMetrics_perTargetCoverage_autocorr = data.hs_metrics_ptc_autocorr_file.values
-
     pipe.out_prefix = [out_prefix]
     pipe.alignment_summary_metrics_pairs_sum = [os.path.join(out_prefix, 'alignment_summary_metrics_pairs.txt')]
     pipe.insert_size_metrics_sum = [os.path.join(out_prefix, 'insert_size_metrics.txt')]
