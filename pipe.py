@@ -49,6 +49,7 @@ def make_pipelines(info, pipe_segment,
                    filenamer,
                    pipeline_steps,
                    prior_segements=None,
+                   sample=False,
                    run_validate_pipeline=True):
     '''
         Creates one pipeline pipe_segment
@@ -70,8 +71,12 @@ def make_pipelines(info, pipe_segment,
         cores = str(info.cores)
         h_vmem = str(info.h_vmem)
         # Where components are the number samples for each job id
-        pipeline_steps, components = filenamer(pipeline_steps=pipeline_steps,
-                                               info=info)
+        if sample:
+            pipeline_steps, components = filenamer(pipeline_steps=pipeline_steps,
+                                                   info=info, sample=sample)
+        else:
+            pipeline_steps, components = filenamer(pipeline_steps=pipeline_steps,
+                                                   info=info)
         if run_validate_pipeline:
             if validate_pipeline(pipeline_steps):
                 sys.stdout.write('# pipeline validated\n')
@@ -157,8 +162,17 @@ class Pipe(object):
         #  ========================
         #  V6+ handling of wait for
         #  ========================
-        self.old_pipeline_steps_sample = list(set([pipeline_step for pipeline_step in
-                                            self.pipeline_steps if pipeline_step.sample == self.sample]))
+        if self.sample in info.pair_names:
+            normal = info.pair_info[self.sample].normal
+            tumor = info.pair_info[self.sample].tumor
+            self.old_pipeline_steps_sample = list(set([pipeline_step for pipeline_step in
+                                                       self.pipeline_steps
+                                                       if pipeline_step.sample in [tumor, normal, self.sample] or
+                                                       self.sample == False]))
+        else:
+            self.old_pipeline_steps_sample = list(set([pipeline_step for pipeline_step in
+                                                       self.pipeline_steps if pipeline_step.sample == self.sample or
+                                                       self.sample == False]))
         self.old_pipeline_steps = list(set([pipeline_step for pipeline_step in
                                        self.old_pipeline_steps_sample if pipeline_step.job_id != '' and
                                        pipeline_step.chain_name in self.prior_segements]))
