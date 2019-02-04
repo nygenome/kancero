@@ -52,9 +52,7 @@ def run_alignment(info):
     all_sample_pipeline_steps = []
     for flowcell_lanes, sample in sample_info_gen(info):
         info.flowcell_lanes = flowcell_lanes
-        info.sample = sample
-        info.lane_bams = make_lane_bams(info)
-        pipe.sample = sample
+        info.lane_bams = make_lane_bams(info, sample)
         if 'prep_flowcell' in info.run_steps: # special case because this runs once per sample
             #  ===============
             #  prep_flowcell
@@ -68,9 +66,10 @@ def run_alignment(info):
             else:
                 info.h_vmem = '40G'
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                                filenamer=prep_flowcell,
-                                                prior_segements=[],
-                                                pipeline_steps=pipeline_steps)
+                                                 filenamer=prep_flowcell,
+                                                 prior_segements=[],
+                                                 sample=sample,
+                                                 pipeline_steps=pipeline_steps)
         if 'merge' in info.run_steps:
             #  ===============
             #  build merge
@@ -83,9 +82,10 @@ def run_alignment(info):
                 info.cores = '4'
             info.h_vmem = '100G' # 60G failed too frequently
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                                filenamer=sample_merge_pipe,
-                                                prior_segements=['prep_flowcell_' + sample],
-                                                pipeline_steps=pipeline_steps)
+                                                 filenamer=sample_merge_pipe,
+                                                 prior_segements=['prep_flowcell_' + sample],
+                                                 sample=sample,
+                                                 pipeline_steps=pipeline_steps)
         all_sample_pipeline_steps += pipeline_steps
     info.pipeline_steps = all_sample_pipeline_steps
     job_ids = info.record_job_ids()
@@ -243,11 +243,12 @@ def sample_info_gen(info):
                 break
 
 
-def prep_flowcell(pipeline_steps, info):
+def prep_flowcell(pipeline_steps, info, sample):
     '''
         Function sets variables and creates a pipeline object to
         prep reads and align each lane of reads.
     '''
+    pipe.sample = sample
     pipe.reference_fa = info.reference_fa
     for index in info.flowcell_lanes:
         for flowcell in info.flowcell_lanes[index]:
@@ -258,7 +259,7 @@ def prep_flowcell(pipeline_steps, info):
                                          flowcell,
                                          str(lane),
                                          str(set_number)])
-                    sample_dir = info.sample_info[info.sample].sample_dir[0] # get from info
+                    sample_dir = info.sample_info[pipe.sample].sample_dir[0] # get from info
                     pipe.fastq_qc_dir = [sample_dir + '/fastq/qc']
                     pipe.read1 = [info.flowcell_lanes[index][flowcell][lane][set_number]['first']]
                     try:
@@ -279,7 +280,7 @@ def prep_flowcell(pipeline_steps, info):
                         pipe.read2_trimmed = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_second']]
                         step_names.append('trim_adapter')
                         pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                          sample=info.sample,
+                                                          sample=pipe.sample,
                                                           shell_id=shell_id,
                                                           new_script_file=new_script_file,
                                                           info=info)
@@ -325,7 +326,7 @@ def prep_flowcell(pipeline_steps, info):
                             pipe.lane_fastq_mmu_hsa_list += pipe.read # grow list for sampe step
                             step_names = ['align_bwa_aln_pdx']
                             pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                              sample=info.sample,
+                                                              sample=pipe.sample,
                                                               shell_id=shell_id,
                                                               new_script_file=new_script_file,
                                                               info=info)
@@ -346,7 +347,7 @@ def prep_flowcell(pipeline_steps, info):
                         pipe.lane_fastq2_hsa = [pipe.read2[0].replace(base_fastq_suffix_2, '_mmu_filtered' + base_fastq_suffix_2)]
                         step_names += ['filter_bam']
                         pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                          sample=info.sample,
+                                                          sample=pipe.sample,
                                                           shell_id=shell_id,
                                                           new_script_file=False,
                                                           info=info)
@@ -390,7 +391,7 @@ def prep_flowcell(pipeline_steps, info):
                     pipe.temp_dir = [sample_dir + '/temp/']
                     step_names += ['fixmate']
                     pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                      sample=info.sample,
+                                                      sample=pipe.sample,
                                                       shell_id=shell_id,
                                                       new_script_file = new_script_file,
                                                       info=info)
@@ -398,12 +399,12 @@ def prep_flowcell(pipeline_steps, info):
     return pipeline_steps, components
 
 
-def make_lane_bams(info):
+def make_lane_bams(info, sample):
     '''
         Make lists of lane bams for each sample.
     '''
     lane_bams = {}
-    sample_dir = info.sample_info[info.sample].sample_dir[0] # get from info
+    sample_dir = info.sample_info[sample].sample_dir[0] # get from info
     for index in info.flowcell_lanes:
         lane_bams[index] = {}
         for flowcell in info.flowcell_lanes[index]:
@@ -420,13 +421,13 @@ def make_lane_bams(info):
     return lane_bams
 
 
-def make_lane_bam_lists(info):
+def make_lane_bam_lists(info, sample):
     '''
         Make lists of lane bams for each sample. 
         Returns list in natural sort order.
     '''
     lane_bams = []
-    sample_dir = info.sample_info[info.sample].sample_dir[0] # get from info
+    sample_dir = info.sample_info[sample].sample_dir[0] # get from info
     for index in info.flowcell_lanes:
         for flowcell in info.flowcell_lanes[index]:
             for lane in info.flowcell_lanes[index][flowcell]:
@@ -436,24 +437,25 @@ def make_lane_bam_lists(info):
     return lane_bams_sorted
 
 
-def sample_merge_pipe(pipeline_steps, info):
+def sample_merge_pipe(pipeline_steps, info, sample):
     '''
         Make single job for alignment merging and QC.
     '''
-    sample_dir = info.sample_info[info.sample].sample_dir[0] # get from info
+    pipe.sample = sample
+    sample_dir = info.sample_info[pipe.sample].sample_dir[0] # get from info
     step_names = []
     # =================================
     # Add novosort step
     # =================================
     pipe.reference_2bit = [info.genome_templates[info.reference]['reference_2bit']]
-    lane_bams = make_lane_bam_lists(info)
+    lane_bams = make_lane_bam_lists(info, pipe.sample)
     pipe.lane_bams_list = ' '.join(lane_bams)
     pipe.lane_bams = lane_bams
     pipe.temp_dir = [sample_dir + '/temp/']
-    pipe.merged_dedup_bam = [sample_dir + '/analysis/' + info.sample + '.merged_dedup.bam']
-    merged_dedup_bai = [sample_dir + '/analysis/' + info.sample + '.merged_dedup.bam.bai']
-    pipe.recal_grp = [sample_dir + '/qc/' + info.sample + '.recal_data.grp']
-    pipe.final_bam = info.sample_info[info.sample].out_final_bam
+    pipe.merged_dedup_bam = [sample_dir + '/analysis/' + pipe.sample + '.merged_dedup.bam']
+    merged_dedup_bai = [sample_dir + '/analysis/' + pipe.sample + '.merged_dedup.bam.bai']
+    pipe.recal_grp = [sample_dir + '/qc/' + pipe.sample + '.recal_data.grp']
+    pipe.final_bam = info.sample_info[pipe.sample].out_final_bam
     step_names += ['novosort_mark_dup']
     # =================================
     # Add index step
@@ -466,7 +468,7 @@ def sample_merge_pipe(pipeline_steps, info):
     # =================================
     step_templates = pipe.read_template(info.parent_dir, info.json_templates_file)
     if 'downsample' in step_templates:
-        pipe.downsample_merged_dedup_bam = [pipe.temp_dir[0] + '/' + info.sample + '.merged_dedup_10_percent.bam']
+        pipe.downsample_merged_dedup_bam = [pipe.temp_dir[0] + '/' + pipe.sample + '.merged_dedup_10_percent.bam']
         step_names += ['downsample']
     # =================================
     # Add BSQR step
@@ -502,7 +504,7 @@ def sample_merge_pipe(pipeline_steps, info):
     # Write jobs
     # =================================
     pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      sample=info.sample,
+                                      sample=pipe.sample,
                                       info=info)
     components = len(list(set(info.samples)))
     return pipeline_steps, components
