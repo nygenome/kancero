@@ -82,8 +82,9 @@ def make_pipelines(info, pipe_segment,
         # Create object to run
         # =================================
         new_pipe = Pipe(pipeline_steps=pipeline_steps,
-                             prior_segements=prior_segements,
-                             info=info)
+                        prior_segements=prior_segements,
+                        sample=sample,
+                        info=info)
         # =================================
         # Submit jobs (updates job ids)
         # =================================
@@ -116,7 +117,7 @@ class Pipe(object):
     def __init__(self, pipeline_steps, old_pipeline_steps=False, pipe_name='',
                  out_dir='', job_type='array', parent_dir='', q_project='',
                  wait_for=None, script=None, qsub_commands_file=None, cores=1,
-                 h_vmem='16G', info=False, prior_segements=False,
+                 h_vmem='16G', info=False, prior_segements=False, sample='',
                  testing=False, dry_run=False, cwl=False):
         '''
             List of pipeline steps to be run in one batch or array job. If 
@@ -147,6 +148,7 @@ class Pipe(object):
             self.q_project = q_project
             self.qsub_commands_file = qsub_commands_file # only needed for array jobs
             self.cwl = cwl
+        self.sample = sample
         self.pipeline_steps = pipeline_steps
         self.prior_segements = prior_segements
         self.old_pipeline_steps = old_pipeline_steps
@@ -155,8 +157,10 @@ class Pipe(object):
         #  ========================
         #  V6+ handling of wait for
         #  ========================
+        self.old_pipeline_steps_sample = list(set([pipeline_step for pipeline_step in
+                                            self.pipeline_steps if pipeline_step.sample == self.sample]))
         self.old_pipeline_steps = list(set([pipeline_step for pipeline_step in
-                                       self.pipeline_steps if pipeline_step.job_id != '' and
+                                       self.old_pipeline_steps_sample if pipeline_step.job_id != '' and
                                        pipeline_step.chain_name in self.prior_segements]))
         self.wait_for += get_wait_for(self.old_pipeline_steps)
         self.script = script
