@@ -52,12 +52,14 @@ def get_type(sample_id, info):
 
 def resolve(file, info):
     '''
-        Locate file if possible.
-        '''
-    file = info.resolve_input_path([file], fast=True)
-    if not file:
-        return 'NA'
-    return file[0]
+        Locate file if possible. Skip if this runs as part of an
+        entire pipeline (then default filename should work)
+    '''
+    if info.resolve:
+        file = info.resolve_input_path([file], fast=True)
+        if not file:
+            return 'NA'
+    return file
 
 
 
@@ -132,6 +134,18 @@ def write_report_config(report_info, create_reports_json):
     return True
 
 
+def get_dir(info, sample_id):
+    '''
+        Get sample dir if pipeline started earlier and
+        BAMs are in the current output directory. Alternately,
+        get the BAMs from the current input directory.
+    '''
+    if info.resolve:
+        sample_dir = info.sample_info[sample_id].sample_dir_in[0]
+    else:
+        sample_dir = info.sample_info[sample_id].sample_dir[0]
+    return sample_dir
+
 #######################################
 # Main function writes shell scripts
 # and organizes output directories
@@ -155,21 +169,21 @@ def sample_reformat(pipeline_steps, info):
     # sample is now pair for python!!
     data = pd.DataFrame({'sample_id' : list(set(info.samples))})
     if info.library == 'WGS':
-        data['wgs_metrics_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.CollectWgsMetrics.txt', info), axis=1)
-        data['autocorrelation_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.autocorroutput.1.100.txt', info), axis=1)
+        data['wgs_metrics_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.CollectWgsMetrics.txt', info), axis=1)
+        data['autocorrelation_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.autocorroutput.1.100.txt', info), axis=1)
     if info.library == 'Exome':
-        data['hs_metrics_ptc_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.HsMetrics.perTargetCoverage.txt', info), axis=1)
-        data['depth_of_coverage_exome_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.DepthOfCoverage.sample_summary', info), axis=1)
-    data['flagstat_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.FlagStat.txt', info), axis=1)
-    data['alignment_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.MultipleMetrics.alignment_summary_metrics', info), axis=1)
-    data['insert_size_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.MultipleMetrics.insert_size_metrics', info), axis=1)
-    data['qual_by_cycle_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.MultipleMetrics.quality_by_cycle_metrics', info), axis=1)
-    data['qual_by_cycle_file_pre_bqsr'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.dedup.MultipleMetrics.quality_by_cycle_metrics', info), axis=1)
-    data['quality_dist_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.MultipleMetrics.quality_distribution_metrics', info), axis=1)
-    data['quality_dist_file_pre_bqsr'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.dedup.MultipleMetrics.quality_distribution_metrics', info), axis=1)
-    data['hs_metrics_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.HsMetrics.txt', info), axis=1)
-    data['gc_bias_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.GcBiasMetrics.gc_bias_summary', info), axis=1)
-    data['binest_cov_file'] = data.apply(lambda row: resolve(info.sample_info[row.sample_id].sample_dir_in[0] + '/qc/'  + row.sample_id + '.binest.coverage.txt', info), axis=1)
+        data['hs_metrics_ptc_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.HsMetrics.perTargetCoverage.txt', info), axis=1)
+        data['depth_of_coverage_exome_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.DepthOfCoverage.sample_summary', info), axis=1)
+    data['flagstat_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.FlagStat.txt', info), axis=1)
+    data['alignment_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.MultipleMetrics.alignment_summary_metrics', info), axis=1)
+    data['insert_size_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.MultipleMetrics.insert_size_metrics', info), axis=1)
+    data['qual_by_cycle_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.MultipleMetrics.quality_by_cycle_metrics', info), axis=1)
+    data['qual_by_cycle_file_pre_bqsr'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.dedup.MultipleMetrics.quality_by_cycle_metrics', info), axis=1)
+    data['quality_dist_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.MultipleMetrics.quality_distribution_metrics', info), axis=1)
+    data['quality_dist_file_pre_bqsr'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.dedup.MultipleMetrics.quality_distribution_metrics', info), axis=1)
+    data['hs_metrics_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.HsMetrics.txt', info), axis=1)
+    data['gc_bias_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.GcBiasMetrics.gc_bias_summary', info), axis=1)
+    data['binest_cov_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.binest.coverage.txt', info), axis=1)
     data['type'] = data.apply(lambda row: get_type(row.sample_id, info), axis=1)
     out_prefix = os.path.join(info.out_dir, 'compbio/QC')
     pipe.library = info.library
@@ -276,7 +290,11 @@ def run_reports(info):
     '''
         Function to run test workflow for Reports from kancero.
     '''
-    pipeline_steps = []
+    pipeline_steps = info.pipeline_steps
+    if len(pipeline_steps) == 0:
+        info.resolve = True
+    else:
+        info.resolve = False
     #  ===============
     #  build reformat
     #  ===============
@@ -300,7 +318,7 @@ def run_reports(info):
                                          pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     info.record_job_ids()
-    return True
+    return info
 
 
 
