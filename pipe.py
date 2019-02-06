@@ -65,7 +65,10 @@ def make_pipelines(info, pipe_segment,
     if pipe_segment in info.run_steps:
         info.chain_name = pipe_segment
         info.pipe_name = pipe_segment
-        info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '.txt'
+        if sample:
+            info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '_' + sample + '.txt'
+        else:
+            info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '.txt'
         with open(info.qsub_commands_file, 'w') as qsub_commands:
             pass
         cores = str(info.cores)
@@ -88,6 +91,7 @@ def make_pipelines(info, pipe_segment,
         # =================================
         new_pipe = Pipe(pipeline_steps=pipeline_steps,
                         prior_segements=prior_segements,
+                        old_pipeline_steps=info.pipeline_steps,
                         sample=sample,
                         info=info)
         # =================================
@@ -157,26 +161,22 @@ class Pipe(object):
         self.pipeline_steps = pipeline_steps
         self.prior_segements = prior_segements
         self.old_pipeline_steps = old_pipeline_steps
+        if self.sample:
+            self.file_prefix = self.pipe_name + '_' + self.sample
+        else:
+            self.file_prefix = self.pipe_name
         if self.wait_for == None:
             self.wait_for = []
         #  ========================
         #  V6+ handling of wait for
         #  ========================
-        if self.sample in info.pair_names:
-            normal = info.pair_info[self.sample].normal
-            tumor = info.pair_info[self.sample].tumor
-            self.old_pipeline_steps_sample = list(set([pipeline_step for pipeline_step in
-                                                       self.pipeline_steps
-                                                       if pipeline_step.sample in [tumor, normal, self.sample] or
-                                                       self.sample == False]))
-        else:
-            self.old_pipeline_steps_sample = list(set([pipeline_step for pipeline_step in
-                                                       self.pipeline_steps if pipeline_step.sample == self.sample or
-                                                       self.sample == False]))
-        self.old_pipeline_steps = list(set([pipeline_step for pipeline_step in
-                                       self.old_pipeline_steps_sample if pipeline_step.job_id != '' and
-                                       pipeline_step.chain_name in self.prior_segements]))
-        self.wait_for += get_wait_for(self.old_pipeline_steps)
+        self.wait_for += get_wait_for(self.pipeline_steps, info=info,
+                                      prior_segements=self.prior_segements,
+                                      sample=self.sample)
+        if old_pipeline_steps:
+            self.wait_for += get_wait_for(self.old_pipeline_steps, info=info,
+                                          prior_segements=self.prior_segements,
+                                          sample=self.sample)
         self.script = script
         self.log_dir = self.out_dir + '/compbio/logs/'
         self.qsub_out_err = self.log_dir
@@ -217,7 +217,7 @@ class Pipe(object):
                                                    additional_args=[],
                                                    logfile=self.qsub_out_err,
                                                    cores=self.cores,
-                                                   job_name=self.pipe_name,
+                                                   job_name=self.file_prefix,
                                                    h_vmem=self.h_vmem,
                                                    wait_for=self.wait_for,
                                                    q_project=self.q_project,
@@ -236,7 +236,7 @@ class Pipe(object):
                                              logfile=self.qsub_out_err,
                                              wait_for=self.wait_for,
                                              cores=self.cores,
-                                             job_name=self.pipe_name,
+                                             job_name=self.file_prefix,
                                              h_vmem=self.h_vmem,
                                              q_project=self.q_project,
                                              sync='no',
@@ -267,20 +267,35 @@ class Pipe(object):
         return(self.pipeline_steps)
 
 
-def get_wait_for(pipeline_steps, id=False, testing=False):
+def get_wait_for(pipeline_steps, id=False, info=False, prior_segements=False, sample=False, testing=False):
     '''
         Get job_ids from all prior steps in pipeline that have a job id 
         (i.e. submitted steps).
         If a pipeline id is provided only prior steps with matching pipeline 
         ids will be checked for job ids.
     '''
-    if id:
-        job_ids = list(set([ pipeline_step.job_id for pipeline_step in
-                            pipeline_steps if pipeline_step.job_id != '' and
-                            pipeline_step.id == id]))
+    if not prior_segements:
+        prior_segements = []
+    # match job to sample
+    if sample in info.pair_names:
+        normal = info.pair_info[sample].normal
+        tumor = info.pair_info[sample].tumor
+        pipeline_steps_sample = list(set([pipeline_step for pipeline_step in
+                                                   pipeline_steps
+                                                   if pipeline_step.sample in [tumor, normal, sample] or
+                                                   sample == False]))
     else:
-        job_ids = list(set([ pipeline_step.job_id for pipeline_step in
-                            pipeline_steps if pipeline_step.job_id != '']))
+        pipeline_steps_sample = list(set([pipeline_step for pipeline_step in
+                                                   pipeline_steps if pipeline_step.sample == sample or
+                                                   sample == False]))
+    # filter non-job_id steps and match job to prior segments for this step
+    old_pipeline_steps = list(set([pipeline_step for pipeline_step in
+                                   pipeline_steps_sample if pipeline_step.job_id != '' and
+                                   pipeline_step.chain_name in prior_segements]))
+    # match id if available
+    job_ids = list(set([ pipeline_step.job_id for pipeline_step in
+                        old_pipeline_steps if pipeline_step.id == id or
+                        not id]))
     return job_ids
 
 
