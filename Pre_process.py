@@ -58,8 +58,8 @@ def run_alignment(info):
             #  prep_flowcell
             #  ===============
             pipeline_steps = []
-            info.pipe_name = 'prep_flowcell_' + sample
-            info.run_steps.append(info.pipe_name)
+            info.pipe_name = 'prep_flowcell'
+#            info.run_steps.append(info.pipe_name)
             info.cores = '4'
             if info.library == 'WGS':# filter bam was reporting mem issues at 40G
                 info.h_vmem = '60G'
@@ -74,8 +74,8 @@ def run_alignment(info):
             #  ===============
             #  build merge
             #  ===============
-            info.pipe_name = 'merge_' + sample
-            info.run_steps.append(info.pipe_name)
+            info.pipe_name = 'merge'
+#            info.run_steps.append(info.pipe_name)
             if info.gatk == 'gatk4':
                 info.cores = '2'
             else:
@@ -83,13 +83,13 @@ def run_alignment(info):
             info.h_vmem = '100G' # 60G failed too frequently
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                  filenamer=sample_merge_pipe,
-                                                 prior_segements=['prep_flowcell_' + sample],
+                                                 prior_segements=['prep_flowcell'],
                                                  sample=sample,
                                                  pipeline_steps=pipeline_steps)
         all_sample_pipeline_steps += pipeline_steps
     info.pipeline_steps = all_sample_pipeline_steps
     job_ids = info.record_job_ids()
-    return job_ids
+    return info
 
 
 def get_rg(sample, index, flowcell, lane, reference):

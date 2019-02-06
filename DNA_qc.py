@@ -33,66 +33,24 @@ import Contamination
 # =================================
 parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__)))
 
-
-#def make_pipelines(info, pipe_segment,
-#                   filenamer,
-#                   pipeline_steps,
-#                   prior_segements=None,
-#                   validate_pipeline=True):
-#    '''
-#        Creates one pipeline pipe_segment
-#        (one step or series of steps)
-#        if pipe_segment in runsteps.
-#        If not a dry run then will only
-#        validate the pipeline and end.
-#        Note: set h_vmem, cores in info first
-#    '''
-#    # =================================
-#    # Run segment
-#    # =================================
-#    if pipe_segment in info.run_steps:
-#        info.chain_name = pipe_segment
-#        info.pipe_name = pipe_segment
-#        info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '.txt'
-#        with open(info.qsub_commands_file, 'w') as qsub_commands:
-#            pass
-#        pipe.cores = str(info.cores)
-#        pipe.h_vmem = str(info.h_vmem)
-#        pipeline_steps, components = filenamer(pipeline_steps=pipeline_steps,
-#                                               info=info)
-#        if validate_pipeline:
-#            pipe.validate_pipeline(pipeline_steps)
-#            sys.stdout.write('# pipeline validated\n')
-#        # =================================
-#        # Create object to run
-#        # =================================
-#        new_pipe = pipe.Pipe(pipeline_steps=pipeline_steps,
-#                             prior_segements=prior_segements,
-#                             info=info)
-#        # =================================
-#        # Submit jobs (updates job ids)
-#        # =================================
-#        pipeline_steps = new_pipe.submit(components=components)
-#    return pipeline_steps
-
-
 def run_qc(info):
     '''
         Create the complete QC pipeline. If not a dry run then will only 
         validate the pipeline and end
     '''
-    pipeline_steps = []
+    pipeline_steps = info.pipeline_steps # add any previous steps
     for sample in set(info.samples):
+        prior_segements = ['prep_flowcell', 'merge']
         #  ===============
         #  build QC
         #  ===============
-        info.pipe_name = 'dna_qc_' + sample
+        info.pipe_name = 'dna_qc'
         info.cores = 4
     #    info.h_vmem = '30G'
         info.h_vmem = '40G'
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment='dna_qc',
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=sample_qc,
-                                             prior_segements=[],
+                                             prior_segements=prior_segements,
                                              sample=sample,
                                              pipeline_steps=pipeline_steps)
         #  ===============
@@ -102,16 +60,16 @@ def run_qc(info):
                 and info.genome_templates[info.reference]['gnomad_biallelic'] != '':
             qc_json_templates_file = info.json_templates_file
             info.json_templates_file = 'config/Contamination.json' # GATK4
-            info.pipe_name = 'calculate_contamination_' + sample
-            pipeline_steps = pipe.make_pipelines(info, pipe_segment='calculate_contamination',
+            info.pipe_name = 'calculate_contamination'
+            pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                  filenamer=Contamination.calculate_contam_single,
-                                                 prior_segements=[],
+                                                 prior_segements=prior_segements,
                                                  sample=sample,
                                                  pipeline_steps=pipeline_steps)
             info.json_templates_file = qc_json_templates_file # reset step template
     info.pipeline_steps = pipeline_steps
     info.record_job_ids()
-    return True
+    return info
 
 
 def sample_qc(pipeline_steps, info, sample):
