@@ -57,6 +57,7 @@ import SlideDeck
 import Report
 import QC_report
 import pipe
+import getpass
 parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__)))
 util_dir = os.path.abspath(parent_dir + '/util')
 sys.path.append(util_dir)
@@ -1002,7 +1003,7 @@ def qc_command(args, about, genomes):
         if args['library'] == 'Exome':
             info.interval_list = about.interval_list_file
             info.padding = str(about.padding)
-        run_steps = ['dna_qc','calculate_contamination', 'reformat_qc']
+        run_steps = ['dna_qc','calculate_contamination', 'reformat_qc', 'create_reports']
         info = pipe.Project(pipeline_steps=[],
                                     pipe_name='',
                                     out_dir=about.out_dir,
@@ -1025,7 +1026,22 @@ def qc_command(args, about, genomes):
                                     testing=False)
         info.json_templates_file = 'config/dna_qc_beta.json' # GATK4.0
         info.new_bam = False
-        DNA_qc.run_qc(info) # start QC
+        info = DNA_qc.run_qc(info) # start QC
+	info.project_name = os.path.basename(about.project)
+	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+	with open(analysts_file) as analysts_json:
+		analysts = json.load(analysts_json)
+	default_name = ''.join([getpass.getuser()[0].upper(),
+				' ',
+				getpass.getuser()[1].upper(),
+				getpass.getuser()[2:]])
+        info.analyst = analysts.get(getpass.getuser(), default_name)
+	if info.genome_templates[info.reference]['organism'] != 'Human':
+        	info.no_autocorrelation = True
+	else:
+		info.no_autocorrelation = False
+	info.json_templates_file = 'config/QC_report.json'
+        info = QC_report.run_reports(info)
     elif 'contamination' == args['qc_menu']:
         about.genome, args = choose(genomes.keys(), args, 'genome',
                                     driverless=args['driverless'])
@@ -1055,7 +1071,7 @@ def qc_command(args, about, genomes):
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
-        Contamination.run_pipeline(info)
+        info = Contamination.run_pipeline(info)
     elif 'post-calling' == args['qc_menu']:
         # ===================
         # Fill-in if needed
@@ -1622,6 +1638,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.project_name = args['project_name']
         info.analyst = args['analyst']
         info.no_autocorrelation = args['no_autocorrelation']
+	info.run_steps = ['reformat_qc', 'create_reports']
         info = QC_report.run_reports(info)
     elif 'slide_deck' == args['pipeline_menu']:
         run_steps = ['slide_deck']
@@ -1720,7 +1737,9 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.pair_info[pair_name].tumor_final_bam = caller_info.pair_info[pair_name].tumor_final_bam
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
+	info.run_steps = ['merge_callers', 'merge_chroms', 'annotate', 'deliver']
         info = Post_process.run_pipeline(info)
+	info.run_steps = ['reformat_qc', 'create_reports']
 	info = Report.run_reports(info)
         # ========================
         # Arrange porting requirments doc
@@ -1767,7 +1786,9 @@ def pipeline_execute(args, about, genomes, pipelines):
                             need_bams=True,
                             testing=False)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
+	info.run_steps = ['merge_callers', 'merge_chroms', 'annotate', 'deliver']
         info = Post_process.run_pipeline(info)
+	info.run_steps = ['create_reports']
 	info = Report.run_reports(info)
         # ========================
         # Arrange porting requirments doc
@@ -1855,6 +1876,21 @@ def pipeline_execute(args, about, genomes, pipelines):
                           'reformat_qc']
         info.new_bam = True
         info = DNA_qc.run_qc(info) # start QC
+	info.project_name = os.path.basename(about.project)
+	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+	with open(analysts_file) as analysts_json:
+		analysts = json.load(analysts_json)
+	default_name = ''.join([getpass.getuser()[0].upper(),
+				' ',
+				getpass.getuser()[1].upper(),
+				getpass.getuser()[2:]])
+        info.analyst = analysts.get(getpass.getuser(), default_name)
+	if info.genome_templates[info.reference]['organism'] != 'Human':
+        	info.no_autocorrelation = True
+	else:
+		info.no_autocorrelation = False
+	info.json_templates_file = 'config/QC_report.json'
+	info.run_steps = ['reformat_qc', 'create_reports']
         info = QC_report.run_reports(info)
         # ========================
         # Arange porting requirments doc
