@@ -610,7 +610,7 @@ def parse_args():
     # Run a pipeline slide deck
     # ====================================
     pipeline_slide_deck = pipeline_sub.add_parser('slide_deck',
-                                           help='Make a slide deck for a project.',
+                                           help='Make a slide deck for a v5B project.',
                                            parents=[parent_parser_project_info,
                                                     parent_parser_pipeline_beta,
                                                     parent_parser_target_info])
@@ -785,7 +785,7 @@ def parse_args():
     # Filter variants menu
     # ====================================
     pipeline_filter = pipeline_sub.add_parser('filter-variants',
-                                              help='Run postprocess_CALLER '
+                                              help='MISSING: Run postprocess_CALLER '
                                               'scripts: CALLER.vcf -> '
                                               'CALLER.filtered.vcf',
                                               parents=[parent_parser_project_info,
