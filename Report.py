@@ -39,13 +39,28 @@ import getpass
 
 def resolve(file, info):
     '''
-        Locate file if possible.
-        '''
-    file = info.resolve_input_path([file], fast=True)
-    if not file:
-        return 'NA'
-    return file[0]
+        Locate file if possible. Skip if this runs as part of an
+        entire pipeline (then default filename should work)
+    '''
+    if info.resolve:
+        file = info.resolve_input_path([file], fast=True)
+        if not file:
+            return 'NA'
+        return file[0]
+    return file
 
+
+def get_dir(info, pair_name):
+    '''
+        Get sample dir if pipeline started earlier and
+        VCFs are in the current output directory. Alternately,
+        get the VCFs from the current input directory.
+        '''
+    if info.resolve:
+        sample_dir = info.pair_info[pair_name].sample_dir_in[0]
+    else:
+        sample_dir = info.pair_info[pair_name].sample_dir[0]
+    return sample_dir
 
 
 def make_manifest(info, pair_name):
@@ -90,7 +105,7 @@ def make_manifest(info, pair_name):
     # VCF files
     # ========================
     original_json_templates_file = info.json_templates_file
-    vcf_prefix = info.project + '/compbio/Somatic_analysis/' + tumor + '--' + normal
+    vcf_prefix = get_dir(info, pair_name)
     info.json_templates_file = 'config/PipelineSNV_beta.json'
     # ========================
     # strelka2
@@ -215,6 +230,10 @@ def run_reports(info):
     '''
     for pair_name in set(info.pair_names):
         pipeline_steps = info.pipeline_steps
+        if len(pipeline_steps) == 0:
+            info.resolve = True
+        else:
+            info.resolve = False
         info.pipe_name = 'create_reports'
         info.cores = 1
         info.h_vmem = '24G'
