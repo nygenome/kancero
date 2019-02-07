@@ -59,6 +59,7 @@ def resolve(file, info):
         file = info.resolve_input_path([file], fast=True)
         if not file:
             return 'NA'
+        return file[0]
     return file
 
 
@@ -105,7 +106,7 @@ def make_manifest(info, project_name):
         try:
             info.analyst = analysts[analyst]['name']
         except KeyError:
-            log.error('Unknown analyst. Pleas use --analyst flag')
+            log.error('Unknown analyst. Please use --analyst flag')
             sys.exit(0)
     report_info['analyst'] = info.analyst
     # ========================
@@ -176,6 +177,7 @@ def sample_reformat(pipeline_steps, info):
         data['depth_of_coverage_exome_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.DepthOfCoverage.sample_summary', info), axis=1)
     data['flagstat_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.FlagStat.txt', info), axis=1)
     data['alignment_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.MultipleMetrics.alignment_summary_metrics', info), axis=1)
+
     data['insert_size_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.MultipleMetrics.insert_size_metrics', info), axis=1)
     data['qual_by_cycle_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.MultipleMetrics.quality_by_cycle_metrics', info), axis=1)
     data['qual_by_cycle_file_pre_bqsr'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.dedup.MultipleMetrics.quality_by_cycle_metrics', info), axis=1)
