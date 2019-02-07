@@ -533,6 +533,7 @@ def lumpy(info, pipeline_steps, sample):
         Make array jobs for lumpy.
     '''
     pipe.cores = str(info.cores)
+    pipe.h_vmem = str(info.h_vmem)
     pair_name = sample
     #  =================
     #  SKIP MAKING PRELIM FILES FOR LUMPY IF EXOME
@@ -1016,6 +1017,7 @@ def manta(info, pipeline_steps, sample):
         Make array jobs for manta.
     '''
     pipe.cores = str(info.cores)
+    pipe.h_vmem = str(info.h_vmem)
     pair_name = sample
     manta_version = info.get_software_version('manta_wgs')
     tool = 'manta'
