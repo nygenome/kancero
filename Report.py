@@ -39,13 +39,28 @@ import getpass
 
 def resolve(file, info):
     '''
-        Locate file if possible.
-        '''
-    file = info.resolve_input_path([file], fast=True)
-    if not file:
-        return 'NA'
-    return file[0]
+        Locate file if possible. Skip if this runs as part of an
+        entire pipeline (then default filename should work)
+    '''
+    if info.resolve:
+        file = info.resolve_input_path([file], fast=True)
+        if not file:
+            return 'NA'
+        return file[0]
+    return file
 
+
+def get_dir(info, pair_name):
+    '''
+        Get sample dir if pipeline started earlier and
+        VCFs are in the current output directory. Alternately,
+        get the VCFs from the current input directory.
+        '''
+    if info.resolve:
+        sample_dir = info.pair_info[pair_name].sample_dir_in[0]
+    else:
+        sample_dir = info.pair_info[pair_name].sample_dir[0]
+    return sample_dir
 
 
 def make_manifest(info, pair_name):
@@ -90,7 +105,7 @@ def make_manifest(info, pair_name):
     # VCF files
     # ========================
     original_json_templates_file = info.json_templates_file
-    vcf_prefix = info.project + '/compbio/Somatic_analysis/' + tumor + '--' + normal
+    vcf_prefix = get_dir(info, pair_name)
     info.json_templates_file = 'config/PipelineSNV_beta.json'
     # ========================
     # strelka2
@@ -153,59 +168,59 @@ def write_report_config(report_info, create_reports_json):
 #######################################
 
 
-def create_reports(info, pipeline_steps):
+def create_reports(info, pipeline_steps, sample):
     '''
         Make array jobs for create_reports.
     '''
+    pair_name = sample
     tool = 'create_reports'
     type = 'create_reports'
     pipe.reference = info.reference
     pipe.parent = [info.parent_dir]
     pipe.pipeline_version = info.pipeline_version
     reports_out_dir = info.out_dir + '/compbio/Reports'
-    for pair_name in set(info.pair_names):
-        step_names = []
-        # ========================
-        # Make working directory
-        # ========================
-        reports_tmp_dir = info.out_dir + '/compbio/Reports/tmp/' + pair_name + '/'
-        if not os.path.isdir(reports_tmp_dir):
-            os.makedirs(reports_tmp_dir, 0770)
-        pipe.reports_tmp_dir = [reports_tmp_dir]
-        # ========================
-        # Make file manifests
-        # ========================
-        pipe.create_reports_json = [reports_tmp_dir + '/report_somatic.json']
-        report_info = make_manifest(info, pair_name)
-        write_report_config(report_info, pipe.create_reports_json)
-        # ========================
-        # Organize input
-        # ========================
-        pipe.create_reports_template = [os.path.join(info.parent_dir,
-                                                    'reports/report_somatic.pmd')]
-        pipe.local_create_reports_template = [reports_out_dir + '/' + pair_name
-                                              + '_v'  + pipe.pipeline_version
-                                              + '.pmd']
-        step_names.append('copy')
-        # ========================
-        # Make sample reports
-        # ========================
-        pipe.report = [os.path.join(reports_out_dir + '/' + pair_name
-                                   + '_'  + pipe.pipeline_version
-                                   + '.html')]
-        pipe.filtered_calls_fig = [os.path.join(reports_out_dir + '/figures/' + pair_name
-                                                + '_'  + pipe.pipeline_version
-                                                + '_filtered_calls_1.png')]
-        pipe.passing_calls_fig = [os.path.join(reports_out_dir + '/figures/' + pair_name
-                                              + '_'  + pipe.pipeline_version
-                                              + '_passing_calls_1.png')]
-        pipe.raw_calls_fig = [os.path.join(reports_out_dir + '/figures/' + pair_name
+    step_names = []
+    # ========================
+    # Make working directory
+    # ========================
+    reports_tmp_dir = info.out_dir + '/compbio/Reports/tmp/' + pair_name + '/'
+    if not os.path.isdir(reports_tmp_dir):
+        os.makedirs(reports_tmp_dir, 0770)
+    pipe.reports_tmp_dir = [reports_tmp_dir]
+    # ========================
+    # Make file manifests
+    # ========================
+    pipe.create_reports_json = [reports_tmp_dir + '/report_somatic.json']
+    report_info = make_manifest(info, pair_name)
+    write_report_config(report_info, pipe.create_reports_json)
+    # ========================
+    # Organize input
+    # ========================
+    pipe.create_reports_template = [os.path.join(info.parent_dir,
+                                                'reports/report_somatic.pmd')]
+    pipe.local_create_reports_template = [reports_out_dir + '/' + pair_name
+                                          + '_v'  + pipe.pipeline_version
+                                          + '.pmd']
+    step_names.append('copy')
+    # ========================
+    # Make sample reports
+    # ========================
+    pipe.report = [os.path.join(reports_out_dir + '/' + pair_name
+                               + '_'  + pipe.pipeline_version
+                               + '.html')]
+    pipe.filtered_calls_fig = [os.path.join(reports_out_dir + '/figures/' + pair_name
+                                            + '_'  + pipe.pipeline_version
+                                            + '_filtered_calls_1.png')]
+    pipe.passing_calls_fig = [os.path.join(reports_out_dir + '/figures/' + pair_name
                                           + '_'  + pipe.pipeline_version
-                                          + '_raw_calls_1.png')]
-        step_names.append('report')
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
-                                          info=info)
+                                          + '_passing_calls_1.png')]
+    pipe.raw_calls_fig = [os.path.join(reports_out_dir + '/figures/' + pair_name
+                                      + '_'  + pipe.pipeline_version
+                                      + '_raw_calls_1.png')]
+    step_names.append('report')
+    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      sample=pair_name,
+                                      info=info)
     return pipeline_steps, len(set(info.pair_names))
 
 
@@ -213,17 +228,27 @@ def run_reports(info):
     '''
         Function to run test workflow for Reports from kancero.
     '''
-    pipeline_steps = []
-    info.pipe_name = 'create_reports'
-    info.cores = 1
-    info.h_vmem = '24G'
-    pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
-                                         filenamer=create_reports,
-                                         prior_segements=[],
-                                         pipeline_steps=pipeline_steps)
-    info.pipeline_steps = pipeline_steps
-    info.record_job_ids()
-    return True
+    for pair_name in set(info.pair_names):
+        pipeline_steps = info.pipeline_steps
+        if len(pipeline_steps) == 0:
+            info.resolve = True
+        else:
+            info.resolve = False
+        info.pipe_name = 'create_reports'
+        info.cores = 1
+        info.h_vmem = '24G'
+        prior_segements = ['strelka2', 'lancet', 'lancet_post', 'manta', 'facets', 'excavator2',
+                           'lancet_wgs', 'lancet_post_wgs', 'svaba,mutect2', 'mutect2_post',
+                           'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter',
+                           'bicseq2', 'optitype', 'kourami']
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
+                                             filenamer=create_reports,
+                                             prior_segements=prior_segements,
+                                             sample=pair_name,
+                                             pipeline_steps=pipeline_steps)
+        info.pipeline_steps = pipeline_steps
+        info.record_job_ids()
+    return info
 
 
 

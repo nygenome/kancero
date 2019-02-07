@@ -113,7 +113,7 @@ def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None, j
         if isinstance(wait_for, list):
             jobs = [wait for wait in wait_for if wait != '']
             if len(jobs) > 0:
-                wait_for = ",".join(jobs)
+                wait_for = ",".join(set(jobs))
             else:
                 wait_for = '{}'
         wait_for = "-hold_jid " + wait_for
@@ -244,7 +244,7 @@ def submit_array_job(script, arg_list,
     if not wait_for == '{}':
         jobs = [wait for wait in wait_for if wait != '']
         if len(jobs) > 0:
-            wait_for = ",".join(jobs)
+            wait_for = ",".join(set(jobs))
         else:
             wait_for = '{}'
 

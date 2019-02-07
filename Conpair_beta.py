@@ -36,47 +36,6 @@ import datetime
 ##########################################################################
 
 
-def make_pipelines(info, pipe_segment,
-                   filenamer,
-                   pipeline_steps,
-                   prior_segements=None,
-                   validate_pipeline=True):
-    '''
-        Creates one pipeline pipe_segment
-        (one step or series of steps) 
-        if pipe_segment in runsteps.
-        If not a dry run then will only
-        validate the pipeline and end.
-        Note: set h_vmem, cores in info first
-    '''
-    # =================================
-    # Run segment
-    # =================================
-    if pipe_segment in info.run_steps:
-        info.chain_name = pipe_segment
-        info.pipe_name = pipe_segment
-        info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '.txt'
-        with open(info.qsub_commands_file, 'w') as qsub_commands:
-            pass
-        pipe.cores = str(info.cores)
-        pipe.h_vmem = str(info.h_vmem)
-        pipeline_steps, components = filenamer(pipeline_steps=pipeline_steps,
-                                               info=info)
-        if validate_pipeline:
-            pipe.validate_pipeline(pipeline_steps)
-            sys.stdout.write('# pipeline validated\n')
-        # =================================
-        # Create object to run
-        # =================================
-        new_pipe = pipe.Pipe(pipeline_steps=pipeline_steps,
-                             prior_segements=prior_segements,
-                             info=info)
-        # =================================
-        # Submit jobs (updates job ids)
-        # =================================
-        pipeline_steps = new_pipe.submit(components=components)
-    return pipeline_steps
-
 
 def prefix_mismatch_test(sample, chrom_list,
                          sample2, chrom_list2):
@@ -106,6 +65,8 @@ class Conpair_sample(pipe.Project):
     '''
     
     def __init__(self, about, args, run_steps):
+        if about.TN_file == '':
+            about.TN_file = False
         pipe.Project.__init__(self,
                               pipeline_steps=[],
                               pipe_name='',
@@ -188,7 +149,7 @@ class Conpair_sample(pipe.Project):
 #######################################
 
 
-def pileup(info, pipeline_steps):
+def pileup(info, pipeline_steps, sample):
     '''
         Make array jobs for pileups.
     '''
@@ -196,35 +157,34 @@ def pileup(info, pipeline_steps):
     type = 'conpair'
     conpair_version = info.get_software_version('verify_concordance_all')
     pileup_version = info.get_software_version('pileup')
-    for sample in set(info.samples):
-        step_names = ['pileup']
-        pipe.final_bam = info.sample_info[sample].final_bam
-        if not pipe.final_bam:
-            log.error('Tumor normal pairs file incorrect. No Bam file exists for :' + sample)
-            sys.exit(0)
-        pileup_dir = info.sample_info[sample].sample_dir[0] + '/tmp/pileup_' + pileup_version + '/output'
+    step_names = ['pileup']
+    pipe.final_bam = info.sample_info[sample].final_bam
+    if not pipe.final_bam:
+        log.error('Tumor normal pairs file incorrect. No Bam file exists for :' + sample)
+        sys.exit(0)
+    pileup_dir = info.sample_info[sample].sample_dir[0] + '/tmp/pileup_' + pileup_version + '/output'
+    # ========================
+    # Set variables for Conpair sample
+    # done in kancero Conpair_sample class
+    # ========================
+    if not 'sample_library' in info.__dict__:
         # ========================
-        # Set variables for Conpair sample
-        # done in kancero Conpair_sample class
+        # Set variables for Conpair project
         # ========================
-        if not 'sample_library' in info.__dict__:
-            # ========================
-            # Set variables for Conpair project
-            # ========================
-            info.sample_info[sample].marker_prefix = info.genome_templates[info.reference]['conpair']['marker']
-            info.sample_info[sample].reference_fa = info.reference_fa
-            info.sample_info[sample].library = info.library
-        # marker file
-        pipe.marker_file = [os.path.join(info.parent_dir, info.sample_info[sample].marker_prefix)]
-        # ========================
-        # Pile up sample
-        # ========================
-        pipe.reference_fa = info.sample_info[sample].reference_fa
-        pipe.pileup = [pileup_dir + '/' + sample + '.pileup.conpair-v.' + conpair_version + '.txt']
-        info.library = info.sample_info[sample].library
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=sample,
-                                          info=info)
+        info.sample_info[sample].marker_prefix = info.genome_templates[info.reference]['conpair']['marker']
+        info.sample_info[sample].reference_fa = info.reference_fa
+        info.sample_info[sample].library = info.library
+    # marker file
+    pipe.marker_file = [os.path.join(info.parent_dir, info.sample_info[sample].marker_prefix)]
+    # ========================
+    # Pile up sample
+    # ========================
+    pipe.reference_fa = info.sample_info[sample].reference_fa
+    pipe.pileup = [pileup_dir + '/' + sample + '.pileup.conpair-v.' + conpair_version + '.txt']
+    info.library = info.sample_info[sample].library
+    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      sample=sample,
+                                      info=info)
                         
     return pipeline_steps, len(set(info.samples))
 
@@ -247,77 +207,77 @@ def resolve_conpair_file(file_er, file_kancero, info):
 
 
 
-def conpair(info, pipeline_steps):
+def conpair(info, pipeline_steps, sample):
     '''
         Make array jobs for conpair.
     '''
+    pair_name = sample
     tool = 'conpair'
     type = 'conpair'
     conpair_version = info.get_software_version('verify_concordance_all')
     pileup_version = info.get_software_version('pileup')
     info.library = 'WGS'
-    for pair_name in set(info.pair_names):
-        step_names = []
-        tumor = info.pair_info[pair_name].tumor
-        normal = info.pair_info[pair_name].normal
-        if not 'sample_library' in info.__dict__:
-            info.sample_info[tumor].chrom_lengths = info.genome_templates[info.reference]['chrom_lengths']
-            info.sample_info[normal].chrom_lengths = info.genome_templates[info.reference]['chrom_lengths']
-        tumor_pileup_dir = info.pair_info[pair_name].tumor_dir[0] + '/tmp/pileup_' + pileup_version + '/output'
-        pipe.tumor_pileup = [tumor_pileup_dir + '/' + tumor + '.pileup.conpair-v.' + conpair_version + '.txt']
-        normal_pileup_dir = info.pair_info[pair_name].normal_dir[0] + '/tmp/pileup_' + pileup_version + '/output'
-        pipe.normal_pileup = [normal_pileup_dir + '/' + normal + '.pileup.conpair-v.' + conpair_version + '.txt']
-        # ========================
-        # fix sample prefix
-        # ========================
-        fix_sample = prefix_mismatch_test(tumor,
-                                          info.sample_info[tumor].chrom_lengths,
-                                          normal,
-                                          info.sample_info[normal].chrom_lengths)
-        if fix_sample:
-            if fix_sample == tumor:
-                pipe.pileup = pipe.tumor_pileup
-            elif fix_sample == normal:
-                pipe.pileup = pipe.normal_pileup
-            pipe.remove_col_prefix = os.path.join(info.parent_dir, 'util/remove_col_prefix.py')
-            step_names.append('remove_col_prefix')
-        # ========================
-        # run verify_concordance
-        # ========================
-        # text file (same for RNA and DNA)
-        marker_txt_prefix = info.genome_templates[info.reference]['conpair']['txt']
-        pipe.marker_text_file = [os.path.join(info.parent_dir, marker_txt_prefix)]
-        conpair_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool # out dir
-        pipe.conpair_dir = [info.parent_dir + '/Conpair/'] # script dir
-        # ========================
-        # all
-        # ========================
-        step_names.append('verify_concordance_all')
-        pipe.verify_concordance = pipe.conpair_dir[0] + '/scripts/verify_concordance.py'
-        pipe.concordance_all = [conpair_dir + '/' + pair_name + '.concordance.all.conpair-' + conpair_version + '.txt']
-        # ========================
-        # homozygous
-        # ========================
-        step_names.append('verify_concordance_homoz')
-        pipe.concordance_homoz = [conpair_dir + '/' + pair_name + '.concordance.homoz.conpair-' + conpair_version + '.txt']
-        if 'concordance_only' in info.__dict__:
-            # skip contamination only an option for conpair sample
-            if info.concordance_only:
-                pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                  sample=pair_name,
-                                                  info=info)
-                continue
-        # ========================
-        # contamination
-        # ========================
-        step_names.append('contamination')
-        pipe.contamination_tool = pipe.conpair_dir[0] + '/scripts/estimate_tumor_normal_contamination.py'
-        pipe.contamination = [conpair_dir + '/' + pair_name + '.contamination.conpair-' + conpair_version + '.txt']
-        pipe.precision = '0.001'
-        pipe.mmq = '10'
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
-                                          info=info)
+    step_names = []
+    tumor = info.pair_info[pair_name].tumor
+    normal = info.pair_info[pair_name].normal
+    if not 'sample_library' in info.__dict__:
+        info.sample_info[tumor].chrom_lengths = info.genome_templates[info.reference]['chrom_lengths']
+        info.sample_info[normal].chrom_lengths = info.genome_templates[info.reference]['chrom_lengths']
+    tumor_pileup_dir = info.pair_info[pair_name].tumor_dir[0] + '/tmp/pileup_' + pileup_version + '/output'
+    pipe.tumor_pileup = [tumor_pileup_dir + '/' + tumor + '.pileup.conpair-v.' + conpair_version + '.txt']
+    normal_pileup_dir = info.pair_info[pair_name].normal_dir[0] + '/tmp/pileup_' + pileup_version + '/output'
+    pipe.normal_pileup = [normal_pileup_dir + '/' + normal + '.pileup.conpair-v.' + conpair_version + '.txt']
+    # ========================
+    # fix sample prefix
+    # ========================
+    fix_sample = prefix_mismatch_test(tumor,
+                                      info.sample_info[tumor].chrom_lengths,
+                                      normal,
+                                      info.sample_info[normal].chrom_lengths)
+    if fix_sample:
+        if fix_sample == tumor:
+            pipe.pileup = pipe.tumor_pileup
+        elif fix_sample == normal:
+            pipe.pileup = pipe.normal_pileup
+        pipe.remove_col_prefix = os.path.join(info.parent_dir, 'util/remove_col_prefix.py')
+        step_names.append('remove_col_prefix')
+    # ========================
+    # run verify_concordance
+    # ========================
+    # text file (same for RNA and DNA)
+    marker_txt_prefix = info.genome_templates[info.reference]['conpair']['txt']
+    pipe.marker_text_file = [os.path.join(info.parent_dir, marker_txt_prefix)]
+    conpair_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool # out dir
+    pipe.conpair_dir = [info.parent_dir + '/Conpair/'] # script dir
+    # ========================
+    # all
+    # ========================
+    step_names.append('verify_concordance_all')
+    pipe.verify_concordance = pipe.conpair_dir[0] + '/scripts/verify_concordance.py'
+    pipe.concordance_all = [conpair_dir + '/' + pair_name + '.concordance.all.conpair-' + conpair_version + '.txt']
+    # ========================
+    # homozygous
+    # ========================
+    step_names.append('verify_concordance_homoz')
+    pipe.concordance_homoz = [conpair_dir + '/' + pair_name + '.concordance.homoz.conpair-' + conpair_version + '.txt']
+    if 'concordance_only' in info.__dict__:
+        # skip contamination only an option for conpair sample
+        if info.concordance_only:
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              info=info)
+            return pipeline_steps, len(set(info.pair_names))
+    # ========================
+    # contamination
+    # ========================
+    step_names.append('contamination')
+    pipe.contamination_tool = pipe.conpair_dir[0] + '/scripts/estimate_tumor_normal_contamination.py'
+    pipe.contamination = [conpair_dir + '/' + pair_name + '.contamination.conpair-' + conpair_version + '.txt']
+    pipe.precision = '0.001'
+    pipe.mmq = '10'
+    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      sample=pair_name,
+                                      info=info)
     return pipeline_steps, len(set(info.pair_names))
 
 
@@ -483,21 +443,25 @@ def run_conpair(info):
     info.pipe_name = 'pileup'
     info.cores = 1
     info.h_vmem = '18G'
-    pipeline_steps = make_pipelines(info, pipe_segment='pileup',
-                                    filenamer=pileup,
-                                    prior_segements=[],
-                                    pipeline_steps=pipeline_steps)
-    info.pipe_name = 'conpair'
-    info.cores = 1
-    info.h_vmem = '18G'
-    pipeline_steps = make_pipelines(info, pipe_segment='conpair',
-                                    filenamer=conpair,
-                                    prior_segements=['pileup'],
-                                    pipeline_steps=pipeline_steps)
+    for sample in set(info.samples):
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment='pileup',
+                                        filenamer=pileup,
+                                        prior_segements=[],
+                                        sample=sample,
+                                        pipeline_steps=pipeline_steps)
+    for pair_name in set(info.pair_names):
+        info.pipe_name = 'conpair'
+        info.cores = 1
+        info.h_vmem = '18G'
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment='conpair',
+                                        filenamer=conpair,
+                                        prior_segements=['pileup'],
+                                        sample=pair_name,
+                                        pipeline_steps=pipeline_steps)
     info.pipe_name = 'summary'
     info.cores = 1
     info.h_vmem = '4G'
-    pipeline_steps = make_pipelines(info, pipe_segment='summary',
+    pipeline_steps = pipe.make_pipelines(info, pipe_segment='summary',
                                     filenamer=summary,
                                     prior_segements=['pileup','conpair'],
                                     pipeline_steps=pipeline_steps)

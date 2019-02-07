@@ -57,6 +57,7 @@ import SlideDeck
 import Report
 import QC_report
 import pipe
+import getpass
 parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__)))
 util_dir = os.path.abspath(parent_dir + '/util')
 sys.path.append(util_dir)
@@ -154,8 +155,6 @@ def populate_about(about, args):
 #    if 'conpair_menu' not in args:  # conpair is basicaly 5th analysis
     if 'library' in args:
         about.update_library(args['library'])
-    if 'analyses' in args:
-        about.update_analyses(args['analyses'])
     if 'out_dir' in args:
         about.out_dir = args['out_dir']
     if 'pipeline_name' in args and args['pipeline_name'] is not None:
@@ -188,7 +187,7 @@ def use_about(about, args):
                                 "entire record or explicitly define the flag value "
                                 "at the commandline.".format(flag,
                                                              about.__dict__[flag]))
-                    args[flag] = about.__dict__[flag]
+                    args[flag] = about.__dict__[flag]	
     return(args)
 
 
@@ -196,7 +195,7 @@ def write_about(about):
     '''
         Write a timestamped shelve file to the project's log directory.
         This file can be loaded whenever the project is worked on again.
-        '''
+        '''	
     from time import strftime  # custom module
     from datetime import datetime, timedelta
     time_stamp = strftime("%Y-%m-%dT%H:%M:%S")
@@ -208,7 +207,7 @@ def write_about(about):
         os.remove(shelf_file)
     about_shelf = shelve.open(shelf_file)
     about_shelf[about.project] = about
-    about_shelf.close()
+    about_shelf.close()	
     return(shelf_file)
 # ====================================
 # Sanity check runs
@@ -254,7 +253,7 @@ def yes_no_continue_exit(driverless=False):
     '''
         Simple pre-evaluate/review-before-next step menu. Skipped if driverless
         option is used.
-    '''
+    '''	
     if driverless:
         pass
     else:
@@ -609,7 +608,7 @@ def parse_args():
     # Run a pipeline slide deck
     # ====================================
     pipeline_slide_deck = pipeline_sub.add_parser('slide_deck',
-                                           help='Make a slide deck for a project.',
+                                           help='Make a slide deck for a v5B project.',
                                            parents=[parent_parser_project_info,
                                                     parent_parser_pipeline_beta,
                                                     parent_parser_target_info])
@@ -784,7 +783,7 @@ def parse_args():
     # Filter variants menu
     # ====================================
     pipeline_filter = pipeline_sub.add_parser('filter-variants',
-                                              help='Run postprocess_CALLER '
+                                              help='MISSING: Run postprocess_CALLER '
                                               'scripts: CALLER.vcf -> '
                                               'CALLER.filtered.vcf',
                                               parents=[parent_parser_project_info,
@@ -810,9 +809,6 @@ def parse_args():
                              default=False)
     conpair_project.add_argument('--genome')
     conpair_project.add_argument('--TN_file')
-    conpair_project.add_argument('--analyses',
-                             choices=['CONPAIR'],
-                             nargs='*', required=False, default='CONPAIR')
     conpair_project.add_argument('--q_project',
                                  help='Project name for cluster',
                                  default='compbio')
@@ -828,13 +824,15 @@ def parse_args():
                               default=False)
     conpair_summary.add_argument('--genome')
     conpair_summary.add_argument('--TN_file')
-    conpair_summary.add_argument('--analyses',
-                                choices=['CONPAIR'],
-                                nargs='*', required=False, default='CONPAIR')
     conpair_sample = conpair_sub.add_parser('sample',
                                             help='Run Conpair on a RNA or DNA '
-                                            'sample',
-                                            parents=[parent_parser_project])
+                                            'sample')
+    conpair_sample.add_argument('--genome',
+                                choices=['Human_GRCh37',
+                                         'Human_GRCh37_decoy',
+                                         'Human_GRCh37_external',
+                                         'Human_GRCh38_external',
+                                         'Human_GRCh38_full_analysis_set_plus_decoy_hla'])
     conpair_sample.add_argument('--sample', dest='sample',
                                 help='first sample to compare with',
                                 required=True)
@@ -856,17 +854,12 @@ def parse_args():
     conpair_sample.add_argument('--out_dir',
                              help='Project name for output on cluster',
                              default=False)
-    conpair_sample.add_argument('--genome')
     conpair_sample.add_argument('--rna_genome')
     conpair_sample.add_argument('--q_project',
                                 help='Project name for cluster',
                                 default='compbio')
     conpair_sample.add_argument('--concordance_only', default=False,
                                 action='store_true')
-    conpair_sample.add_argument('--analyses',
-                                choices=['CONPAIR'],
-                                nargs='*', required=False, default='CONPAIR')
-
     conpair_CA = conpair_sub.add_parser('CA',
                                         help='Run Conpair on a Cancer Alliance'
                                         ' directory structure (WGS, Exome,'
@@ -881,8 +874,6 @@ def parse_args():
     conpair_CA.add_argument('--q_project',
                             help='Project name for cluster',
                             default='compbio')
-    conpair_CA.add_argument('--analyses', choices=['CONPAIR'], nargs='*',
-                            required=False, default='CONPAIR')
     args_namespace = parser.parse_args()
     if not args_namespace.not_colorized:
         from util import Colorer
@@ -1002,7 +993,7 @@ def qc_command(args, about, genomes):
         if args['library'] == 'Exome':
             info.interval_list = about.interval_list_file
             info.padding = str(about.padding)
-        run_steps = ['dna_qc','calculate_contamination', 'reformat_qc']
+        run_steps = ['dna_qc','calculate_contamination', 'reformat_qc', 'create_reports']
         info = pipe.Project(pipeline_steps=[],
                                     pipe_name='',
                                     out_dir=about.out_dir,
@@ -1025,7 +1016,22 @@ def qc_command(args, about, genomes):
                                     testing=False)
         info.json_templates_file = 'config/dna_qc_beta.json' # GATK4.0
         info.new_bam = False
-        DNA_qc.run_qc(info) # start QC
+        info = DNA_qc.run_qc(info) # start QC
+	info.project_name = os.path.basename(about.project)
+	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+	with open(analysts_file) as analysts_json:
+		analysts = json.load(analysts_json)
+	default_name = ''.join([getpass.getuser()[0].upper(),
+				' ',
+				getpass.getuser()[1].upper(),
+				getpass.getuser()[2:]])
+        info.analyst = analysts.get(getpass.getuser(), default_name)
+	if info.genome_templates[info.reference]['organism'] != 'Human':
+        	info.no_autocorrelation = True
+	else:
+		info.no_autocorrelation = False
+	info.json_templates_file = 'config/QC_report.json'
+        info = QC_report.run_reports(info)
     elif 'contamination' == args['qc_menu']:
         about.genome, args = choose(genomes.keys(), args, 'genome',
                                     driverless=args['driverless'])
@@ -1055,7 +1061,7 @@ def qc_command(args, about, genomes):
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
-        Contamination.run_pipeline(info)
+        info = Contamination.run_pipeline(info)
     elif 'post-calling' == args['qc_menu']:
         # ===================
         # Fill-in if needed
@@ -1127,8 +1133,7 @@ def delivery_command(args,about, genomes, all_project_managers):
                                                   rejected_question,
                                                   driverless=args['driverless'])
         if 'excavator_fastacalls' not in args or args['excavator_fastacalls'] == None or about.excavator_fastacalls == '':
-            if args['library'] == 'Exome' and \
-                'CNV' in args['analyses']:
+            if args['library'] == 'Exome':
                 excavator_options = ['Don\'t deliver Excavator '
                                   'FastCallResults (standard)',
                                  'Deliver Excavator FastCallResults?']
@@ -1179,7 +1184,7 @@ def conpair_command(args, about, genomes, rna_genomes):
         sys.exit(1)
     args['q_project'], args = choose(available_projects, args, 'q_project',
                                      driverless=args['driverless'])
-    about.TN_file = get_TN_file(args, about.project)
+    #about.TN_file = get_TN_file(args, about.project)
     if args['conpair_menu'] == "sample":
         if args['sample_library'] == 'RNA' or \
                 args['sample2_library'] == 'RNA':
@@ -1598,7 +1603,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.project_name = args['project_name']
         info.analyst = args['analyst']
-        Report.run_reports(info)
+        info = Report.run_reports(info)
     elif 'create-qc-reports-beta' == args['pipeline_menu']:
         run_steps = ['reformat_qc', 'create_reports']
         info = pipe.Project(pipeline_steps=[],
@@ -1622,7 +1627,8 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.project_name = args['project_name']
         info.analyst = args['analyst']
         info.no_autocorrelation = args['no_autocorrelation']
-        QC_report.run_reports(info)
+	info.run_steps = ['reformat_qc', 'create_reports']
+        info = QC_report.run_reports(info)
     elif 'slide_deck' == args['pipeline_menu']:
         run_steps = ['slide_deck']
         info = pipe.Project(pipeline_steps=[],
@@ -1656,7 +1662,6 @@ def pipeline_execute(args, about, genomes, pipelines):
         SlideDeck.run_slide_deck(info)
     elif 'run_beta' == args['pipeline_menu']:
         run_steps = args['run_steps']
-#        run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype', 'kourami']
         # Interval list
         if about.library == 'WGS':
             about.interval_list = 'knownGene_intervals_bed' # add for lancet
@@ -1681,23 +1686,21 @@ def pipeline_execute(args, about, genomes, pipelines):
                             port=args['port'],
                             cwl=args['port'],
                             testing=False)
-        
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.read_length = str(args['read_length'])
         info.padding = str(about.padding)
-        pipeline_steps = PipelineSNV_beta.run_pipeline(info)
+        info = PipelineSNV_beta.run_pipeline(info)
         caller_info = info
         # ========================
         # Merge files
         # ========================
-#        run_steps = []
         run_steps = ['deliver', 'prep', 'merge_callers',
                      'merge_chroms', 'annotate']
         if args['other_projects'] != None:
                 alternate = args['other_projects'] + [about.project]
         else:
                 alternate = [about.project]
-        info = pipe.Project(pipeline_steps=pipeline_steps,
+        info = pipe.Project(pipeline_steps=info.pipeline_steps,
                             pipe_name='',
                             out_dir=about.out_dir,
                             project=about.out_dir,
@@ -1723,7 +1726,24 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.pair_info[pair_name].tumor_final_bam = caller_info.pair_info[pair_name].tumor_final_bam
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
-        Post_process.run_pipeline(info)
+	info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate', 'deliver']
+        info = Post_process.run_pipeline(info)
+	info.run_steps = ['reformat_qc', 'create_reports']
+	info.project_name = os.path.basename(about.project)
+	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+	with open(analysts_file) as analysts_json:
+		analysts = json.load(analysts_json)
+	default_name = ''.join([getpass.getuser()[0].upper(),
+				' ',
+				getpass.getuser()[1].upper(),
+				getpass.getuser()[2:]])
+        info.analyst = analysts.get(getpass.getuser(), default_name)
+	if info.genome_templates[info.reference]['organism'] != 'Human':
+        	info.no_autocorrelation = True
+	else:
+		info.no_autocorrelation = False
+	info.json_templates_file = 'config/Report.json'
+	info = Report.run_reports(info)
         # ========================
         # Arrange porting requirments doc
         # ========================
@@ -1741,7 +1761,6 @@ def pipeline_execute(args, about, genomes, pipelines):
         # ========================
         # Merge files
         # ========================
-#        run_steps = ['deliver', 'prep', 'merge_callers']
         run_steps = ['deliver', 'prep', 'merge_callers',
                      'merge_chroms', 'annotate']
         # Interval list
@@ -1770,7 +1789,24 @@ def pipeline_execute(args, about, genomes, pipelines):
                             need_bams=True,
                             testing=False)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
-        Post_process.run_pipeline(info)
+	info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate', 'deliver']
+        info = Post_process.run_pipeline(info)
+	info.run_steps = ['create_reports']
+	info.project_name = os.path.basename(about.project)
+	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+	with open(analysts_file) as analysts_json:
+		analysts = json.load(analysts_json)
+	default_name = ''.join([getpass.getuser()[0].upper(),
+				' ',
+				getpass.getuser()[1].upper(),
+				getpass.getuser()[2:]])
+        info.analyst = analysts.get(getpass.getuser(), default_name)
+	if info.genome_templates[info.reference]['organism'] != 'Human':
+        	info.no_autocorrelation = True
+	else:
+		info.no_autocorrelation = False
+	info.json_templates_file = 'config/Report.json'
+	info = Report.run_reports(info)
         # ========================
         # Arrange porting requirments doc
         # ========================
@@ -1842,8 +1878,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         if args['library'] == 'Exome':
             info.interval_list = about.interval_list_file
             info.padding = str(about.padding)
-        job_ids = Pre_process.run_alignment(info)# start Preprocess
-        info.wait_for = list(job_ids)
+        info = Pre_process.run_alignment(info)# start Preprocess
         if args['gatk3']:
             info.json_templates_file = 'config/dna_qc.json' # GATK3.5
             if args['spark']:
@@ -1857,7 +1892,32 @@ def pipeline_execute(args, about, genomes, pipelines):
                           'calculate_contamination',
                           'reformat_qc']
         info.new_bam = True
-        DNA_qc.run_qc(info) # start QC
+        info = DNA_qc.run_qc(info) # start QC
+	info.project_name = os.path.basename(about.project)
+	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+	with open(analysts_file) as analysts_json:
+		analysts = json.load(analysts_json)
+	default_name = ''.join([getpass.getuser()[0].upper(),
+				' ',
+				getpass.getuser()[1].upper(),
+				getpass.getuser()[2:]])
+        info.analyst = analysts.get(getpass.getuser(), default_name)
+	if info.genome_templates[info.reference]['organism'] != 'Human':
+        	info.no_autocorrelation = True
+	else:
+		info.no_autocorrelation = False
+	info.json_templates_file = 'config/QC_report.json'
+	info.run_steps = ['reformat_qc', 'create_reports']
+	info.project_name = os.path.basename(about.project)
+	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+	with open(analysts_file) as analysts_json:
+		analysts = json.load(analysts_json)
+	default_name = ''.join([getpass.getuser()[0].upper(),
+				' ',
+				getpass.getuser()[1].upper(),
+				getpass.getuser()[2:]])
+        info.analyst = analysts.get(getpass.getuser(), default_name)
+        info = QC_report.run_reports(info)
         # ========================
         # Arange porting requirments doc
         # ========================
