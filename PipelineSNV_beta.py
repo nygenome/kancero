@@ -287,6 +287,7 @@ def excavator2(info, pipeline_steps, sample):
     '''
         Make array jobs for Excavator2.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     if info.library == 'Exome':
         pipe.cores = str(info.cores)
@@ -417,6 +418,7 @@ def facets(info, pipeline_steps, sample):
     '''
         Make array jobs for FACETs.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     if info.library == 'Exome':
         facets_version = info.get_software_version('facets_exome')
@@ -477,6 +479,7 @@ def delly2(info, pipeline_steps, sample):
     '''
         Make array jobs for Delly2.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     delly_version = info.get_software_version('delly2_wgs')
     tool = 'delly2'
@@ -529,6 +532,7 @@ def lumpy(info, pipeline_steps, sample):
     '''
         Make array jobs for lumpy.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     #  =================
     #  SKIP MAKING PRELIM FILES FOR LUMPY IF EXOME
@@ -714,6 +718,7 @@ def svtyper(info, pipeline_steps, sample):
     '''
         Make array jobs for svtyper sort, merge and reorder.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     #  =================
     #  SKIP MAKING PRELIM FILES FOR LUMPY IF EXOME
@@ -803,6 +808,7 @@ def svtyper_filter(info, pipeline_steps, sample):
     '''
         Make array jobs for to filter SVTyper results.
     '''
+    pipe.cores = str(info.cores)
     #  ========================================
     #  Create Caller pipeline object for
     #  each sample
@@ -848,6 +854,7 @@ def lancet(info, pipeline_steps, sample):
         Make array jobs for lancet.
         Default lancet padding is 300 so no need to add 300 here
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     if info.pipe_name == 'lancet_wgs':
         step = 'lancet_wgs'
@@ -888,6 +895,7 @@ def lancet_post(info, pipeline_steps, sample):
     '''
         Make array jobs for lancet sort, merge and reorder.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     if info.pipe_name == 'lancet_post_wgs':
         step = 'lancet_wgs'
@@ -908,6 +916,7 @@ def svaba(info, pipeline_steps, sample):
     '''
         Make array jobs for svaba.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     svaba_version = info.get_software_version('svaba_wgs')
     tool = 'svaba'
@@ -1006,6 +1015,7 @@ def manta(info, pipeline_steps, sample):
     '''
         Make array jobs for manta.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     manta_version = info.get_software_version('manta_wgs')
     tool = 'manta'
@@ -1068,6 +1078,7 @@ def haplotypecaller(info, pipeline_steps, sample):
     '''
         Make array jobs for haplotypecaller.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
     tool = 'haplotypecaller'
@@ -1111,6 +1122,7 @@ def mantis(info, pipeline_steps, sample):
     '''
         Make array jobs for mantis.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     mantis_version = info.get_software_version('mantis_wgs')
     tool = 'mantis'
@@ -1181,6 +1193,7 @@ def mutect2(info, pipeline_steps, sample):
         Make array jobs for mutect2.
         Mutect2 have padding flag so no need to add padding here
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
@@ -1249,6 +1262,7 @@ def mutect2_post(info, pipeline_steps, sample):
     '''
         Make array jobs for lancet sort, merge and reorder.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     #  ========================================
     #  Create Caller pipeline object for
@@ -1280,6 +1294,7 @@ def strelka2(info, pipeline_steps, sample):
 
     '''
     pair_name = sample
+    pipe.cores = str(info.cores)
     #  ========================================
     #  Create Caller pipeline object for
     #  each sample
@@ -1519,6 +1534,7 @@ def bicseq2(info, pipeline_steps, sample):
         Make array jobs for bicseq2. Run for
         chr 1-22, X and Y
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     pipe.reference_fa = info.reference_fa
     pipe.interval_list = [info.interval_list_file]
@@ -1620,6 +1636,7 @@ def optitype(info, pipeline_steps, sample):
     '''
         Make array jobs for optitype.
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     if info.genome_templates[info.reference]['organism'] == 'Human':
         pipe.reference_fa = info.reference_fa
@@ -1696,6 +1713,7 @@ def kourami(info, pipeline_steps, sample):
     '''
         Make array jobs for kourami. (only runs on human GRCh38)
     '''
+    pipe.cores = str(info.cores)
     pair_name = sample
     if info.reference == 'Human_GRCh38_full_analysis_set_plus_decoy_hla':
         pipe.reference_fa = info.reference_fa
