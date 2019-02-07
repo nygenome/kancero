@@ -1061,13 +1061,14 @@ class Project(object):
             self.alternate_project_dirs = [] # alternate input directories to check
         else:
             self.alternate_project_dirs = alternate_project_dirs
-        self.pairs = self.get_pairs(self.TN_file)
-        self.pair_names = reduce(lambda pair_names, pair: pair_names + [pair[0] + '--' +  pair[1]], self.pairs, [])
-        self.samples = reduce(lambda samples, pair: samples + pair, self.pairs)
-        self.pair_info = self.get_pair_info(resolve=self.resolve,
-                                            need_bams=self.need_bams)
-        self.sample_info = self.get_sample_info(resolve=self.resolve,
+        if self.TN_file:
+            self.pairs = self.get_pairs(self.TN_file)
+            self.pair_names = reduce(lambda pair_names, pair: pair_names + [pair[0] + '--' +  pair[1]], self.pairs, [])
+            self.samples = reduce(lambda samples, pair: samples + pair, self.pairs)
+            self.pair_info = self.get_pair_info(resolve=self.resolve,
                                                 need_bams=self.need_bams)
+            self.sample_info = self.get_sample_info(resolve=self.resolve,
+                                                    need_bams=self.need_bams)
         # skip requirments for steps like report writing
         if self.reference != '':
             self.y = self.make_y(self.reference, self.genome_templates)
