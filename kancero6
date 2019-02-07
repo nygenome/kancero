@@ -155,8 +155,6 @@ def populate_about(about, args):
 #    if 'conpair_menu' not in args:  # conpair is basicaly 5th analysis
     if 'library' in args:
         about.update_library(args['library'])
-    if 'analyses' in args:
-        about.update_analyses(args['analyses'])
     if 'out_dir' in args:
         about.out_dir = args['out_dir']
     if 'pipeline_name' in args and args['pipeline_name'] is not None:
@@ -189,7 +187,7 @@ def use_about(about, args):
                                 "entire record or explicitly define the flag value "
                                 "at the commandline.".format(flag,
                                                              about.__dict__[flag]))
-                    args[flag] = about.__dict__[flag]
+                    args[flag] = about.__dict__[flag]	
     return(args)
 
 
@@ -197,7 +195,7 @@ def write_about(about):
     '''
         Write a timestamped shelve file to the project's log directory.
         This file can be loaded whenever the project is worked on again.
-        '''
+        '''	
     from time import strftime  # custom module
     from datetime import datetime, timedelta
     time_stamp = strftime("%Y-%m-%dT%H:%M:%S")
@@ -209,7 +207,7 @@ def write_about(about):
         os.remove(shelf_file)
     about_shelf = shelve.open(shelf_file)
     about_shelf[about.project] = about
-    about_shelf.close()
+    about_shelf.close()	
     return(shelf_file)
 # ====================================
 # Sanity check runs
@@ -255,7 +253,7 @@ def yes_no_continue_exit(driverless=False):
     '''
         Simple pre-evaluate/review-before-next step menu. Skipped if driverless
         option is used.
-    '''
+    '''	
     if driverless:
         pass
     else:
@@ -811,9 +809,6 @@ def parse_args():
                              default=False)
     conpair_project.add_argument('--genome')
     conpair_project.add_argument('--TN_file')
-    conpair_project.add_argument('--analyses',
-                             choices=['CONPAIR'],
-                             nargs='*', required=False, default='CONPAIR')
     conpair_project.add_argument('--q_project',
                                  help='Project name for cluster',
                                  default='compbio')
@@ -829,13 +824,15 @@ def parse_args():
                               default=False)
     conpair_summary.add_argument('--genome')
     conpair_summary.add_argument('--TN_file')
-    conpair_summary.add_argument('--analyses',
-                                choices=['CONPAIR'],
-                                nargs='*', required=False, default='CONPAIR')
     conpair_sample = conpair_sub.add_parser('sample',
                                             help='Run Conpair on a RNA or DNA '
-                                            'sample',
-                                            parents=[parent_parser_project])
+                                            'sample')
+    conpair_sample.add_argument('--genome',
+                                choices=['Human_GRCh37',
+                                         'Human_GRCh37_decoy',
+                                         'Human_GRCh37_external',
+                                         'Human_GRCh38_external',
+                                         'Human_GRCh38_full_analysis_set_plus_decoy_hla'])
     conpair_sample.add_argument('--sample', dest='sample',
                                 help='first sample to compare with',
                                 required=True)
@@ -857,17 +854,12 @@ def parse_args():
     conpair_sample.add_argument('--out_dir',
                              help='Project name for output on cluster',
                              default=False)
-    conpair_sample.add_argument('--genome')
     conpair_sample.add_argument('--rna_genome')
     conpair_sample.add_argument('--q_project',
                                 help='Project name for cluster',
                                 default='compbio')
     conpair_sample.add_argument('--concordance_only', default=False,
                                 action='store_true')
-    conpair_sample.add_argument('--analyses',
-                                choices=['CONPAIR'],
-                                nargs='*', required=False, default='CONPAIR')
-
     conpair_CA = conpair_sub.add_parser('CA',
                                         help='Run Conpair on a Cancer Alliance'
                                         ' directory structure (WGS, Exome,'
@@ -882,8 +874,6 @@ def parse_args():
     conpair_CA.add_argument('--q_project',
                             help='Project name for cluster',
                             default='compbio')
-    conpair_CA.add_argument('--analyses', choices=['CONPAIR'], nargs='*',
-                            required=False, default='CONPAIR')
     args_namespace = parser.parse_args()
     if not args_namespace.not_colorized:
         from util import Colorer
@@ -1143,8 +1133,7 @@ def delivery_command(args,about, genomes, all_project_managers):
                                                   rejected_question,
                                                   driverless=args['driverless'])
         if 'excavator_fastacalls' not in args or args['excavator_fastacalls'] == None or about.excavator_fastacalls == '':
-            if args['library'] == 'Exome' and \
-                'CNV' in args['analyses']:
+            if args['library'] == 'Exome':
                 excavator_options = ['Don\'t deliver Excavator '
                                   'FastCallResults (standard)',
                                  'Deliver Excavator FastCallResults?']
@@ -1195,7 +1184,7 @@ def conpair_command(args, about, genomes, rna_genomes):
         sys.exit(1)
     args['q_project'], args = choose(available_projects, args, 'q_project',
                                      driverless=args['driverless'])
-    about.TN_file = get_TN_file(args, about.project)
+    #about.TN_file = get_TN_file(args, about.project)
     if args['conpair_menu'] == "sample":
         if args['sample_library'] == 'RNA' or \
                 args['sample2_library'] == 'RNA':
