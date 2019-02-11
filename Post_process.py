@@ -694,7 +694,8 @@ def merge_chroms(info, pipeline_steps, sample):
     pipe.unfiltered_snv_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.vcf']
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
-                                      info=info)
+                                      info=info,
+                                      run_validate_pipeline=False)
     return pipeline_steps, len(info.pair_names)
 
 
