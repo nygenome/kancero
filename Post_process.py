@@ -694,8 +694,7 @@ def merge_chroms(info, pipeline_steps, sample):
     pipe.unfiltered_snv_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.vcf']
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
-                                      info=info,
-                                      run_validate_pipeline=False)
+                                      info=info)
     return pipeline_steps, len(info.pair_names)
 
 
@@ -832,7 +831,8 @@ def run_pipeline(info):
                                              filenamer=merge_chroms,
                                              prior_segements=prior_run_steps,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             run_validate_pipeline=False)
         info.pipe_name = 'annotate'
         info.cores = 2
         info.h_vmem = '32G'
