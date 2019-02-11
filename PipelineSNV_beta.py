@@ -1069,10 +1069,20 @@ def manta(info, pipeline_steps, sample):
     final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
     pipe.vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + manta_version + '.vcf']
     pipe.out_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + manta_version + '.filtered.vcf']
+    #  =====================
+    #  reorder vcf
+    #  =====================
+    step_names.append('reorder_vcf_columns')
+    pipe.reorder_vcf = info.parent_dir + '/util/reorder_vcf.py'
+    pipe.raw_snv_vcf = list(pipe.out_vcf)
+    pipe.unfiltered_snv_vcf = list(pipe.out_vcf)
+    pipe.normal = info.pair_info.normal
+    pipe.tumor = info.pair_info.tumor
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       new_script_file=False,
                                       info=info)
+
     return pipeline_steps, len(info.pair_names)
 
 
