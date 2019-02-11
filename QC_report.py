@@ -102,12 +102,14 @@ def make_manifest(info, project_name):
     if info.analyst == 'False':
         analysts = pipe.read_template(info.parent_dir,
                                       'config/analysts.json')
-        info.analyst = getpass.getuser()
+        default_name = ''.join([getpass.getuser()[0].upper(),
+                                ' ',
+                                getpass.getuser()[1].upper(),
+                                getpass.getuser()[2:]])
         try:
-            info.analyst = analysts[analyst]['name']
+            info.analyst = analysts[info.analyst]['name']
         except KeyError:
-            log.error('Unknown analyst. Please use --analyst flag')
-            sys.exit(0)
+            info.analyst = default_name
     report_info['analyst'] = info.analyst
     # ========================
     # chrom_lengths

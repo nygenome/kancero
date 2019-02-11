@@ -1025,7 +1025,8 @@ def qc_command(args, about, genomes):
 				' ',
 				getpass.getuser()[1].upper(),
 				getpass.getuser()[2:]])
-        info.analyst = analysts.get(getpass.getuser(), default_name)
+	default_name = {'name': default_name}
+        info.analyst = analysts.get(getpass.getuser(), default_name)['name']
 	if info.genome_templates[info.reference]['organism'] != 'Human':
         	info.no_autocorrelation = True
 	else:
@@ -1737,7 +1738,8 @@ def pipeline_execute(args, about, genomes, pipelines):
 				' ',
 				getpass.getuser()[1].upper(),
 				getpass.getuser()[2:]])
-        info.analyst = analysts.get(getpass.getuser(), default_name)
+        default_name = {'name': default_name}
+        info.analyst = analysts.get(getpass.getuser(), default_name)['name']
 	if info.genome_templates[info.reference]['organism'] != 'Human':
         	info.no_autocorrelation = True
 	else:
@@ -1800,7 +1802,8 @@ def pipeline_execute(args, about, genomes, pipelines):
 				' ',
 				getpass.getuser()[1].upper(),
 				getpass.getuser()[2:]])
-        info.analyst = analysts.get(getpass.getuser(), default_name)
+        default_name = {'name': default_name}
+        info.analyst = analysts.get(getpass.getuser(), default_name)['name']
 	if info.genome_templates[info.reference]['organism'] != 'Human':
         	info.no_autocorrelation = True
 	else:
@@ -1901,7 +1904,8 @@ def pipeline_execute(args, about, genomes, pipelines):
 				' ',
 				getpass.getuser()[1].upper(),
 				getpass.getuser()[2:]])
-        info.analyst = analysts.get(getpass.getuser(), default_name)
+        default_name = {'name': default_name}
+        info.analyst = analysts.get(getpass.getuser(), default_name)['name']
 	if info.genome_templates[info.reference]['organism'] != 'Human':
         	info.no_autocorrelation = True
 	else:
@@ -1916,7 +1920,8 @@ def pipeline_execute(args, about, genomes, pipelines):
 				' ',
 				getpass.getuser()[1].upper(),
 				getpass.getuser()[2:]])
-        info.analyst = analysts.get(getpass.getuser(), default_name)
+        default_name = {'name': default_name}
+        info.analyst = analysts.get(getpass.getuser(), default_name)['name']
         info = QC_report.run_reports(info)
         # ========================
         # Arange porting requirments doc
