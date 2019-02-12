@@ -1484,12 +1484,12 @@
             ["kourami_typed_c[0]"],
             ["kourami_final_dir[0]"]],
         "output": [["kourami_result", "txt"],
-                    ["kourami_typed_drb1", "txt"],
-                    ["kourami_typed_dqb1", "txt"],
-                    ["kourami_typed_dqa1", "txt"],
-                    ["kourami_typed_a", "txt"],
-                    ["kourami_typed_b", "txt"],
-                    ["kourami_typed_c", "txt"]]
+                    ["kourami_typed_drb1_mv", "txt"],
+                    ["kourami_typed_dqb1_mv", "txt"],
+                    ["kourami_typed_dqa1_mv", "txt"],
+                    ["kourami_typed_a_mv", "txt"],
+                    ["kourami_typed_b_mv", "txt"],
+                    ["kourami_typed_c_mv", "txt"]]
     },
     "pileup" :{
         "name": "pileup",

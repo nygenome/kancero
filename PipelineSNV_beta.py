@@ -1758,6 +1758,12 @@ def kourami(info, pipeline_steps, sample):
         pipe.kourami_typed_a = [pipe.kourami_dir[0] + '/' + pipe.normal + '_A.typed.fa']
         pipe.kourami_typed_b = [pipe.kourami_dir[0] + '/' + pipe.normal + '_B.typed.fa']
         pipe.kourami_typed_c = [pipe.kourami_dir[0] + '/' + pipe.normal + '_C.typed.fa']
+        pipe.kourami_typed_drb1_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_DRB1.typed.fa']
+        pipe.kourami_typed_dqb1_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_DQB1.typed.fa']
+        pipe.kourami_typed_dqa1_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_DQA1.typed.fa']
+        pipe.kourami_typed_a_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_A.typed.fa']
+        pipe.kourami_typed_b_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_B.typed.fa']
+        pipe.kourami_typed_c_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_C.typed.fa']
         pipe.kourami_log = [pipe.kourami_dir[0] + '/' + pipe.normal + '.log']
         step_names += ['kourami']
         # =================================
