@@ -477,23 +477,23 @@ def run_reformatting(data, samples,
         yield((reformatted_text, manifest['picard_max_coverage_file_reformatted']))
         reformatted_genome_territory = [genome_territory_header] + reformatted_genome_territory
         yield((reformatted_genome_territory, manifest['picard_coverage_metrics_file_reformatted']))
-    if library == 'WGS': # test again just to be able to read in one screen
-        reformatted = []
-        #  ====================================
-        #  GcBiasMetrics.gc_bias_summary
-        #  ====================================
-        reformatted = False
-        data_frames = []
-        for sample_id in samples:
-            gc_bias_file = data[(data.sample_id == sample_id)]['gc_bias_file'].values[0]
-            if test_input(gc_bias_file):
-                data_frames.append(read_data(gc_bias_file))
-        if len(data_frames) > 0:
-            reformatted = reformat_gc_bias_summary(data_frames,
-                                                   data,
-                                                   samples,
-                                                   reformatted)
-        yield((reformatted, manifest['gc_bias_metrics_file_reformatted']))
+#    if library == 'WGS': # test again just to be able to read in one screen
+    reformatted = []
+    #  ====================================
+    #  GcBiasMetrics.gc_bias_summary
+    #  ====================================
+    reformatted = False
+    data_frames = []
+    for sample_id in samples:
+        gc_bias_file = data[(data.sample_id == sample_id)]['gc_bias_file'].values[0]
+        if test_input(gc_bias_file):
+            data_frames.append(read_data(gc_bias_file))
+    if len(data_frames) > 0:
+        reformatted = reformat_gc_bias_summary(data_frames,
+                                               data,
+                                               samples,
+                                               reformatted)
+    yield((reformatted, manifest['gc_bias_metrics_file_reformatted']))
 
     if library == 'WGS': # test again just to be able to read in one screen
         reformatted = ['Sample\tAutocorrelation\n']

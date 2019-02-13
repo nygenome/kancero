@@ -120,6 +120,29 @@ def prep_coverage(coverage_file, samples):
     return data
 
 
+def prep_gc_bias(gc_bias_file, samples):
+    '''
+        Prep project-level summary of GC Bias file.
+        Subsampled to list in tumor-normal pairs.
+        '''
+    data = pd.read_csv(gc_bias_file, sep='\t')
+    try:
+        data = data[data.sample_id.isin(samples)]
+    except AttributeError:
+        data = data[data.SAMPLE.isin(samples)]
+    return data
+
+
+def prep_autocorrelation(autocorrelation_file, samples):
+    '''
+        Prep project-level summary of autocorrelation file.
+        Subsampled to list in tumor-normal pairs.
+        '''
+    data = pd.read_csv(autocorrelation_file, sep='\t')
+    data = data[data.Sample.isin(samples)]
+    return data
+
+
 def prep_insert_size(insert_size_file, samples):
     '''
         Prep project-level summary of Picard Multiple Metrics insert size
@@ -172,6 +195,65 @@ def prep_quality_by_cycle(quality_by_cycle_file, samples):
     data_values_t['cycle'] = data_values_t.apply(lambda row: int(row.cycle), axis=1)
     return data_values_t
 
+
+def plot_autocorrelation(data, library, ax):
+    '''
+        Plot project-level summary of autocorrelation
+    '''
+    ax_plot = sns.barplot(x="Sample", y="Autocorrelation",
+                          palette="Set2",
+                          data=data, ax=ax, dodge=False)
+    ax_plot.axes.set_title("Autocorrelation",fontsize=20)
+    ax_plot.set_ylabel("Autocorrelation",fontsize=16)
+    ax_plot.set_xlabel("Sample",fontsize=16)
+    ax_plot.set_ylim([0, 0.1])
+    ax_plot.tick_params(labelsize=10)
+    leg = ax_plot.legend(loc='best', fontsize=10)
+    leg.set_title('Sample type',prop={'size':15})
+    x_min, x_max = ax.get_xlim()
+    current_palette = sns.color_palette('Set2')
+    plt.xticks(rotation=90)
+    return ax
+
+
+def plot_gc_bias_at(data, library, ax):
+    '''
+        Plot project-level summary of GCbias results
+    '''
+    ax_plot = sns.barplot(x="sample_id", y="AT_DROPOUT",
+                          hue="type", palette="Set2",
+                          data=data, ax=ax, dodge=False)
+    ax_plot.axes.set_title("AT dropout",fontsize=20)
+    ax_plot.set_ylabel("AT dropout",fontsize=16)
+    ax_plot.set_xlabel("Sample",fontsize=16)
+    ax_plot.set_ylim([0, 100])
+    ax_plot.tick_params(labelsize=10)
+    leg = ax_plot.legend(loc='best', fontsize=10)
+    leg.set_title('Sample type',prop={'size':15})
+    x_min, x_max = ax.get_xlim()
+    current_palette = sns.color_palette('Set2')
+    plt.xticks(rotation=90)
+    return ax
+
+
+def plot_gc_bias_gc(data, library, ax):
+    '''
+        Plot project-level summary of GCbias results
+    '''
+    ax_plot = sns.barplot(x="sample_id", y="GC_DROPOUT",
+                          hue="type", palette="Set2",
+                          data=data, ax=ax, dodge=False)
+    ax_plot.axes.set_title("GC dropout",fontsize=20)
+    ax_plot.set_ylabel("GC dropout",fontsize=16)
+    ax_plot.set_xlabel("Sample",fontsize=16)
+    ax_plot.set_ylim([0, 100])
+    ax_plot.tick_params(labelsize=10)
+    leg = ax_plot.legend(loc='best', fontsize=10)
+    leg.set_title('Sample type',prop={'size':15})
+    x_min, x_max = ax.get_xlim()
+    current_palette = sns.color_palette('Set2')
+    plt.xticks(rotation=90)
+    return ax
 
 def plot_coverage_wgs(data, library, ax):
     '''
