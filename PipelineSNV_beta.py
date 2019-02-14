@@ -533,6 +533,7 @@ def lumpy(info, pipeline_steps, sample):
         Make array jobs for lumpy.
     '''
     pipe.cores = str(info.cores)
+    pipe.h_vmem = str(info.h_vmem)
     pair_name = sample
     #  =================
     #  SKIP MAKING PRELIM FILES FOR LUMPY IF EXOME
@@ -1016,6 +1017,7 @@ def manta(info, pipeline_steps, sample):
         Make array jobs for manta.
     '''
     pipe.cores = str(info.cores)
+    pipe.h_vmem = str(info.h_vmem)
     pair_name = sample
     manta_version = info.get_software_version('manta_wgs')
     tool = 'manta'
@@ -1067,6 +1069,15 @@ def manta(info, pipeline_steps, sample):
     final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
     pipe.vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + manta_version + '.vcf']
     pipe.out_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + manta_version + '.filtered.vcf']
+    #  =====================
+    #  reorder vcf
+    #  =====================
+    step_names.append('reorder_vcf_columns')
+    pipe.reorder_vcf = info.parent_dir + '/util/reorder_vcf.py'
+    pipe.raw_snv_vcf = list(pipe.out_vcf)
+    pipe.unfiltered_snv_vcf = list(pipe.out_vcf)
+    pipe.normal = info.pair_info[pair_name].normal
+    pipe.tumor = info.pair_info[pair_name].tumor
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       new_script_file=False,
