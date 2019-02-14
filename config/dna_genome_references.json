@@ -72,7 +72,7 @@
             }
         }
         ,
-        "hs_metrics_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/wgs_capture_intervals/window1kb_step10kb.interval_list",
+        "hs_metrics_intervals" : "/gpfs/commons/groups/nygcfaculty/kancero/data/wgs_capture_intervals/window1kb_step10kb.interval_list",
         "chrom_lengths" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/GRCh37/chrom_lengths.txt",
         "ref_seq_gene_list" : "/gpfs/commons/datasets/old-nygc-resources/RefSeq/refgene/refGene_b37.txt",
         "conpair" : {
@@ -150,7 +150,7 @@
                 "reference" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37_decoy/internal/mmuGRCm38.70-hsaGRCh37_decoy.fasta"
             }
         },
-        "hs_metrics_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/wgs_capture_intervals/window1kb_step10kb.GRCh37_decoy.interval_list",
+        "hs_metrics_intervals" : "/gpfs/commons/groups/nygcfaculty/kancero/data/wgs_capture_intervals/window1kb_step10kb.GRCh37_decoy.interval_list",
         "chrom_lengths" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/GRCh37/chrom_lengths.txt",
         "ref_seq_gene_list" : "/gpfs/commons/datasets/old-nygc-resources/RefSeq/refgene/refGene_b37.txt",
         "conpair" : {
@@ -228,7 +228,7 @@
                 "reference" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/mmuGRCm38.70-hsaGRCh38_full_analysis_set_plus_decoy_hla.fasta"
             }
         },
-        "hs_metrics_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/wgs_capture_intervals/window1kb_step10kb.GRCh38.interval_list",
+        "hs_metrics_intervals" : "/gpfs/commons/groups/nygcfaculty/kancero/data/wgs_capture_intervals/window1kb_step10kb.GRCh38.interval_list",
         "chrom_lengths" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/chrom_lengths.txt",
         "ref_seq_gene_list" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/refGene_GRCh38_filt_sort.txt",
         "conpair" : {
@@ -306,7 +306,7 @@
                 "reference" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/mmuGRCm38.70-hsaGRCh38_full_analysis_set_plus_decoy_hla.fasta"
             }
         },
-        "hs_metrics_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/wgs_capture_intervals/window1kb_step10kb.GRCh38.interval_list",
+        "hs_metrics_intervals" : "/gpfs/commons/groups/nygcfaculty/kancero/data/wgs_capture_intervals/window1kb_step10kb.GRCh38.interval_list",
         "chrom_lengths" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/chrom_lengths.txt",
         "ref_seq_gene_list" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/refGene_GRCh38_filt_sort.txt",
         "conpair" : {
@@ -619,7 +619,7 @@
             }
         }
         ,
-        "hs_metrics_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/wgs_capture_intervals/window1kb_step10kb.interval_list",
+        "hs_metrics_intervals" : "/gpfs/commons/groups/nygcfaculty/kancero/data/wgs_capture_intervals/window1kb_step10kb.interval_list",
         "chrom_lengths" : "/gpfs/commons/home/jshelton/test/external_fasta_chrom_lengths.txt",
         "ref_seq_gene_list" : "/gpfs/commons/datasets/old-nygc-resources/RefSeq/refgene/refGene_b37.txt",
         "conpair" : {
