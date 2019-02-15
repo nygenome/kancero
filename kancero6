@@ -473,6 +473,8 @@ def parse_args():
                                        Contamination checks.',
                                        parents=[parent_parser_project])
     qc_pre_calling.add_argument('--TN_file')
+    qc_pre_calling.add_argument('--interval-list',
+                                       help='File basename')
     qc_pre_calling.add_argument('--q_project',
                                 help='Project name for cluster',
                                 default='compbio')
@@ -983,6 +985,32 @@ def qc_command(args, about, genomes):
     if 'pre-calling' == args['qc_menu']:
         about.genome, args = choose(genomes.keys(), args, 'genome',
                                     driverless=args['driverless'])
+        # ==============================================================
+        # Settings for WXS and Targeted (remove option to call "Panel")
+        # ==============================================================
+        if 'library' in args and \
+                about.library in ["Exome", "Targeted", "Panel"]:
+            # ========================
+            # Interval lists
+            # ========================
+            interval_list_templates = pipe.read_template(parent_dir, 'config/interval_lists_references.json')
+            if about.genome not in interval_list_templates:
+                log.error('Genome ,' + self.reference + ', does not match interval list abbreviation, ' + self.interval_list)
+                genomes_options = [genome for genome in interval_list_templates]
+                log.error('Available  genomes:' + '\n'.join(genomes_options))
+                sys.exit(0)
+            interval_lists = [interval_list for interval_list in
+                              interval_list_templates[about.genome]
+                              if not interval_list in ['random_interval_list',
+                                                       'knownGene_intervals_bed',
+                                                       'organism',
+                                                       'production_key']]
+            INTERVAL_LIST_BASENAME, args = choose(interval_lists, args,
+                                            'interval_list',
+                                            driverless=args['driverless'])
+            about.interval_list = INTERVAL_LIST_BASENAME
+            about.interval_list_file = interval_list_templates[about.genome][INTERVAL_LIST_BASENAME]['interval_list']
+            general.path_check(about.interval_list_file)
         # ========================
         # Sanity check runs
         # ========================
@@ -990,9 +1018,6 @@ def qc_command(args, about, genomes):
         # ========================
         # Start runs
         # ========================
-        if args['library'] == 'Exome':
-            info.interval_list = about.interval_list_file
-            info.padding = str(about.padding)
         run_steps = ['dna_qc','calculate_contamination', 'reformat_qc', 'create_reports']
         info = pipe.Project(pipeline_steps=[],
                                     pipe_name='',
@@ -1014,6 +1039,8 @@ def qc_command(args, about, genomes):
                                     port=args['port'],
                                     cwl=args['port'],
                                     testing=False)
+        if args['library'] == 'Exome':
+            info.interval_list = about.interval_list_file
         info.json_templates_file = 'config/dna_qc_beta.json' # GATK4.0
         info.new_bam = False
         info = DNA_qc.run_qc(info) # start QC
