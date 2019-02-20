@@ -76,8 +76,9 @@ class Oncoplot(object):
                                               'Purity' : [20, 80, 70, 90]
                                               }, index=self.patients)
         self.filename = '/gpfs/commons/home/jshelton/test/plot/onco11.html'
-        self.dark_colors = cl.scales['5']['qual']['Dark2'] + cl.scales['5']['qual']['Set1']
+        self.dark_colors = ['#333366', '#990033', '#FF9900'] + cl.scales['5']['qual']['Set1'] + cl.scales['5']['qual']['Dark2']
         self.palettes = cl.scales['5']['qual']['Set2'] + cl.scales['5']['qual']['Accent'] + cl.scales['12']['qual']['Paired'] + cl.scales['12']['qual']['Set3']
+        self.category_continuous = {}
 
     
     def make_color_range(self):
@@ -93,20 +94,20 @@ class Oncoplot(object):
         return variants
 
 
-    def get_kind_colors(self, kinds):
+    def get_kind_colors(self, kinds, category):
         '''
             Return a gradiant to start from if kinds are numeric.
             If variables are catagorical return colors from a palette.
         '''
-        if type(list(kinds)[0]) == int:
+        if type(list(kinds)[0]) == str:
+            self.kind_colors = {kind : self.palettes[num] for num, kind in enumerate(kinds)}
+            self.palettes = [color for color in self.palettes if color not in self.kind_colors.values()]
+            self.continuous = False
+        else:
             self.range = ['white', self.dark_colors[0]]
             self.dark_colors = list(self.dark_colors[1:])
             self.continuous = True
-        self.kind_colors = {kind : self.palettes[num] for num, kind in enumerate(kinds)}
-        self.palettes = [color for color in self.palettes if color not in self.kind_colors.values()]
-        self.continuous = False
-
-
+        self.category_continuous[category] = self.continuous
 
 
 #  ===============================
@@ -229,6 +230,21 @@ def make_hover(meta_data):
     return hovertext
 
 
+def make_hover_custom(patient_meta_data, category):
+    '''
+        Add custom caption to heatplot
+    '''
+    x = patient_meta_data.index # patients
+    y = [category]
+    hovertext = []
+    for yi, cat in enumerate(y):
+        hovertext.append(list())
+        for xi, patient in enumerate(x):
+            hovertext[-1].append('{}: {}'.format(cat, patient_meta_data.loc[patient][cat]))
+    return hovertext
+
+
+
 def make_heat_map(data, meta_data, colorscale, ys):
     '''
         Make heatmap for center of plot
@@ -314,6 +330,34 @@ def make_cancer_gene_census(gene_meta_data, tier, tier_colors, ys):
     return trace4
 
 
+def make_custom_continuous(patient_meta_data, range, yname, category):
+    '''
+        Make strip to indicate some custom catagorical
+        value for each patient.
+    '''
+    colorscale = [[0, range[0]],
+                  [1.0, range[-1]]]
+    trace4 = {
+        "x": patient_meta_data.index,
+        "y": ['<b>' + str(category) + '</b>'] * len(patient_meta_data.index),
+        "z": patient_meta_data[category],
+        'hoverinfo' : 'text',
+        'text' : make_hover_custom(patient_meta_data, category),
+        "xaxis": "x1",
+        "yaxis": yname,
+        "colorbar": {
+            "x": 1.00,
+            "y": 0.15,
+            "len": 0.25,
+            "thickness": 15,
+            'title' : '<b>' + str(category) + '</b>'
+        },
+        "colorscale": colorscale,
+        "type": "heatmap"
+    }
+    return trace4
+
+
 def make_custom(patient_meta_data, kind, color, yname, category):
     '''
         Make strip to indicate some custom catagorical
@@ -327,6 +371,7 @@ def make_custom(patient_meta_data, kind, color, yname, category):
         "type": "bar",
         "xaxis": "x1",
         "yaxis": yname,
+        'hoverinfo' : 'none',
         'legendgroup' : '<b>' + str(category) + '</b>',
         'marker' : {'color' : color}
     }
@@ -362,18 +407,24 @@ def draft(data, meta_data, patient_meta_data, onco):
     customs = []
     for y_num, category in enumerate(patient_meta_data.columns):
         kinds = set([kind for kind in patient_meta_data[category] if not kind == ''])
-        onco.get_kind_colors(kinds)
+        onco.get_kind_colors(kinds, category)
         yname = 'y' + str(ys[y_num])
-        for num, kind in enumerate(kinds):
-            if not onco.continuous:
+        if not onco.continuous:
+            for num, kind in enumerate(kinds):
                 customs.append(make_custom(patient_meta_data, kind,
-                                           onco.palettes[num], yname,
+                                           onco.kind_colors[kind], yname,
                                            category))
+        else:
+            customs.append(make_custom_continuous(patient_meta_data,
+                                                  onco.range, yname,
+                                                  category))
+
     fig_data += customs
     #  ===============================
-    #  Layout Central plots and Cancer gene census
+    #  Layout X-axis for Central plots and Cancer gene census
     #  ===============================
     layout = {
+        'bargap' : 0.0,
         'legend' : {'traceorder' : 'grouped'},
         'barmode' : 'stack',
         "font": {
@@ -391,7 +442,6 @@ def draft(data, meta_data, patient_meta_data, onco):
         "xaxis2": {"domain": [0.80, 0.95],
                     "title": '<b>Count</b>'},
         "xaxis3": {"domain": [0.97, 1.0],
-#                    'range' : [0, 1],
                     "title": '<b>Tier</b>',
                     'ticks' : '',
                     'showticklabels' : False}
@@ -400,32 +450,39 @@ def draft(data, meta_data, patient_meta_data, onco):
     # use 20% of space for counts and patient_meta_data
     # where each patient_meta_data gets half the space the counts get
     increment = 0.20 / (len(patient_meta_data.columns) + 2)
-    start, end = [0.0, 0.0]
+    start = 0.0
+    #  ===============================
+    #  Layout custom tracks
+    #  ===============================
     for num, category in enumerate(patient_meta_data.columns):
         if num == 0:
             yaxis = 'yaxis'
         else:
             yaxis = 'yaxis' + str(num + 1)
-        layout[yaxis] = {"domain": [start, start + increment],
-                        "title": '<b>' + str(category) + '</b>'}
+        if onco.category_continuous[category]:
+            layout[yaxis] = {"domain": [start, start + increment],
+                            "title": ' '}
+        else:
+            layout[yaxis] = {"domain": [start, start + increment],
+                            'tickvals' : [0.5],
+                            'ticktext' : ['<b>' + str(category) + '</b>'],
+                            "title": ' '}
         start += increment
     #  standard_y_layout
+    start += 0.02
     layout['yaxis' + str(num + 2)] = {
                 'dtick' : 2,
                 'autorange' : 'reversed',
-                "domain": [start , start + 0.75],
+                "domain": [start , start + 0.73],
                 "title": '<b>Gene</b>',
                 "zeroline": True,
                 'automargin' : True
             }
-    layout['yaxis' + str(num + 3)] = {"domain": [start + 0.05 + 0.75, start + 0.05 + 0.75 + (2 * increment)],
+    layout['yaxis' + str(num + 3)] = {"domain": [start + 0.05 + 0.73, start + 0.05 + 0.73 + (2 * increment)],
                                         "title": '<b>Count</b>'}
     #  ===============================
-    #  Layout custom tracks
+    #  Make figure
     #  ===============================
-#    for kind in patient_meta_data.columns:
-#        color = kind_colors[kind]['color']
-#        layout = add_custom_layout(layout)
     fig = go.Figure(data=fig_data, layout=layout)
     return fig
 
