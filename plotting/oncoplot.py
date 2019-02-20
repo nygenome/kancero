@@ -250,22 +250,22 @@ def make_heat_map(data, meta_data, colorscale, ys):
         Make heatmap for center of plot
     '''
     trace1 = {
-        "x": data.columns,
-        "y": data.index,
-        "z": data.values,
+        'x': data.columns,
+        'y': data.index,
+        'z': data.values,
         'hoverinfo' : 'text',
         'text' : make_hover(meta_data),
-        "xaxis": "x1",
-        "yaxis": 'y' + str(ys[-2]),
-        "colorbar": {
-            "x": 0.99,
-            "y": 0.35,
-            "len": 0.75,
-            "thickness": 15
+        'xaxis': 'x1',
+        'yaxis': 'y' + str(ys[-2]),
+        'colorbar': {
+            'x': 0.99,
+            'y': 0.35,
+            'len': 0.75,
+            'thickness': 15
         },
-        "colorscale": colorscale,
+        'colorscale': colorscale,
         'showscale' : False,
-        "type": "heatmap"
+        'type': 'heatmap'
         }
     return trace1
 #  ===============================
@@ -278,12 +278,12 @@ def make_mutation_burden(data, var, onco_types, ys):
         Make bar graph heights for one type of variant
     '''
     trace2 = {
-        "x": data.columns,
-        "y": count_burden(data, var, onco_types),
-        "name": '<b>' + var + '</b>',
-        "type": "bar",
-        "xaxis": "x1",
-        "yaxis": 'y' + str(ys[-1]),
+        'x': data.columns,
+        'y': count_burden(data, var, onco_types),
+        'name': '<b>' + var + '</b>',
+        'type': 'bar',
+        'xaxis': 'x1',
+        'yaxis': 'y' + str(ys[-1]),
         'legendgroup' : '<b>Variants</b>',
         'marker' : {'color' : onco_types[var]['color']}
     }
@@ -296,13 +296,13 @@ def make_gene_prevalences(data, var, onco_types, ys):
         (for each gene)
     '''
     trace3 = {
-        "x": count_patients(data, var, onco_types),
-        "y": data.index,
-        "name": '<b>' + var + '</b>',
-        "orientation": "h",
-        "type": "bar",
-        "xaxis": "x2",
-        "yaxis": 'y' + str(ys[-2]),
+        'x': count_patients(data, var, onco_types),
+        'y': data.index,
+        'name': '<b>' + var + '</b>',
+        'orientation': 'h',
+        'type': 'bar',
+        'xaxis': 'x2',
+        'yaxis': 'y' + str(ys[-2]),
         'legendgroup' : '<b>Variants per gene</b>',
         'showlegend' : False,
         'marker' : {'color' : onco_types[var]['color']}
@@ -317,13 +317,13 @@ def make_cancer_gene_census(gene_meta_data, tier, tier_colors, ys):
     '''
     x = get_cancer_gene_census(gene_meta_data, tier)
     trace4 = {
-        "x": x,
-        "y": gene_meta_data.index,
-        "name": '<b>Tier ' + tier + '</b>',
-        "orientation": "h",
-        "type": "bar",
-        "xaxis": "x3",
-        "yaxis": 'y' + str(ys[-2]),
+        'x': x,
+        'y': gene_meta_data.index,
+        'name': '<b>Tier ' + tier + '</b>',
+        'orientation': 'h',
+        'type': 'bar',
+        'xaxis': 'x3',
+        'yaxis': 'y' + str(ys[-2]),
         'legendgroup' : '<b>Cancer Gene Census</b>',
         'marker' : {'color' : tier_colors[tier]['color']}
     }
@@ -338,22 +338,22 @@ def make_custom_continuous(patient_meta_data, range, yname, category):
     colorscale = [[0, range[0]],
                   [1.0, range[-1]]]
     trace4 = {
-        "x": patient_meta_data.index,
-        "y": ['<b>' + str(category) + '</b>'] * len(patient_meta_data.index),
-        "z": patient_meta_data[category],
+        'x': patient_meta_data.index,
+        'y': ['<b>' + str(category) + '</b>'] * len(patient_meta_data.index),
+        'z': patient_meta_data[category],
         'hoverinfo' : 'text',
         'text' : make_hover_custom(patient_meta_data, category),
-        "xaxis": "x1",
-        "yaxis": yname,
-        "colorbar": {
-            "x": 1.00,
-            "y": 0.15,
-            "len": 0.25,
-            "thickness": 15,
+        'xaxis': 'x1',
+        'yaxis': yname,
+        'colorbar': {
+            'x': 1.00,
+            'y': 0.15,
+            'len': 0.25,
+            'thickness': 15,
             'title' : '<b>' + str(category) + '</b>'
         },
-        "colorscale": colorscale,
-        "type": "heatmap"
+        'colorscale': colorscale,
+        'type': 'heatmap'
     }
     return trace4
 
@@ -365,12 +365,12 @@ def make_custom(patient_meta_data, kind, color, yname, category):
     '''
     y = get_custom(patient_meta_data, kind, category)
     trace4 = {
-        "x": patient_meta_data.index,
-        "y": y,
-        "name": '<b>' + category + ' ' + str(kind) + '</b>',
-        "type": "bar",
-        "xaxis": "x1",
-        "yaxis": yname,
+        'x': patient_meta_data.index,
+        'y': y,
+        'name': '<b>' + category + ' ' + str(kind) + '</b>',
+        'type': 'bar',
+        'xaxis': 'x1',
+        'yaxis': yname,
         'hoverinfo' : 'none',
         'legendgroup' : '<b>' + str(category) + '</b>',
         'marker' : {'color' : color}
@@ -427,22 +427,22 @@ def draft(data, meta_data, patient_meta_data, onco):
         'bargap' : 0.0,
         'legend' : {'traceorder' : 'grouped'},
         'barmode' : 'stack',
-        "font": {
-            "family": 'Arial',
-            "size": 9
+        'font': {
+            'family': 'Arial',
+            'size': 9
         },
-        "title": "<b>Oncoplot</b> ",
-        "xaxis": {
-            "domain": [0, 0.75],
-            "title": '<b>Patient</b>',
-            "zeroline": True,
+        'title': '<b>Oncoplot</b> ',
+        'xaxis': {
+            'domain': [0, 0.75],
+            'title': '<b>Patient</b>',
+            'zeroline': True,
             'tickangle' : 90,
             'automargin' : True
         },
-        "xaxis2": {"domain": [0.80, 0.95],
-                    "title": '<b>Count</b>'},
-        "xaxis3": {"domain": [0.97, 1.0],
-                    "title": '<b>Tier</b>',
+        'xaxis2': {'domain': [0.80, 0.95],
+                    'title': '<b>Count</b>'},
+        'xaxis3': {'domain': [0.97, 1.0],
+                    'title': '<b>Tier</b>',
                     'ticks' : '',
                     'showticklabels' : False}
     }
@@ -460,26 +460,27 @@ def draft(data, meta_data, patient_meta_data, onco):
         else:
             yaxis = 'yaxis' + str(num + 1)
         if onco.category_continuous[category]:
-            layout[yaxis] = {"domain": [start, start + increment],
-                            "title": ' '}
+            layout[yaxis] = {'domain': [start, start + increment],
+                            'title': ' '}
         else:
-            layout[yaxis] = {"domain": [start, start + increment],
+            layout[yaxis] = {'domain' : [start, start + increment],
+                            'showgrid' : False,
                             'tickvals' : [0.5],
                             'ticktext' : ['<b>' + str(category) + '</b>'],
-                            "title": ' '}
+                            'title': ' '}
         start += increment
     #  standard_y_layout
     start += 0.02
     layout['yaxis' + str(num + 2)] = {
                 'dtick' : 2,
                 'autorange' : 'reversed',
-                "domain": [start , start + 0.73],
-                "title": '<b>Gene</b>',
-                "zeroline": True,
+                'domain': [start , start + 0.73],
+                'title': '<b>Gene</b>',
+                'zeroline': True,
                 'automargin' : True
             }
-    layout['yaxis' + str(num + 3)] = {"domain": [start + 0.05 + 0.73, start + 0.05 + 0.73 + (2 * increment)],
-                                        "title": '<b>Count</b>'}
+    layout['yaxis' + str(num + 3)] = {'domain': [start + 0.05 + 0.73, start + 0.05 + 0.73 + (2 * increment)],
+                                        'title': '<b>Count</b>'}
     #  ===============================
     #  Make figure
     #  ===============================
