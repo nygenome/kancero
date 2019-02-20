@@ -75,9 +75,43 @@ class Oncoplot(object):
         self.patient_meta_data = pd.DataFrame({'Smoking' : ['Heavy', 'Never', '', 'Heavy'],
                                               'Purity' : [20, 80, 70, 90]
                                               }, index=self.patients)
-        self.filename = '/gpfs/commons/home/jshelton/test/plot/onco10.html'
+        self.filename = '/gpfs/commons/home/jshelton/test/plot/onco11.html'
+        self.dark_colors = cl.scales['5']['qual']['Dark2'] + cl.scales['5']['qual']['Set1']
+        self.palettes = cl.scales['5']['qual']['Set2'] + cl.scales['5']['qual']['Accent'] + cl.scales['12']['qual']['Paired'] + cl.scales['12']['qual']['Set3']
+
+    
+    def make_color_range(self):
+        '''
+        Generate a color scheme for the heatmap.
+        MUST: be cropped to last color used or the heat
+        plot will stretch colors to match ranges.
+        '''
+        variants = []
+        for var in self.onco_types:
+            variants.append([self.onco_types[var]['start'], self.onco_types[var]['color']])
+            variants.append([self.onco_types[var]['end'], self.onco_types[var]['color']])
+        return variants
 
 
+    def get_kind_colors(self, kinds):
+        '''
+            Return a gradiant to start from if kinds are numeric.
+            If variables are catagorical return colors from a palette.
+        '''
+        if type(list(kinds)[0]) == int:
+            self.range = ['white', self.dark_colors[0]]
+            self.dark_colors = list(self.dark_colors[1:])
+            self.continuous = True
+        self.kind_colors = {kind : self.palettes[num] for num, kind in enumerate(kinds)}
+        self.palettes = [color for color in self.palettes if color not in self.kind_colors.values()]
+        self.continuous = False
+
+
+
+
+#  ===============================
+#  Class for prep steps
+#  ===============================
 class make_meta(object):
     
     
@@ -103,32 +137,9 @@ class make_meta(object):
         '''
         self.custom[key] = value
 
-            
-
-
-def make_color_range(onco_types):
-    '''
-        Generate a color scheme for the heatmap.
-        MUST: be cropped to last color used or the heat
-        plot will stretch colors to match ranges.
-    '''
-    variants = []
-    for var in onco_types:
-        variants.append([onco_types[var]['start'], onco_types[var]['color']])
-        variants.append([onco_types[var]['end'], onco_types[var]['color']])
-    return variants
-
-# my_colorsc
-# MUST: be cropped to last color used or the heat plot will stretch colors to match ranges
-#variants = [[0, '#FF5733'],#light red
-#            [0.50, '#FF5733'],#light red
-#            [0.50, 'white'], #transparent
-#            [1, 'white']]
-# contious...
-#variants = [[0, '#FF5733'], #light red
-#            [0.05, '#900C3F'], #dark red
-#            [1.0, '#3373FF'], #light blue
-#            [1.0, '#133786']] #dark blue
+#  ===============================
+#  Count main bar graphs
+#  ===============================
 
 
 def count_burden(data, var, onco_types):
@@ -172,19 +183,25 @@ def get_meta_choices(meta_data):
     for gene in meta_data.index:
         for patient in meta_data.columns:
             yield meta_data.loc[gene][patient]
+#  ===============================
+#  Count custom bar graphs
+#  ===============================
 
 
-
-def get_custom(patient_meta_data, kind):
+def get_custom(patient_meta_data, kind, category):
     '''
         Return 1 for true if a patient was classified
         as given kind of patient.
-        '''
-    tier_booleans = [0 for x in patient_meta_data.index]
+    '''
+    booleans = [0 for x in patient_meta_data.index]
     for num, patient in enumerate(patient_meta_data.index):
-        if kind == patient_meta_data.loc[patient][kind]:
+        if kind == patient_meta_data.loc[patient][category]:
             booleans[num] = 1
     return booleans
+
+#  ===============================
+#  Make Heatmap
+#  ===============================
 
 
 def make_hover(meta_data):
@@ -212,7 +229,7 @@ def make_hover(meta_data):
     return hovertext
 
 
-def make_heat_map(data, meta_data, onco_types):
+def make_heat_map(data, meta_data, colorscale, ys):
     '''
         Make heatmap for center of plot
     '''
@@ -222,20 +239,25 @@ def make_heat_map(data, meta_data, onco_types):
         "z": data.values,
         'hoverinfo' : 'text',
         'text' : make_hover(meta_data),
+        "xaxis": "x1",
+        "yaxis": 'y' + str(ys[-2]),
         "colorbar": {
             "x": 0.99,
             "y": 0.35,
             "len": 0.75,
             "thickness": 15
         },
-        "colorscale": make_color_range(onco_types),
+        "colorscale": colorscale,
         'showscale' : False,
         "type": "heatmap"
         }
     return trace1
+#  ===============================
+#  Draw bar graphs
+#  ===============================
 
 
-def make_mutation_burden(data, var, onco_types):
+def make_mutation_burden(data, var, onco_types, ys):
     '''
         Make bar graph heights for one type of variant
     '''
@@ -245,14 +267,14 @@ def make_mutation_burden(data, var, onco_types):
         "name": '<b>' + var + '</b>',
         "type": "bar",
         "xaxis": "x1",
-        "yaxis": "y2",
+        "yaxis": 'y' + str(ys[-1]),
         'legendgroup' : '<b>Variants</b>',
         'marker' : {'color' : onco_types[var]['color']}
     }
     return trace2
 
 
-def make_gene_prevalences(data, var, onco_types):
+def make_gene_prevalences(data, var, onco_types, ys):
     '''
         Make bar graph heights for one type of variant
         (for each gene)
@@ -264,7 +286,7 @@ def make_gene_prevalences(data, var, onco_types):
         "orientation": "h",
         "type": "bar",
         "xaxis": "x2",
-        "yaxis": "y1",
+        "yaxis": 'y' + str(ys[-2]),
         'legendgroup' : '<b>Variants per gene</b>',
         'showlegend' : False,
         'marker' : {'color' : onco_types[var]['color']}
@@ -272,7 +294,7 @@ def make_gene_prevalences(data, var, onco_types):
     return trace3
 
 
-def make_cancer_gene_census(gene_meta_data, tier, tier_colors):
+def make_cancer_gene_census(gene_meta_data, tier, tier_colors, ys):
     '''
         Make strip to indicate Cancer gene census Tier
         for each variant of a given gene.
@@ -285,49 +307,72 @@ def make_cancer_gene_census(gene_meta_data, tier, tier_colors):
         "orientation": "h",
         "type": "bar",
         "xaxis": "x3",
-        "yaxis": "y1",
+        "yaxis": 'y' + str(ys[-2]),
         'legendgroup' : '<b>Cancer Gene Census</b>',
         'marker' : {'color' : tier_colors[tier]['color']}
     }
     return trace4
 
 
-def make_custom(meta_data, kind, color):
+def make_custom(patient_meta_data, kind, color, yname, category):
     '''
         Make strip to indicate some custom catagorical
         value for each patient.
     '''
-    x = get_cancer_gene_census(meta_data, tier)
+    y = get_custom(patient_meta_data, kind, category)
     trace4 = {
-        "x": x,
-        "y": meta_data.index,
-        "name": '<b>Tier ' + tier + '</b>',
-        "orientation": "h",
+        "x": patient_meta_data.index,
+        "y": y,
+        "name": '<b>' + category + ' ' + str(kind) + '</b>',
         "type": "bar",
-        "xaxis": "x3",
-        "yaxis": "y1",
-        'legendgroup' : '<b>Cancer Gene Census</b>',
-        'marker' : {'color' : kind_colors[kind]['color']}
+        "xaxis": "x1",
+        "yaxis": yname,
+        'legendgroup' : '<b>' + str(category) + '</b>',
+        'marker' : {'color' : color}
     }
     return trace4
 
 
-def draft(data, meta_data, onco_types, tier_colors):
+def draft(data, meta_data, patient_meta_data, onco):
     '''
         Compose oncoplot
     '''
-    heat_map = make_heat_map(data, meta_data, onco_types)
+    ys = [x + 1 for x in range(len(patient_meta_data.columns))] + [len(patient_meta_data.columns) + 1, len(patient_meta_data.columns) + 2]
+    #  ===============================
+    #  Central plots
+    #  ===============================
+    heat_map = make_heat_map(data, meta_data, onco.make_color_range(), ys)
     mutation_burdens = []
-    for var in onco_types:
-       mutation_burdens.append(make_mutation_burden(data, var, onco_types))
+    for var in onco.onco_types:
+       mutation_burdens.append(make_mutation_burden(data, var, onco.onco_types, ys))
     gene_prevalences = []
-    for var in onco_types:
-        gene_prevalences.append(make_gene_prevalences(data, var, onco_types))
+    for var in onco.onco_types:
+        gene_prevalences.append(make_gene_prevalences(data, var, onco.onco_types, ys))
+    fig_data = [heat_map] + mutation_burdens + gene_prevalences
+    #  ===============================
+    #  Draw Cancer gene census Tier and Custom tracks
+    #  ===============================
     cancer_gene_censuses = []
-    tiers = set([choice.tier for choice in get_meta_choices(meta_data) if not choice.tier == ''])
+    tiers = set([choice.tier for choice in get_meta_choices(meta_data)
+                 if not choice.tier == ''])
     for tier in tiers:
         cancer_gene_censuses.append(make_cancer_gene_census(meta_data,
-                                                            tier, tier_colors))
+                                                            tier, onco.tier_colors, ys))
+    fig_data += cancer_gene_censuses
+    customs = []
+    for y_num, category in enumerate(patient_meta_data.columns):
+        kinds = set([kind for kind in patient_meta_data[category] if not kind == ''])
+        onco.get_kind_colors(kinds)
+        yname = 'y' + str(ys[y_num])
+        for num, kind in enumerate(kinds):
+            if not onco.continuous:
+                customs.append(make_custom(patient_meta_data, kind,
+                                           onco.palettes[num], yname,
+                                           category))
+    fig_data += customs
+    #  ===============================
+    #  Layout Central plots and Cancer gene census
+    #  ===============================
     layout = {
         'legend' : {'traceorder' : 'grouped'},
         'barmode' : 'stack',
@@ -349,25 +394,39 @@ def draft(data, meta_data, onco_types, tier_colors):
 #                    'range' : [0, 1],
                     "title": '<b>Tier</b>',
                     'ticks' : '',
-                    'showticklabels' : False},
-        "yaxis": {
-            'dtick' : 2,
-            'autorange' : 'reversed',
-            "domain": [0, 0.75],
-            "title": '<b>Gene</b>',
-            "zeroline": True,
-            'automargin' : True
-        },
-        "yaxis2": {"domain": [0.8, 1],
-                    "title": '<b>Count</b>'}
+                    'showticklabels' : False}
     }
-#    for custom in cutoms:
-#        layout = add_custom(layout)
-    fig_data = [heat_map] + mutation_burdens + cancer_gene_censuses + gene_prevalences
+    # use 75% of y for heatmap
+    # use 20% of space for counts and patient_meta_data
+    # where each patient_meta_data gets half the space the counts get
+    increment = 0.20 / (len(patient_meta_data.columns) + 2)
+    start, end = [0.0, 0.0]
+    for num, category in enumerate(patient_meta_data.columns):
+        if num == 0:
+            yaxis = 'yaxis'
+        else:
+            yaxis = 'yaxis' + str(num + 1)
+        layout[yaxis] = {"domain": [start, start + increment],
+                        "title": '<b>' + str(category) + '</b>'}
+        start += increment
+    #  standard_y_layout
+    layout['yaxis' + str(num + 2)] = {
+                'dtick' : 2,
+                'autorange' : 'reversed',
+                "domain": [start , start + 0.75],
+                "title": '<b>Gene</b>',
+                "zeroline": True,
+                'automargin' : True
+            }
+    layout['yaxis' + str(num + 3)] = {"domain": [start + 0.05 + 0.75, start + 0.05 + 0.75 + (2 * increment)],
+                                        "title": '<b>Count</b>'}
+    #  ===============================
+    #  Layout custom tracks
+    #  ===============================
+#    for kind in patient_meta_data.columns:
+#        color = kind_colors[kind]['color']
+#        layout = add_custom_layout(layout)
     fig = go.Figure(data=fig_data, layout=layout)
-#    fig = go.Figure(data=[heat_map] + mutation_burdens +
-#                    cancer_gene_censuses,
-#                    layout=layout)
     return fig
 
 
@@ -375,7 +434,8 @@ def plot(fig, file):
     po.plot(fig, filename=file, auto_open=False)
 
 
-def main(data=False, filename=False):
+def main(data=False, filename=False,
+         meta_data=False, patient_meta_data=False):
     '''
         Run all steps to create an oncoplot from a dataframe
     '''
@@ -384,7 +444,9 @@ def main(data=False, filename=False):
         data = onco.data
         filename = onco.filename
         meta_data = onco.meta_data
-    fig = draft(data, meta_data, onco.onco_types, onco.tier_colors)
+        patient_meta_data = onco.patient_meta_data
+    fig = draft(data, meta_data, patient_meta_data, onco)
     plot(fig, filename)
 
 main()
+
