@@ -822,7 +822,8 @@ def run_pipeline(info):
                                              filenamer=merge_callers,
                                              prior_segements=prior_run_steps,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             run_validate_pipeline=False)
         info.pipe_name = 'merge_chroms'
         info.cores = 8
         info.h_vmem = '16G'
