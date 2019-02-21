@@ -1963,7 +1963,7 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'kourami'
         info.cores = 1
-        info.h_vmem = '40G' # 16G failed for a sample that used 36G
+        info.h_vmem = '16G' 
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=kourami,
                                              prior_segements=prior_segements,
