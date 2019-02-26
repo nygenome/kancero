@@ -166,6 +166,7 @@ def sample_reformat(pipeline_steps, info):
     pipe_name = 'reformat_qc'
     pipe.project_dir = [info.project]
     pipe.reformat_preprocess_qc =  os.path.join(info.parent_dir, 'plotting/reformat_preprocess_qc_beta.py')
+    pipe.reformat_preprocess_qc_slow =  os.path.join(info.parent_dir, 'plotting/reformat_preprocess_qc_beta_slow.py')
     # =================================
     # reformat input
     # =================================
@@ -237,9 +238,11 @@ def sample_reformat(pipeline_steps, info):
     # reformat output Exome
     # =================================
     step_names += ['reformat_exome']
+    step_names += ['reformat_exome_slow']
     pipe.hs_metrics_sum = [os.path.join(out_prefix, 'hs_metrics.txt')]
     pipe.hs_metrics_mean_coverage_per_target_sum = [os.path.join(out_prefix, 'hs_metrics_mean_coverage_per_target.txt')]
     pipe.hs_metrics_normalized_coverage_per_target_sum = [os.path.join(out_prefix, 'hs_metrics_normalized_coverage_per_target.txt')]
+    pipe.hs_metrics_mean_coverage_per_target_histogram = [os.path.join(out_prefix, 'hs_metrics_mean_coverage_per_target_histogram.txt')]
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       split_files=True,
                                       info=info)
@@ -273,8 +276,12 @@ def create_reports(info, pipeline_steps):
     # ========================
     # Organize input
     # ========================
-    pipe.create_reports_template = [os.path.join(info.parent_dir,
-                                                'reports/report_preprocess_somatic.pmd')]
+    if info.library == 'Exome':
+        pipe.create_reports_template = [os.path.join(info.parent_dir,
+                                                     'reports/report_preprocess_somatic_exome.pmd')]
+    else:
+        pipe.create_reports_template = [os.path.join(info.parent_dir,
+                                                    'reports/report_preprocess_somatic.pmd')]
     pipe.local_create_reports_template = [reports_out_dir + '/' + info.project_name
                                           + '.qc.pmd']
     step_names.append('copy')
