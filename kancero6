@@ -420,7 +420,8 @@ def parse_args():
                             'analysis.', epilog='')
     parser.add_argument('--project', help='Project name or directory.')
     parser.add_argument('--other_projects', help='Additional project name or \
-                        directories for delivered work.',
+                        directories for delivered work. This flag must come before \
+                        --project in the command.',
                         nargs='*')
     parser.add_argument('-c', '--not-colorized',
                         help='Undoes default color in log reports. \
@@ -876,7 +877,11 @@ def parse_args():
     conpair_CA.add_argument('--q_project',
                             help='Project name for cluster',
                             default='compbio')
-    args_namespace = parser.parse_args()
+    try:
+        args_namespace = parser.parse_args()
+    except:
+        log.error('error parsing flags. Check that the --other_projects precedes --projects in the command')
+        sys.exit(0)
     if not args_namespace.not_colorized:
         from util import Colorer
     if args_namespace.project:
