@@ -130,6 +130,31 @@ def prep_gc_bias(gc_bias_file, samples):
         data = data[data.sample_id.isin(samples)]
     except AttributeError:
         data = data[data.SAMPLE.isin(samples)]
+        data['sample_id'] = data.SAMPLE
+#    at_gc_data = pd.melt(data[['sample_id', 'AT_DROPOUT', 'GC_DROPOUT', 'type']], id_vars=['sample_id', 'type'],
+#                         var_name='metric', value_name='dropout')
+    return data
+
+
+def prep_hs_metrics(hs_metrics_file, samples, type_dict):
+    '''
+        Prep project-level summary of hs_metrics on target bases file.
+        Subsampled to list in tumor-normal pairs.
+    '''
+    data = pd.read_csv(hs_metrics_file, sep='\t')
+    data = data[data.BAIT_SET.isin(samples)]
+    data['type'] = [type_dict[sample_id] for sample_id in data.BAIT_SET]
+    return data
+
+
+def prep_hs_metrics_hist(hs_metrics_hist_file, samples):
+    '''
+        Prep project-level summary of hs_metrics on target depth
+        of coverage histograms.
+        Subsampled to list in tumor-normal pairs.
+    '''
+    data = pd.read_csv(hs_metrics_hist_file, sep='\t')
+    data = data[['READ_DEPTH'] + samples]
     return data
 
 
@@ -216,56 +241,145 @@ def plot_autocorrelation(data, library, ax):
     return ax
 
 
-def plot_gc_bias_at(data, library, ax):
+
+def plot_gc_bias(data, library, current_ax, y='GC_DROPOUT'):
     '''
         Plot project-level summary of GCbias results
     '''
-    ax_plot = sns.barplot(x="sample_id", y="AT_DROPOUT",
+    ax_plot = sns.barplot(x="sample_id", y=y,
                           hue="type", palette="Set2",
-                          data=data, ax=ax, dodge=False)
-    ax_plot.axes.set_title("AT dropout",fontsize=20)
-    ax_plot.set_ylabel("AT dropout",fontsize=16)
-    ax_plot.set_xlabel("Sample",fontsize=16)
-    ax_plot.set_ylim([0, 100])
-    ax_plot.tick_params(labelsize=10)
-    leg = ax_plot.legend(loc='best', fontsize=10)
-    leg.set_title('Sample type',prop={'size':15})
-    x_min, x_max = ax.get_xlim()
-    current_palette = sns.color_palette('Set2')
-    plt.xticks(rotation=90)
-    return ax
+                          data=data, ax=current_ax, dodge=False,
+                          hue_order=['tumor', 'normal'])
+    title = y.replace('_', ' ')
+    current_ax.set_ylim(0, 100)
+    # Add title
+    current_ax.set_title(title, loc='left', fontsize=48, fontweight=0 )
+    current_ax.set_xlabel('Sample',fontsize=32)
+    current_ax.set_ylabel(title,fontsize=32)
+    ax_plot.tick_params(labelsize=24)
+#    plt.xticks(rotation=90)
+    return True
 
 
-def plot_gc_bias_gc(data, library, ax):
+def plot_hs_metrics(data, library, current_ax, y='ON_BAIT_VS_SELECTED'):
     '''
-        Plot project-level summary of GCbias results
+        Plot project-level summary of HS Metrics results
     '''
-    ax_plot = sns.barplot(x="sample_id", y="GC_DROPOUT",
+    data = data.replace('?', np.nan).copy()
+    data[y] = data[y] * 100
+    ax_plot = sns.barplot(x="BAIT_SET", y=y,
                           hue="type", palette="Set2",
-                          data=data, ax=ax, dodge=False)
-    ax_plot.axes.set_title("GC dropout",fontsize=20)
-    ax_plot.set_ylabel("GC dropout",fontsize=16)
-    ax_plot.set_xlabel("Sample",fontsize=16)
-    ax_plot.set_ylim([0, 100])
-    ax_plot.tick_params(labelsize=10)
-    leg = ax_plot.legend(loc='best', fontsize=10)
-    leg.set_title('Sample type',prop={'size':15})
-    x_min, x_max = ax.get_xlim()
-    current_palette = sns.color_palette('Set2')
-    plt.xticks(rotation=90)
-    return ax
+                          data=data, ax=current_ax, dodge=False,
+                          hue_order=['tumor', 'normal'])
+    title = y.replace('_', ' ')
+    current_ax.set_ylim(0, 100)
+    # Add title
+    current_ax.set_title(title, loc='left', fontsize=48, fontweight=0 )
+    current_ax.set_xlabel('Sample',fontsize=32)
+    current_ax.set_ylabel(title,fontsize=32)
+    ax_plot.tick_params(labelsize=24)
+    #    plt.xticks(rotation=90)
+    return True
+
+
+def plot_hs_metrics_hist(data_values_t):
+    '''
+        Plot project-level summary of HS Metrics target read depth
+        results.
+    '''
+    samples = data_values_t.columns[1:]
+    plt.style.use('seaborn-white')
+    # get best plot dimensions
+    window_count = len(data_values_t.columns) - 1
+    col_count = 3
+    row_count = float(window_count) / col_count
+    if row_count % 1 > 0:
+        row_count = int(row_count) + 1
+    else:
+        row_count = int(row_count)
+    palette = Set2[8] * row_count
+    fig, ax = plt.subplots(nrows=row_count, ncols=col_count, figsize=(24, 8 * row_count))
+    main_data = data_values_t[[data_values_t.columns[0]] + list(data_values_t.columns[1:])]
+    #  ============================
+    #  multiple line plots
+    #  ============================
+    indices = []
+    col_values = list(range(col_count))
+    col_values.reverse()
+    row_values = list(range(row_count))
+    row_values.reverse()
+    for i in row_values:
+        for j in col_values:
+            indices.append([i,j])
+    remainder = 0
+    if window_count <= (row_count * col_count):
+        remainder = (row_count * col_count) - window_count
+    #  ============================
+    #  plot multiple line plots
+    #  ============================
+    for num, column in enumerate(main_data.drop('READ_DEPTH', axis=1)):
+        # Find the right spot on the plot
+        i = (row_count * col_count) - num - 1 # reverse plot cycle
+        try:
+            current_ax = ax[indices[i][0], indices[i][1]]
+        except (TypeError, IndexError) as e:
+            if len(ax.shape) == 1 and ax.shape[0]:
+                current_ax = ax[num,] # for plots with only one row when matplot leaves second value blank
+            else:
+                current_ax = ax
+        # plot every group, but in grey
+        for v in data_values_t.drop('READ_DEPTH', axis=1):
+            current_plot = current_ax.plot(data_values_t['READ_DEPTH'], data_values_t[v], marker='', color='grey', linewidth=2, alpha=0.3)
+        # Plot the lineplot in color
+        current_plot = current_ax.plot(main_data['READ_DEPTH'], main_data[column], marker='', color=palette[num], linewidth=3, alpha=1, label=column)
+        # Same limits for everybody!
+        xlim = data_values_t.READ_DEPTH.iloc[-1]
+        if xlim == 0:
+            xlim = 1
+        current_ax.set_xlim(0, xlim)
+        current_ax.set_ylim(0, data_values_t[samples].max().max() + 1)
+#        current_ax.set_ylim(0, 1)
+        # Add title
+        current_ax.set_title(column, loc='left', fontsize=24, fontweight=0, color=palette[num] )
+        current_ax.set_xlabel('Read depth',fontsize=16)
+        current_ax.set_ylabel('Density',fontsize=16)
+    #  ============================
+    #  remaining blank plots
+    #  ============================
+    if remainder > 0:
+        for num in list(range(remainder)):
+            i = (row_count * col_count) - remainder + num # continue cycle
+            if not len(ax.shape) == 1 and ax.shape[0]:
+                i = (row_count * col_count) - i - 1 # reverse plot cycle
+            try:
+                current_ax = ax[indices[i][0], indices[i][1]]
+            except (TypeError, IndexError) as e:
+                if len(ax.shape) == 1 and ax.shape[0]:
+                    current_ax = ax[(row_count * col_count) - num - 1,] # for plots with only one row when matplot leaves second value blank
+                else:
+                    current_ax = ax
+            current_ax.axes.get_xaxis().set_visible(False)
+            current_ax.axes.get_yaxis().set_visible(False)
+            for child in current_ax.get_children():
+                if isinstance(child, matplotlib.spines.Spine):
+                    child.set_color('#ffffff')
+
 
 def plot_coverage_wgs(data, library, ax):
     '''
         Plot project-level summary of Picard CollectWgsMetrics results (WGS)
     '''
+    current_palette = sns.color_palette('Set2')
+    tumor_color = current_palette[0]
+    normal_color = current_palette[1]
     target_cov={'WGS' : {'tumor' : 80,
                 'normal' : 40},
                 'Exome' : {'tumor' : 300,
                 'normal' : 150}}
     ax_plot = sns.barplot(x="SAMPLE", y="MEAN_COVERAGE",
                           hue="type", palette="Set2",
-                          data=data, ax=ax, dodge=False)
+                          data=data, ax=ax, dodge=False,
+                          hue_order=['tumor', 'normal'])
     ax_plot.axes.set_title("Coverage",fontsize=20)
     ax_plot.set_ylabel("Mean coverage",fontsize=16)
     ax_plot.set_xlabel("Sample",fontsize=16)
@@ -274,14 +388,13 @@ def plot_coverage_wgs(data, library, ax):
     leg = ax_plot.legend(loc='best', fontsize=10)
     leg.set_title('Sample type',prop={'size':15})
     x_min, x_max = ax.get_xlim()
-    current_palette = sns.color_palette('Set2')
     ax.plot([x_min, x_max], [target_cov[library]['normal'],
                              target_cov[library]['normal']],
-            color=current_palette[1],
+            color=normal_color,
             linestyle='--')
     ax.plot([x_min, x_max], [target_cov[library]['tumor'],
                              target_cov[library]['tumor']],
-            color=current_palette[0],
+            color=tumor_color,
             linestyle='--')
     plt.xticks(rotation=90)
     return ax
@@ -291,12 +404,15 @@ def plot_coverage(data, library, ax):
     '''
         Plot project-level summary of Picard Depth of Coverage results (Exome)
     '''
+    current_palette = sns.color_palette('Set2')
+    tumor_color = current_palette[0]
+    normal_color = current_palette[1]
     target_cov={'WGS' : {'tumor' : 80,
                 'normal' : 40},
                 'Exome' : {'tumor' : 300,
                 'normal' : 150}}
     ax_plot = sns.barplot(x="sample_id", y="mean", hue="type", palette="Set2",
-                          data=data, ax=ax, dodge=False)
+                          data=data, ax=ax, dodge=False, hue_order=['tumor', 'normal'])
     ax_plot.axes.set_title("Coverage",fontsize=20)
     ax_plot.set_ylabel("Mean coverage",fontsize=16)
     ax_plot.set_xlabel("Sample",fontsize=16)
@@ -305,14 +421,13 @@ def plot_coverage(data, library, ax):
     leg = ax_plot.legend(loc='best', fontsize=10)
     leg.set_title('Sample type',prop={'size':15})
     x_min, x_max = ax.get_xlim()
-    current_palette = sns.color_palette('Set2')
     ax.plot([x_min, x_max], [target_cov[library]['normal'],
                              target_cov[library]['normal']],
-            color=current_palette[0],
+            color=normal_color,
             linestyle='--')
     ax.plot([x_min, x_max], [target_cov[library]['tumor'],
                              target_cov[library]['tumor']],
-            color=current_palette[1],
+            color=tumor_color,
             linestyle='--')
     plt.xticks(rotation=90)
     return ax
@@ -360,7 +475,7 @@ def plot_insert_size(data_values_t):
             current_ax = ax[indices[i][0], indices[i][1]]
         except (TypeError, IndexError) as e:
             if len(ax.shape) == 1 and ax.shape[0]:
-                current_ax = ax[i,] # for plots with only one row when matplot leaves second value blank
+                current_ax = ax[num,] # for plots with only one row when matplot leaves second value blank
             else:
                 current_ax = ax
         # plot every group, but in grey
@@ -380,14 +495,15 @@ def plot_insert_size(data_values_t):
     #  remaining blank plots
     #  ============================
     if remainder > 0:
-        for i in list(range(remainder)):
-            i = (row_count * col_count) - remainder + i # continue cycle
-            i = (row_count * col_count) - i - 1 # reverse plot cycle
+        for num in list(range(remainder)):
+            i = (row_count * col_count) - remainder + num # continue cycle
+            if not len(ax.shape) == 1 and ax.shape[0]:
+                i = (row_count * col_count) - i - 1 # reverse plot cycle
             try:
                 current_ax = ax[indices[i][0], indices[i][1]]
             except (TypeError, IndexError) as e:
                 if len(ax.shape) == 1 and ax.shape[0]:
-                    current_ax = ax[i,] # for plots with only one row when matplot leaves second value blank
+                    current_ax = ax[(row_count * col_count) - num - 1,] # for plots with only one row when matplot leaves second value blank
                 else:
                     current_ax = ax
             current_ax.axes.get_xaxis().set_visible(False)
@@ -440,7 +556,7 @@ def plot_quality_by_cycle(data_values_t):
             current_ax = ax[indices[i][0], indices[i][1]]
         except (TypeError, IndexError) as e:
             if len(ax.shape) == 1 and ax.shape[0]:
-                current_ax = ax[i,] # for plots with only one row when matplot leaves second value blank
+                current_ax = ax[num,] # for plots with only one row when matplot leaves second value blank
             else:
                 current_ax = ax
         # plot every group, but in grey
@@ -466,14 +582,14 @@ def plot_quality_by_cycle(data_values_t):
     #  remaining blank plots
     #  ============================
     if remainder > 0:
-        for i in list(range(remainder)):
-            i = (row_count * col_count) - remainder + i # continue cycle
+        for num in list(range(remainder)):
+            i = (row_count * col_count) - remainder + num # continue cycle
             i = (row_count * col_count) - i - 1 # reverse plot cycle
             try:
                 current_ax = ax[indices[i][0], indices[i][1]]
             except (TypeError, IndexError) as e:
                 if len(ax.shape) == 1 and ax.shape[0]:
-                    current_ax = ax[i,] # for plots with only one row when matplot leaves second value blank
+                    current_ax = ax[(row_count * col_count) - num - 1,] # for plots with only one row when matplot leaves second value blank
                 else:
                     current_ax = ax
             current_ax.axes.get_xaxis().set_visible(False)
@@ -525,7 +641,7 @@ def plot_quality_distribution(data_values_t, data_values_t_before):
             current_ax = ax[indices[i][0], indices[i][1]]
         except (TypeError, IndexError) as e:
             if len(ax.shape) == 1 and ax.shape[0]:
-                current_ax = ax[i,] # for plots with only one row when matplot leaves second value blank
+                current_ax = ax[num,] # for plots with only one row when matplot leaves second value blank
             else:
                 current_ax = ax
         # plot every group, but in grey
@@ -556,14 +672,14 @@ def plot_quality_distribution(data_values_t, data_values_t_before):
         #  remaining blank plots
         #  ============================
         if remainder > 0:
-            for i in list(range(remainder)):
-                i = (row_count * col_count) - remainder + i # continue cycle
+            for num in list(range(remainder)):
+                i = (row_count * col_count) - remainder + num # continue cycle
                 i = (row_count * col_count) - i - 1 # reverse plot cycle
                 try:
                     current_ax = ax[indices[i][0], indices[i][1]]
                 except (TypeError, IndexError) as e:
                     if len(ax.shape) == 1 and ax.shape[0]:
-                        current_ax = ax[i,] # for plots with only one row when matplot leaves second value blank
+                        current_ax = ax[(row_count * col_count) - num - 1,] # for plots with only one row when matplot leaves second value blank
                     else:
                         current_ax = ax
                 current_ax.axes.get_xaxis().set_visible(False)
@@ -612,7 +728,11 @@ def plot_flagstat(data_melt, ax):
     ax_plot.axes.set_title("Alignment stats",fontsize=20)
     ax_plot.set_ylabel("Percent of total reads",fontsize=16)
     ax_plot.set_xlabel("QC metric",fontsize=16)
-    ax_plot.set_ylim([0, 50])
+    max_value = data_melt.Percent.max()
+    if max_value > 50:
+        ax_plot.set_ylim([0, max_value + 10])
+    else:
+        ax_plot.set_ylim([0, 50])
     ax_plot.tick_params(labelsize=15)
     return ax
 
