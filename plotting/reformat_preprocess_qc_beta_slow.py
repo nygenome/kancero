@@ -115,7 +115,7 @@ def reformat_hs_metrics_ptc(samples, mean_coverage, targets):
     header = '\t'.join(header_start + header_end) + '\n'
     reformatted = [header]
     for key in targets:
-        values_end = [mean_coverage[key][sample] for sample in samples if sample in mean_coverage[key]]
+        values_end = [str(mean_coverage[key][sample]) for sample in samples if sample in mean_coverage[key]]
         reformatted.append('\t'.join([key] + values_end) + '\n')
     return(reformatted)
 
