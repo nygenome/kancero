@@ -541,7 +541,7 @@ class Step(object):
             with open(self.porting_file_header, 'w') as porting_h:
                 porting_h.write('% NYGC Somatic pipeline\n')
                 porting_h.write('% Jennifer Shelton\n')
-                porting_h.write('% Mar 2018\n\n')
+                porting_h.write('% Mar 2019\n\n')
                 porting_h.write('```python, echo=False\n')
                 porting_h.write('from pylab import *\n')
                 porting_h.write('import scipy.signal as signal\n')
