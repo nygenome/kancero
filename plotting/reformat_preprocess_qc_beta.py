@@ -33,7 +33,6 @@
 #########################
 # Set globals /import
 #########################
-import imp
 import os
 import re
 import sys
