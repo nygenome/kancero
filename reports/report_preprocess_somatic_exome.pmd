@@ -1,0 +1,358 @@
+% New York Geneome Center Somatic Pre-processing report
+% NYGC Computational Biology Group
+% 2018
+
+# Introduction
+
+## Project samples and reads
+
+Estimated library size based on FlagStat results from Genome Analysis Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
+
+
+```{python, echo=False}
+from pylab import *
+import scipy.signal as signal
+import numpy as np
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+import seaborn as sns
+import pandas as pd
+import json
+import glob
+import os
+#  ============================
+#  Read filenames
+#  ============================
+
+
+def read_template(report_info_file):
+    '''
+        Read in JSON template of analysis steps in dictionary form.
+        '''
+    with open(report_info_file) as report_infos:
+        report_info = json.load(report_infos)
+        if len(report_info) == 0:
+            log.error('report_info file missing options or not able to load: '
+                      '{0}'.format(report_info_file))
+            sys.exit(1)
+    return report_info
+
+report_info_file = 'report_preprocess_somatic.json'
+
+report_info = read_template(report_info_file)
+analyst = report_info['analyst']
+project = report_info['project']
+project_name = report_info['project_name']
+report_manifest = report_info['report_manifest']
+library = report_info['library']
+samples = report_info['samples']
+results_file = report_info['results_file']
+parent = report_info['parent']
+chrom_lengths = report_info['chrom_lengths']
+
+
+print('REPORT DETAILS')
+print('ANALYST: ' + analyst)
+print('PROJECT: ' + project_name)
+
+
+manifest = pd.read_csv(report_manifest, sep='\t')
+flagstat_file = manifest.iloc[0]['flagstat_file_reformatted']
+data = pd.read_csv(flagstat_file, sep='\t')
+
+rc={'xtick.labelsize': 6, 'ytick.labelsize': 6}
+plt.rcParams.update(**rc)
+read_plot = sns.barplot(x="sample", y="total", linewidth=1,
+                        palette="Set2", data=data)
+read_plot.set_xlabel('Sample',fontsize=10)
+read_plot.set_ylabel('Total reads',fontsize=10)
+read_plot.axes.set_title('Library size',fontsize=12)
+plt.xticks(rotation=90)
+plt.tight_layout()
+print('')
+
+```
+
+## Resource usage metrics
+
+Wait time and run time information. The longest combined wait and runtime is
+also the wallclock time needed to run the entire pipeline.
+
+```{python, echo=False}
+import matplotlib.pyplot as plt
+util_dir = os.path.abspath(parent + '/reports')
+sys.path.append(util_dir)
+import uge_resource_summary
+
+if results_file == 'NA':
+    print('No resource usage reported')
+else:
+    #results_file = '/gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_downsamp/compbio/logs/09-04-18_11-10_job_ids_results.csv'
+    results = pd.read_csv(results_file)
+    results = uge_resource_summary.format_columns(results)
+    plt.clf()
+    fig = plt.figure(figsize=(14, 14))
+    ax1 = fig.add_subplot(2, 2, 1)
+    axes = [ax1] + [fig.add_subplot(2, 2, i, sharey=ax1, sharex=ax1) for i in range(2, 4)]
+    axes.append(fig.add_subplot(2, 2, 4, sharey=ax1))
+    axes = uge_resource_summary.make_boxplots(axes, results)
+    plt.tight_layout()
+    print('')
+
+```
+
+## Resource usage with exit status
+
+Note exit status for all jobs (any status other than 0 indicates an error).
+Points to the left of the x-axis tick mark have an exit status of 0 while
+points to the right of the x-axis tick mark have a non-zero exit status.
+Core hours are reported per-sample or per-pair depending on the whether the
+analysis step is per-sample or per-pair.
+
+
+```{python, echo=False}
+if results_file == 'NA':
+    print('No resource usage reported')
+else:
+    plt.clf()
+    fig = plt.figure(figsize=(14, 14))
+    ax1 = fig.add_subplot(2, 2, 1)
+    axes = [ax1] + [fig.add_subplot(2, 2, i, sharey=ax1, sharex=ax1) for i in range(2, 3)]
+    axes += [fig.add_subplot(2, 2, i, sharex=ax1) for i in range(3, 5)]
+    axes = uge_resource_summary.make_violin_plots(axes, results)
+    axes = uge_resource_summary.make_violin_plots_mem(axes, results)
+    plt.tight_layout()
+    print('')
+
+```
+
+## Sample QC
+
+QC metrics include project-level summary of Picard Multiple Metrics insert size,
+and Quality-by-cycle results. Picard DepthOfCoverage results are shown for
+Exome projects. Additionally, GATK FlagStat results are plotted.
+
+# Coverage
+Coverage was estimtated using Genome Analysis Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
+
+```{python, echo=False}
+import reports
+#  ============================
+#  Read filenames
+#  ============================
+manifest = pd.read_csv(report_manifest, sep='\t')
+flagstat_file = manifest.iloc[0]['flagstat_file_reformatted']
+quality_by_cycle_file = manifest.iloc[0]['qual_by_cycle_file_reformatted']
+insert_size_file =  manifest.iloc[0]['insert_size_file_reformatted']
+coverage_file = manifest.iloc[0]['depth_of_coverage_exome_file_reformatted']
+coverage_wgs_file = manifest.iloc[0]['picard_coverage_metrics_file_reformatted']
+quality_dist_file = manifest.iloc[0]['quality_dist_file_reformatted']
+quality_dist_before_file = manifest.iloc[0]['quality_dist_file_reformatted_before']
+hs_metrics_file = manifest.iloc[0]['hs_metrics_file_reformatted']
+hs_metrics_hist_file = manifest.iloc[0]['hs_metrics_hist_file_reformatted']
+hs_metrics_norm_file = manifest.iloc[0]['hs_metrics_norm_file_reformatted']
+hs_metrics_ptc_file = manifest.iloc[0]['hs_metrics_ptc_file_reformatted']
+
+
+gc_bias_file = manifest.iloc[0]['gc_bias_metrics_file_reformatted']
+#  ============================
+#  Read filenames
+#  ============================
+#  ============================
+#  Coverage
+#  ============================
+plt.clf()
+fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(14, 10))
+if os.path.isfile(coverage_wgs_file):
+    data = reports.prep_coverage(coverage_wgs_file, samples=samples)
+    ax = reports.plot_coverage_wgs(data, library, ax)
+elif os.path.isfile(coverage_file):
+    data = reports.prep_coverage(coverage_file, samples=samples)
+    ax = reports.plot_coverage(data, library, ax)
+plt.tight_layout()
+print('')
+
+```
+
+# GC metrics
+
+Figure includes the percent of reads that are potentially lost in the sequencing process. Illumina-style metric where AT dropout metric is calculated by taking each GC bin independently and calculating (%ref_at_gc - %reads_at_gc) and summing all positive values for GC=[0..50].  GC dropout is calculated by taking each GC bin independently and calculating (%ref_at_gc - %reads_at_gc) and summing all positive values for GC=[50..100]. Estimtated using Genome Analysis
+Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
+
+```{python, echo=False}
+
+#  ============================
+#  GC bias: GC and AT dropout
+#  ============================
+plt.clf()
+fig, ax = plt.subplots(nrows=1, ncols=2, figsize=(24, 12))
+if os.path.isfile(gc_bias_file):
+    data = reports.prep_gc_bias(gc_bias_file, samples=samples)
+    reports.plot_gc_bias(data, library, ax[0,], y='GC_DROPOUT')
+    reports.plot_gc_bias(data, library, ax[1,], y='AT_DROPOUT')
+plt.tight_layout()
+print('')
+
+```
+
+
+# Exome target metrics
+
+Figure includes details about reads mapped on or near (in the case of "ON BAIT VS SELECTED") the bait locations. The "ON_BAIT_VS_SELECTEDED" values are the fraction of bases on or near baits that are covered by baits, ON_BAIT_BASES/(ON_BAIT_BASES + NEAR_BAIT_BASES). The values for "PCT_SELECTED_BASES" are the fraction of PF_BASES_ALIGNED (aligned bases passing vendor quality checks) located on or near a baited region (ON_BAIT_BASES + NEAR_BAIT_BASES)/PF_BASES_ALIGNED. The "PCT_USABLE_BASES_ON_BAIT" results are the number of aligned, de-duped, on-bait bases out of the aligned bases that pass vendor QC. Estimtated using Genome Analysis
+Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
+
+```{python, echo=False}
+
+#  ============================
+#  Exome target metrics
+#  ============================
+plt.clf()
+data = reports.prep_gc_bias(gc_bias_file, samples=samples)
+sample_ids = data.sample_id
+types = data.type
+type_dict = {sample_ids[i]: types[i] for i in list(range(len(sample_ids)))}
+fig, ax = plt.subplots(nrows=1, ncols=3, figsize=(32, 12))
+if os.path.isfile(hs_metrics_file):
+    data = reports.prep_hs_metrics(hs_metrics_file, samples=samples, type_dict=type_dict)
+    reports.plot_hs_metrics(data, library, ax[0,], y='ON_BAIT_VS_SELECTED')
+    reports.plot_hs_metrics(data, library, ax[1,], y='PCT_SELECTED_BASES')
+    reports.plot_hs_metrics(data, library, ax[2,], y='PCT_USABLE_BASES_ON_BAIT')
+    plt.tight_layout()
+print('')
+
+```
+
+
+# Exome target coverage
+
+Figure details density of mean depth of coverage value for each target. Estimtated using Genome Analysis
+Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
+
+```{python, echo=False}
+
+#  ============================
+#  Exome target depth
+#  ============================
+plt.clf()
+if os.path.isfile(hs_metrics_file):
+    data = reports.prep_hs_metrics_hist(hs_metrics_hist_file, samples=samples)
+    reports.plot_hs_metrics_hist(data)
+    plt.tight_layout()
+print('')
+
+```
+
+
+
+# Read metrics
+
+Figure includes the percent of reads that are potentially optical or PCR
+duplicates, unmapped, do not map in a proper pair, map to different
+chromosomes or are labeled as singletons. Estimtated using Genome Analysis
+Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
+
+```{python, echo=False}
+#  ============================
+#  Read filenames
+#  ============================
+#  ============================
+#  flagstat
+#  ============================
+plt.clf()
+fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(14, 10))
+data_melt = reports.prep_flagstat(flagstat_file, samples=samples)
+ax = reports.plot_flagstat(data_melt, ax)
+plt.tight_layout()
+print('')
+
+```
+
+# Base quality by cycle
+
+Picard Multiple Metrics Quality by cycle results estimtated using
+Genome Analysis Toolkit 4 Hellbender
+(GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
+
+For these multi-panel plots the current sample name is above each plot. All
+other samples are plotted with grey lines. The current sample is plotted with
+a colored line.
+
+
+```{python, echo=False}
+#  ============================
+#  Read filenames
+#  ============================
+#  ============================
+#  flagstat
+#  ============================
+clear = plt.clf()
+data_values_t = reports.prep_quality_by_cycle(quality_by_cycle_file, samples=samples)
+mute = reports.plot_quality_by_cycle(data_values_t)
+plt.tight_layout()
+print('')
+
+```
+
+# Base quality distribution
+
+Picard Multiple Metrics base quality distribution results estimtated using
+Genome Analysis Toolkit 4 Hellbender
+(GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/').
+
+Values after Base Quality Score Racalibration (BQSR) are plotted with solid l
+ines. Values from before BQSR are plotted in dashed lines.
+
+For these multi-panel plots the current sample name is above each plot. All
+other samples are plotted with grey lines. The current sample is plotted with
+a colored line.
+
+
+```{python, echo=False}
+#  ============================
+#  Read filenames
+#  ============================
+#  ============================
+#  flagstat
+#  ============================
+clear = plt.clf()
+
+data_values_t = reports.prep_quality_distribution(quality_dist_file,
+                                                  samples=samples)
+data_values_t_before = reports.prep_quality_distribution(quality_dist_before_file,
+                                                         samples=samples)
+mute = reports.plot_quality_distribution(data_values_t,
+                                         data_values_t_before)
+plt.tight_layout()
+print('')
+
+```
+
+
+# Insert size distribution
+
+Picard Multiple Metrics insert size lengths estimtated using
+Genome Analysis Toolkit 4 Hellbender
+(GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
+
+For these multi-panel plots the current sample name is above each plot. All
+other samples are plotted with grey lines. The current sample is plotted with
+a colored line.
+
+
+```{python, echo=False}
+#  ============================
+#  Read filenames
+#  ============================
+#  ============================
+#  flagstat
+#  ============================
+clear = plt.clf()
+data_values_t = reports.prep_insert_size(insert_size_file, samples=samples)
+reports.plot_insert_size(data_values_t)
+plt.tight_layout()
+print('')
+
+```
+
+
+

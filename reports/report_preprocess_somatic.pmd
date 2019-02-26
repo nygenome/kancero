@@ -6,7 +6,7 @@
 
 ## Project samples and reads
 
-Read summary based on FlagStat results from Genome Analysis Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
+Estimated library size based on FlagStat results from Genome Analysis Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
 
 
 ```{python, echo=False}
@@ -66,7 +66,7 @@ read_plot = sns.barplot(x="sample", y="total", linewidth=1,
                         palette="Set2", data=data)
 read_plot.set_xlabel('Sample',fontsize=10)
 read_plot.set_ylabel('Total reads',fontsize=10)
-read_plot.axes.set_title('Read summary',fontsize=12)
+read_plot.axes.set_title('Library size',fontsize=12)
 plt.xticks(rotation=90)
 plt.tight_layout()
 print('')
@@ -176,25 +176,16 @@ Figure includes the percent of reads that are potentially lost in the sequencing
 Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
 
 ```{python, echo=False}
-#  ============================
-#  GC bias: GC dropout
-#  ============================
-plt.clf()
-fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(14, 10))
-if os.path.isfile(gc_bias_file):
-    data = reports.prep_gc_bias(gc_bias_file, samples=samples)
-    ax = reports.plot_gc_bias_gc(data, library, ax)
-plt.tight_layout()
-print('')
 
 #  ============================
-#  GC bias: AT dropout
+#  GC bias: GC and AT dropout
 #  ============================
 plt.clf()
-fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(14, 10))
+fig, ax = plt.subplots(nrows=1, ncols=2, figsize=(24, 12))
 if os.path.isfile(gc_bias_file):
     data = reports.prep_gc_bias(gc_bias_file, samples=samples)
-    ax = reports.plot_gc_bias_at(data, library, ax)
+    reports.plot_gc_bias(data, library, ax[0,], y='GC_DROPOUT')
+    reports.plot_gc_bias(data, library, ax[1,], y='AT_DROPOUT')
 plt.tight_layout()
 print('')
 
