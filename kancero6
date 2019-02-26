@@ -1049,21 +1049,21 @@ def qc_command(args, about, genomes):
         info.json_templates_file = 'config/dna_qc_beta.json' # GATK4.0
         info.new_bam = False
         info = DNA_qc.run_qc(info) # start QC
-	info.project_name = os.path.basename(about.project)
-	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
-	with open(analysts_file) as analysts_json:
-		analysts = json.load(analysts_json)
-	default_name = ''.join([getpass.getuser()[0].upper(),
-				' ',
-				getpass.getuser()[1].upper(),
-				getpass.getuser()[2:]])
-	default_name = {'name': default_name}
+        info.project_name = os.path.basename(about.project)
+        analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+        with open(analysts_file) as analysts_json:
+            analysts = json.load(analysts_json)
+        default_name = ''.join([getpass.getuser()[0].upper(),
+                    ' ',
+                    getpass.getuser()[1].upper(),
+                    getpass.getuser()[2:]])
+        default_name = {'name': default_name}
         info.analyst = analysts.get(getpass.getuser(), default_name)['name']
-	if info.genome_templates[info.reference]['organism'] != 'Human':
-        	info.no_autocorrelation = True
-	else:
-		info.no_autocorrelation = False
-	info.json_templates_file = 'config/QC_report.json'
+        if info.genome_templates[info.reference]['organism'] != 'Human':
+                info.no_autocorrelation = True
+        else:
+            info.no_autocorrelation = False
+        info.json_templates_file = 'config/QC_report.json'
         info = QC_report.run_reports(info)
     elif 'contamination' == args['qc_menu']:
         about.genome, args = choose(genomes.keys(), args, 'genome',
@@ -1660,7 +1660,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.project_name = args['project_name']
         info.analyst = args['analyst']
         info.no_autocorrelation = args['no_autocorrelation']
-	info.run_steps = ['reformat_qc', 'create_reports']
+        info.run_steps = ['reformat_qc', 'create_reports']
         info = QC_report.run_reports(info)
     elif 'slide_deck' == args['pipeline_menu']:
         run_steps = ['slide_deck']
@@ -1759,25 +1759,25 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.pair_info[pair_name].tumor_final_bam = caller_info.pair_info[pair_name].tumor_final_bam
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
-	info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate', 'deliver']
+        info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate', 'deliver']
         info = Post_process.run_pipeline(info)
-	info.run_steps = ['reformat_qc', 'create_reports']
-	info.project_name = os.path.basename(about.project)
-	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
-	with open(analysts_file) as analysts_json:
-		analysts = json.load(analysts_json)
-	default_name = ''.join([getpass.getuser()[0].upper(),
-				' ',
-				getpass.getuser()[1].upper(),
-				getpass.getuser()[2:]])
+        info.run_steps = ['reformat_qc', 'create_reports']
+        info.project_name = os.path.basename(about.project)
+        analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+        with open(analysts_file) as analysts_json:
+            analysts = json.load(analysts_json)
+        default_name = ''.join([getpass.getuser()[0].upper(),
+                    ' ',
+                    getpass.getuser()[1].upper(),
+                    getpass.getuser()[2:]])
         default_name = {'name': default_name}
         info.analyst = analysts.get(getpass.getuser(), default_name)['name']
-	if info.genome_templates[info.reference]['organism'] != 'Human':
-        	info.no_autocorrelation = True
-	else:
-		info.no_autocorrelation = False
-	info.json_templates_file = 'config/Report.json'
-	info = Report.run_reports(info)
+        if info.genome_templates[info.reference]['organism'] != 'Human':
+            info.no_autocorrelation = True
+        else:
+            info.no_autocorrelation = False
+        info.json_templates_file = 'config/Report.json'
+        info = Report.run_reports(info)
         # ========================
         # Arrange porting requirments doc
         # ========================
@@ -1823,25 +1823,25 @@ def pipeline_execute(args, about, genomes, pipelines):
                             need_bams=True,
                             testing=False)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
-	info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate', 'deliver']
+        info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate', 'deliver']
         info = Post_process.run_pipeline(info)
-	info.run_steps = ['create_reports']
-	info.project_name = os.path.basename(about.project)
-	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
-	with open(analysts_file) as analysts_json:
-		analysts = json.load(analysts_json)
-	default_name = ''.join([getpass.getuser()[0].upper(),
-				' ',
-				getpass.getuser()[1].upper(),
-				getpass.getuser()[2:]])
+        info.run_steps = ['create_reports']
+        info.project_name = os.path.basename(about.project)
+        analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+        with open(analysts_file) as analysts_json:
+            analysts = json.load(analysts_json)
+        default_name = ''.join([getpass.getuser()[0].upper(),
+                    ' ',
+                    getpass.getuser()[1].upper(),
+                    getpass.getuser()[2:]])
         default_name = {'name': default_name}
         info.analyst = analysts.get(getpass.getuser(), default_name)['name']
-	if info.genome_templates[info.reference]['organism'] != 'Human':
-        	info.no_autocorrelation = True
-	else:
-		info.no_autocorrelation = False
-	info.json_templates_file = 'config/Report.json'
-	info = Report.run_reports(info)
+        if info.genome_templates[info.reference]['organism'] != 'Human':
+                info.no_autocorrelation = True
+        else:
+            info.no_autocorrelation = False
+        info.json_templates_file = 'config/Report.json'
+        info = Report.run_reports(info)
         # ========================
         # Arrange porting requirments doc
         # ========================
@@ -1928,30 +1928,30 @@ def pipeline_execute(args, about, genomes, pipelines):
                           'reformat_qc']
         info.new_bam = True
         info = DNA_qc.run_qc(info) # start QC
-	info.project_name = os.path.basename(about.project)
-	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
-	with open(analysts_file) as analysts_json:
-		analysts = json.load(analysts_json)
-	default_name = ''.join([getpass.getuser()[0].upper(),
-				' ',
-				getpass.getuser()[1].upper(),
-				getpass.getuser()[2:]])
+        info.project_name = os.path.basename(about.project)
+        analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+        with open(analysts_file) as analysts_json:
+            analysts = json.load(analysts_json)
+        default_name = ''.join([getpass.getuser()[0].upper(),
+                    ' ',
+                    getpass.getuser()[1].upper(),
+                    getpass.getuser()[2:]])
         default_name = {'name': default_name}
         info.analyst = analysts.get(getpass.getuser(), default_name)['name']
-	if info.genome_templates[info.reference]['organism'] != 'Human':
-        	info.no_autocorrelation = True
-	else:
-		info.no_autocorrelation = False
-	info.json_templates_file = 'config/QC_report.json'
-	info.run_steps = ['reformat_qc', 'create_reports']
-	info.project_name = os.path.basename(about.project)
-	analysts_file = os.path.join(parent_dir, 'config/analysts.json')
-	with open(analysts_file) as analysts_json:
-		analysts = json.load(analysts_json)
-	default_name = ''.join([getpass.getuser()[0].upper(),
-				' ',
-				getpass.getuser()[1].upper(),
-				getpass.getuser()[2:]])
+        if info.genome_templates[info.reference]['organism'] != 'Human':
+                info.no_autocorrelation = True
+        else:
+            info.no_autocorrelation = False
+        info.json_templates_file = 'config/QC_report.json'
+        info.run_steps = ['reformat_qc', 'create_reports']
+        info.project_name = os.path.basename(about.project)
+        analysts_file = os.path.join(parent_dir, 'config/analysts.json')
+        with open(analysts_file) as analysts_json:
+            analysts = json.load(analysts_json)
+        default_name = ''.join([getpass.getuser()[0].upper(),
+                    ' ',
+                    getpass.getuser()[1].upper(),
+                    getpass.getuser()[2:]])
         default_name = {'name': default_name}
         info.analyst = analysts.get(getpass.getuser(), default_name)['name']
         info = QC_report.run_reports(info)
