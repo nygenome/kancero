@@ -378,6 +378,73 @@ def make_custom(patient_meta_data, kind, color, yname, category):
     return trace4
 
 
+def draft_layout(patient_meta_data):
+    '''
+    # use 75% of y for heatmap
+    # use 20% of space for counts and patient_meta_data
+    # where each patient_meta_data gets half the space the counts get
+    '''
+    increment = 0.20 / (len(patient_meta_data.columns) + 2)
+    start = 0.0
+    #  ===============================
+    #  Layout X-axis for Central plots and Cancer gene census
+    #  ===============================
+    layout = {
+        'bargap' : 0.0,
+        'legend' : {'traceorder' : 'grouped'},
+        'barmode' : 'stack',
+        'font': {
+            'family': 'Arial',
+            'size': 9
+        },
+        'title': '<b>Oncoplot</b> ',
+        'xaxis': {
+            'domain': [0, 0.75],
+            'title': '<b>Patient</b>',
+            'zeroline': True,
+            'tickangle' : 90,
+            'automargin' : True
+        },
+        'xaxis2': {'domain': [0.80, 0.95],
+                    'title': '<b>Count</b>'},
+        'xaxis3': {'domain': [0.97, 1.0],
+                    'title': '<b>Tier</b>',
+                    'ticks' : '',
+                    'showticklabels' : False}
+    }
+    #  ===============================
+    #  Layout custom tracks
+    #  ===============================
+    for num, category in enumerate(patient_meta_data.columns):
+        if num == 0:
+            yaxis = 'yaxis'
+        else:
+            yaxis = 'yaxis' + str(num + 1)
+        if onco.category_continuous[category]:
+            layout[yaxis] = {'domain': [start, start + increment],
+                            'title': ' '}
+        else:
+            layout[yaxis] = {'domain' : [start, start + increment],
+                            'showgrid' : False,
+                            'tickvals' : [0.5],
+                            'ticktext' : ['<b>' + str(category) + '</b>'],
+                            'title': ' '}
+        start += increment
+    #  standard_y_layout
+    start += 0.02
+    layout['yaxis' + str(num + 2)] = {
+                'dtick' : 2,
+                'autorange' : 'reversed',
+                'domain': [start , start + 0.73],
+                'title': '<b>Gene</b>',
+                'zeroline': True,
+                'automargin' : True
+            }
+    layout['yaxis' + str(num + 3)] = {'domain': [start + 0.05 + 0.73, start + 0.05 + 0.73 + (2 * increment)],
+                                        'title': '<b>Count</b>'}
+    return layout
+
+
 def draft(data, meta_data, patient_meta_data, onco):
     '''
         Compose oncoplot
@@ -420,67 +487,7 @@ def draft(data, meta_data, patient_meta_data, onco):
                                                   category))
 
     fig_data += customs
-    #  ===============================
-    #  Layout X-axis for Central plots and Cancer gene census
-    #  ===============================
-    layout = {
-        'bargap' : 0.0,
-        'legend' : {'traceorder' : 'grouped'},
-        'barmode' : 'stack',
-        'font': {
-            'family': 'Arial',
-            'size': 9
-        },
-        'title': '<b>Oncoplot</b> ',
-        'xaxis': {
-            'domain': [0, 0.75],
-            'title': '<b>Patient</b>',
-            'zeroline': True,
-            'tickangle' : 90,
-            'automargin' : True
-        },
-        'xaxis2': {'domain': [0.80, 0.95],
-                    'title': '<b>Count</b>'},
-        'xaxis3': {'domain': [0.97, 1.0],
-                    'title': '<b>Tier</b>',
-                    'ticks' : '',
-                    'showticklabels' : False}
-    }
-    # use 75% of y for heatmap
-    # use 20% of space for counts and patient_meta_data
-    # where each patient_meta_data gets half the space the counts get
-    increment = 0.20 / (len(patient_meta_data.columns) + 2)
-    start = 0.0
-    #  ===============================
-    #  Layout custom tracks
-    #  ===============================
-    for num, category in enumerate(patient_meta_data.columns):
-        if num == 0:
-            yaxis = 'yaxis'
-        else:
-            yaxis = 'yaxis' + str(num + 1)
-        if onco.category_continuous[category]:
-            layout[yaxis] = {'domain': [start, start + increment],
-                            'title': ' '}
-        else:
-            layout[yaxis] = {'domain' : [start, start + increment],
-                            'showgrid' : False,
-                            'tickvals' : [0.5],
-                            'ticktext' : ['<b>' + str(category) + '</b>'],
-                            'title': ' '}
-        start += increment
-    #  standard_y_layout
-    start += 0.02
-    layout['yaxis' + str(num + 2)] = {
-                'dtick' : 2,
-                'autorange' : 'reversed',
-                'domain': [start , start + 0.73],
-                'title': '<b>Gene</b>',
-                'zeroline': True,
-                'automargin' : True
-            }
-    layout['yaxis' + str(num + 3)] = {'domain': [start + 0.05 + 0.73, start + 0.05 + 0.73 + (2 * increment)],
-                                        'title': '<b>Count</b>'}
+    layout = draft_layout(patient_meta_data)
     #  ===============================
     #  Make figure
     #  ===============================
@@ -489,6 +496,9 @@ def draft(data, meta_data, patient_meta_data, onco):
 
 
 def plot(fig, file):
+    '''
+        Write the figure to an html file
+    '''
     po.plot(fig, filename=file, auto_open=False)
 
 
