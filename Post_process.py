@@ -816,7 +816,7 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'merge_callers'
         info.cores = 8
-        info.h_vmem = '40G'
+        info.h_vmem = '60G'
         prior_run_steps=['prep']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge_callers',
                                              filenamer=merge_callers,
