@@ -123,7 +123,7 @@ def run_pipeline(info):
     '''
     pipeline_steps = []
     for pair_name in set(info.pair_names):
-        info.pipe_name = 'calculate_contamination_' + pair_name
+        info.pipe_name = 'calculate_contamination'
         info.cores = 8
         info.h_vmem = '40G'
         pipeline_steps += pipe.make_pipelines(info, pipe_segment='calculate_contamination',
