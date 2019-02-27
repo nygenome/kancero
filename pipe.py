@@ -214,33 +214,35 @@ class Pipe(object):
             self.array_count = self.get_array_count(self.qsub_commands_file)
             if self.array_count > 0:
                 self.job_id = QueueIO.submit_array_job(script=script,
-                                                   additional_args=[],
-                                                   logfile=self.qsub_out_err,
-                                                   cores=self.cores,
-                                                   job_name=self.file_prefix,
-                                                   h_vmem=self.h_vmem,
-                                                   wait_for=self.wait_for,
-                                                   q_project=self.q_project,
-                                                   sync='no',
-                                                   arg_list = [self.qsub_commands_file],
-                                                   array_count=self.array_count,
-                                                   testing=self.dry_run)
+                                                       additional_args=[],
+                                                       logfile=self.qsub_out_err,
+                                                       cores=self.cores,
+                                                       pipe_name=self.pipe_name,
+                                                       job_name=self.file_prefix,
+                                                       h_vmem=self.h_vmem,
+                                                       wait_for=self.wait_for,
+                                                       q_project=self.q_project,
+                                                       sync='no',
+                                                       arg_list = [self.qsub_commands_file],
+                                                       array_count=self.array_count,
+                                                       testing=self.dry_run)
         # =================================
         # Run batch jobs
         # =================================
         if self.job_type == 'batch':
             if os.path.isfile(self.script):
                 self.job_id = QueueIO.submit_job(script=self.script,
-                                             arg_list = [],
-                                             additional_args=[],
-                                             logfile=self.qsub_out_err,
-                                             wait_for=self.wait_for,
-                                             cores=self.cores,
-                                             job_name=self.file_prefix,
-                                             h_vmem=self.h_vmem,
-                                             q_project=self.q_project,
-                                             sync='no',
-                                             testing=self.dry_run)
+                                                 arg_list = [],
+                                                 additional_args=[],
+                                                 logfile=self.qsub_out_err,
+                                                 wait_for=self.wait_for,
+                                                 cores=self.cores,
+                                                 pipe_name=self.pipe_name,
+                                                 job_name=self.file_prefix,
+                                                 h_vmem=self.h_vmem,
+                                                 q_project=self.q_project,
+                                                 sync='no',
+                                                 testing=self.dry_run)
         # =================================
         # Write CWL version
         # =================================
