@@ -28,42 +28,50 @@ plt.switch_backend('agg')
 ##########################################################################
 ##############                  Custom functions              ############
 ##########################################################################
-def get_core_hours():
-    '''
-        Get core hours.
-    '''
-    pass
 
 
-def generalize_jobname(jobname):
+def get_samples(TN_file):
+    '''
+        Return list of tumor normal tuples.
+    '''
+    if not os.path.exists(TN_file):
+        log.error('Tumor-normal file {0} cannot be found.\n'.format(TN_file))
+        sys.exit(1)
+    samples = list()
+    with open(TN_file) as TN:
+        for line in TN:
+            if not '#'==line[0]:
+                toks = line.strip().split('\t')
+                tumor = toks[0]
+                try:
+                    normal = toks[1]
+                except:
+                    continue
+                samples.append(tumor)
+                samples.append(normal)
+    return pairs
+
+
+def generalize_jobname(jobname, samples):
     '''
         Convert jobname to generalized version.
     '''
-    jobname = re.sub('merge_.*', 'merge', jobname)
-    jobname = re.sub('prep_flowcell_.*', 'prep_flowcell', jobname)
+    if samples:
+        matches = [sample_id for sample_id in samples if sample_id in jobname]
+        for sample_id in sorted(matches, key=len, reverse=True):
+            jobname = jobname.replace(sample_id, '')
+        jobname = jobname.rstrip('_')
     return jobname
 
 
-def generalize_column(results):
+def generalize_column(results, samples):
     '''
         Convert jobname to generalized version in dataframe.
     '''
     #  ============================
-    #  count samples in pre-process
-    #  ============================
-    samples_prep_flowcell = results[results['jobname'].str.contains('prep_flowcell_')].jobname.unique().size
-    samples_merge = results[results['jobname'].str.contains('merge_')].jobname.unique().size
-    #  ============================
     #  change jobname
     #  ============================
-    results['jobname'] = results.apply(lambda row: generalize_jobname(row.jobname), axis=1)
-    #  =============================
-    #  make components sample counts
-    #  =============================
-    if samples_prep_flowcell > 0:
-        results.loc[results['jobname'] == 'prep_flowcell', 'components'] = str(samples_prep_flowcell)
-    if samples_merge > 0:
-        results.loc[results['jobname'] == 'merge', 'components'] = str(samples_merge)
+    results['jobname'] = results.apply(lambda row: generalize_jobname(row.jobname, samples), axis=1)
     return results
 
 
@@ -84,7 +92,7 @@ def convert_to_GB(mem, mem_units):
         sys.exit(0)
 
 
-def format_columns(results):
+def format_columns(results, samples):
     '''
         Calculate time elapsed and convert timestamps to datetime objects.
     '''
@@ -110,7 +118,7 @@ def format_columns(results):
     results['top_mem_units'] = results.apply(lambda row: 'G', axis=1)
     results['requested_mem'] = results.apply(lambda row: convert_to_GB(row.requested_mem, row.requested_mem_units), axis=1)
     results['requested_mem_units'] = results.apply(lambda row: 'G', axis=1)
-    results = generalize_column(results)
+    results = generalize_column(results, samples)
     grouped = results.groupby('jobname')
     results['total_core_hours'] = results.apply(lambda row: float(row.requested_cores) * float(grouped.sum().run_time_m[row.jobname]) / 60 , axis=1)
     results['avg_core_hours'] = results.apply(lambda row: (row.total_core_hours / float(row.components)) , axis=1)
@@ -260,12 +268,12 @@ def report_summary(results, out_prefix):
         out.write(str(grouped_results.run_time.describe() ))
 
 
-def run_analysis(results_file, out_prefix):
+def run_analysis(results_file, out_prefix, samples):
     '''
         Run program from main or kancero.
     '''
     results = pd.read_csv(results_file)
-    results = format_columns(results)
+    results = format_columns(results, samples)
     layout(results, out_prefix)
     report_summary(results, out_prefix)
 
@@ -273,7 +281,11 @@ def run_analysis(results_file, out_prefix):
 def main():
     results_file = sys.argv[1]
     out_prefix = sys.argv[2]
-    run_analysis(results_file, out_prefix)
+    samples = False
+    if len(sys.argv) > 3:
+        TN_file = sys.argv[1]
+        samples = get_samples(TN_file)
+    run_analysis(results_file, out_prefix, samples)
 
 
 ##########################################################################
