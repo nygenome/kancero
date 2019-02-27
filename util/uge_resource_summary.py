@@ -106,8 +106,8 @@ def format_columns(results):
     results['run_time_m'] = results.apply(lambda row: (row.run_time.total_seconds() / 60.0), axis=1)
     results['wait_run_time'] = results['end_time'] - results['qsub_time']
     results['wait_run_time_m'] = results.apply(lambda row: (row.wait_run_time.total_seconds() / 60.0), axis=1)
-    results['maxvmem'] = results.apply(lambda row: convert_to_GB(row.maxvmem, row.maxvmem_units), axis=1)
-    results['maxvmem_units'] = results.apply(lambda row: 'G', axis=1)
+    results['top_mem'] = results.apply(lambda row: convert_to_GB(row.top_mem, row.top_mem_units), axis=1)
+    results['top_mem_units'] = results.apply(lambda row: 'G', axis=1)
     results['requested_mem'] = results.apply(lambda row: convert_to_GB(row.requested_mem, row.requested_mem_units), axis=1)
     results['requested_mem_units'] = results.apply(lambda row: 'G', axis=1)
     results = generalize_column(results)
@@ -227,7 +227,7 @@ def make_violin_plots_mem(axes, results):
         Takes exit status into account.
     '''
     import matplotlib.patches as mpatches
-    ax8_plot = sns.violinplot(x="jobname", y="maxvmem", scale='count', inner="points", palette="Set2", hue="exit_status", data=results, ax=axes[7])
+    ax8_plot = sns.violinplot(x="jobname", y="top_mem", scale='count', inner="points", palette="Set2", hue="exit_status", data=results, ax=axes[7])
     ax8_plot = sns.stripplot(x="jobname", y="requested_mem", data=results, size=20,
                              marker='_', color="#cb00f5",
                              linewidth=1, ax=axes[7])
