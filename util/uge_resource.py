@@ -89,6 +89,7 @@ def get_job_metrics(job_id, components, workflow=np.nan):
     maxvmem_info = re.findall('maxvmem\s+(\d+[.]\d+)(\w+)\n', results[0])
     maxrss_info = re.findall('maxrss\s+(\d+[.]\d+)(\w+)\n', results[0])
     jobnames = re.findall('jobname\s+(\S+)\s*\n', results[0]) # job name can include any non-whitespace character
+    failed = re.findall('failed\s+(\d+)\s+:\s+(.*)\n', results[0])
     qsub_times = re.findall('qsub_time\s+(\d+/\d+/\d+ \d+:\d+:\d+[.]\d+)\n|qsub_time\s+(-/-)\n', results[0])
     qsubs = re.findall('submit_cmd\s+.*pe\s+smp\s+(\d+)\s+\-l\s+h_rss=(\d+)(\w+)\s+\-N', results[0])
     mem_type = 'rss'
@@ -107,6 +108,12 @@ def get_job_metrics(job_id, components, workflow=np.nan):
             requested_cores = qsubs[num][0]
             requested_mem = qsubs[num][1]
             requested_mem_units = qsubs[num][2]
+            try:
+                failed_code = failed[num][0]
+                failed_message = failed[num][1]
+            except IndexError:
+                failed_code = np.nan
+                failed_message = np.nan
             if str(maxvmem_units).isdigit():
                 maxvmem = maxvmem + maxvmem_units
                 maxvmem_units = 'B'
@@ -148,6 +155,8 @@ def get_job_metrics(job_id, components, workflow=np.nan):
                       'requested_cores' : requested_cores,
                       'requested_mem' : requested_mem,
                       'requested_mem_units' : requested_mem_units,
+                      'failed_code' : str(failed_code),
+                      'failed_message' : failed_message,
                       'workflow' : workflow,
                       'components' : components}]
     return lines
@@ -166,7 +175,8 @@ def get_results(job_ids_file, out_prefix):
         data['lines'] = data.apply(lambda row: get_job_metrics(row.job_id, 1, np.nan), axis=1)
     out_job_file = out_prefix + '_results.csv'
     data = data[(data.lines != False)].copy()
-    results = pd.DataFrame(data['lines'])
+    tasks = [task for array in data['lines'] for task in array]
+    results = pd.DataFrame(tasks)
     results.replace({'-/-' : np.nan},
                     regex=True)
     try:
