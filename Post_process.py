@@ -854,7 +854,6 @@ def run_pipeline(info):
                                              prior_segements=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
-    info.record_job_ids()
     return info
 
 

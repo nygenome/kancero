@@ -328,7 +328,6 @@ def run_reports(info):
                                          prior_segements=['reformat_qc'],
                                          pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
-    info.record_job_ids()
     return info
 
 

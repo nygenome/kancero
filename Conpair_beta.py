@@ -439,7 +439,7 @@ def run_conpair(info):
     '''
         Function to run test workflow for Strelka2 from kancero.
     '''
-    pipeline_steps = []
+    pipeline_steps = info.pipeline_steps
     info.pipe_name = 'pileup'
     info.cores = 1
     info.h_vmem = '18G'
@@ -466,8 +466,7 @@ def run_conpair(info):
                                     prior_segements=['pileup','conpair'],
                                     pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
-    info.record_job_ids()
-    return True
+    return info
 
 
 

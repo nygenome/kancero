@@ -239,7 +239,7 @@ def run_slide_deck(info):
     '''
         Function to run test workflow for SlideDeck from kancero.
     '''
-    pipeline_steps = []
+    pipeline_steps = info.pipeline_steps
     info.pipe_name = 'slide_deck'
     info.cores = 1
     info.h_vmem = '18G'
@@ -248,8 +248,7 @@ def run_slide_deck(info):
                                     prior_segements=[],
                                     pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
-    info.record_job_ids()
-    return True
+    return info
 
 
 

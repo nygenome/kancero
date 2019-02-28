@@ -121,7 +121,7 @@ def run_pipeline(info):
     '''
         Function to run test workflow for Contamination workflow from kancero.
     '''
-    pipeline_steps = []
+    pipeline_steps = info.pipeline_steps
     for pair_name in set(info.pair_names):
         info.pipe_name = 'calculate_contamination'
         info.cores = 8
@@ -132,7 +132,6 @@ def run_pipeline(info):
                                               sample=pair_name,
                                               pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
-    info.record_job_ids()
     return True
 
 
