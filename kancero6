@@ -463,9 +463,9 @@ def parse_args():
     # ====================================
     # Quality control menu
     # ====================================
-    qc = subparsers.add_parser('qc', help='Quality control commands.')
+    qc = subparsers.add_parser('qc', help='Quality control menu.')
     qc_sub = qc.add_subparsers(dest='qc_menu',
-                               help='Quality control commands.')
+                               help='Quality control menu.')
     # ====================================
     # pre-calling menus
     # ====================================
@@ -607,6 +607,7 @@ def parse_args():
     pipeline_usage.add_argument('--out_dir',
                              help='Project name for output on cluster',
                              default=False)
+    pipeline_usage.add_argument('--TN_file')
     # ====================================
     # Run a pipeline slide deck
     # ====================================
@@ -880,7 +881,8 @@ def parse_args():
     try:
         args_namespace = parser.parse_args()
     except:
-        log.error('error parsing flags. Check that the --other_projects precedes --projects in the command')
+        log.info('If you are not generating a help menu you may have had a error parsing flags.')
+        log.info('If so, check that the --other_projects flag precedes the --projects flag in the command.')
         sys.exit(0)
     if not args_namespace.not_colorized:
         from util import Colorer
@@ -1064,6 +1066,7 @@ def qc_command(args, about, genomes):
         else:
             info.no_autocorrelation = False
         info.json_templates_file = 'config/QC_report.json'
+        info.record_job_ids('QC_report')
         info = QC_report.run_reports(info)
     elif 'contamination' == args['qc_menu']:
         about.genome, args = choose(genomes.keys(), args, 'genome',
@@ -1095,36 +1098,9 @@ def qc_command(args, about, genomes):
                             dry_run=False,
                             testing=False)
         info = Contamination.run_pipeline(info)
+        info.record_job_ids('Contamination')
     elif 'post-calling' == args['qc_menu']:
-        # ===================
-        # Fill-in if needed
-        # ===================
-        args['q_project'], args = choose(available_projects, args,
-                                         'q_project',
-                                         driverless=args['driverless'])
-        about.genome, args = choose(genomes.keys(), args, 'genome',
-                              driverless=args['driverless'])
-        # ========================
-        # Plot with all or 2+ callers
-        # ========================
-        TWO_PLUS_options = ['No plot all calls',
-                            'YES plot only calls from 2+ callers']
-        TWO_PLUS_question = ['Would you like to filter for two or more callers (2+)?']
-        args['two_plus'], args = choose_boolean(TWO_PLUS_options,
-                                                args, 'two_plus',
-                                                TWO_PLUS_question,
-                                                driverless=args['driverless'])
-        # ========================
-        # Sanity check runs
-        # ========================
-        verified = check_command(args, about, driverless=args['driverless'])
-        # ========================
-        # Start runs
-        # ========================
-        #  ================================
-        #  Section missing for new pipeline
-        #  ================================
-        #  Should filter germline and filter low quality calls
+        log.error('Step from old kancero does not exist. run pipeline post-process instead')
         pass
 
     return(True)
@@ -1235,7 +1211,8 @@ def conpair_command(args, about, genomes, rna_genomes):
         info = Conpair_beta.Conpair_sample(about, args, run_steps)
         log.info("Sample processed as tumor: {0}".format(info.sample))
         log.info("Sample processed as normal: {0}".format(info.sample2))
-        Conpair_beta.run_conpair(info)
+        info = Conpair_beta.run_conpair(info)
+        info.record_job_ids('Conpair_beta')
     elif args['conpair_menu'] == "project":
         # ========================
         # Sanity check runs
@@ -1263,7 +1240,8 @@ def conpair_command(args, about, genomes, rna_genomes):
                            run_steps=run_steps,
                            dry_run=False,
                            testing=False)
-        Conpair_beta.run_conpair(info)
+        info = Conpair_beta.run_conpair(info)
+        info.record_job_ids('Conpair_beta')
     elif args['conpair_menu'] == "summary":
         # ========================
         # Sanity check runs
@@ -1291,7 +1269,8 @@ def conpair_command(args, about, genomes, rna_genomes):
                            run_steps=run_steps,
                            dry_run=False,
                            testing=False)
-        Conpair_beta.run_conpair(info)
+        info = Conpair_beta.run_conpair(info)
+        info.record_job_ids('Conpair_beta')
     elif args['conpair_menu'] == "CA":
         if args['sample_name'] is None:
             log.error('Sorry! You need to specify the sample name '
@@ -1337,7 +1316,8 @@ def conpair_command(args, about, genomes, rna_genomes):
             os.makedirs(info.log_dir)
         if not os.path.isdir(info.script_dir):
             os.makedirs(info.script_dir)
-        Conpair_beta.run_conpair(info)
+        info = Conpair_beta.run_conpair(info)
+        info.record_job_ids('Conpair_beta')
         # RNA to WGS
         args['concordance_only'] = False
         args['sample'] = rna_tumor_id
@@ -1353,7 +1333,8 @@ def conpair_command(args, about, genomes, rna_genomes):
             os.makedirs(info.log_dir)
         if not os.path.isdir(info.script_dir):
             os.makedirs(info.script_dir)
-        Conpair_beta.run_conpair(info)
+        info = Conpair_beta.run_conpair(info)
+        info.record_job_ids('Conpair_beta')
     return True
 
 
@@ -1362,6 +1343,7 @@ def pipeline_command(args, about, genomes, pipelines):
         Compose call to kancero pipelines (or print genome or interval options).
     '''
     if 'usage' in args['pipeline_menu']:
+        samples = about.get_samples()
         job_ids_files = glob.glob(about.out_dir + '/compbio/logs/*_job_ids.txt')
         for job_ids_file in job_ids_files:
             job_ids_file_dir = os.path.dirname(job_ids_file)
@@ -1374,7 +1356,8 @@ def pipeline_command(args, about, genomes, pipelines):
                 results_file = '/'.join([job_ids_file_dir,
                                          job_ids_filename_prefix + '_results.csv'])
                 uge_resource_summary.run_analysis(results_file,
-                                                  out_prefix)
+                                                  out_prefix,
+                                                  samples)
     if args['pipeline_menu'] in ['create-qc-reports-beta']:
         # ========================
         # Genome references
@@ -1636,7 +1619,9 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.project_name = args['project_name']
         info.analyst = args['analyst']
+#        info = Usage.run_reports(info)
         info = Report.run_reports(info)
+        info.record_job_ids('Report')
     elif 'create-qc-reports-beta' == args['pipeline_menu']:
         run_steps = ['reformat_qc', 'create_reports']
         info = pipe.Project(pipeline_steps=[],
@@ -1662,6 +1647,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.no_autocorrelation = args['no_autocorrelation']
         info.run_steps = ['reformat_qc', 'create_reports']
         info = QC_report.run_reports(info)
+        info.record_job_ids('QC_report')
     elif 'slide_deck' == args['pipeline_menu']:
         run_steps = ['slide_deck']
         info = pipe.Project(pipeline_steps=[],
@@ -1692,7 +1678,8 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.goal_covs = args['goal_covs']
         info.two_plus = args['two_plus']
         info.cbc = args['cbc']
-        SlideDeck.run_slide_deck(info)
+        info = SlideDeck.run_slide_deck(info)
+        info.record_job_ids('SlideDeck')
     elif 'run_beta' == args['pipeline_menu']:
         run_steps = args['run_steps']
         # Interval list
@@ -1778,6 +1765,7 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.no_autocorrelation = False
         info.json_templates_file = 'config/Report.json'
         info = Report.run_reports(info)
+        info.record_job_ids('PipelineSNV_beta')
         # ========================
         # Arrange porting requirments doc
         # ========================
@@ -1842,6 +1830,7 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.no_autocorrelation = False
         info.json_templates_file = 'config/Report.json'
         info = Report.run_reports(info)
+        info.record_job_ids('Post_process')
         # ========================
         # Arrange porting requirments doc
         # ========================
@@ -1955,6 +1944,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         default_name = {'name': default_name}
         info.analyst = analysts.get(getpass.getuser(), default_name)['name']
         info = QC_report.run_reports(info)
+        info.record_job_ids('Pre_process')
         # ========================
         # Arange porting requirments doc
         # ========================
