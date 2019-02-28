@@ -1231,7 +1231,7 @@ class Project(object):
         return interval_list_templates
 
 
-    def record_job_ids(self):
+    def record_job_ids(self, workflow):
         '''
             Make record of job ids. If parts is specified the core hours 
             can be calculated based on the total number of jobs per sample.
@@ -1243,8 +1243,26 @@ class Project(object):
             with open(log_file, 'a') as log_job_ids:
                 for job_id in job_ids:
                     components = str(job_ids[job_id])
-                    log_job_ids.write(','.join([job_id, components]) + '\n')
+                    log_job_ids.write(','.join([job_id, components, workflow]) + '\n')
+        self.job_ids_file = log_file
         return job_ids
+                    
+        
+    def run_usage(self):
+        '''
+            Queue job to record other job exit status etc.
+        '''
+        import Usage
+        info = Usage.run_usage(info)
+        info.pipe_name = 'usage'
+        info.cores = 1
+        info.h_vmem = '1G'
+        prior_segements = [pipeline_step.step_name for pipeline_step in self.pipeline_steps if pipeline_step.job_id != '']
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
+                                             filenamer=create_reports,
+                                             prior_segements=prior_segements,
+                                             sample=pair_name,
+                                             pipeline_steps=pipeline_steps)
     
 
 
