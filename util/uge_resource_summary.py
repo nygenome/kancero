@@ -166,6 +166,7 @@ def make_boxplots(axes, results):
     ax1_plot.set_xlabel("Job name",fontsize=8)
     ax1_plot.set_ylabel("Wait time (m)",fontsize=8)
     ax1_plot.tick_params(labelsize=5)
+    ax1_plot.set_xticklabels(ax1_plot.get_xticklabels(), rotation=65)
     ax2_plot = sns.boxplot(x="jobname", y="run_time_m", palette="Set2", data=results, ax=axes[1])
     ax2_plot = sns.stripplot(x="jobname", y="run_time_m", data=results,
                           size=4, alpha=0.50, jitter=True, edgecolor="gray", color='black', linewidth=1, ax=axes[1])
@@ -173,6 +174,7 @@ def make_boxplots(axes, results):
     ax2_plot.set_xlabel("Job name",fontsize=8)
     ax2_plot.set_ylabel("Run time (m)",fontsize=8)
     ax2_plot.tick_params(labelsize=5)
+    ax2_plot.set_xticklabels(ax2_plot.get_xticklabels(), rotation=65)
     ax3_plot = sns.boxplot(x="jobname", y="wait_run_time_m", palette="Set2", data=results, ax=axes[2])
     ax3_plot = sns.stripplot(x="jobname", y="wait_run_time_m", data=results,
                           size=4, alpha=0.50, jitter=True, edgecolor="gray", color='black', linewidth=1, ax=axes[2])
@@ -180,6 +182,7 @@ def make_boxplots(axes, results):
     ax3_plot.set_xlabel("Job name",fontsize=8)
     ax3_plot.set_ylabel("Total time (m)",fontsize=8)
     ax3_plot.tick_params(labelsize=5)
+    ax3_plot.set_xticklabels(ax3_plot.get_xticklabels(), rotation=65)
     ax4_plot = sns.boxplot(x="qsub_weekday", y="wait_run_time_m", palette="Set2", data=results, ax=axes[3])
     ax4_plot = sns.stripplot(x="qsub_weekday", y="wait_run_time_m", data=results,
                              size=4, alpha=0.50, jitter=True, edgecolor="gray", color='black', linewidth=1, ax=axes[3])
@@ -204,7 +207,7 @@ def make_violin_plots(axes, results):
     ax5_plot.set_xlabel("Job name",fontsize=8)
     ax5_plot.set_ylabel("Wait time (m)",fontsize=8)
     ax5_plot.tick_params(labelsize=5)
-    
+    ax5_plot.set_xticklabels(ax5_plot.get_xticklabels(), rotation=65)
     ax6_plot = sns.violinplot(x="jobname", y="run_time_m", scale='count',
                               inner="points", palette="Set2", hue="exit_status",
                               data=results, ax=axes[5])
@@ -214,7 +217,7 @@ def make_violin_plots(axes, results):
     ax6_plot.set_xlabel("Job name",fontsize=8)
     ax6_plot.set_ylabel("Run time (m)",fontsize=8)
     ax6_plot.tick_params(labelsize=5)
-
+    ax6_plot.set_xticklabels(ax6_plot.get_xticklabels(), rotation=65)
     ax7_plot = sns.boxplot(x="jobname", y="avg_core_hours", palette="Set2",
                            data=results, ax=axes[6])
     ax7_plot = sns.stripplot(x="jobname", y="avg_core_hours", data=results,
@@ -224,7 +227,7 @@ def make_violin_plots(axes, results):
     ax7_plot.set_xlabel("Job name",fontsize=8)
     ax7_plot.set_ylabel("Core hours (h)",fontsize=8)
     ax7_plot.tick_params(labelsize=5)
-
+    ax7_plot.set_xticklabels(ax7_plot.get_xticklabels(), rotation=65)
     return axes
 
 
@@ -249,6 +252,7 @@ def make_violin_plots_mem(axes, results):
     ax8_plot.set_xlabel("Job name",fontsize=8)
     ax8_plot.set_ylabel("Mem (GB)",fontsize=8)
     ax8_plot.tick_params(labelsize=5)
+    ax8_plot.set_xticklabels(ax8_plot.get_xticklabels(), rotation=65)
     return axes
 
 
