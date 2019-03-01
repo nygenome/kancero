@@ -225,9 +225,15 @@ Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov
 #  Autocorrelation
 #  ============================
 plt.clf()
+# grab types from gc bias
+data = reports.prep_gc_bias(gc_bias_file, samples=samples)
+sample_ids = data.sample_id
+types = data.type
+type_dict = {sample_ids[i]: types[i] for i in list(range(len(sample_ids)))}
+# plot
 fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(14, 10))
 if os.path.isfile(autocorrelation_file):
-    data = reports.prep_autocorrelation(autocorrelation_file, samples=samples)
+    data = reports.prep_autocorrelation(autocorrelation_file, samples=samples, type_dict=type_dict)
     ax = reports.plot_autocorrelation(data, library, ax)
 plt.tight_layout()
 print('')

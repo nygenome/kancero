@@ -158,13 +158,14 @@ def prep_hs_metrics_hist(hs_metrics_hist_file, samples):
     return data
 
 
-def prep_autocorrelation(autocorrelation_file, samples):
+def prep_autocorrelation(autocorrelation_file, samples, type_dict):
     '''
         Prep project-level summary of autocorrelation file.
         Subsampled to list in tumor-normal pairs.
         '''
     data = pd.read_csv(autocorrelation_file, sep='\t')
     data = data[data.Sample.isin(samples)]
+    data['type'] = [type_dict[sample_id] for sample_id in data.Sample]
     return data
 
 
@@ -226,6 +227,7 @@ def plot_autocorrelation(data, library, ax):
         Plot project-level summary of autocorrelation
     '''
     ax_plot = sns.barplot(x="Sample", y="Autocorrelation",
+                          hue='type',
                           palette="Set2",
                           data=data, ax=ax, dodge=False)
     ax_plot.axes.set_title("Autocorrelation",fontsize=20)
