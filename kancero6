@@ -1054,7 +1054,7 @@ def qc_command(args, about, genomes):
         info = DNA_qc.run_qc(info) # start QC
         info.record_job_ids('QC_report')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
         info.project_name = os.path.basename(about.project)
         analysts_file = os.path.join(parent_dir, 'config/analysts.json')
@@ -1104,7 +1104,7 @@ def qc_command(args, about, genomes):
         info = Contamination.run_pipeline(info)
         info.record_job_ids('Contamination')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
     elif 'post-calling' == args['qc_menu']:
         log.error('Step from old kancero does not exist. run pipeline post-process instead')
@@ -1221,7 +1221,7 @@ def conpair_command(args, about, genomes, rna_genomes):
         info = Conpair_beta.run_conpair(info)
         info.record_job_ids('Conpair_beta')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
     elif args['conpair_menu'] == "project":
         # ========================
@@ -1253,7 +1253,7 @@ def conpair_command(args, about, genomes, rna_genomes):
         info = Conpair_beta.run_conpair(info)
         info.record_job_ids('Conpair_beta')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
     elif args['conpair_menu'] == "summary":
         # ========================
@@ -1285,7 +1285,7 @@ def conpair_command(args, about, genomes, rna_genomes):
         info = Conpair_beta.run_conpair(info)
         info.record_job_ids('Conpair_beta')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
     elif args['conpair_menu'] == "CA":
         if args['sample_name'] is None:
@@ -1335,7 +1335,7 @@ def conpair_command(args, about, genomes, rna_genomes):
         info = Conpair_beta.run_conpair(info)
         info.record_job_ids('Conpair_beta')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
         # RNA to WGS
         args['concordance_only'] = False
@@ -1355,7 +1355,7 @@ def conpair_command(args, about, genomes, rna_genomes):
         info = Conpair_beta.run_conpair(info)
         info.record_job_ids('Conpair_beta')
         info.json_templates_file = 'config/Usage.json'
-    run_steps = ['usage']
+    info.run_steps = ['usage']
     info = Usage.run_usage(info)
     return True
 
@@ -1644,7 +1644,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info = Report.run_reports(info)
         info.record_job_ids('Report')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
     elif 'create-qc-reports-beta' == args['pipeline_menu']:
         run_steps = ['reformat_qc', 'create_reports']
@@ -1673,7 +1673,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info = QC_report.run_reports(info)
         info.record_job_ids('QC_report')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
     elif 'slide_deck' == args['pipeline_menu']:
         run_steps = ['slide_deck']
@@ -1708,7 +1708,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info = SlideDeck.run_slide_deck(info)
         info.record_job_ids('SlideDeck')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
     elif 'run_beta' == args['pipeline_menu']:
         run_steps = args['run_steps']
@@ -1795,7 +1795,7 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.no_autocorrelation = False
         info.record_job_ids('PipelineSNV_beta')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
         info.json_templates_file = 'config/Report.json'
         info = Report.run_reports(info)
@@ -1848,7 +1848,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info = Post_process.run_pipeline(info)
         info.record_job_ids('Post_process')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
         info.run_steps = ['create_reports']
         info.project_name = os.path.basename(about.project)
@@ -1955,7 +1955,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info = DNA_qc.run_qc(info) # start QC
         info.record_job_ids('Pre_process')
         info.json_templates_file = 'config/Usage.json'
-        run_steps = ['usage']
+        info.run_steps = ['usage']
         info = Usage.run_usage(info)
         info.project_name = os.path.basename(about.project)
         analysts_file = os.path.join(parent_dir, 'config/analysts.json')
