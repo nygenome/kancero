@@ -83,13 +83,34 @@ import matplotlib.pyplot as plt
 util_dir = os.path.abspath(parent + '/reports')
 sys.path.append(util_dir)
 import uge_resource_summary
+import set_workflow
 
 if results_file == 'NA':
     print('No resource usage reported')
 else:
+    results_files = glob.glob(project + '/compbio/logs/*_job_ids_results.csv')
     #results_file = '/gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_downsamp/compbio/logs/09-04-18_11-10_job_ids_results.csv'
-    results = pd.read_csv(results_file)
-    results = uge_resource_summary.format_columns(results)
+    matching = {}
+    matching_qc = {}
+    for results_file in results_files:
+        results = pd.read_csv(results_file)
+        results = uge_resource_summary.format_columns(results, samples)
+        if set_workflow.Workflows(results).most_common in ['Pre_process']:
+            matching[results_file] = {'workflow' : set_workflow.Workflows(results).most_common, 'results' : results}
+        if set_workflow.Workflows(results).most_common in ['DNA_qc']:
+            matching_qc[results_file] = {'workflow' : set_workflow.Workflows(results).most_common, 'results' : results}
+    passed = set([0])
+    codes = set(results.exit_status.unique())
+    if len(codes.difference(passed)) > 0:
+    print('ERROR: failure reasons from cluster include :\n' +  '\n'.join([str(mes) for mes in results.failed_message.unique())])
+    matching_files = []
+    if len(matching) > 0:
+        recent = max([file for file in matching], key=os.path.getctime)
+        matching_files.append(matching[recent])
+    if len(matching_qc) > 0:
+        recent = max([file for file in matching_qc], key=os.path.getctime)
+        matching_files.append(matching_qc[recent])
+    results = pd.concat([matching_file['results'] for matching_file in matching_files])
     plt.clf()
     fig = plt.figure(figsize=(14, 14))
     ax1 = fig.add_subplot(2, 2, 1)

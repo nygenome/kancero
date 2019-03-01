@@ -119,7 +119,7 @@ def format_columns(results, samples):
     results['top_mem_units'] = results.apply(lambda row: 'G', axis=1)
     results['requested_mem'] = results.apply(lambda row: convert_to_GB(row.requested_mem, row.requested_mem_units), axis=1)
     results['requested_mem_units'] = results.apply(lambda row: 'G', axis=1)
-    results = generalize_column(results)
+    results = generalize_column(results, samples)
     grouped = results.groupby('jobname')
     results['total_core_hours'] = results.apply(lambda row: float(row.requested_cores) * float(grouped.sum().run_time_m[row.jobname]) / 60 , axis=1)
     results['avg_core_hours'] = results.apply(lambda row: (row.total_core_hours / float(row.components)) , axis=1)
