@@ -1071,6 +1071,7 @@ def qc_command(args, about, genomes):
         else:
             info.no_autocorrelation = False
         info.json_templates_file = 'config/QC_report.json'
+        info.run_steps = ['reformat_qc', 'create_reports']
         info = QC_report.run_reports(info)
     elif 'contamination' == args['qc_menu']:
         about.genome, args = choose(genomes.keys(), args, 'genome',
@@ -1778,7 +1779,6 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate', 'deliver']
         info = Post_process.run_pipeline(info)
-        info.run_steps = ['reformat_qc', 'create_reports']
         info.project_name = os.path.basename(about.project)
         analysts_file = os.path.join(parent_dir, 'config/analysts.json')
         with open(analysts_file) as analysts_json:
@@ -1797,6 +1797,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
+        info.run_steps = ['reformat_qc', 'create_reports']
         info.json_templates_file = 'config/Report.json'
         info = Report.run_reports(info)
         # ========================
@@ -1948,9 +1949,6 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.json_templates_file = 'config/dna_qc_spark.json' # GATK4.0 spark
         else:
             info.json_templates_file = 'config/dna_qc_beta.json' # GATK4.0
-        info.run_steps = ['dna_qc',
-                          'calculate_contamination',
-                          'reformat_qc']
         info.new_bam = True
         info = DNA_qc.run_qc(info) # start QC
         info.record_job_ids('Pre_process')
@@ -1983,6 +1981,9 @@ def pipeline_execute(args, about, genomes, pipelines):
                     getpass.getuser()[2:]])
         default_name = {'name': default_name}
         info.analyst = analysts.get(getpass.getuser(), default_name)['name']
+        info.run_steps = ['dna_qc',
+                          'calculate_contamination',
+                          'reformat_qc']
         info = QC_report.run_reports(info)
         # ========================
         # Arange porting requirments doc
