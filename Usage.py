@@ -37,7 +37,7 @@ import pipe
 #######################################
 
 
-def usage(info, pipeline_steps, sample):
+def usage(info, pipeline_steps):
     '''
         Make array jobs for Usage.
     '''
