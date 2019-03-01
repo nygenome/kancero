@@ -1,0 +1,18 @@
+{
+    "usage" :{
+        "name": "usage",
+        "libraries" : ["WGS", "Exome"],
+        "inhouse" : "True",
+        "dependencies" : ["numpy",
+                          "pandas"],
+        "environment": ["source /etc/profile.d/uge.sh",
+                        "export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/bin:$PATH"],
+        "input_exist": [],
+        "input_runtime": [["job_ids_file", "txt"]],
+        "program": "uge_resource",
+        "version": "'0.1'",
+        "arguments":[["'python'", "program"],
+                     ["job_ids_file[0]"]],
+        "output": [["job_ids_results_file", "txt"]]
+    }
+}
