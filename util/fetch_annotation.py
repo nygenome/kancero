@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python
 #	USAGE: python make_maf.py VCF MAF LIBRARY GENOME
 #   DESCRIPTION: Makes MAF file from VCF file.
@@ -96,12 +95,15 @@ def check_file(bcf_in, csq_columns, check='FATHMM', source='CSQ'):
 def main():
     vcf_file = sys.argv[1]
     assert os.path.isfile(vcf_file), 'Failed to find caller VCF call file :' + vcf_file
+    check = sys.argv[2]
+    bcf_in = read_vcf(vcf_file)
     source = 'CSQ'
 #    source = 'CancerGeneCensus'
     bcf_in = read_vcf(vcf_file)
     csq_columns = get_csq_columns(bcf_in, source=source)
     print(csq_columns )
-    result = check_file(bcf_in, csq_columns, check='FATHMM_SOMATIC', source=source)
+    result = check_file(bcf_in, csq_columns, check=check, source=source)
+#    result = check_file(bcf_in, csq_columns, check='FATHMM_SOMATIC', source=source)
 #    result = check_file(bcf_in, csq_columns, check='Tier', source=source)
     print(result)
 
