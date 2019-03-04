@@ -102,7 +102,7 @@ else:
     passed = set([0])
     codes = set(results.exit_status.unique())
     if len(codes.difference(passed)) > 0:
-    print('ERROR: failure reasons from cluster include :\n' +  '\n'.join([str(mes) for mes in results.failed_message.unique())])
+        print('ERROR: failure reasons from cluster include :\n' +  '\n'.join([str(mes) for mes in results.failed_message.unique()]))
     matching_files = []
     if len(matching) > 0:
         recent = max([file for file in matching], key=os.path.getctime)

@@ -51,7 +51,7 @@ def get_job_ids(job_ids_file):
     if data.columns.size == 3:
         columns = ['job_id', 'components', 'workflow']
         data.columns = columns
-    if data.columns.size == 2:
+    elif data.columns.size == 2:
         columns = ['job_id', 'components']
         data.columns = columns
     else:

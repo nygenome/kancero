@@ -6,7 +6,7 @@
         "dependencies" : ["numpy",
                           "pandas"],
         "environment": ["source /etc/profile.d/uge.sh",
-                        "export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/bin:$PATH"],
+                        "export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
         "input_exist": [],
         "input_runtime": [["job_ids_file", "txt"]],
         "program": "uge_resource",

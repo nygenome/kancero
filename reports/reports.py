@@ -259,7 +259,7 @@ def plot_gc_bias(data, library, current_ax, y='GC_DROPOUT'):
     current_ax.set_xlabel('Sample',fontsize=32)
     current_ax.set_ylabel(title,fontsize=32)
     ax_plot.tick_params(labelsize=24)
-#    plt.xticks(rotation=90)
+    ax_plot.set_xticklabels(ax_plot.get_xticklabels(), rotation=65)
     return True
 
 
@@ -280,7 +280,7 @@ def plot_hs_metrics(data, library, current_ax, y='ON_BAIT_VS_SELECTED'):
     current_ax.set_xlabel('Sample',fontsize=32)
     current_ax.set_ylabel(title,fontsize=32)
     ax_plot.tick_params(labelsize=24)
-    #    plt.xticks(rotation=90)
+    ax_plot.set_xticklabels(ax_plot.get_xticklabels(), rotation=65)
     return True
 
 
