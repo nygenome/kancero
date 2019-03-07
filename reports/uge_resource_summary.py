@@ -41,7 +41,7 @@ def get_samples(TN_file):
     with open(TN_file) as TN:
         for line in TN:
             if not '#'==line[0]:
-                toks = line.strip().split('\t')
+                toks = line.strip().split()
                 tumor = toks[0]
                 try:
                     normal = toks[1]
@@ -49,7 +49,7 @@ def get_samples(TN_file):
                     continue
                 samples.append(tumor)
                 samples.append(normal)
-    return pairs
+    return set(samples)
 
 
 
@@ -61,7 +61,7 @@ def generalize_jobname(jobname, samples):
         matches = [sample_id for sample_id in samples if sample_id in jobname]
         for sample_id in sorted(matches, key=len, reverse=True):
             jobname = jobname.replace(sample_id, '')
-        jobname = jobname.rstrip('_')
+        jobname = jobname.rstrip('--').rstrip('_')
     return jobname
 
 
@@ -301,7 +301,7 @@ def main():
     out_prefix = sys.argv[2]
     samples = False
     if len(sys.argv) > 3:
-        TN_file = sys.argv[1]
+        TN_file = sys.argv[3]
         samples = get_samples(TN_file)
     run_analysis(results_file, out_prefix, samples)
 
