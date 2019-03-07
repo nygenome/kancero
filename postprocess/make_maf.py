@@ -24,7 +24,6 @@ import sys
 import os
 import logging as log
 import pysam
-import pandas as pd
 import itertools
 import mygene
 import argparse

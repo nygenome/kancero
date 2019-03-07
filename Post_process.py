@@ -816,13 +816,14 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'merge_callers'
         info.cores = 8
-        info.h_vmem = '40G'
+        info.h_vmem = '60G'
         prior_run_steps=['prep']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge_callers',
                                              filenamer=merge_callers,
                                              prior_segements=prior_run_steps,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             run_validate_pipeline=False)
         info.pipe_name = 'merge_chroms'
         info.cores = 8
         info.h_vmem = '16G'
@@ -831,7 +832,8 @@ def run_pipeline(info):
                                              filenamer=merge_chroms,
                                              prior_segements=prior_run_steps,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             run_validate_pipeline=False)
         info.pipe_name = 'annotate'
         info.cores = 2
         info.h_vmem = '32G'
@@ -852,7 +854,6 @@ def run_pipeline(info):
                                              prior_segements=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
-    info.record_job_ids()
     return info
 
 

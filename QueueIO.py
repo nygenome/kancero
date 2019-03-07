@@ -65,8 +65,10 @@ def run_script(interpreter, script, testing=False):
             return False
 
 
-def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None, job_name=None,
-               h_vmem='1G', q_project='compbio', sync="no", additional_args=None, testing=False):
+def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None,
+               job_name=None, pipe_name=None,
+               h_vmem='1G', q_project='compbio', sync="no",
+               additional_args=None, testing=False):
     '''
         Submit qsubs from scripts, creates a file of qsub commands (and 
         displays them on screen). Writes/appends to a qdel command for 
@@ -102,11 +104,6 @@ def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None, j
     # Fix variables
     ################################
     QSUB = "/opt/uge/bin/lx-amd64/qsub"
-    if job_name is None:
-        name = ''
-    else:
-        name = "-N " + job_name
-        
     if wait_for is None:
         wait_for = ''
     else:
@@ -130,7 +127,7 @@ def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None, j
                     '-P', q_project,
                     '-pe smp', str(cores),
                     '-l', 'h_rss=' + h_vmem,
-                    name,
+                    '-N', pipe_name,
                     '-j', 'yes',
                     '-o', logfile,
                     '-e', logfile,
@@ -199,12 +196,13 @@ def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None, j
     if logfile is not None:
         with open(qdel_file,'a') as qdel:
             qdel.write(job_id + ' ')
-    return(job_id)
+    return job_id
 
 
 def submit_array_job(script, arg_list,
                      logfile="output.txt",
                      cores=1, wait_for='{}', job_name='kancero_job',
+                     pipe_name=None,
                      h_vmem='1G', q_project='compbio', sync="no",
                      additional_args=None,
                      array_count=1, testing=False):
@@ -260,7 +258,7 @@ def submit_array_job(script, arg_list,
                     '-P', q_project,
                     '-pe smp', str(cores),
                     '-l', 'h_rss=' + h_vmem,
-                    '-N', job_name,
+                    '-N', pipe_name,
                     '-j', 'yes',
                     '-o', logfile,
                     '-e', logfile,

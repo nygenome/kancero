@@ -1082,6 +1082,7 @@ def manta(info, pipeline_steps, sample):
                                       sample=pair_name,
                                       new_script_file=False,
                                       info=info)
+
     return pipeline_steps, len(info.pair_names)
 
 
@@ -1757,6 +1758,12 @@ def kourami(info, pipeline_steps, sample):
         pipe.kourami_typed_a = [pipe.kourami_dir[0] + '/' + pipe.normal + '_A.typed.fa']
         pipe.kourami_typed_b = [pipe.kourami_dir[0] + '/' + pipe.normal + '_B.typed.fa']
         pipe.kourami_typed_c = [pipe.kourami_dir[0] + '/' + pipe.normal + '_C.typed.fa']
+        pipe.kourami_typed_drb1_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_DRB1.typed.fa']
+        pipe.kourami_typed_dqb1_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_DQB1.typed.fa']
+        pipe.kourami_typed_dqa1_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_DQA1.typed.fa']
+        pipe.kourami_typed_a_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_A.typed.fa']
+        pipe.kourami_typed_b_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_B.typed.fa']
+        pipe.kourami_typed_c_mv = [pipe.kourami_final_dir[0] + '/' + pipe.normal + '_C.typed.fa']
         pipe.kourami_log = [pipe.kourami_dir[0] + '/' + pipe.normal + '.log']
         step_names += ['kourami']
         # =================================
@@ -1956,14 +1963,13 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'kourami'
         info.cores = 1
-        info.h_vmem = '16G'
+        info.h_vmem = '16G' 
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=kourami,
                                              prior_segements=prior_segements,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
-    info.record_job_ids()
     return info
 
 

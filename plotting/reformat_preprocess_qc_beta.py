@@ -33,7 +33,6 @@
 #########################
 # Set globals /import
 #########################
-import imp
 import os
 import re
 import sys
@@ -109,21 +108,25 @@ def reformat_flagstat(flagstat_out, sample, reformatted):
                 'with itself and mate mapped' : re.compile('(\d+)\s+with\s+itself\s+and\s+mate\s+mapped.*\n'),
                 'singletons' : re.compile('(\d+)\s+singletons\s+\(.*\).*\n'),
                 'with mate mapped to a different chr' : re.compile('(\d+)\s+with\s+mate\s+mapped\s+to\s+a\s+different\s+chr\n'),
-                'with mate mapped to a different chr (mapQ>=5)' : re.compile('(\d+)\s+with\s+mate\s+mapped\s+to\s+a\s+different\s+chr\s+\(mapQ.*\).*\n')}
+                'with mate mapped to a different chr (mapQ>=X)' : re.compile('(\d+)\s+with\s+mate\s+mapped\s+to\s+a\s+different\s+chr\s+\(mapQ(.*)\).*\n')}
+    new_line = filter(lambda line : compiled['with mate mapped to a different chr (mapQ>=X)'].match(line), flagstat_out)[0]
+    mapq = compiled['with mate mapped to a different chr (mapQ>=X)'].match(new_line).group(2)
+    mapq_filter = 'with mate mapped to a different chr (mapQ' +  mapq + ')'
+    compiled[mapq_filter] = re.compile('(\d+)\s+with\s+mate\s+mapped\s+to\s+a\s+different\s+chr\s+\(mapQ' +  mapq + '\).*\n')
     if not reformatted:
         reformatted = ['\t'.join(['sample', 'total', 'QC failure', 'duplicates',
                                   'mapped', 'paired in sequencing', 'read1',
                                   'read2', 'properly paired',
                                   'with itself and mate mapped', 'singletons',
                                   'with mate mapped to a different chr',
-                                  'with mate mapped to a different chr (mapQ>=5)']) + '\n']
+                                  mapq_filter]) + '\n']
     buffer = [sample]
     for feature in ['total', 'QC failure', 'duplicates',
                     'mapped', 'paired in sequencing', 'read1',
                     'read2', 'properly paired',
                     'with itself and mate mapped', 'singletons',
                     'with mate mapped to a different chr',
-                    'with mate mapped to a different chr (mapQ>=5)']:
+                    mapq_filter]:
         new_line = filter(lambda line : compiled[feature].match(line), flagstat_out)[0]
         value = compiled[feature].match(new_line).group(1)
         buffer.append(str(value))
@@ -477,23 +480,23 @@ def run_reformatting(data, samples,
         yield((reformatted_text, manifest['picard_max_coverage_file_reformatted']))
         reformatted_genome_territory = [genome_territory_header] + reformatted_genome_territory
         yield((reformatted_genome_territory, manifest['picard_coverage_metrics_file_reformatted']))
-    if library == 'WGS': # test again just to be able to read in one screen
-        reformatted = []
-        #  ====================================
-        #  GcBiasMetrics.gc_bias_summary
-        #  ====================================
-        reformatted = False
-        data_frames = []
-        for sample_id in samples:
-            gc_bias_file = data[(data.sample_id == sample_id)]['gc_bias_file'].values[0]
-            if test_input(gc_bias_file):
-                data_frames.append(read_data(gc_bias_file))
-        if len(data_frames) > 0:
-            reformatted = reformat_gc_bias_summary(data_frames,
-                                                   data,
-                                                   samples,
-                                                   reformatted)
-        yield((reformatted, manifest['gc_bias_metrics_file_reformatted']))
+#    if library == 'WGS': # test again just to be able to read in one screen
+    reformatted = []
+    #  ====================================
+    #  GcBiasMetrics.gc_bias_summary
+    #  ====================================
+    reformatted = False
+    data_frames = []
+    for sample_id in samples:
+        gc_bias_file = data[(data.sample_id == sample_id)]['gc_bias_file'].values[0]
+        if test_input(gc_bias_file):
+            data_frames.append(read_data(gc_bias_file))
+    if len(data_frames) > 0:
+        reformatted = reformat_gc_bias_summary(data_frames,
+                                               data,
+                                               samples,
+                                               reformatted)
+    yield((reformatted, manifest['gc_bias_metrics_file_reformatted']))
 
     if library == 'WGS': # test again just to be able to read in one screen
         reformatted = ['Sample\tAutocorrelation\n']

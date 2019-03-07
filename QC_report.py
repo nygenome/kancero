@@ -102,12 +102,14 @@ def make_manifest(info, project_name):
     if info.analyst == 'False':
         analysts = pipe.read_template(info.parent_dir,
                                       'config/analysts.json')
-        info.analyst = getpass.getuser()
+        default_name = ''.join([getpass.getuser()[0].upper(),
+                                ' ',
+                                getpass.getuser()[1].upper(),
+                                getpass.getuser()[2:]])
         try:
-            info.analyst = analysts[analyst]['name']
+            info.analyst = analysts[info.analyst]['name']
         except KeyError:
-            log.error('Unknown analyst. Please use --analyst flag')
-            sys.exit(0)
+            info.analyst = default_name
     report_info['analyst'] = info.analyst
     # ========================
     # chrom_lengths
@@ -164,6 +166,7 @@ def sample_reformat(pipeline_steps, info):
     pipe_name = 'reformat_qc'
     pipe.project_dir = [info.project]
     pipe.reformat_preprocess_qc =  os.path.join(info.parent_dir, 'plotting/reformat_preprocess_qc_beta.py')
+    pipe.reformat_preprocess_qc_slow =  os.path.join(info.parent_dir, 'plotting/reformat_preprocess_qc_beta_slow.py')
     # =================================
     # reformat input
     # =================================
@@ -172,6 +175,7 @@ def sample_reformat(pipeline_steps, info):
     if info.library == 'WGS':
         data['wgs_metrics_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.CollectWgsMetrics.txt', info), axis=1)
         data['autocorrelation_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.autocorroutput.1.100.txt', info), axis=1)
+        data['binest_cov_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.binest.coverage.txt', info), axis=1)
     if info.library == 'Exome':
         data['hs_metrics_ptc_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.HsMetrics.perTargetCoverage.txt', info), axis=1)
         data['depth_of_coverage_exome_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.DepthOfCoverage.sample_summary', info), axis=1)
@@ -185,7 +189,6 @@ def sample_reformat(pipeline_steps, info):
     data['quality_dist_file_pre_bqsr'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.dedup.MultipleMetrics.quality_distribution_metrics', info), axis=1)
     data['hs_metrics_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.HsMetrics.txt', info), axis=1)
     data['gc_bias_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.GcBiasMetrics.gc_bias_summary', info), axis=1)
-    data['binest_cov_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.binest.coverage.txt', info), axis=1)
     data['type'] = data.apply(lambda row: get_type(row.sample_id, info), axis=1)
     out_prefix = os.path.join(info.out_dir, 'compbio/QC')
     pipe.library = info.library
@@ -206,13 +209,13 @@ def sample_reformat(pipeline_steps, info):
     pipe.all_FlagStat = data.flagstat_file.values
     pipe.all_HsMetrics = data.hs_metrics_file.values
     pipe.all_gc_bias_summary = data.gc_bias_file.values
-    pipe.all_binest_coverage = data.binest_cov_file.values
     if info.library == 'Exome':
         pipe.all_depth_of_coverage_exome = data.depth_of_coverage_exome_file
         pipe.all_HsMetrics_perTargetCoverage = data.hs_metrics_ptc_file.values
     if info.library == 'WGS':
         pipe.all_CollectWgsMetrics = data.wgs_metrics_file.values
         pipe.all_autocorroutput_1_100 = data.autocorrelation_file.values
+        pipe.all_binest_coverage = data.binest_cov_file.values
     pipe.out_prefix = [out_prefix]
     pipe.alignment_summary_metrics_pairs_sum = [os.path.join(out_prefix, 'alignment_summary_metrics_pairs.txt')]
     pipe.insert_size_metrics_sum = [os.path.join(out_prefix, 'insert_size_metrics.txt')]
@@ -235,9 +238,11 @@ def sample_reformat(pipeline_steps, info):
     # reformat output Exome
     # =================================
     step_names += ['reformat_exome']
+    step_names += ['reformat_exome_slow']
     pipe.hs_metrics_sum = [os.path.join(out_prefix, 'hs_metrics.txt')]
     pipe.hs_metrics_mean_coverage_per_target_sum = [os.path.join(out_prefix, 'hs_metrics_mean_coverage_per_target.txt')]
     pipe.hs_metrics_normalized_coverage_per_target_sum = [os.path.join(out_prefix, 'hs_metrics_normalized_coverage_per_target.txt')]
+    pipe.hs_metrics_mean_coverage_per_target_histogram = [os.path.join(out_prefix, 'hs_metrics_mean_coverage_per_target_histogram.txt')]
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       split_files=True,
                                       info=info)
@@ -271,8 +276,12 @@ def create_reports(info, pipeline_steps):
     # ========================
     # Organize input
     # ========================
-    pipe.create_reports_template = [os.path.join(info.parent_dir,
-                                                'reports/report_preprocess_somatic.pmd')]
+    if info.library == 'Exome':
+        pipe.create_reports_template = [os.path.join(info.parent_dir,
+                                                     'reports/report_preprocess_somatic_exome.pmd')]
+    else:
+        pipe.create_reports_template = [os.path.join(info.parent_dir,
+                                                    'reports/report_preprocess_somatic.pmd')]
     pipe.local_create_reports_template = [reports_out_dir + '/' + info.project_name
                                           + '.qc.pmd']
     step_names.append('copy')
@@ -319,7 +328,6 @@ def run_reports(info):
                                          prior_segements=['reformat_qc'],
                                          pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
-    info.record_job_ids()
     return info
 
 

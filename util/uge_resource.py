@@ -48,7 +48,10 @@ def get_job_ids(job_ids_file):
     data = pd.read_csv(job_ids_file, header=None)
     if data[data.columns[0]].count() == 0: # no data
         sys.exit(0)
-    if data.columns.size == 2:
+    if data.columns.size == 3:
+        columns = ['job_id', 'components', 'workflow']
+        data.columns = columns
+    elif data.columns.size == 2:
         columns = ['job_id', 'components']
         data.columns = columns
     else:
@@ -67,54 +70,82 @@ def refine_times(times):
     return new_times
 
 
-def get_job_metrics(job_id, components):
+def get_job_metrics(job_id, components, workflow=np.nan):
     '''
         For a given JOB_ID the function calls qacct on an uge cluster and 
         returns the job's maxvmem, maxvmem units, ru_wallclock (s) and
         exit_status.
     '''
     lines = []
-    results = Popen(['qacct' , '-j', job_id], stdout=PIPE).communicate()
     if len(job_id) < 7:
         return False
-    elif '' == results[0]:
+    results = Popen(['qacct' , '-j', job_id], stdout=PIPE).communicate()
+    if '' == results[0]:
         log.warning('No record of job ' + job_id + '. Job may still be running.')
         return False
     # get mem, exit status and time from uge
     exit_status_info = re.findall('exit_status\s+(\d+).*\n', results[0])
     ru_wallclock_info = re.findall('ru_wallclock\s+(\d+[.]\d+)', results[0])
     maxvmem_info = re.findall('maxvmem\s+(\d+[.]\d+)(\w+)\n', results[0])
+    maxrss_info = re.findall('maxrss\s+(\d+[.]\d+)(\w+)\n', results[0])
     jobnames = re.findall('jobname\s+(\S+)\s*\n', results[0]) # job name can include any non-whitespace character
+    failed = re.findall('failed\s+(\d+)\s+:\s+(.*)\n', results[0])
     qsub_times = re.findall('qsub_time\s+(\d+/\d+/\d+ \d+:\d+:\d+[.]\d+)\n|qsub_time\s+(-/-)\n', results[0])
     qsubs = re.findall('submit_cmd\s+.*pe\s+smp\s+(\d+)\s+\-l\s+h_rss=(\d+)(\w+)\s+\-N', results[0])
+    mem_type = 'rss'
     if len(qsubs) == 0:
         qsubs = re.findall('submit_cmd\s+.*pe\s+smp\s+(\d+)\s+\-l\s+h_vmem=(\d+)(\w+)\s+\-N', results[0])
+        mem_type = 'vmem'
     start_times = re.findall('start_time\s+(\d+/\d+/\d+ \d+:\d+:\d+[.]\d+)\n|start_time\s+(-/-)\n', results[0])
     end_times = re.findall('end_time\s+(\d+/\d+/\d+ \d+:\d+:\d+[.]\d+)\n|end_time\s+(-/-)\n', results[0])
     taskids = re.findall('taskid\s+(\d+)\s+\n', results[0])
     if exit_status_info is not None:
         for num, exit_status in enumerate(exit_status_info):
             maxvmem = maxvmem_info[num][0]
+            maxrss = maxrss_info[num][0]
+            maxrss_units = maxrss_info[num][1]
             maxvmem_units = maxvmem_info[num][1]
             requested_cores = qsubs[num][0]
             requested_mem = qsubs[num][1]
             requested_mem_units = qsubs[num][2]
+            try:
+                failed_code = failed[num][0]
+                failed_message = failed[num][1]
+            except IndexError:
+                failed_code = np.nan
+                failed_message = np.nan
             if str(maxvmem_units).isdigit():
                 maxvmem = maxvmem + maxvmem_units
                 maxvmem_units = 'B'
             elif str(maxvmem_units) == '':
                 maxvmem = 0
                 maxvmem_units = 'B'
+            if str(maxrss_units).isdigit():
+                maxrss = maxrss + maxrss_units
+                maxrss_units = 'B'
+            elif str(maxrss_units) == '':
+                maxrss = 0
+                maxrss_units = 'B'
             ru_wallclock = ru_wallclock_info[num]
             jobname = jobnames[num]
             qsub_time = qsub_times[num]
             start_time = start_times[num]
             end_time = end_times[num]
             taskid = taskids[num]
+            if mem_type == 'vmem':
+                top_mem = maxvmem
+                top_mem_units = maxvmem_units
+            elif mem_type == 'rss':
+                top_mem = maxrss
+                top_mem_units = maxrss_units
             lines += [{'jobname' : jobname,
                       'job_id' : job_id,
                       'taskid' : taskid,
                       'maxvmem' : maxvmem,
+                      'maxrss' : maxrss,
+                      'top_mem' : top_mem,
+                      'top_mem_units' : top_mem_units,
+                      'mem_type' : mem_type,
                       'maxvmem_units' : maxvmem_units,
                       'ru_wallclock' : ru_wallclock,
                       'exit_status' : exit_status,
@@ -124,6 +155,9 @@ def get_job_metrics(job_id, components):
                       'requested_cores' : requested_cores,
                       'requested_mem' : requested_mem,
                       'requested_mem_units' : requested_mem_units,
+                      'failed_code' : str(failed_code),
+                      'failed_message' : failed_message,
+                      'workflow' : workflow,
                       'components' : components}]
     return lines
 
@@ -133,15 +167,16 @@ def get_results(job_ids_file, out_prefix):
         Run program from main or kancero.
     '''
     data = get_job_ids(job_ids_file)
-    default_dict = defaultdict(list)
-    component_map = {job['job_id'] : job['components'] for job in data.to_dict('records', into=default_dict)}
+    if 'workflow' in data.columns:
+        data['lines'] = data.apply(lambda row: get_job_metrics(row.job_id, row.components, row.workflow), axis=1)
+    elif 'components' in data.columns:
+        data['lines'] = data.apply(lambda row: get_job_metrics(row.job_id, row.components, np.nan), axis=1)
+    else:
+        data['lines'] = data.apply(lambda row: get_job_metrics(row.job_id, 1, np.nan), axis=1)
     out_job_file = out_prefix + '_results.csv'
-    lines = []
-    for job_id in component_map:
-        new_line = get_job_metrics(job_id, component_map[job_id])
-        if new_line:
-            lines += new_line
-    results = pd.DataFrame(lines)
+    data = data[(data.lines != False)].copy()
+    tasks = [task for array in data['lines'] for task in array]
+    results = pd.DataFrame(tasks)
     results.replace({'-/-' : np.nan},
                     regex=True)
     try:

@@ -1,12 +1,12 @@
 % New York Geneome Center Somatic Pre-processing report
 % NYGC Computational Biology Group
-% 2018
+% 2019
 
 # Introduction
 
 ## Project samples and reads
 
-Read summary based on FlagStat results from Genome Analysis Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
+Estimated library size based on FlagStat results from Genome Analysis Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
 
 
 ```{python, echo=False}
@@ -66,7 +66,7 @@ read_plot = sns.barplot(x="sample", y="total", linewidth=1,
                         palette="Set2", data=data)
 read_plot.set_xlabel('Sample',fontsize=10)
 read_plot.set_ylabel('Total reads',fontsize=10)
-read_plot.axes.set_title('Read summary',fontsize=12)
+read_plot.axes.set_title('Library size',fontsize=12)
 plt.xticks(rotation=90)
 plt.tight_layout()
 print('')
@@ -83,13 +83,36 @@ import matplotlib.pyplot as plt
 util_dir = os.path.abspath(parent + '/reports')
 sys.path.append(util_dir)
 import uge_resource_summary
+import set_workflow
 
 if results_file == 'NA':
     print('No resource usage reported')
 else:
+    results_files = glob.glob(project + '/compbio/logs/*_job_ids_results.csv')
     #results_file = '/gpfs/commons/groups/compbio/jshelton/tests/Project_preprocess_somatic_GRCh38_Exome_downsamp/compbio/logs/09-04-18_11-10_job_ids_results.csv'
-    results = pd.read_csv(results_file)
-    results = uge_resource_summary.format_columns(results)
+    matching = {}
+    matching_qc = {}
+    for results_file in results_files:
+        results = pd.read_csv(results_file)
+        results = uge_resource_summary.format_columns(results, samples)
+        if set_workflow.Workflows(results).most_common in ['Pre_process']:
+            matching[results_file] = {'workflow' : set_workflow.Workflows(results).most_common, 'results' : results}
+        if set_workflow.Workflows(results).most_common in ['DNA_qc']:
+            matching_qc[results_file] = {'workflow' : set_workflow.Workflows(results).most_common, 'results' : results}
+    passed = set([0])
+    codes = set(results.exit_status.unique())
+    if len(codes.difference(passed)) > 0:
+        print('ERROR: failure reasons from cluster include :\n' +  '\n'.join([str(mes) for mes in
+                                                                              results.failed_message.unique()]))
+    matching_files = []
+    if len(matching) > 0:
+        recent = max([file for file in matching], key=os.path.getctime)
+        matching_files.append(matching[recent])
+    if len(matching_qc) > 0:
+        recent = max([file for file in matching_qc], key=os.path.getctime)
+        matching_files.append(matching_qc[recent])
+    results = pd.concat([matching_file['results'] for matching_file in matching_files])
+
     plt.clf()
     fig = plt.figure(figsize=(14, 14))
     ax1 = fig.add_subplot(2, 2, 1)
@@ -148,6 +171,9 @@ coverage_file = manifest.iloc[0]['depth_of_coverage_exome_file_reformatted']
 coverage_wgs_file = manifest.iloc[0]['picard_coverage_metrics_file_reformatted']
 quality_dist_file = manifest.iloc[0]['quality_dist_file_reformatted']
 quality_dist_before_file = manifest.iloc[0]['quality_dist_file_reformatted_before']
+
+gc_bias_file = manifest.iloc[0]['gc_bias_metrics_file_reformatted']
+autocorrelation_file = manifest.iloc[0]['autocorrelation_file_reformatted']
 #  ============================
 #  Read filenames
 #  ============================
@@ -166,6 +192,55 @@ plt.tight_layout()
 print('')
 
 ```
+
+# GC metrics
+
+Figure includes the percent of reads that are potentially lost in the sequencing process. Illumina-style metric where AT dropout metric is calculated by taking each GC bin independently and calculating (%ref_at_gc - %reads_at_gc) and summing all positive values for GC=[0..50].  GC dropout is calculated by taking each GC bin independently and calculating (%ref_at_gc - %reads_at_gc) and summing all positive values for GC=[50..100]. Estimtated using Genome Analysis
+Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/')
+
+```{python, echo=False}
+
+#  ============================
+#  GC bias: GC and AT dropout
+#  ============================
+plt.clf()
+fig, ax = plt.subplots(nrows=1, ncols=2, figsize=(24, 12))
+if os.path.isfile(gc_bias_file):
+    data = reports.prep_gc_bias(gc_bias_file, samples=samples)
+    reports.plot_gc_bias(data, library, ax[0,], y='GC_DROPOUT')
+    reports.plot_gc_bias(data, library, ax[1,], y='AT_DROPOUT')
+plt.tight_layout()
+print('')
+
+```
+
+
+# Autocorrelation
+
+Only for WGS projects. Estimtated using Genome Analysis
+Toolkit 4 Hellbender (GATK4) [McKenna et al. 2010]('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2928508/') and custom tools.
+
+```{python, echo=False}
+#  ============================
+#  Autocorrelation
+#  ============================
+plt.clf()
+# grab types from gc bias
+data = reports.prep_gc_bias(gc_bias_file, samples=samples)
+sample_ids = data.sample_id
+types = data.type
+type_dict = {sample_ids[i]: types[i] for i in list(range(len(sample_ids)))}
+# plot
+fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(14, 10))
+if os.path.isfile(autocorrelation_file):
+    data = reports.prep_autocorrelation(autocorrelation_file, samples=samples, type_dict=type_dict)
+    ax = reports.plot_autocorrelation(data, library, ax)
+plt.tight_layout()
+print('')
+
+```
+
+
 
 # Read metrics
 

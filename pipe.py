@@ -214,33 +214,35 @@ class Pipe(object):
             self.array_count = self.get_array_count(self.qsub_commands_file)
             if self.array_count > 0:
                 self.job_id = QueueIO.submit_array_job(script=script,
-                                                   additional_args=[],
-                                                   logfile=self.qsub_out_err,
-                                                   cores=self.cores,
-                                                   job_name=self.file_prefix,
-                                                   h_vmem=self.h_vmem,
-                                                   wait_for=self.wait_for,
-                                                   q_project=self.q_project,
-                                                   sync='no',
-                                                   arg_list = [self.qsub_commands_file],
-                                                   array_count=self.array_count,
-                                                   testing=self.dry_run)
+                                                       additional_args=[],
+                                                       logfile=self.qsub_out_err,
+                                                       cores=self.cores,
+                                                       pipe_name=self.pipe_name,
+                                                       job_name=self.file_prefix,
+                                                       h_vmem=self.h_vmem,
+                                                       wait_for=self.wait_for,
+                                                       q_project=self.q_project,
+                                                       sync='no',
+                                                       arg_list = [self.qsub_commands_file],
+                                                       array_count=self.array_count,
+                                                       testing=self.dry_run)
         # =================================
         # Run batch jobs
         # =================================
         if self.job_type == 'batch':
             if os.path.isfile(self.script):
                 self.job_id = QueueIO.submit_job(script=self.script,
-                                             arg_list = [],
-                                             additional_args=[],
-                                             logfile=self.qsub_out_err,
-                                             wait_for=self.wait_for,
-                                             cores=self.cores,
-                                             job_name=self.file_prefix,
-                                             h_vmem=self.h_vmem,
-                                             q_project=self.q_project,
-                                             sync='no',
-                                             testing=self.dry_run)
+                                                 arg_list = [],
+                                                 additional_args=[],
+                                                 logfile=self.qsub_out_err,
+                                                 wait_for=self.wait_for,
+                                                 cores=self.cores,
+                                                 pipe_name=self.pipe_name,
+                                                 job_name=self.file_prefix,
+                                                 h_vmem=self.h_vmem,
+                                                 q_project=self.q_project,
+                                                 sync='no',
+                                                 testing=self.dry_run)
         # =================================
         # Write CWL version
         # =================================
@@ -541,7 +543,7 @@ class Step(object):
             with open(self.porting_file_header, 'w') as porting_h:
                 porting_h.write('% NYGC Somatic pipeline\n')
                 porting_h.write('% Jennifer Shelton\n')
-                porting_h.write('% Mar 2018\n\n')
+                porting_h.write('% Mar 2019\n\n')
                 porting_h.write('```python, echo=False\n')
                 porting_h.write('from pylab import *\n')
                 porting_h.write('import scipy.signal as signal\n')
@@ -1229,7 +1231,7 @@ class Project(object):
         return interval_list_templates
 
 
-    def record_job_ids(self):
+    def record_job_ids(self, workflow):
         '''
             Make record of job ids. If parts is specified the core hours 
             can be calculated based on the total number of jobs per sample.
@@ -1241,8 +1243,26 @@ class Project(object):
             with open(log_file, 'a') as log_job_ids:
                 for job_id in job_ids:
                     components = str(job_ids[job_id])
-                    log_job_ids.write(','.join([job_id, components]) + '\n')
+                    log_job_ids.write(','.join([job_id, components, workflow]) + '\n')
+        self.job_ids_file = log_file
         return job_ids
+                    
+        
+    def run_usage(self):
+        '''
+            Queue job to record other job exit status etc.
+        '''
+        import Usage
+        info = Usage.run_usage(info)
+        info.pipe_name = 'usage'
+        info.cores = 1
+        info.h_vmem = '1G'
+        prior_segements = [pipeline_step.step_name for pipeline_step in self.pipeline_steps if pipeline_step.job_id != '']
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
+                                             filenamer=create_reports,
+                                             prior_segements=prior_segements,
+                                             sample=pair_name,
+                                             pipeline_steps=pipeline_steps)
     
 
 

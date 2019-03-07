@@ -95,7 +95,11 @@ def prep_record(record, tool, passing, support):
     record.qual = None
     if passing:
         if support:
-            record.info['supported_by'] = (tool,)
+            if tool == 'manta':
+                tool_supported_by = tool + 'SV'
+            else:
+                tool_supported_by = tool
+            record.info['supported_by'] = (tool_supported_by,)
         else:
             record.info['called_by'] = (tool,)
             record.info['num_callers'] = 1

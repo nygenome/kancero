@@ -88,7 +88,6 @@ def run_alignment(info):
                                                  pipeline_steps=pipeline_steps)
         all_sample_pipeline_steps += pipeline_steps
     info.pipeline_steps = all_sample_pipeline_steps
-    job_ids = info.record_job_ids()
     return info
 
 

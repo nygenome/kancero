@@ -68,7 +68,6 @@ def run_qc(info):
                                                  pipeline_steps=pipeline_steps)
             info.json_templates_file = qc_json_templates_file # reset step template
     info.pipeline_steps = pipeline_steps
-    info.record_job_ids()
     return info
 
 

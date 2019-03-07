@@ -240,14 +240,13 @@ def run_reports(info):
         prior_segements = ['strelka2', 'lancet', 'lancet_post', 'manta', 'facets', 'excavator2',
                            'lancet_wgs', 'lancet_post_wgs', 'svaba,mutect2', 'mutect2_post',
                            'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter',
-                           'bicseq2', 'optitype', 'kourami']
+                           'bicseq2', 'optitype', 'kourami', 'annotate']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                              filenamer=create_reports,
                                              prior_segements=prior_segements,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipeline_steps = pipeline_steps
-        info.record_job_ids()
     return info
 
 
