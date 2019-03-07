@@ -103,6 +103,7 @@
                      ["'--verbosity'", "'INFO'"],
                      ["'--reference'", "reference_fa[0]"],
                      ["'-I'", "final_bam[0]"],
+                     ["'--verbosity'", "'INFO'"],
                      ["'>'",  "FlagStat[0]"]],
         "output": [["FlagStat", "txt"]]
     },
