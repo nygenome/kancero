@@ -77,10 +77,10 @@ def get_job_metrics(job_id, components, workflow=np.nan):
         exit_status.
     '''
     lines = []
-    results = Popen(['qacct' , '-j', job_id], stdout=PIPE).communicate()
     if len(job_id) < 7:
         return False
-    elif '' == results[0]:
+    results = Popen(['qacct' , '-j', job_id], stdout=PIPE).communicate()
+    if '' == results[0]:
         log.warning('No record of job ' + job_id + '. Job may still be running.')
         return False
     # get mem, exit status and time from uge
