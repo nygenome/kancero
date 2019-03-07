@@ -106,7 +106,7 @@ class Tool_result(object):
 
     def get_intermediate(self, info, pair_name, tool_name, type='', filter=''):
         '''
-            Get an intermediate file to prep fpr the merge.
+            Get an intermediate file to prep for the merge.
         '''
         if type == '':
             tool_info = self.tool_metadata[tool_name]
