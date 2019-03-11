@@ -128,12 +128,13 @@ def split_records(start_pos, refs, orig_record, alts, mnv_id):
         (if start_pos is 1)
     '''
     for i in range(start_pos, len(refs)):
-        new_record = orig_record.copy()
-        new_record.ref = refs[i]
-        new_record.alts = [alts[i]]
-        new_record.pos = orig_record.pos + i
-        new_record.info['TYPE'] = 'SNV' # change if multi-allelic
-        new_record.info['MNV_ID'] = [mnv_id] # change if never multi-allelic
+        if refs[i] != alts[i]:
+            new_record = orig_record.copy()
+            new_record.ref = refs[i]
+            new_record.alts = [alts[i]]
+            new_record.pos = orig_record.pos + i
+            new_record.info['TYPE'] = 'SNV' # change if multi-allelic
+            new_record.info['MNV_ID'] = [mnv_id] # change if never multi-allelic
         yield new_record
 
 
