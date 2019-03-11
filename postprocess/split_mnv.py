@@ -135,7 +135,7 @@ def split_records(start_pos, refs, orig_record, alts, mnv_id):
             new_record.pos = orig_record.pos + i
             new_record.info['TYPE'] = 'SNV' # change if multi-allelic
             new_record.info['MNV_ID'] = [mnv_id] # change if never multi-allelic
-        yield new_record
+            yield new_record
 
 
 def main():
