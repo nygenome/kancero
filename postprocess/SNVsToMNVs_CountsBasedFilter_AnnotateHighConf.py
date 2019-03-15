@@ -99,39 +99,46 @@ def __main__():
                     MNV[varID]=info_dict
                     MNV[varID]["SNVs"]=[]
                     for i in range(len(REF)):
-                        pos=int(POS)+i 
                         ref=REF[i]
                         alt=ALT[i]
-                        MNV[varID]["SNVs"].append(":".join([CHROM,str(pos),ref,alt]))
+                        if not ref == alt:
+                            pos=int(POS)+i
+                            MNV[varID]["SNVs"].append(":".join([CHROM,str(pos),ref,alt]))
                 elif info_dict["TYPE"]=="SNV":
                     SNV[varID]=info_dict
-
+    # for every varID that goes to type MNV
     for varID in MNV.keys():
-        called_by=[]
-        supported_by=[]
-        MNV_ID=[]
-        keep_mnv=1
+        called_by=[] # list callers for SNV supporting this MNV
+        supported_by=[] # list support callers for SNV supporting this MNV
+        MNV_ID=[] # list MNV_IDs for this group?
+#        keep_mnv=1
+        # for every varID that goes to a SNV supporting this MNV
         for snvID in MNV[varID]["SNVs"]:
-#            print(SNV)
             if "called_by" in SNV[snvID]:
                 called_by.append(SNV[snvID]["called_by"])
             if "supported_by" in SNV[snvID]:
                 supported_by.append(SNV[snvID]["supported_by"])
             MNV_ID.append(SNV[snvID]["MNV_ID"])
+        # Split into SNVs if different callers are calling some of the site
+        # note each *ed_by is a string which can become a comma separated list
+        # order is conserved in the list
         if len(set(called_by)) > 1 \
                 or len(set(supported_by)) > 1 \
-                or len(set(MNV_ID))>1 \
+                or len(set(MNV_ID)) > 1 \
                 or set(MNV_ID) != set([MNV[varID]["MNV_ID"]]):
             mnv_filter[varID]="SplitToSNVs"
         else:
+            # keep MNV together because no lone evidence supporting
+            # any one individual SNVs was reported
             for snvID in MNV[varID]["SNVs"]:
                 mnv_filter[snvID]="PartOfMNV"
-            snv_callers=called_by[0].split(",")
+            # if the MNV has a called_by update it with support from anything else
             if "called_by" in MNV[varID]:
-                mnv_callers=MNV[varID]["called_by"].split(",")
-                if len(set(mnv_callers)) < len(set(snv_callers)):
-                    additional_snv_callers=list(set(mnv_callers)^set(snv_callers))
-                    add_supported_by[varID]=",".join([s + "_SNVs" for s in additional_snv_callers])
+                snv_callers = called_by[0].split(",")
+                mnv_callers=MNV[varID]["called_by"].split(",") # check who called the MNV
+                if len(set(mnv_callers)) < len(set(snv_callers)): # check for new callers
+                    additional_snv_callers = list(set(mnv_callers)^set(snv_callers))
+                    add_supported_by[varID] = ",".join([s + "_SNVs" for s in additional_snv_callers])
 
     header["FILTER"].append('##FILTER=<ID=PartOfMNV,Description="The candidate SNV is part of a MNV">')
     header["FILTER"].append('##FILTER=<ID=SplitToSNVs,Description="The candidate MNV is now split into multiple SNVs">')
