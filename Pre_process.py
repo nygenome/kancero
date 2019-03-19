@@ -454,6 +454,7 @@ def sample_merge_pipe(pipeline_steps, info, sample):
     pipe.merged_dedup_bam = [sample_dir + '/analysis/' + pipe.sample + '.merged_dedup.bam']
     merged_dedup_bai = [sample_dir + '/analysis/' + pipe.sample + '.merged_dedup.bam.bai']
     pipe.recal_grp = [sample_dir + '/qc/' + pipe.sample + '.recal_data.grp']
+    pipe.novosort_merged_dedup_log = [sample_dir + '/qc/' + pipe.sample + '.novosort_dedup.log']
     pipe.final_bam = info.sample_info[pipe.sample].out_final_bam
     step_names += ['novosort_mark_dup']
     # =================================
