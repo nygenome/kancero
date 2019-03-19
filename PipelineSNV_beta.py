@@ -947,19 +947,11 @@ def svaba(info, pipeline_steps, sample):
                                  pipe.svaba_dir[0] + '/' + pair_name + '.discordant.txt.gz',
                                  pipe.svaba_dir[0] + '/' + pair_name + '.log',
                                  pipe.svaba_dir[0] + '/' + pair_name + '.svaba.germline.indel.vcf.gz',
-                                 pipe.svaba_dir[0] + '/' + pair_name + '.svaba.germline.indel.vcf.gz.tbi',
                                  pipe.svaba_dir[0] + '/' + pair_name + '.svaba.germline.sv.vcf.gz',
-                                 pipe.svaba_dir[0] + '/' + pair_name + '.svaba.germline.sv.vcf.gz.tbi',
-                                 pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.indel.vcf.gz.tbi',
-                                 pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.sv.vcf.gz.tbi',
                                  pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.germline.indel.vcf.gz',
-                                 pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.germline.indel.vcf.gz.tbi',
                                  pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.germline.sv.vcf.gz',
-                                 pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.germline.sv.vcf.gz.tbi',
                                  pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.indel.vcf.gz',
-                                 pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.indel.vcf.gz.tbi',
-                                 pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.sv.vcf.gz',
-                                 pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.sv.vcf.gz.tbi']
+                                 pipe.svaba_dir[0] + '/' + pair_name + '.svaba.unfiltered.somatic.sv.vcf.gz']
     if info.library == 'Exome':
         pipe.svaba_internal_input += [pipe.svaba_dir[0] + '/' + pair_name + '.svaba.somatic.sv.vcf.gz']
     pipe.mv_files = list(pipe.svaba_internal_input)
@@ -972,19 +964,11 @@ def svaba(info, pipeline_steps, sample):
                                   out_prefix + '.discordant.txt.gz',
                                   out_prefix + '.log',
                                   out_prefix + '.svaba.germline.indel.vcf.gz',
-                                  out_prefix + '.svaba.germline.indel.vcf.gz.tbi',
                                   out_prefix + '.svaba.germline.sv.vcf.gz',
-                                  out_prefix + '.svaba.germline.sv.vcf.gz.tbi',
-                                  out_prefix + '.svaba.somatic.indel.vcf.gz.tbi',
-                                  out_prefix + '.svaba.somatic.sv.vcf.gz.tbi',
                                   out_prefix + '.svaba.unfiltered.germline.indel.vcf.gz',
-                                  out_prefix + '.svaba.unfiltered.germline.indel.vcf.gz.tbi',
                                   out_prefix + '.svaba.unfiltered.germline.sv.vcf.gz',
-                                  out_prefix + '.svaba.unfiltered.germline.sv.vcf.gz.tbi',
                                   out_prefix + '.svaba.unfiltered.somatic.indel.vcf.gz',
-                                  out_prefix + '.svaba.unfiltered.somatic.indel.vcf.gz.tbi',
-                                  out_prefix + '.svaba.unfiltered.somatic.sv.vcf.gz',
-                                  out_prefix + '.svaba.unfiltered.somatic.sv.vcf.gz.tbi']
+                                  out_prefix + '.svaba.unfiltered.somatic.sv.vcf.gz',]
     if info.library == 'Exome':
         pipe.svaba_internal_output += [out_prefix + '.svaba.somatic.sv.vcf.gz']
     pipe.moved_files = list(pipe.svaba_internal_output)
