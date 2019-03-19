@@ -130,7 +130,7 @@
                      ["lane_bams_list"],
                      ["'2>'", "novosort_merged_dedup_log[0]"]],
         "output": [["merged_dedup_bam", "bam"],
-                   ["novosort_merged_dedup_log", "txt"]
+                   ["novosort_merged_dedup_log", "txt"],
                    ["temp_dir", "dir"]]
     },
     "downsample" :{
