@@ -1954,6 +1954,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         else:
             info.json_templates_file = 'config/dna_qc_beta.json' # GATK4.0
         info.new_bam = True
+        info.run_steps = ['dna_qc','calculate_contamination', 'reformat_qc', 'create_reports']
         info = DNA_qc.run_qc(info) # start QC
         info.record_job_ids('Pre_process')
         info.json_templates_file = 'config/Usage.json'
