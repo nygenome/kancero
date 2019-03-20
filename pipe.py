@@ -1246,6 +1246,23 @@ class Project(object):
                     log_job_ids.write(','.join([job_id, components, workflow]) + '\n')
         self.job_ids_file = log_file
         return job_ids
+
+            
+    def finish_and_port(self):
+        '''
+            Join porting table of contents and body.
+            Notify the pipeline is finished.
+        '''
+        if self.port:
+            filenames = ['porting_requirements.pmdheader',
+                         'porting_requirements.pmd']
+            with open('porting_requirements_final.pmd', 'w') as outfile:
+                for fname in filenames:
+                    with open(fname) as infile:
+                        outfile.write(infile.read())
+            for fname in filenames:
+                os.remove(fname)
+        log.info('Pipeline complete')
                     
         
     def run_usage(self):

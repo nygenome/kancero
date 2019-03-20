@@ -1358,6 +1358,11 @@ def conpair_command(args, about, genomes, rna_genomes):
         info.json_templates_file = 'config/Usage.json'
     info.run_steps = ['usage']
     info = Usage.run_usage(info)
+    # ========================
+    # Arange porting requirments doc
+    # ========================
+    info.finish_and_port()
+    sys.exit(0)
     return True
 
 
@@ -1647,6 +1652,11 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
+        # ========================
+        # Arange porting requirments doc
+        # ========================
+        info.finish_and_port()
+        sys.exit(0)
     elif 'create-qc-reports-beta' == args['pipeline_menu']:
         run_steps = ['reformat_qc', 'create_reports']
         info = pipe.Project(pipeline_steps=[],
@@ -1676,6 +1686,11 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
+        # ========================
+        # Arange porting requirments doc
+        # ========================
+        info.finish_and_port()
+        sys.exit(0)
     elif 'slide_deck' == args['pipeline_menu']:
         run_steps = ['slide_deck']
         info = pipe.Project(pipeline_steps=[],
@@ -1711,6 +1726,11 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
+        # ========================
+        # Arange porting requirments doc
+        # ========================
+        info.finish_and_port()
+        sys.exit(0)
     elif 'run_beta' == args['pipeline_menu']:
         run_steps = args['run_steps']
         # Interval list
@@ -1801,18 +1821,10 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.json_templates_file = 'config/Report.json'
         info = Report.run_reports(info)
         # ========================
-        # Arrange porting requirments doc
+        # Arange porting requirments doc
         # ========================
-        # add table pf contents on top of porting requirements
-        if args['port']:
-            filenames = ['porting_requirements.pmdheader',
-                         'porting_requirements.pmd']
-            with open('porting_requirements_final.pmd', 'w') as outfile:
-                for fname in filenames:
-                    with open(fname) as infile:
-                        outfile.write(infile.read())
-            for fname in filenames:
-                os.remove(fname)
+        info.finish_and_port()
+        sys.exit(0)
     elif 'post-process' == args['pipeline_menu']:
         # ========================
         # Merge files
@@ -1869,18 +1881,10 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.json_templates_file = 'config/Report.json'
         info = Report.run_reports(info)
         # ========================
-        # Arrange porting requirments doc
+        # Arange porting requirments doc
         # ========================
-        # add table pf contents on top of porting requirements
-        if args['port']:
-            filenames = ['porting_requirements.pmdheader',
-                         'porting_requirements.pmd']
-            with open('porting_requirements_final.pmd', 'w') as outfile:
-                for fname in filenames:
-                    with open(fname) as infile:
-                        outfile.write(infile.read())
-            for fname in filenames:
-                os.remove(fname)
+        info.finish_and_port()
+        sys.exit(0)
     elif 'request' == args['pipeline_menu']:
         run_snv_indel = True
         run_sv_cnv = True
@@ -1988,16 +1992,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         # ========================
         # Arange porting requirments doc
         # ========================
-        # add table pf contents on top of porting requirements
-        if args['port']:
-            filenames = ['porting_requirements.pmdheader',
-                         'porting_requirements.pmd']
-            with open('porting_requirements_final.pmd', 'w') as outfile:
-                for fname in filenames:
-                    with open(fname) as infile:
-                        outfile.write(infile.read())
-            for fname in filenames:
-                os.remove(fname)
+        info.finish_and_port()
         sys.exit(0)
     return(True)
 
