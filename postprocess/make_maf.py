@@ -22,6 +22,7 @@
 
 import sys
 import os
+import re
 import logging as log
 import pysam
 import itertools
@@ -206,8 +207,39 @@ def get_variant_classification(consequences, type, ref, alt):
     variant_classifications = [consequences_to_class[consequences] for consequences in consequences.split('&') if consequences_to_class[consequences]]
     return ','.join(set(variant_classifications))
 
-
-
+def get_HGVSp_Short(string):
+    '''
+        Convert HGVSp to HGVSp_Short
+    '''
+    aa_to_short = {'Ala': 'A',
+                   'Arg': 'R',
+                   'Asn': 'N',
+                   'Asp': 'D',
+                   'Asx': 'B',
+                   'Cys': 'C',
+                   'Glu': 'E',
+                   'Gln': 'Q',
+                   'Glx': 'Z',
+                   'Gly': 'G',
+                   'His': 'H',
+                   'Ile': 'I',
+                   'Leu': 'L',
+                   'Lys': 'K',
+                   'Met': 'M',
+                   'Phe': 'F',
+                   'Pro': 'P',
+                   'Ser': 'S',
+                   'Thr': 'T',
+                   'Trp': 'W',
+                   'Tyr': 'Y',
+                   'Val': 'V',
+                   'Xxx': 'X',
+                   'Ter': '*'
+                  }
+    for item in aa_to_short.keys():
+        string = re.sub(item, aa_to_short[item], string)
+    return string
+    
 def make_row(record, csq_columns, bcf_in, library,
              normal, tumor, VEP_version='GRCh38'):
     '''
@@ -299,6 +331,19 @@ def make_row(record, csq_columns, bcf_in, library,
             n_ref_count = ''
         HGVSc = csq_dicts[i]['HGVSc']
         HGVSp = csq_dicts[i]['HGVSp']
+        # derive HGVSp_Short from HGVSp. if Consequence is splice acceptor/donor variants, generate HGVSp_Short
+        if csq_dicts[i]['Consequence'] == 'splice_acceptor_variant' \
+                or csq_dicts[i]['Consequence'] == 'splice_donor_variant':
+            input_pos = float(re.findall('^c.(\d+)',HGVSc)[0])
+            if input_pos < 1:
+                input_pos = 1
+            corrected_pos = (input_pos + input_pos % 3)/3
+            sys.stderr.write(str(input_pos) + ' > ' + str(int(corrected_pos)))
+            HGVSp_Short = 'p.X' + str(int(corrected_pos)) + '_splice'
+        elif len(HGVSp) > 0:
+            HGVSp_Short = get_HGVSp_Short(HGVSp.split(':')[1])
+        else:
+            HGVSp_Short = ''
         SYMBOL_SOURCE = csq_dicts[i]['SYMBOL_SOURCE']
         SYMBOL = csq_dicts[i]['SYMBOL']
         line = [hugo, entrez_id, center, ncbi_build, chrom, start, end, strand,
@@ -313,7 +358,7 @@ def make_row(record, csq_columns, bcf_in, library,
                 Sequencing_Phase,
                 Sequence_Source, Validation_Method, Score, BAM_file,
                 Sequencer, t_alt_count, t_ref_count,
-                n_alt_count, n_ref_count, HGVSc, HGVSp, SYMBOL, SYMBOL_SOURCE]
+                n_alt_count, n_ref_count, HGVSc, HGVSp, HGVSp_Short, SYMBOL, SYMBOL_SOURCE]
         joined_line = '\t'.join([str(x) for x in line]) + '\n'
         joined_line = joined_line.replace('&', ',')
         yield joined_line
@@ -325,7 +370,7 @@ def write_file(bcf_in, out, csq_columns, library,
         Write out the header
     '''
     with open(out, 'w') as o:
-        header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'SYMBOL', 'SYMBOL_SOURCE']
+        header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'HGVSp_Short', 'SYMBOL', 'SYMBOL_SOURCE']
         o.write('\t'.join(header) + '\n')
         for record in bcf_in.fetch():
             for alt_line in make_row(record, csq_columns, bcf_in, library,
