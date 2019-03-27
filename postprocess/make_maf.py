@@ -207,9 +207,10 @@ def get_variant_classification(consequences, type, ref, alt):
     variant_classifications = [consequences_to_class[consequences] for consequences in consequences.split('&') if consequences_to_class[consequences]]
     return ','.join(set(variant_classifications))
 
-def get_HGVSp_Short(string):
+def get_HGVSp_Short(HGVSp_string, HGVSc_string, csq_term):
     '''
-        Convert HGVSp to HGVSp_Short
+        Convert HGVSp to HGVSp_Short:
+        derive HGVSp_Short from HGVSp. if Consequence is splice acceptor/donor variants, generate HGVSp_Short
     '''
     aa_to_short = {'Ala': 'A',
                    'Arg': 'R',
@@ -236,9 +237,23 @@ def get_HGVSp_Short(string):
                    'Xxx': 'X',
                    'Ter': '*'
                   }
-    for item in aa_to_short.keys():
-        string = re.sub(item, aa_to_short[item], string)
-    return string
+    if csq_term == 'splice_acceptor_variant' \
+            or csq_term == 'splice_donor_variant':
+        HGVSc_string = HGVSc_string.split(':')[1]
+        input_pos = float(re.findall('^c.(\d+)',HGVSc_string)[0])
+        if input_pos < 1:
+            input_pos = 1
+        corrected_pos = (input_pos + input_pos % 3)/3
+        HGVSp_Short = 'p.X' + str(int(corrected_pos)) + '_splice'
+        return HGVSp_Short
+    elif len(HGVSp_string) > 0:
+        HGVSp_Short = HGVSp_string.split(':')[1]
+        for item in aa_to_short.keys():
+            HGVSp_Short = re.sub(item, aa_to_short[item], HGVSp_Short)
+        return HGVSp_Short
+    else:
+        HGVSp_Short = ''
+        return HGVSp_Short
     
 def make_row(record, csq_columns, bcf_in, library,
              normal, tumor, VEP_version='GRCh38'):
@@ -331,19 +346,7 @@ def make_row(record, csq_columns, bcf_in, library,
             n_ref_count = ''
         HGVSc = csq_dicts[i]['HGVSc']
         HGVSp = csq_dicts[i]['HGVSp']
-        # derive HGVSp_Short from HGVSp. if Consequence is splice acceptor/donor variants, generate HGVSp_Short
-        if csq_dicts[i]['Consequence'] == 'splice_acceptor_variant' \
-                or csq_dicts[i]['Consequence'] == 'splice_donor_variant':
-            input_pos = float(re.findall('^c.(\d+)',HGVSc)[0])
-            if input_pos < 1:
-                input_pos = 1
-            corrected_pos = (input_pos + input_pos % 3)/3
-            sys.stderr.write(str(input_pos) + ' > ' + str(int(corrected_pos)))
-            HGVSp_Short = 'p.X' + str(int(corrected_pos)) + '_splice'
-        elif len(HGVSp) > 0:
-            HGVSp_Short = get_HGVSp_Short(HGVSp.split(':')[1])
-        else:
-            HGVSp_Short = ''
+        HGVSp_Short = get_HGVSp_Short(HGVSp,HGVSc,csq_dicts[i]['Consequence'])
         SYMBOL_SOURCE = csq_dicts[i]['SYMBOL_SOURCE']
         SYMBOL = csq_dicts[i]['SYMBOL']
         line = [hugo, entrez_id, center, ncbi_build, chrom, start, end, strand,
