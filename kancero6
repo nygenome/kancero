@@ -492,6 +492,7 @@ def parse_args():
                                          'Human_GRCh37_external',
                                          'Human_GRCh38_external',
                                          'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                         'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                          'Mouse_GRCm38_mm10'])
     qc_pre_calling.add_argument('-p', '--port',
                                 help='Create a log to using when porting',
@@ -512,6 +513,7 @@ def parse_args():
                                   choices=['Human_GRCh37',
                                            'Human_GRCh37_decoy',
                                            'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                           'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                            'Mouse_GRCm38_mm10'])
     qc_contamination.add_argument('--TN_file')
     qc_contamination.add_argument('--library', choices=['WGS',
@@ -695,6 +697,7 @@ def parse_args():
                                                      'Human_GRCh37_external',
                                                      'Human_GRCh38_external',
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                                     'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                                      'Mouse_GRCm38_mm10',
                                                      'Rat_Rnor_6_0'])
     pipeline_create_qc_reports.add_argument('--analyst',
@@ -747,6 +750,7 @@ def parse_args():
                                                    'Human_GRCh38_external',
                                                    'Human_GRCh37_decoy',
                                                    'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                                   'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                                    'Mouse_GRCm38_mm10',
                                                    'Rat_Rnor_6_0'])
     pipeline_pre.add_argument('--library', choices=['WGS',
@@ -837,7 +841,8 @@ def parse_args():
                                          'Human_GRCh37_decoy',
                                          'Human_GRCh37_external',
                                          'Human_GRCh38_external',
-                                         'Human_GRCh38_full_analysis_set_plus_decoy_hla'])
+                                         'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                         'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_sample.add_argument('--sample', dest='sample',
                                 help='first sample to compare with',
                                 required=True)
@@ -1196,7 +1201,7 @@ def conpair_command(args, about, genomes, rna_genomes):
     '''
     about.genome, args = choose(genomes.keys(), args, 'genome',
                                 driverless=args['driverless'])
-    if about.genome not in ["Human_GRCh37", "Human_GRCh37_decoy", "Human_GRCh38_no_alt",  "Human_GRCh38_full_analysis_set_plus_decoy_hla", "Mouse_GRCm38_mm10"]:
+    if about.genome not in ["Human_GRCh37", "Human_GRCh37_decoy", "Human_GRCh38_no_alt",  "Human_GRCh38_full_analysis_set_plus_decoy_hla", "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty", "Mouse_GRCm38_mm10"]:
         log.error('Sorry! This reference genome is not supported yet.\n')
         sys.exit(1)
     args['q_project'], args = choose(available_projects, args, 'q_project',
@@ -1485,6 +1490,7 @@ def pipeline_command(args, about, genomes, pipelines):
         # Genome references
         # ========================
         about.genome, args = choose(['Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                     'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                      'Human_GRCh37_decoy',
                                      'Human_GRCh37_external',
                                      'Human_GRCh38_external',

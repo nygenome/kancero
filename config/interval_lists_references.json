@@ -146,7 +146,42 @@
 	},
 	"random_interval_list" : {
 	    "interval_list" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/Mus_musculus.GRCm38.70.dna.interval_list"
-	}
+        }
+    },
+    "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty" : {
+        "organism" : "Human",
+        "production_key": "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty",
+        "jss_interval_list" : {
+            "interval_list" : "/gpfs/commons/home/schiffmanj-1287/cll_evolution/jss_il.interval_list",
+            "bed" : "/gpfs/commons/home/schiffmanj-1287/cll_evolution/jss_il.interval_list.bed",
+            "bed_50" : "/gpfs/commons/home/schiffmanj-1287/cll_evolution/jss_il/jss_il.bed_50.interval_list.bed",
+            "excavator2_bed" : "",
+            "bed_split_prefix" : "/gpfs/commons/home/schiffmanj-1287/cll_evolution/jss_il/jss_il."
+            
+        },
+        "default_interval_list" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list",
+            "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.bed",
+            "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.padding50.bed",
+            "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.excavator.bed",
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list."
+        },
+        "knownGene_intervals_bed" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg20_exons_padding_5_union_chr.list",
+            "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg20_exons_padding_5_union_chr.bed",
+            "bed_50" : "",
+            "excavator2_bed" : "",
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg20_exons_padding_5_union_chr_bed_splits/knownGene_hg20_exons_padding_5_union_chr."
+        },
+        "random_interval_list" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/wgs_capture_intervals/GRCh38.autosomes.random.interval_list"
+        },
+        "SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list",
+            "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.bed",
+            "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.padding50.bed",
+            "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.excavator.bed",
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list."
+        }
     }
 }
-
