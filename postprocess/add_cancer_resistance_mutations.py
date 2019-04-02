@@ -49,7 +49,7 @@ def lengthen_AA(AAMutation):
     AA_dict = {'Cys': 'C', 'Asp': 'D', 'Ser': 'S', 'Gln': 'Q', 'Lys': 'K',
         'Ile': 'I', 'Pro': 'P', 'Thr': 'T', 'Phe': 'F', 'Asn': 'N',
         'Gly': 'G', 'His': 'H', 'Leu': 'L', 'Arg': 'R', 'Trp': 'W',
-        'Ala': 'A', 'Val':'V', 'Glu': 'E', 'Tyr': 'Y', 'Met': 'M'}
+        'Ala': 'A', 'Val':'V', 'Glu': 'E', 'Tyr': 'Y', 'Met': 'M', 'Ter' : 'X'}
     HGVS_conserved_words = {'del' : '1', 'dup' : '2',
                             'ins' : '3', 'inv' : '4',
                             'con' : '5', 'fs' : '6',

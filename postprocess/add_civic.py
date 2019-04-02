@@ -362,7 +362,8 @@ class Transcripts(object):
         AA_dict = {'Cys': 'C', 'Asp': 'D', 'Ser': 'S', 'Gln': 'Q', 'Lys': 'K',
             'Ile': 'I', 'Pro': 'P', 'Thr': 'T', 'Phe': 'F', 'Asn': 'N',
             'Gly': 'G', 'His': 'H', 'Leu': 'L', 'Arg': 'R', 'Trp': 'W',
-            'Ala': 'A', 'Val':'V', 'Glu': 'E', 'Tyr': 'Y', 'Met': 'M'}
+            'Ala': 'A', 'Val':'V', 'Glu': 'E', 'Tyr': 'Y', 'Met': 'M',
+            'Ter' : 'X'}
         lengthen_dict = {AA_dict[key]: key for key in AA_dict} # short to long
         long_mutation = ['' for AA in AAMutation]
         for i, AA in enumerate(AAMutation):

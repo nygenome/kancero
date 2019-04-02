@@ -161,6 +161,27 @@ def set_protein_altering(type, ref, alt):
     return variant_classification
 
 
+def shorten_AA(AAMutation):
+    '''
+        Lengthen to the three letter AA code
+    '''
+    AA_dict = {'Cys': 'C', 'Asp': 'D', 'Ser': 'S', 'Gln': 'Q', 'Lys': 'K',
+            'Ile': 'I', 'Pro': 'P', 'Thr': 'T', 'Phe': 'F', 'Asn': 'N',
+            'Gly': 'G', 'His': 'H', 'Leu': 'L', 'Arg': 'R', 'Trp': 'W',
+            'Ala': 'A', 'Val':'V', 'Glu': 'E', 'Tyr': 'Y', 'Met': 'M',
+            'Ter' : 'X'}
+    short_mutation = []
+    skip_until = -1
+    for i, AA in enumerate(AAMutation):
+        if i > skip_until:
+            if AAMutation[i:i + 3] in AA_dict:
+                short_mutation += AA_dict[AAMutation[i:i + 3]]
+                skip_until = i + 2
+            else:
+                short_mutation += AA
+    return ''.join(short_mutation)
+
+
 def get_variant_classification(consequences, type, ref, alt):
     '''
         Convert VEP consequences to MAF variant_classification.
@@ -301,6 +322,8 @@ def make_row(record, csq_columns, bcf_in, library,
         HGVSp = csq_dicts[i]['HGVSp']
         SYMBOL_SOURCE = csq_dicts[i]['SYMBOL_SOURCE']
         SYMBOL = csq_dicts[i]['SYMBOL']
+        vep_p = shorten_AA(csq_dicts[i]['HGVSp'].split(':')[-1])
+        HGVSp_short = csq_dicts[i]['HGVSp'].split(':')[0] + vep_p
         line = [hugo, entrez_id, center, ncbi_build, chrom, start, end, strand,
                 variant_classification, variant_type, reference_allele,
                 Tumor_Seq_Allele1, Tumor_Seq_Allele2, dbSNP_RS,
@@ -313,7 +336,7 @@ def make_row(record, csq_columns, bcf_in, library,
                 Sequencing_Phase,
                 Sequence_Source, Validation_Method, Score, BAM_file,
                 Sequencer, t_alt_count, t_ref_count,
-                n_alt_count, n_ref_count, HGVSc, HGVSp, SYMBOL, SYMBOL_SOURCE]
+                n_alt_count, n_ref_count, HGVSc, HGVSp, HGVSp_short, SYMBOL, SYMBOL_SOURCE]
         joined_line = '\t'.join([str(x) for x in line]) + '\n'
         joined_line = joined_line.replace('&', ',')
         yield joined_line
@@ -325,7 +348,7 @@ def write_file(bcf_in, out, csq_columns, library,
         Write out the header
     '''
     with open(out, 'w') as o:
-        header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'SYMBOL', 'SYMBOL_SOURCE']
+        header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'HGVSp_Short', 'SYMBOL', 'SYMBOL_SOURCE']
         o.write('\t'.join(header) + '\n')
         for record in bcf_in.fetch():
             for alt_line in make_row(record, csq_columns, bcf_in, library,
