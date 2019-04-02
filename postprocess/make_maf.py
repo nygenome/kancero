@@ -235,6 +235,7 @@ def get_HGVSp_Short(HGVSp_string, HGVSc_string, csq_term):
                    'Tyr': 'Y',
                    'Val': 'V',
                    'Xxx': 'X',
+                   'Xaa': 'X',
                    'Ter': '*'
                   }
     if csq_term == 'splice_acceptor_variant' \
