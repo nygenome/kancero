@@ -119,21 +119,30 @@ def run_search(symbol):
     return entrez_id, symbol
 
 
-def convert_to_gistic(cnv_data):
+def convert_to_gistic(cnv_data, sample_name):
     '''
         Create data in gistic-like form.
     '''
     cnv_data['genes']  = cnv_data.apply(lambda row: get_genes(row), axis=1)
-    genes = []
+    hugo = []
+    entrez = []
     log2s = []
     for row in cnv_data.iterrows():
         for gene in row[1].genes:
             entrez_id, symbol = run_search(gene)
-            if entrez_id:
-                genes.append(gene)
+            if symbol or entrez_id:
+                if symbol:
+                    hugo.append(symbol)
+                else:
+                    hugo.append('')
+                if entrez_id:
+                    entrez.append(entrez_id)
+                else:
+                    entrez.append('')
                 log2s.append(row[1].log2)
-    data = pd.DataFrame({'hugo_symbol' : genes,
-                        'log2' : log2s})
+    data = pd.DataFrame({'Hugo_Symbol' : hugo,
+                         'Entrez_Gene_Id' : entrez,
+                         sample_name : log2s})
     return data
 
 
@@ -147,10 +156,11 @@ def write_results(data, file):
 def main():
     cnv_file = sys.argv[1]
     out_file = sys.argv[2]
+    sample_name = sys.argv[3]
     assert os.path.isfile(cnv_file), 'Failed to find annotated BED file :' + cnv_file
     assert os.path.isdir(os.path.dirname(out_file)), 'Failed to find directory for ' + out_file
     cnv_data = prep_annotated_cnv(cnv_file)
-    data = convert_to_gistic(cnv_data)
+    data = convert_to_gistic(cnv_data, sample_name)
     write_results(data, file)
 
 
