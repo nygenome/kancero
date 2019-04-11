@@ -62,9 +62,12 @@ def get_entrez(results):
     '''
         Get entrez_id from HUGO name.
     '''
-    entrez_id = results['response']['docs'][0]['entrez_id']
+    try:
+        entrez_id = results['response']['docs'][0]['entrez_id']
 #    date = results['response']['docs'][0]['date_modified']
 #    version = results['response']['docs'][0]['_version_']
+    except KeyError:
+        return False
     return entrez_id
 
 
