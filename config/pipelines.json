@@ -12,6 +12,7 @@
         "supported_genomes" : ["Human_GRCh37",
                                "Human_GRCh37_decoy",
                                "Human_GRCh38_full_analysis_set_plus_decoy_hla",
+                               "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty",
                                "Human_GRCh37_external",
                                "Human_GRCh38_external",
                                "Mouse_GRCm38_mm10"]
@@ -27,8 +28,9 @@
         "documentation" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/Documents/NYGC_Somatic_Pipelines_v6.pdf",
         "script_templates" : "config/PipelineSNV_beta.json",
         "supported_genomes" : ["Human_GRCh37",
-                               "Human_GRCh37_decoy",
-                               "Human_GRCh38_full_analysis_set_plus_decoy_hla"],
+                                "Human_GRCh37_decoy",
+                                "Human_GRCh38_full_analysis_set_plus_decoy_hla",
+                                "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty"],
         "padding" : "50"
     }
 }

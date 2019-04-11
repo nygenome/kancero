@@ -162,6 +162,27 @@ def set_protein_altering(type, ref, alt):
     return variant_classification
 
 
+def shorten_AA(AAMutation):
+    '''
+        Lengthen to the three letter AA code
+    '''
+    AA_dict = {'Cys': 'C', 'Asp': 'D', 'Ser': 'S', 'Gln': 'Q', 'Lys': 'K',
+            'Ile': 'I', 'Pro': 'P', 'Thr': 'T', 'Phe': 'F', 'Asn': 'N',
+            'Gly': 'G', 'His': 'H', 'Leu': 'L', 'Arg': 'R', 'Trp': 'W',
+            'Ala': 'A', 'Val':'V', 'Glu': 'E', 'Tyr': 'Y', 'Met': 'M',
+            'Ter' : 'X'}
+    short_mutation = []
+    skip_until = -1
+    for i, AA in enumerate(AAMutation):
+        if i > skip_until:
+            if AAMutation[i:i + 3] in AA_dict:
+                short_mutation += AA_dict[AAMutation[i:i + 3]]
+                skip_until = i + 2
+            else:
+                short_mutation += AA
+    return ''.join(short_mutation)
+
+
 def get_variant_classification(consequences, type, ref, alt):
     '''
         Convert VEP consequences to MAF variant_classification.

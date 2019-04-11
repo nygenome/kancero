@@ -476,7 +476,7 @@ def sample_merge_pipe(pipeline_steps, info, sample):
     pipe.interval_list = [info.interval_list]
     if info.library != 'WGS':
         pipe.padding = str(info.padding)
-    if info.reference in ['Human_GRCh38_full_analysis_set_plus_decoy_hla']:
+    if info.reference in ['Human_GRCh38_full_analysis_set_plus_decoy_hla', 'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty']:
         if info.library == 'Exome' or info.library == 'Targeted':
             step_names += ['bqsr_38_exome']
         else:

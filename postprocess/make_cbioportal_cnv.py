@@ -1,0 +1,162 @@
+
+#!/usr/bin/env python
+    #	USAGE: python make_cbioportal_cnv.py annotated_bed out
+#   DESCRIPTION: Get HUGO symbol info from HUGO Gene Nomenclature Committee (HGNC).
+################################################################################
+##################### COPYRIGHT ################################################
+# New York Genome Center
+
+# SOFTWARE COPYRIGHT NOTICE AGREEMENT
+# This software and its documentation are copyright (2019) by the New York
+# Genome Center. All rights are reserved. This software is supplied without
+# any warranty or guaranteed support whatsoever. The New York Genome Center
+# cannot be responsible for its use, misuse, or functionality.
+# Version: 0.1
+# Author: Jennifer M Shelton
+##################### /COPYRIGHT ###############################################
+################################################################################
+
+# export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/bin:$PATH
+#. /gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/etc/profile.d/conda.sh
+#conda activate kancero
+
+import sys
+import os
+import logging as log
+import json
+import requests
+import pandas as pd
+##########################################################################
+##############                  Custom functions              ############
+##########################################################################
+
+
+def query_hgnc(symbol, key='symbol'):
+    '''
+        Get HUGO symbol info from HUGO Gene Nomenclature Committee (HGNC).
+        Query HGNC REST web-service API to verify HUGO gene name and
+        entrez_id.
+    '''
+    url = 'http://rest.genenames.org/fetch/' + key + '/' + symbol
+    headers = {
+        'Accept': 'application/json',
+    }
+    response = requests.get(url, headers=headers)
+    results = response.json()
+    # internal server error
+    if response.status_code in [500, 503]:
+        log.error(url)
+        log.error('Failed to get response with server side error status code ' + str(response.status_code) + ' for ' + symbol)
+        sys.exit(1)
+    # bad request or not found
+    if response.status_code in [400, 404, 415]:
+        log.error('Bad request error status code ' + str(response.status_code) + ' for ' + url)
+        sys.exit(1)
+    assert response.ok, 'Failed to get response from HGNC ' + str(response.status_code) + ' for ' + symbol
+    if len(results['response']['docs']) == 0:
+        return False
+    return results
+
+
+def get_entrez(results):
+    '''
+        Get entrez_id from HUGO name.
+    '''
+    try:
+        entrez_id = results['response']['docs'][0]['entrez_id']
+#    date = results['response']['docs'][0]['date_modified']
+#    version = results['response']['docs'][0]['_version_']
+    except KeyError:
+        return False
+    return entrez_id
+
+
+def get_symbol(results):
+    '''
+        Get symbol from HUGO name.
+    '''
+    symbol = results['response']['docs'][0]['symbol']
+    return symbol
+
+
+def prep_annotated_cnv(cnv_file):
+    '''
+        Prep CNV data for cBioPortal ingestion.
+    '''
+    with open(cnv_file) as cnv:
+        for line in cnv:
+            if line.startswith('#'):
+                header = line.rstrip().replace('#', '')
+    names = header.split('\t')
+    cnv_data = pd.read_csv(cnv_file, sep='\t', comment='#', names=names)
+    return cnv_data
+
+
+def get_genes(row):
+    '''
+        Grab all genes from annotation.
+    '''
+    genes = []
+    annotations =  {result.split('=')[0]: result.split('=')[-1] for result in row['info'].split(';')}
+    if 'Cancer_census' in annotations:
+        genes += annotations['Cancer_census'].split(',')
+    genes += annotations['Contained'].split(',')
+    return list(set(genes))
+
+
+def run_search(symbol):
+    '''
+        Check all lines for values.
+    '''
+    results = query_hgnc(symbol, key='symbol')
+    if not results:
+        results = query_hgnc(symbol, key='ensembl_gene_id')
+        if not results:
+            log.warning('No record found for symbol ' + symbol)
+            return False, False
+    entrez_id = get_entrez(results)
+    symbol = get_symbol(results)
+    return entrez_id, symbol
+
+
+def convert_to_gistic(cnv_data):
+    '''
+        Create data in gistic-like form.
+    '''
+    cnv_data['genes']  = cnv_data.apply(lambda row: get_genes(row), axis=1)
+    genes = []
+    log2s = []
+    for row in cnv_data.iterrows():
+        for gene in row[1].genes:
+            entrez_id, symbol = run_search(gene)
+            if entrez_id:
+                genes.append(gene)
+                log2s.append(row[1].log2)
+    data = pd.DataFrame({'hugo_symbol' : genes,
+                        'log2' : log2s})
+    return data
+
+
+def write_results(data, file):
+    '''
+        Write out in gistic-like form.
+    '''
+    data.to_csv(file, index=False, sep='\t')
+
+
+def main():
+    cnv_file = sys.argv[1]
+    out_file = sys.argv[2]
+    assert os.path.isfile(cnv_file), 'Failed to find annotated BED file :' + cnv_file
+    assert os.path.isdir(os.path.dirname(out_file)), 'Failed to find directory for ' + out_file
+    cnv_data = prep_annotated_cnv(cnv_file)
+    data = convert_to_gistic(cnv_data)
+    write_results(data, file)
+
+
+##########################################################################
+#####       Execute main unless script is simply imported     ############
+#####                for individual functions                 ############
+##########################################################################
+if __name__ == '__main__':
+    main()

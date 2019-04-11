@@ -1711,7 +1711,8 @@ def kourami(info, pipeline_steps, sample):
     '''
     pipe.cores = str(info.cores)
     pair_name = sample
-    if info.reference == 'Human_GRCh38_full_analysis_set_plus_decoy_hla':
+    if info.reference in ['Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                          'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty']:
         pipe.reference_fa = info.reference_fa
         kourami_version = info.get_software_version('kourami')
         tool = 'kourami'
