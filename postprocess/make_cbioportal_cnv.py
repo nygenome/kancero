@@ -110,10 +110,12 @@ def run_search(symbol):
     '''
     results = query_hgnc(symbol, key='symbol')
     if not results:
-        results = query_hgnc(symbol, key='ensembl_gene_id')
+        results = query_hgnc(symbol, key='prev_symbol')
         if not results:
-            log.warning('No record found for symbol ' + symbol)
-            return False, False
+            results = query_hgnc(symbol, key='ensembl_gene_id')
+            if not results:
+                log.warning('No record found for symbol ' + symbol)
+                return False, False
     entrez_id = get_entrez(results)
     symbol = get_symbol(results)
     return entrez_id, symbol
@@ -157,6 +159,9 @@ def main():
     cnv_file = sys.argv[1]
     out_file = sys.argv[2]
     sample_name = sys.argv[3]
+    if not sample_name:
+        log.error('Sample ID required')
+        sys.exit(1)
     assert os.path.isfile(cnv_file), 'Failed to find annotated BED file :' + cnv_file
     assert os.path.isdir(os.path.dirname(out_file)), 'Failed to find directory for ' + out_file
     cnv_data = prep_annotated_cnv(cnv_file)
