@@ -50,7 +50,7 @@ def make_pipelines(info, pipe_segment,
                    pipeline_steps,
                    prior_segements=None,
                    sample=False,
-                   run_validate_pipeline=True):
+                   run_validate_pipeline=False):
     '''
         Creates one pipeline pipe_segment
         (one step or series of steps) 
@@ -1279,7 +1279,8 @@ class Project(object):
                                              filenamer=create_reports,
                                              prior_segements=prior_segements,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             run_validate_pipeline=False)
     
 
 
