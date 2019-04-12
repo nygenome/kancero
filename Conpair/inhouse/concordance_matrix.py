@@ -63,7 +63,9 @@ NORMAL = []
 M = open(METADATA_FILE)
 for line in M:
     if not "#" in line:
-        t, n = line.rstrip().split("\t")
+        parts = line.rstrip().split("\t")
+        t = parts[0]
+        n = parts[1]
         if t not in TUMOR:
             TUMOR.append(t)
         if n not in NORMAL:

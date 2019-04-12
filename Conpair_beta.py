@@ -308,6 +308,8 @@ def summary(info, pipeline_steps):
     files_exist = filter(lambda file: file, pipe.pileups)
     pipe.pileups = [file[0] for file in files_exist]
     if len(files_exist) > 0:
+        conpair_dir = '/analysis/'
+        conpair_suffix =  '.pileup.conpair-20160318.01.txt'
         log.info('files found :' + str(len(files_exist)))
     else:
         log.info('Checking kancero directories...')
@@ -315,6 +317,8 @@ def summary(info, pipeline_steps):
         files_exist = filter(lambda file: file, pipe.pileups)
         pipe.pileups = [file[0] for file in files_exist]
         if len(files_exist) > 0:
+            conpair_dir = '/tmp/pileup_' + pileup_version + '/output/'
+            conpair_suffix = '.pileup.conpair-v.' + conpair_version + '.txt'
             log.info('files found :' + str(len(files_exist)))
         else:
             log.error('No pileup files found')
@@ -323,7 +327,9 @@ def summary(info, pipeline_steps):
     # summary: write manifest
     # ========================
     samples = [sample for sample in set(info.samples)]
-    samples_w_pileups = [sample for sample in set(info.samples) if info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + '/tmp/pileup_' + pileup_version + '/output/' + sample + '.pileup.conpair-v.' + conpair_version + '.txt'], fast=True)]
+    samples_w_pileups = [sample for sample in set(info.samples) if info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + conpair_dir + sample + conpair_suffix], fast=True)]
+    print(len(pipe.pileups))
+    print(len(samples_w_pileups))
     pileup_data = {'pileup' : pipe.pileups,
                     'sample_id' : samples_w_pileups}
     pileup_manifest = pd.DataFrame(pileup_data)

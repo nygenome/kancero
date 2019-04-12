@@ -125,8 +125,8 @@
                      ["output[0]"]],
         "output": [["excavator2_HSLMResults", "txt"],
                    ["excavator2_fastcalls", "txt"],
-                   ["excavator2_regioncalls", "txt"],
-                   ["excavator2_windowcalls", "txt"],
+                   ["excavator2_regioncalls", "vcf_formatless"],
+                   ["excavator2_windowcalls", "vcf_formatless"],
                    ["excavator2_plots", "pdf"]]
     },
     "index_vcf" :{
@@ -136,7 +136,7 @@
         "dependencies" : [],
         "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
         "input_exist": [],
-        "input_runtime": [["vcf", "vcf"]],
+        "input_runtime": [["vcf", "vcf_formatless"]],
         "program": "'/nfs/sw/bcftools/bcftools-1.4.1/bin/bcftools'",
         "version": "'1.4.1'",
         "arguments":[["'/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin/bgzip'"],
@@ -148,7 +148,7 @@
                      ["program"],
                      ["'index'"],
                      ["vcf_gz[0]"]],
-        "output": [["vcf_gz", "txt"],
+        "output": [["vcf_gz", "vcf_formatless"],
                    ["vcf_index", "txt"]]
     },
     "index_vcf_gatk" :{
