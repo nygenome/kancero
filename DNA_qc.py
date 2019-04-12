@@ -134,8 +134,10 @@ def sample_qc(pipeline_steps, info, sample):
         pipe.merged_dedup_bam = [sample_dir + '/analysis/' + sample + '.merged_dedup.bam']
         pipe.merged_dedup_bai = [sample_dir + '/analysis/' + sample + '.merged_dedup.bam.bai']
     else:
-        pipe.merged_dedup_bam = info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + '/analysis/' + sample + '.merged_dedup.bam'])
-        pipe.merged_dedup_bai = info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + '/analysis/' + sample + '.merged_dedup.bam.bai'])
+        pipe.merged_dedup_bam = info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + '/analysis/' + sample + '.merged_dedup.bam'],
+                                                        fast=True)
+        pipe.merged_dedup_bai = info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + '/analysis/' + sample + '.merged_dedup.bam.bai'],
+                                                        fast=True)
     pipe.quality_distribution_metrics_pre_bqsr = [pipe.MultipleMetrics_base_pre_bqsr + '.quality_distribution_metrics']
     pipe.all_quality_distribution_metrics_pre_bqsr += [pipe.MultipleMetrics_base_pre_bqsr + '.quality_distribution_metrics']
     pipe.quality_distribution_pdf_pre_bqsr = [pipe.MultipleMetrics_base_pre_bqsr + '.quality_distribution.pdf']
