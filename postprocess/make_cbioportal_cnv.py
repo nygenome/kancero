@@ -144,7 +144,8 @@ def convert_to_gistic(cnv_data, sample_name):
                 log2s.append(row[1].log2)
     data = pd.DataFrame({'Hugo_Symbol' : hugo,
                          'Entrez_Gene_Id' : entrez,
-                         sample_name : log2s})
+                         sample_name : log2s},
+                         columns = ['Hugo_Symbol','Entrez_Gene_Id',sample_name])
     return data
 
 
