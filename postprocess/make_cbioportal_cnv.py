@@ -166,7 +166,7 @@ def main():
     assert os.path.isdir(os.path.dirname(out_file)), 'Failed to find directory for ' + out_file
     cnv_data = prep_annotated_cnv(cnv_file)
     data = convert_to_gistic(cnv_data, sample_name)
-    write_results(data, file)
+    write_results(data, out_file)
 
 
 ##########################################################################
