@@ -31,6 +31,23 @@ import pandas as pd
 ##########################################################################
 
 
+def make_hgnc_dict(hgnc_file):
+    ''' read in tab delimited HGNC file and output a searchable dictionary'''
+    hgnc_dict = dict()
+    with open(hgnc_file, 'r') as f:
+        for line in f:
+            sp = line.rstrip().split('\t')
+            for i, v in enumerate(sp):
+                if i == 1 and v:
+                    if len(v.split(',')) > 1:
+                        for j in v.replace(' ','').split(','):
+                            hgnc_dict[(1,j)] = sp
+                elif i == 0:
+                    hgnc_dict[(i,v)] = sp
+        return hgnc_dict
+            
+            
+    
 def query_hgnc(symbol, key='symbol'):
     '''
         Get HUGO symbol info from HUGO Gene Nomenclature Committee (HGNC).
@@ -112,10 +129,8 @@ def run_search(symbol):
     if not results:
         results = query_hgnc(symbol, key='prev_symbol')
         if not results:
-            results = query_hgnc(symbol, key='ensembl_gene_id')
-            if not results:
-                log.warning('No record found for symbol ' + symbol)
-                return False, False
+            log.warning('No record found for symbol ' + symbol)
+            return False, False
     entrez_id = get_entrez(results)
     symbol = get_symbol(results)
     return entrez_id, symbol
@@ -159,12 +174,12 @@ def write_results(data, file):
 def main():
     cnv_file = sys.argv[1]
     out_file = sys.argv[2]
-    sample_name = sys.argv[3]
-    if not sample_name:
-        log.error('Sample ID required')
-        sys.exit(1)
+    hgnc_file = sys.argv[3]
+    sample_name = sys.argv[4]
     assert os.path.isfile(cnv_file), 'Failed to find annotated BED file :' + cnv_file
+    assert os.path.isfile(hgnc_file), 'Failed to find HGNC file :' + cnv_file
     assert os.path.isdir(os.path.dirname(out_file)), 'Failed to find directory for ' + out_file
+    hgnc_dict = make_hgnc_dict(hgnc_file)
     cnv_data = prep_annotated_cnv(cnv_file)
     data = convert_to_gistic(cnv_data, sample_name)
     write_results(data, out_file)
