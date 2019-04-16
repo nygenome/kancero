@@ -44,9 +44,8 @@ def make_hgnc_dict(hgnc_file):
                 if i != 2:
                     if i == 1 and value:
                         old_symbols = value.replace(' ','').split(',')
-                        if len(old_symbols) > 1:
-                            for old_symbol in old_symbols:
-                                hgnc_dict[(1,old_symbol)] = sp
+                        for old_symbol in old_symbols:
+                            hgnc_dict[(1,old_symbol)] = sp
                     else:
                         hgnc_dict[(i,value)] = sp
         return hgnc_dict
@@ -136,9 +135,13 @@ def run_search(symbol, hgnc_dict):
         except KeyError:
             log.warning('No record found for symbol ' + symbol)
             return False, False
-    entrez_id = results[2]
-    symbol = results[0]
-    return entrez_id, symbol
+    if len(results) < 3:
+        log.warning('Record for symbol ' + symbol + ' is incomplete. Skipping.')
+        return False, False
+    else:
+        entrez_id = results[2]
+        symbol = results[0]
+        return entrez_id, symbol
 
 
 def convert_to_gistic(cnv_data, sample_name, hgnc_dict):
