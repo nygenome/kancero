@@ -40,14 +40,11 @@ def make_hgnc_dict(hgnc_file):
     with open(hgnc_file, 'r') as f:
         for line in f:
             sp = line.rstrip().split('\t')
-            for i, value in enumerate(sp):
-                if i != 2:
-                    if i == 1 and value:
-                        old_symbols = value.replace(' ','').split(',')
-                        for old_symbol in old_symbols:
-                            hgnc_dict[(1,old_symbol)] = sp
-                    else:
-                        hgnc_dict[(i,value)] = sp
+            hgnc_dict[(0, sp[0])] = sp
+            if sp[1]:
+                old_symbols = sp[1].replace(' ','').split(',')
+                for old_symbol in old_symbols:
+                    hgnc_dict[(1,old_symbol)] = sp
         return hgnc_dict
             
 def query_hgnc(symbol, key='symbol'):
