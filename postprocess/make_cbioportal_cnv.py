@@ -32,22 +32,25 @@ import pandas as pd
 
 
 def make_hgnc_dict(hgnc_file):
-    ''' read in tab delimited HGNC file and output a searchable dictionary'''
+    ''' 
+        Read in tab delimited HGNC file and output a searchable dictionary
+        Only make keys for current Hugo symbol and past hugo symbols
+    '''
     hgnc_dict = dict()
     with open(hgnc_file, 'r') as f:
         for line in f:
             sp = line.rstrip().split('\t')
-            for i, v in enumerate(sp):
-                if i == 1 and v:
-                    if len(v.split(',')) > 1:
-                        for j in v.replace(' ','').split(','):
-                            hgnc_dict[(1,j)] = sp
-                elif i == 0:
-                    hgnc_dict[(i,v)] = sp
+            for i, value in enumerate(sp):
+                if i != 2:
+                    if i == 1 and value:
+                        old_symbols = value.replace(' ','').split(',')
+                        if len(old_symbols) > 1:
+                            for old_symbol in old_symbols:
+                                hgnc_dict[(1,old_symbol)] = sp
+                    else:
+                        hgnc_dict[(i,value)] = sp
         return hgnc_dict
             
-            
-    
 def query_hgnc(symbol, key='symbol'):
     '''
         Get HUGO symbol info from HUGO Gene Nomenclature Committee (HGNC).
@@ -121,22 +124,24 @@ def get_genes(row):
     return list(set(genes))
 
 
-def run_search(symbol):
+def run_search(symbol, hgnc_dict):
     '''
         Check all lines for values.
     '''
-    results = query_hgnc(symbol, key='symbol')
-    if not results:
-        results = query_hgnc(symbol, key='prev_symbol')
-        if not results:
+    try:
+        results = hgnc_dict[(0, symbol)]
+    except KeyError:
+        try:
+            results = hgnc_dict[(1, symbol)]
+        except KeyError:
             log.warning('No record found for symbol ' + symbol)
             return False, False
-    entrez_id = get_entrez(results)
-    symbol = get_symbol(results)
+    entrez_id = results[2]
+    symbol = results[0]
     return entrez_id, symbol
 
 
-def convert_to_gistic(cnv_data, sample_name):
+def convert_to_gistic(cnv_data, sample_name, hgnc_dict):
     '''
         Create data in gistic-like form.
     '''
@@ -146,7 +151,7 @@ def convert_to_gistic(cnv_data, sample_name):
     log2s = []
     for row in cnv_data.iterrows():
         for gene in row[1].genes:
-            entrez_id, symbol = run_search(gene)
+            entrez_id, symbol = run_search(gene, hgnc_dict)
             if symbol or entrez_id:
                 if symbol:
                     hugo.append(symbol)
@@ -181,7 +186,7 @@ def main():
     assert os.path.isdir(os.path.dirname(out_file)), 'Failed to find directory for ' + out_file
     hgnc_dict = make_hgnc_dict(hgnc_file)
     cnv_data = prep_annotated_cnv(cnv_file)
-    data = convert_to_gistic(cnv_data, sample_name)
+    data = convert_to_gistic(cnv_data, sample_name, hgnc_dict)
     write_results(data, out_file)
 
 
