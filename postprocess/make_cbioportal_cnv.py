@@ -118,7 +118,8 @@ def get_genes(row):
     annotations =  {result.split('=')[0]: result.split('=')[-1] for result in row['info'].split(';')}
     if 'Cancer_census' in annotations:
         genes += annotations['Cancer_census'].split(',')
-    genes += annotations['Contained'].split(',')
+    if 'Contained' in annotations:
+        genes += annotations['Contained'].split(',')
     return list(set(genes))
 
 
@@ -151,6 +152,7 @@ def convert_to_gistic(cnv_data, sample_name, hgnc_dict):
     hugo = []
     entrez = []
     log2s = []
+    discrete = []
     for row in cnv_data.iterrows():
         for gene in row[1].genes:
             entrez_id, symbol = run_search(gene, hgnc_dict)
@@ -164,11 +166,27 @@ def convert_to_gistic(cnv_data, sample_name, hgnc_dict):
                 else:
                     entrez.append('')
                 log2s.append(row[1].log2)
-    data = pd.DataFrame({'Hugo_Symbol' : hugo,
+                if row[1].log2 < -1:
+                    discrete.append(-2)
+                elif row[1].log2 >= -1 and row[1].log2 < -0.2375:
+                    discrete.append(-1)
+                elif row[1].log2 >= -0.2375 and row[1].log2 < 0.2:
+                    discrete.append(0)
+                elif row[1].log2 >= 0.2 and row[1].log2 < 0.584: 
+                    discrete.append(1)
+                else:
+                    discrete.append(2)
+                
+    dataLog2 = pd.DataFrame({'Hugo_Symbol' : hugo,
                          'Entrez_Gene_Id' : entrez,
                          sample_name : log2s},
                          columns = ['Hugo_Symbol','Entrez_Gene_Id',sample_name])
-    return data
+    
+    dataDiscrete = pd.DataFrame({'Hugo_Symbol' : hugo,
+                         'Entrez_Gene_Id' : entrez,
+                         sample_name : discrete},
+                         columns = ['Hugo_Symbol','Entrez_Gene_Id',sample_name])
+    return dataLog2, dataDiscrete
 
 
 def write_results(data, file):
@@ -180,16 +198,17 @@ def write_results(data, file):
 
 def main():
     cnv_file = sys.argv[1]
-    out_file = sys.argv[2]
+    out_prefix = sys.argv[2]
     hgnc_file = sys.argv[3]
     sample_name = sys.argv[4]
     assert os.path.isfile(cnv_file), 'Failed to find annotated BED file :' + cnv_file
     assert os.path.isfile(hgnc_file), 'Failed to find HGNC file :' + cnv_file
-    assert os.path.isdir(os.path.dirname(out_file)), 'Failed to find directory for ' + out_file
+    assert os.path.isdir(os.path.dirname(out_prefix)), 'Failed to find directory for ' + out_prefix
     hgnc_dict = make_hgnc_dict(hgnc_file)
     cnv_data = prep_annotated_cnv(cnv_file)
-    data = convert_to_gistic(cnv_data, sample_name, hgnc_dict)
-    write_results(data, out_file)
+    dataLog2, dataDiscrete = convert_to_gistic(cnv_data, sample_name, hgnc_dict)
+    write_results(dataLog2, out_prefix + '.log2.txt')
+    write_results(dataDiscrete, out_prefix + '.discrete.txt')
 
 
 ##########################################################################
