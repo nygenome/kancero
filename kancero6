@@ -53,6 +53,7 @@ import Post_process
 import DNA_qc
 import gzip
 import PipelineSNV_beta
+import Pipeline_plus
 import SlideDeck
 import Report
 import QC_report
@@ -572,14 +573,16 @@ def parse_args():
                                             'manta', 'facets', 'excavator2',
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
-                                            'svtyper_filter', 'bicseq2', 'optitype', 'kourami'],
+                                            'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
+                                            'haplotypecaller', 'baf'],
                                    dest='run_steps',
                                    choices=['strelka2', 'lancet',  'lancet_post',
                                             'manta', 'facets', 'excavator2', 
                                             'lancet_wgs',  'lancet_post_wgs',
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
-                                            'svtyper_filter', 'bicseq2', 'optitype', 'kourami'])
+                                            'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
+                                            'haplotypecaller', 'baf'])
     # ====================================
     # Run a post-processing  menu (v6 beta)
     # ====================================
@@ -1417,7 +1420,7 @@ def pipeline_command(args, about, genomes, pipelines):
         # Select read length for request
         # ========================
 #        set up _to resolve BAM path...
-        if args['pipeline_menu'] in ['run_beta']:
+        if args['pipeline_menu'] in ['run_beta', 'post-process']:
             info = pipe.Project(pipeline_steps=[],
                                 pipe_name='',
                                 out_dir=about.out_dir,
@@ -1768,11 +1771,13 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.padding = str(about.padding)
         info = PipelineSNV_beta.run_pipeline(info)
         caller_info = info
+        info.json_templates_file = 'config/Pipeline_plus.json'
+        info = Pipeline_plus.run_pipeline(info)
         # ========================
         # Merge files
         # ========================
         run_steps = ['deliver', 'prep', 'merge_callers',
-                     'merge_chroms', 'annotate']
+                     'merge_chroms', 'annotate', 'annotate_sv_cnv']
         if args['other_projects'] != None:
                 alternate = args['other_projects'] + [about.project]
         else:
@@ -1799,11 +1804,13 @@ def pipeline_execute(args, about, genomes, pipelines):
                             cwl=args['port'],
                             need_bams=True,
                             testing=False)
+        info.read_length = str(args['read_length'])
         for pair_name in info.pair_names:
             info.pair_info[pair_name].tumor_final_bam = caller_info.pair_info[pair_name].tumor_final_bam
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
-        info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate', 'deliver']
+        info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate',
+                          'deliver', 'annotate_sv_cnv']
         info = Post_process.run_pipeline(info)
         info.project_name = os.path.basename(about.project)
         analysts_file = os.path.join(parent_dir, 'config/analysts.json')
@@ -1836,7 +1843,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         # Merge files
         # ========================
         run_steps = ['deliver', 'prep', 'merge_callers',
-                     'merge_chroms', 'annotate']
+                     'merge_chroms', 'annotate', 'annotate_sv_cnv']
         # Interval list
         if about.library == 'WGS':
             about.interval_list = 'knownGene_intervals_bed' # add for lancet
@@ -1862,8 +1869,10 @@ def pipeline_execute(args, about, genomes, pipelines):
                             cwl=args['port'],
                             need_bams=True,
                             testing=False)
+        info.read_length = str(args['read_length'])
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
-        info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate', 'deliver']
+        info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate',
+                          'deliver', 'annotate_sv_cnv']
         info = Post_process.run_pipeline(info)
         info.record_job_ids('Post_process')
         info.json_templates_file = 'config/Usage.json'

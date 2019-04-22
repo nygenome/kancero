@@ -794,6 +794,66 @@ def annotate(info, pipeline_steps, sample):
     return pipeline_steps, len(info.pair_names)
 
 
+def annotate_sv_cnv(info, pipeline_steps):
+    '''
+        Merge and annotate BED files. Script
+        files have lots of hard coded paths
+        will need to be changed if anything is updated for
+        CNV SV pipeline!!!
+    '''
+    tool = 'SVAnnotation'
+    type = '' # either .snv, .indel or ''
+    pipe.reference_fa = info.reference_fa
+    pipe.VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
+    pipe.read_length = info.read_length
+    #  =================
+    #  Get filenames
+    #  =================
+    for pair_name in info.pair_names:
+        step_names = []
+        if info.library == 'Exome':
+            pipe.facets_txt = [info.results.final_vcfs['facets']['cnv'][pair_name]]
+            tool_info = info.results.tool_metadata['facets']
+            pipe.tool_v = tool_info.tool + '_' + tool_info.version
+        elif info.library == 'WGS':
+            tool_info = info.results.tool_metadata['bicseq2']
+            pipe.tool_v = tool_info.tool + '_' + tool_info.version
+            manta_vcf = [info.results.final_vcfs['manta'][''][pair_name]]
+            tool_info = info.results.tool_metadata['manta']
+            pipe.manta_vcf = [os.path.dirname(manta_vcf[0]) + '/' + pair_name + '.' + tool_info.tool + '.v' + tool_info.version + '.filtered.vcf']
+            pipe.bicseq2_txt = [info.results.final_vcfs['bicseq2'][''][pair_name]]
+            pipe.lumpy_vcf = [info.results.final_vcfs['lumpy'][''][pair_name]]
+            pipe.svaba_sv_vcf = [info.results.final_vcfs['svaba']['sv'][pair_name]]
+        step_names.append('annotate_sv_wgs')
+        pipe.project = [info.out_dir]
+        pipe.pair_name = pair_name
+        pipe.sample_dir = info.pair_info[pair_name].sample_dir
+        pipe.SVAnnotation_dir = [info.pair_info[pair_name].sample_dir[0] + '/SVAnnotation/']
+        final_dir = info.pair_info[pair_name].sample_dir[0]
+        tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
+        pipe.supplemental_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.results.version + '.somatic.supplemental.bedpe']
+        pipe.high_supplemental_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.results.version + '.somatic.high_confidence.supplemental.bedpe']
+        pipe.final_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.results.version + '.somatic.final.bedpe']
+        pipe.high_final_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.results.version + '.somatic.high_confidence.final.bedpe']
+        step_names.append('annotate_cnv_exome')
+        pipe.supplemental_bed = [tool_dir + '/CNV/' + pair_name + '.cnv.annotated.v' + info.results.version + '.supplemental.bed']
+        pipe.final_bed = [final_dir + '/' + pair_name + '.cnv.annotated.v' + info.results.version + '.final.bed']
+        step_names.append('deliver_sv_cnv')
+        step_names.append('deliver_sv_cnv_exome')
+        if info.library == 'Exome':
+            pipe.wes = '1'
+        elif info.library == 'WGS':
+            pipe.wes = '0'
+        pipe.CNV_main_header = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/CNV_main.header.txt']
+        pipe.CNV_main_supp = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/CNV_supp.header.txt']
+        pipe.SV_main_header = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/SV_main.header.txt']
+        pipe.SV_main_supp = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/SV_supp.header.txt']
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          info=info)
+    return pipeline_steps, len(info.pair_names)
+
+
 def run_pipeline(info):
     '''
         Function to run test workflow for caller VCF merging from kancero.
@@ -843,6 +903,16 @@ def run_pipeline(info):
                                              prior_segements=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
+        info.pipe_name = 'annotate_sv_cnv'
+        info.cores = 1
+        info.h_vmem = '24G'
+        sv_prior_run_steps=['manta', 'facets', 'excavator2', 'svaba', 'lumpy',
+                            'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2']
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_sv_cnv',
+                                             filenamer=annotate_sv_cnv,
+                                             prior_segements=sv_prior_run_steps,
+                                             pipeline_steps=pipeline_steps)
+        info.pipeline_steps = pipeline_steps
         prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype']
         info.pipeline_steps = pipeline_steps
         info.pipe_name = 'deliver'
