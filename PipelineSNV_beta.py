@@ -1930,14 +1930,14 @@ def run_pipeline(info):
                                              prior_segements=prior_segements,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
-        info.pipe_name = 'haplotypecaller'
-        info.cores = 1
-        info.h_vmem = '32G'
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                             filenamer=haplotypecaller,
-                                             prior_segements=prior_segements,
-                                             sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+#        info.pipe_name = 'haplotypecaller'
+#        info.cores = 1
+#        info.h_vmem = '32G'
+#        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+#                                             filenamer=haplotypecaller,
+#                                             prior_segements=prior_segements,
+#                                             sample=pair_name,
+#                                             pipeline_steps=pipeline_steps)
         info.pipe_name = 'bicseq2'
         info.cores = 1
         info.h_vmem = '8G'
