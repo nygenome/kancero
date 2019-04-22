@@ -28,7 +28,8 @@ def load_vcf(vcf_in, header, reorder, paired, normal, tumor):
         names = ['#CHROM', 'POS', 'ID', 'REF', 'ALT', 'QUAL', 'FILTER',
                  'INFO', 'FORMAT', normal, tumor]
     vcf_reader = pd.read_csv(vcf_in, comment='#',
-                             names=names, sep='\t')
+                             names=names, sep='\t',
+                             dtype={'#CHROM' : str})
     return vcf_reader
 
 
