@@ -46,18 +46,22 @@ def get_job_ids(job_ids_file):
         sys.exit(0)
     job_ids = []
     data = pd.read_csv(job_ids_file, header=None)
-    if data[data.columns[0]].count() == 0: # no data
+    if data.dropna().empty: # no data
         sys.exit(0)
-    if data.columns.size == 3:
+    elif data.columns.size == 3:
         columns = ['job_id', 'components', 'workflow']
         data.columns = columns
     elif data.columns.size == 2:
         columns = ['job_id', 'components']
         data.columns = columns
-    else:
+    elif data.columns.size == 1:
         columns = ['job_id']
         data.columns = columns
         data['components'] = False
+    else:
+        log.error('should have between 1 and 3 columns')
+        print(data)
+        sys.exit(1)
     data['job_id'] = data['job_id'].astype(str)
     return data
 
