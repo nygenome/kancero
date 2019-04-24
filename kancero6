@@ -558,7 +558,6 @@ def parse_args():
     pipeline_run_beta.add_argument('-p', '--port',
                                    help='Create a log to using when porting',
                                    action='store_true', dest='port')
-    pipeline_run_beta.add_argument('--remove_known_germline_variants')
     pipeline_run_beta.add_argument('--two-plus', help='Two or more callers required for a call',
                                default='False', dest='two_plus')
     pipeline_run_beta.add_argument('--q_project',
@@ -583,24 +582,29 @@ def parse_args():
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
                                             'haplotypecaller', 'baf'])
+    pipeline_run_beta.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
+                                   action='store_true',
+                                   dest='severe')
     # ====================================
     # Run a post-processing  menu (v6 beta)
     # ====================================
-    pipeline_run_beta = pipeline_sub.add_parser('post-process',
+    pipeline_post_process = pipeline_sub.add_parser('post-process',
                                            help='Run filtering and merging.',
                                            parents=[parent_parser_project_info,
                                                     parent_parser_pipeline_beta,
                                                     parent_parser_target_info])
-    pipeline_run_beta.add_argument('-p', '--port',
+    pipeline_post_process.add_argument('-p', '--port',
                                    help='Create a log to using when porting',
                                    action='store_true', dest='port')
-    pipeline_run_beta.add_argument('--remove_known_germline_variants')
-    pipeline_run_beta.add_argument('--q_project',
+    pipeline_post_process.add_argument('--q_project',
                               help='Project name for input on cluster',
                               default='compbio')
-    pipeline_run_beta.add_argument('--out_dir',
+    pipeline_post_process.add_argument('--out_dir',
                                    help='Project name for output on cluster',
                                    default=False)
+    pipeline_post_process.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
+                                      action='store_true',
+                                      dest='severe')
     # ====================================
     # Summarize pipeline usage (v6 beta)
     # ====================================
@@ -679,6 +683,9 @@ def parse_args():
     pipeline_create_reports.add_argument('--out_dir',
                                          help='Project name for output on cluster',
                                          default=False)
+    pipeline_create_reports.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
+                                       action='store_true',
+                                       dest='severe')
     # ====================================
     # Create QC reports for the v6 pipeline
     # ====================================
@@ -800,7 +807,6 @@ def parse_args():
                                               'CALLER.filtered.vcf',
                                               parents=[parent_parser_project_info,
                                                        parent_parser_pipeline_script])
-    pipeline_filter.add_argument('--remove_known_germline_variants')
     pipeline_filter.add_argument('--q_project',
                                  help='Project name for cluster',
                                  default='compbio')
@@ -1656,6 +1662,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.project_name = args['project_name']
         info.analyst = args['analyst']
+        info.severe = args['severe']
         info = Report.run_reports(info)
         info.record_job_ids('Report')
         info.json_templates_file = 'config/Usage.json'
@@ -1832,6 +1839,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info = Usage.run_usage(info)
         info.run_steps = ['reformat_qc', 'create_reports']
         info.json_templates_file = 'config/Report.json'
+        info.severe = args['severe']
         info = Report.run_reports(info)
         # ========================
         # Arange porting requirments doc
@@ -1894,6 +1902,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         else:
             info.no_autocorrelation = False
         info.json_templates_file = 'config/Report.json'
+        info.severe = args['severe']
         info = Report.run_reports(info)
         # ========================
         # Arange porting requirments doc

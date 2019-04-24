@@ -57,9 +57,9 @@ def get_dir(info, pair_name):
         get the VCFs from the current input directory.
         '''
     if info.resolve:
-        sample_dir = info.pair_info[pair_name].sample_dir_in[0]
+        sample_dir = info.pair_info[pair_name].sample_dir_in
     else:
-        sample_dir = info.pair_info[pair_name].sample_dir[0]
+        sample_dir = info.pair_info[pair_name].sample_dir
     return sample_dir
 
 
@@ -73,6 +73,9 @@ def make_manifest(info, pair_name):
     # ========================
     report_info['project'] = info.project
     report_info['project_name'] = info.project_name
+    report_info['library'] = info.library
+    report_info['sample_id'] = pair_name
+    report_info['severe'] = info.severe
     tumor = info.pair_info[pair_name].tumor
     normal = info.pair_info[pair_name].normal
     report_info['tumor'] = tumor
@@ -90,65 +93,48 @@ def make_manifest(info, pair_name):
     # ========================
     # chrom_lengths
     # ========================
-    chrom_lengths = os.path.join(info.parent_dir,
-                                       info.genome_templates[info.reference]['chrom_lengths'])
-    chroms = {}
-    with open(str(chrom_lengths)) as chrom_list:
-        for line in chrom_list:
-            line = line.rstrip()
-            chrom = line.split('\t')[0]
-            length = line.split('\t')[1]
-            if not re.search('[M|Y]', chrom):
-                chroms[chrom] = length
-    report_info['chrom_lengths'] = chroms
+#    chrom_lengths = os.path.join(info.parent_dir,
+#                                       info.genome_templates[info.reference]['chrom_lengths'])
+#    chroms = {}
+#    with open(str(chrom_lengths)) as chrom_list:
+#        for line in chrom_list:
+#            line = line.rstrip()
+#            chrom = line.split('\t')[0]
+#            length = line.split('\t')[1]
+#            if not re.search('[M|Y]', chrom):
+#                chroms[chrom] = length
+#    report_info['chrom_lengths'] = chroms
     # ========================
     # VCF files
     # ========================
     original_json_templates_file = info.json_templates_file
-    vcf_prefix = get_dir(info, pair_name)
-    info.json_templates_file = 'config/PipelineSNV_beta.json'
-    # ========================
-    # strelka2
-    # ========================
-    strelka2_version = info.get_software_version('strelka2')
+    sample_dir_in = get_dir(info, pair_name)
+    info.json_templates_file = 'config/Pipeline_plus.json'
+    pipe.sample_dir = list(sample_dir_in)
+    report_info['chroms'] = info.chroms
+    report_info['out_dir'] = info.out_dir + '/compbio/Reports/tmp/' + pair_name + '/'
+    report_info['union_annotated_vaf'] = [pipe.sample_dir[0] + '/' +
+                                pair_name + '.snv.indel.supplemental.v' +
+                                info.pipeline_version + '.annotated.vcf']
+    tool = 'haplotypecaller'
+    haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
     if info.port:
-        tool_v = 'strelka2'
+        tool_v = 'haplotypecaller'
     else:
-        tool_v = 'strelka2_' + strelka2_version
-    report_info['strelka_vcf_indel'] = vcf_prefix + '/' + tool_v + '/' + tumor + '--' + normal + '.indel.strelka2.v' + strelka2_version + '.vcf'
-    report_info['strelka_vcf_indel'] = resolve(report_info['strelka_vcf_indel'], info)
-    report_info['strelka_vcf_snv'] = vcf_prefix + '/' + tool_v + '/' + tumor + '--' + normal + '.snv.strelka2.v' + strelka2_version + '.vcf'
-    report_info['strelka_vcf_snv'] = resolve(report_info['strelka_vcf_snv'], info)
-    # ========================
-    # lancet
-    # ========================
-    lancet_version = info.get_software_version('lancet_exome')
-    if info.port:
-        tool_v = 'lancet'
-    else:
-        tool_v = 'lancet_' + lancet_version
-    report_info['lancet_vcf'] = vcf_prefix + '/' + tool_v + '/' + tumor + '--' + normal + '.lancet.v' + lancet_version + '.vcf'
-    report_info['lancet_vcf'] = resolve(report_info['lancet_vcf'], info)
-    # ========================
-    # manta
-    # ========================
-    manta_version = info.get_software_version('manta_wgs')
-    if info.port:
-        tool_v = 'manta'
-    else:
-        tool_v = 'manta_' + manta_version
-    report_info['manta_vcf'] = vcf_prefix + '/' + tool_v + '/' + tumor + '--' + normal + '.manta.v' + manta_version + '.vcf'
-    report_info['manta_vcf'] = resolve(report_info['manta_vcf'], info)
-    # ========================
-    # mutect2
-    # ========================
-    mutect2_version = info.get_software_version('mutect2_wgs')
-    if info.port:
-        tool_v = 'mutect2'
-    else:
-        tool_v = 'mutect2_' + mutect2_version
-    report_info['mutect2_vcf'] = vcf_prefix + '/' + tool_v + '/' + tumor + '--' + normal + '.mutect2.v' + mutect2_version + '.vcf'
-    report_info['mutect2_vcf'] = resolve(report_info['mutect2_vcf'], info)
+        tool_v = 'haplotypecaller_' + haplotypecaller_version
+    report_info['baf_file'] = [pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' +
+                haplotypecaller_version + '.baf.txt']
+    if info.library == 'WGS':
+        report_info['sv_bedpe'] = [pipe.sample_dir[0] + '/SVAnnotation/' +
+                         pair_name + '.cnv.annotated.v' + info.pipeline_version +
+                         '.somatic.supplemental.bedpe']
+        report_info['sv_bedpe_high'] = [pipe.sample_dir[0] + '/SVAnnotation/' +
+                              pair_name + '.cnv.annotated.v' + info.pipeline_version +
+                              '.somatic.high_confidence.supplemental.bedpe']
+    report_info['cnv_file'] = [pipe.sample_dir[0] + '/SVAnnotation/CNV/' +
+                     pair_name + '.cnv.annotated.v' + info.pipeline_version +
+                     '.supplemental.bed']
+    report_info['karyotype'] = [info.genome_templates[info.reference]['karyotype']]
     info.json_templates_file = original_json_templates_file
     return report_info
 
@@ -183,44 +169,70 @@ def create_reports(info, pipeline_steps, sample):
     # ========================
     # Make working directory
     # ========================
-    reports_tmp_dir = info.out_dir + '/compbio/Reports/tmp/' + pair_name + '/'
+    reports_tmp_dir = reports_out_dir + '/tmp/' + pair_name + '/'
     if not os.path.isdir(reports_tmp_dir):
         os.makedirs(reports_tmp_dir, 0770)
     pipe.reports_tmp_dir = [reports_tmp_dir]
     # ========================
     # Make file manifests
     # ========================
-    pipe.create_reports_json = [reports_tmp_dir + '/report_somatic.json']
+    pipe.create_reports_json = [reports_tmp_dir + '/' + pair_name
+                                + '_v'  + pipe.pipeline_version
+                                + '.json']
     report_info = make_manifest(info, pair_name)
     write_report_config(report_info, pipe.create_reports_json)
     # ========================
     # Organize input
     # ========================
-    pipe.create_reports_template = [os.path.join(info.parent_dir,
-                                                'reports/report_somatic.pmd')]
-    pipe.local_create_reports_template = [reports_out_dir + '/' + pair_name
-                                          + '_v'  + pipe.pipeline_version
-                                          + '.pmd']
-    step_names.append('copy')
+    pipe.union_annotated_vaf = report_info['union_annotated_vaf']
+    pipe.baf = report_info['baf_file']
+    if info.library == 'WGS':
+        pipe.sv_bedpe = report_info['sv_bedpe']
+        pipe.sv_bedpe_high = report_info['sv_bedpe_high']
+    pipe.cnv_file = report_info['cnv_file']
+    pipe.karyotype = report_info['karyotype']
+    pipe.report_md = [reports_tmp_dir + '/' + pair_name + '.v6.final.report.md']
+    pipe.report_md_internal = [reports_tmp_dir + '/' + pair_name + '.v6.supplemental.report.md']
     # ========================
     # Make sample reports
     # ========================
-    pipe.report = [os.path.join(reports_out_dir + '/' + pair_name
-                               + '_'  + pipe.pipeline_version
-                               + '.html')]
-    pipe.filtered_calls_fig = [os.path.join(reports_out_dir + '/figures/' + pair_name
-                                            + '_'  + pipe.pipeline_version
-                                            + '_filtered_calls_1.png')]
-    pipe.passing_calls_fig = [os.path.join(reports_out_dir + '/figures/' + pair_name
-                                          + '_'  + pipe.pipeline_version
-                                          + '_passing_calls_1.png')]
-    pipe.raw_calls_fig = [os.path.join(reports_out_dir + '/figures/' + pair_name
-                                      + '_'  + pipe.pipeline_version
-                                      + '_raw_calls_1.png')]
-    step_names.append('report')
+    step_names.append('report_md_internal')
+    step_names.append('report_md_internal_exome')
+    step_names.append('report_md_external')
+    step_names.append('report_md_external_exome')
+    pipe.prep_vcf = parent_dir + '/plotting/prep_vcf.py'
+    pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.supplemental.report.html']
+    pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.final.report.html']
+    pipe.evidence_in_normal_high = [reports_tmp_dir  + '/' + 'evidence_in_normal_high'  + '.html']
+    pipe.cnv = [reports_tmp_dir  + '/' + 'cnv'  + '.html']
+    pipe.evidence_in_normal = [reports_tmp_dir  + '/' + 'evidence_in_normal'  + '.html']
+    pipe.snv_density = [reports_tmp_dir  + '/' + 'snv_density'  + '.html']
+    pipe.vaf_position = [reports_tmp_dir  + '/' + 'vaf_position'  + '.html']
+    pipe.caller_agreement = [reports_tmp_dir  + '/' + 'caller_agreement'  + '.html']
+    pipe.cnv_position = [reports_tmp_dir  + '/' + 'cnv_position'  + '.html']
+    pipe.baf_position = [reports_tmp_dir  + '/' + 'baf_position'  + '.html']
+    pipe.upset_sv_var = [reports_tmp_dir  + '/' + 'upset_sv_var'  + '.html']
+    pipe.upset_small_var = [reports_tmp_dir  + '/' + 'upset_small_var'  + '.html']
+    pipe.upset_large_var = [reports_tmp_dir  + '/' + 'upset_large_var'  + '.html']
+    pipe.sv_position = [reports_tmp_dir  + '/' + 'sv_position'  + '.html']
+    pipe.variants_all_plots = [reports_tmp_dir  + '/' + 'variants_all_plots'  + '.html']
+    pipe.legend = [reports_tmp_dir  + '/' + 'legend'  + '.html']
+    # plot internal
+    step_names.append('report_html')
+    pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
+    pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       info=info)
+                                      # plot internal
+    step_names = ['report_html']
+    pipe.report_md = list(pipe.report_md_internal)
+    pipe.report_html = list(pipe.report_html_internal)
+    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      sample=pair_name,
+                                      new_script_file=False,
+                                      info=info)
+
     return pipeline_steps, len(set(info.pair_names))
 
 
@@ -228,19 +240,20 @@ def run_reports(info):
     '''
         Function to run test workflow for Reports from kancero.
     '''
+    pipeline_steps = info.pipeline_steps
+    if len(pipeline_steps) == 0:
+        info.resolve = True
+    else:
+        info.resolve = False
     for pair_name in set(info.pair_names):
-        pipeline_steps = info.pipeline_steps
-        if len(pipeline_steps) == 0:
-            info.resolve = True
-        else:
-            info.resolve = False
         info.pipe_name = 'create_reports'
         info.cores = 1
         info.h_vmem = '24G'
         prior_segements = ['strelka2', 'lancet', 'lancet_post', 'manta', 'facets', 'excavator2',
                            'lancet_wgs', 'lancet_post_wgs', 'svaba,mutect2', 'mutect2_post',
                            'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter',
-                           'bicseq2', 'optitype', 'kourami', 'annotate']
+                           'bicseq2', 'optitype', 'kourami', 'annotate', 'annotate_sv_cnv',
+                           'deliver']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                              filenamer=create_reports,
                                              prior_segements=prior_segements,

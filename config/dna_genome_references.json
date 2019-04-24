@@ -10,6 +10,7 @@
         "blacklist_snv" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.snv.v1.bed",
         "blacklist_indel" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.indel.v1.bed",
         "ensembl_genes" : "/gpfs/commons/datasets/old-nygc-resources/Ensembl/GRCh37/ensembl_genes_unique_sorted.GRCh37.gencodev18.short.bed",
+        "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg19.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh37.callregions.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/Cosmic_Coding_And_NonCoding_v75.vcf",
@@ -90,6 +91,7 @@
         "dict" : "/gpfs/commons/datasets/old-nygc-resources/Indexes/bwa/human_g1k_v37_decoy.dict",
         "gene_id_entrez" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/gene_ids/gene_name_mapping_07_2015.txt",
         "ensembl_genes" : "/gpfs/commons/datasets/old-nygc-resources/Ensembl/GRCh37/ensembl_genes_unique_sorted.GRCh37.gencodev18.short.bed",
+        "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg19.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh37.callregions.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v73/Cosmic_Coding_And_NonCoding_v73.vcf",
@@ -171,6 +173,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
         "ensembl_genes" : "",
+        "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg38.chr.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh38.callregions.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "",
@@ -251,6 +254,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
         "ensembl_genes" : "",
+        "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg38.chr.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh38.callregions.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "",
@@ -325,6 +329,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
 	"ensembl_genes" : "",
+    "karyotype" : "",
         "call_regions" : "",
         "annotation" : {
             "cosmic_for_annotation" : "",
@@ -375,6 +380,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
         "ensembl_genes" : "",
+        "karyotype" : "",
         "call_regions" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/mm10_callregions.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "",
@@ -440,6 +446,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
         "ensembl_genes" : "",
+        "karyotype" : "",
         "call_regions" : "",
         "annotation" : {
             "cosmic_for_annotation" : "",
@@ -499,6 +506,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
         "ensembl_genes" : "",
+        "karyotype" : "",
         "call_regions" : "",
         "annotation" : {
             "cosmic_for_annotation" : "",
@@ -561,6 +569,7 @@
         "blacklist_snv" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.snv.v1.bed",
         "blacklist_indel" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/blacklist/GRCh37/Blacklist.indel.v1.bed",
         "ensembl_genes" : "/gpfs/commons/datasets/old-nygc-resources/Ensembl/GRCh37/ensembl_genes_unique_sorted.GRCh37.gencodev18.short.bed",
+        "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg19.chr.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh37.callregions.chrprefix.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/Cosmic_Coding_And_NonCoding_v75.vcf",
@@ -643,6 +652,7 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
         "ensembl_genes" : "",
+        "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg38.chr.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh38.callregions.bed.gz",
         "annotation" : {
             "cosmic_for_annotation" : "",
