@@ -1,0 +1,931 @@
+import numpy as np
+import pysam
+import pandas as pd
+import itertools
+#import upsetplot
+
+
+#  =================================
+#  Generic SV Breakpoint Processing
+#  =================================
+
+class Breakpoint(object):
+    """A Breakpoint is essentially a chromosomal coordinate with an
+       orientation."""
+    # MODIFY THIS TO CHANGE WITH GENOME
+    def __init__(self, chrom, pos, strand, running_lengths, chroms):
+        self.chrom = str(chrom)
+        earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
+        self.pos_original = int(pos)
+        self.pos = int(pos) + earlier_bases[self.chrom]
+        self.strand = strand
+
+    def orientation(self):
+        """Orientation, as determined by strand."""
+        return {'+': 'T', '-': 'H'}.get(self.strand)
+
+    def pos_scaled(self):
+        """Position in Mb."""
+        return self.pos / 1e6
+
+    def __repr__(self):
+        return "%s:%s(%s)" % (self.chrom,
+                              str(self.pos_original),
+                              self.orientation())
+
+    # Allows "=="
+    def __eq__(self, other):
+        return self.__dict__ == other.__dict__
+    # Allows set() to determine equality.
+    def __hash__(self):
+            return hash(self.__repr__())
+
+
+class Fusion(object):
+    """A Fusion is a pair of breakpoints."""
+    def __init__(self, first_bp, second_bp):
+        ordered = sorted([first_bp, second_bp],
+                         key = lambda x: x.pos)
+        self.bp1 = ordered[0]
+        self.bp2 = ordered[1]
+        # self.reads = reads  # Not used
+        # self.gap = gap      # Not used
+
+    def orientations(self):
+        """Fusion type in TH/HT/HH/TT form."""
+        return self.bp1.orientation() + self.bp2.orientation()
+
+    def type(self):
+        """
+            Fusion type in D/TD/HH/TT form.
+            Return Translocation if Chromosomes
+            don't match.
+            D, deletion-type
+            TD, tandem duplication-type
+            HH, head-to-head inverted
+            TT, tail-to-tail inverted
+        """
+        if self.bp1.chrom != self.bp2.chrom:
+            return "translocation"
+        return {"TH": "deletion",
+                "HT": "duplication",
+                "HH": "head_to_head",
+                "TT": "tail_to_tail"}.get(self.orientations())
+
+    def __repr__(self):
+        # Ugly!
+        return self.bp1.__repr__() + "--->" + self.bp2.__repr__()
+
+    # Allows "=="
+    def __eq__(self, other):
+        return self.__dict__ == other.__dict__
+    # Allows set() to determine equality.
+    def __hash__(self):
+            return hash(self.__repr__())
+
+#  ================================
+#  Getting Fusions and Breakpoints
+#  from files. Key interfaces.
+#  ================================
+
+
+
+
+def fusion_from_row(row, running_lengths, chroms):
+    """Defines the interface between rows of
+       the data[frame], and Breakpoint/Fusion objects."""
+    bp1 = Breakpoint(row['chr1'], row['start1'],
+                     row['strand1'],
+                     running_lengths=running_lengths,
+                     chroms=chroms)
+    bp2 = Breakpoint(row['chr2'], row['start2'],
+                     row['strand2'],
+                     running_lengths=running_lengths,
+                     chroms=chroms)
+    return Fusion(bp1, bp2)
+
+
+def fusions(fusion_data, running_lengths, chroms):
+    """Returns a list of Fusions from a Pandas dataframe of
+       fusions, possibly restricting attention to one chromosome."""
+
+    fusion_series = fusion_data.apply(lambda row: fusion_from_row(row, running_lengths, chroms), axis = 1)
+    return list(fusion_series)
+
+def breakpoints(fusion_data, running_lengths, chroms):
+    """Returns a list of Breakpoints from a Pandas dataframe
+       of fusions."""
+
+    return [bp for fusion in fusions(fusion_data, running_lengths, chroms)
+               for bp in (fusion.bp1, fusion.bp2)]
+#  ================================
+#  Read in Breakpoints and fusions
+#  ================================
+
+
+def read_sv(sv_bedpe):
+    '''
+        Return a datframe of breakpoints.
+        '''
+    with open(sv_bedpe) as sv:
+        for line in sv:
+            if line.startswith('#') and not line.startswith('#INFO:'):
+                columns = line.split()
+                columns[0] = columns[0].replace('#', '')
+    sv_data = pd.read_csv(sv_bedpe, delim_whitespace=True,
+                          comment='#', names=columns)
+    return sv_data
+
+
+def read_fusions(sv_bedpe):
+    '''
+    Return a datframe of breakpoints.
+    '''
+    data = read_sv(sv_bedpe)
+    sv_data = data[["chr1", "start1", "strand1", "chr2", "start2", "strand2"]]
+    sv_data.loc[:,'chr1'] = sv_data.chr1.astype(str, copy=True)
+    sv_data.loc[:,'chr2'] = sv_data.chr2.astype(str, copy=True)
+    sv_data = sv_data[(~sv_data.chr1.isin(['Y', 'chrY']))].copy() # remove y to match other plots
+    sv_data = sv_data[(~sv_data.chr2.isin(['Y', 'chrY']))].copy() # remove y to match other plots
+    return sv_data
+
+
+def get_fusions(sv_bedpe, running_lengths, chroms):
+    """Get the fusions from a file."""
+    types = []
+    chrom1s = []
+    chrom2s = []
+    bp1s = []
+    bp2s = []
+    centers = []
+    diameters = []
+    fusion_strings = []
+    for fusion in fusions(read_fusions(sv_bedpe),
+                          running_lengths, chroms):
+        types.append(fusion.type())
+        bp1s.append(fusion.bp1.pos)
+        bp2s.append(fusion.bp2.pos)
+        chrom1s.append(fusion.bp1.chrom)
+        chrom2s.append(fusion.bp2.chrom)
+        diameter = np.absolute(fusion.bp2.pos - fusion.bp1.pos)
+        diameters.append(diameter)
+        centers.append(fusion.bp1.pos + (diameter/2))
+        fusion_strings.append(str(fusion))
+    fusion_data = pd.DataFrame({'bp1' : bp1s,
+                                'bp2' : bp2s,
+                                'chrom1' : chrom1s,
+                                'chrom2' : chrom2s,
+                                'center' : centers,
+                                'diameter' : diameters,
+                                'fusion' : fusion_strings,
+                                'fusion_type' : types,
+                               })
+    fusion_data['y'] = 0
+    fusion_data['y_circ'] = 0.1
+    return fusion_data
+
+#  =======================
+#  Copy number results ?
+#  =======================
+
+
+def cumul_x_cn(x, chrom, running_lengths, chroms):
+    """
+    Get the position of the event along
+    the chromosome arranged end-to-end
+    in order. (NOT NEEDED?)
+    """
+    earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
+    return x + earlier_bases[chrom]
+
+
+def get_x_cn(filename, chroms):
+    """Get the copy number info for a given chromosome from a file. (NOT NEEDED?)"""
+    # Rewritten for .bed files
+    fields = ["chrom", "start", "end", "name", "CN"]
+    df = pd.read_csv(filename,
+                     sep = '\t',
+                     names = fields)
+    df['cumul_start'] = [cumul_x_cn(df.loc[idx, 'start'], df.loc[idx, 'chrom'], running_lengths=running_lengths, chroms=chroms) for idx in range(len(df))]
+    x = df['cumul_start']
+    depth = df['CN']
+    return x, depth
+
+#  =======================
+#  B-allele frequency (BAF) results
+#  =======================
+
+
+def read_baf(baf_file):
+    '''
+    Read in BAF of in the normal and the tumor sample.
+    '''
+    baf_data = pd.read_csv(baf_file,
+                           sep='\t',
+                           dtype={'CHR' : str}
+                          )
+    return baf_data
+
+
+def get_proportion_baf(row):
+    '''
+    Calculate B-Allele frequency relative to the original B-allele frequency.
+    Why use proportion? is BAF count normalized? don't we need to account for depth?
+    '''
+    proportion = row.BAF * 100
+    return proportion
+#    if (row.NRefCount + row.RefCount) > 0:
+#        proportion = row.NRefCount / (row.NRefCount + row.RefCount) * 100
+#        return proportion
+#    return 0
+
+
+def prep_baf_by_position(baf_data, chroms, running_lengths):
+    '''
+    Calculate B-Allele frequency relative to the original B-allele frequency.
+    Also adds postion along the all-chromosome x-axis.
+    '''
+    baf_data = baf_data[(baf_data.CHR.isin(chroms))].copy() # remove non-canonical chroms
+    baf_data = baf_data[(~baf_data.CHR.isin(['Y', 'chrY']))].copy() # remove y to match other plots
+    baf_data['proportion'] = baf_data.apply(lambda row: get_proportion_baf(row), axis=1)
+    earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
+    baf_data['cumulative_position'] = baf_data.apply(lambda row: row.POS + earlier_bases[str(row.CHR)], axis=1)
+    return baf_data
+
+
+def prep_annotated_cnv(cnv_file, chroms, running_lengths):
+    '''
+        Prep CNV data for CNV plot.
+    '''
+    with open(cnv_file) as cnv:
+        for line in cnv:
+            if line.startswith('#'):
+                header = line.rstrip().replace('#', '')
+    names = header.split('\t')
+    cnv_data = pd.read_csv(cnv_file, sep='\t', comment='#',
+                           names=names, dtype={'chr' : str})
+    cnv_data = cnv_data[(~cnv_data.chr.isin(['Y', 'chrY', 'M', 'chrM']))].copy() # remove y to match other plots
+    cnv_data['ys'] = [[log2, log2] for log2 in cnv_data['log2']]
+    earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
+    cnv_data['cumulative_start_pos'] = cnv_data.apply(lambda row: row.start + earlier_bases[str(row.chr)], axis=1)
+    cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
+    cnv_data['xs'] = cnv_data.apply(lambda row: [row.cumulative_start_pos, row.cumulative_end_pos], axis=1)
+    return cnv_data
+
+
+
+#  =======================
+#  Generic BED processing
+#  =======================
+
+
+def get_features(bed_file):
+    '''
+    Returns coordinates for features in a bed file
+    '''
+    data = pd.read_csv(bed_file, sep='\t', header=None)
+    bed_data = data.rename(index=str, columns={0: 'chrom', 1 : 'start', 2 : 'end'})
+    return bed_data
+
+
+def genomic_cumsum(bed_data, chroms, running_lengths):
+    '''
+    Takes bed coordinates in a DataFrame and returns
+    DataFrame with running genomic position.
+    '''
+    earlier_bases = {chrom : running_lengths[i] for i, chrom in enumerate(chroms)}
+    last_chrom = chroms[0]
+    prior_bases = 0
+    cumulative_starts = []
+    cumulative_ends = []
+    for index, row in bed_data.iterrows():
+        if row['chrom'] != last_chrom:
+            prior_bases = earlier_bases[row['chrom']]
+            last_chrom = row['chrom']
+        cumulative_starts.append(prior_bases + row['start'])
+        cumulative_ends.append(prior_bases + row['end'])
+    bed_data['cumulative_start'] = cumulative_starts
+    bed_data['cumulative_end'] = cumulative_ends
+    return bed_data
+
+#  =======================
+#  Generic VCF processing
+#  =======================
+
+
+def describe_genome(union_annotated_vaf, chroms=False):
+    bcf_in = read_vcf(union_annotated_vaf)
+    if not chroms:
+        chroms = ['chr1','chr2',
+         'chr3','chr4','chr5',
+         'chr6','chr7','chr8',
+         'chr9','chr10','chr11',
+         'chr12','chr13','chr14',
+         'chr15','chr16','chr17',
+         'chr18','chr19','chr20',
+         'chr21','chr22', 'chrX']
+    lengths = [bcf_in.header.contigs[chrom].length for chrom in chroms]
+    running_lengths = [0] + list(np.cumsum(lengths))
+    return lengths, running_lengths
+
+
+def complement_sub(substitution):
+    '''
+    Return the reverse complement
+    '''
+    comp_sub = {'C>A': 'C>A',
+                'G>T' : 'C>A',
+                'C>G' : 'C>G',
+                'G>C' : 'C>G',
+                'C>T' : 'C>T',
+                'G>A' : 'C>T',
+                'T>A' : 'T>A',
+                'A>T' : 'T>A',
+                'T>C' : 'T>C',
+                'A>G' : 'T>C',
+                'T>G' : 'T>G',
+                'A>C' : 'T>G'}
+    if substitution in comp_sub:
+        return comp_sub[substitution]
+    else:
+        return substitution
+
+
+def color_sub(substitution):
+    '''
+    Return a color based on the kind of substitution
+    '''
+    col_sub = {'C>A': '#66c2a5',
+            'C>G' : '#fc8d62',
+            'C>T' : 'red',
+            'T>A' : '#e78ac3',
+            'T>C' : '#a6d854',
+            'T>G' : '#ffd92f'}
+    if substitution in col_sub:
+        return col_sub[substitution]
+    else:
+        return 'black'
+
+
+def get_distance(data, chroms, running_lengths):
+    '''Assumes sorted VCF. Returns dustance to last call of the same type
+    '''
+    earlier_bases = {chrom : running_lengths[i] for i, chrom in enumerate(chroms)}
+    last_indel_chrom = chroms[0]
+    last_indel_pos = 0
+    last_snv_chrom = chroms[0]
+    last_snv_pos = 0
+    distances = []
+    cumulative_positions = []
+    prior_snv_bases = earlier_bases[chroms[0]]
+    chrom_snv_index = 0
+    prior_indel_bases = earlier_bases[chroms[0]]
+    chrom_indel_index = 0
+    last_mnv_chrom = chroms[0]
+    last_mnv_pos = 0
+    prior_mnv_bases = earlier_bases[chroms[0]]
+    chrom_mnv_index = 0
+    for index, row in data.iterrows():
+        if row['uniq_call']:
+            if row['call_type'] in ['SNV']:
+                if row['vcf_chrom'] != last_snv_chrom:
+                    prior_snv_bases = earlier_bases[row['vcf_chrom']]
+                    last_snv_chrom = row['vcf_chrom']
+                    last_snv_pos = 0
+                    chrom_snv_index += 1
+                distance = row['position'] - last_snv_pos
+                last_snv_pos = row['position']
+                prior_snv_bases += distance
+            elif row['call_type'] in ['MNV']:
+                if row['vcf_chrom'] != last_mnv_chrom:
+                    prior_mnv_bases = earlier_bases[row['vcf_chrom']]
+                    last_mnv_chrom = row['vcf_chrom']
+                    last_mnv_pos = 0
+                    chrom_mnv_index += 1
+                distance = row['position'] - last_mnv_pos
+                last_mnv_pos = row['position']
+                prior_mnv_bases += distance
+            elif row['call_type'] in ['DEL', 'INS']:
+                if row['vcf_chrom'] != last_indel_chrom:
+                    prior_indel_bases = earlier_bases[row['vcf_chrom']]
+                    last_indel_chrom = row['vcf_chrom']
+                    last_indel_pos = 0
+                distance = row['position'] - last_indel_pos
+                last_indel_pos = row['position']
+                prior_indel_bases += distance
+            else:
+                distance = np.nan
+            cumulative_positions.append(earlier_bases[row['vcf_chrom']] + row['position'])
+            last_distance = distance
+        else:
+            distance = last_distance
+            cumulative_positions.append(cumulative_positions[-1])
+        distances.append(distance)
+    return distances, cumulative_positions
+
+
+#  =======================
+#  Ingest VCF
+#  =======================
+
+
+def get_csq_columns(bcf_in, source='CSQ'):
+    '''
+        get column names from the bar
+        separated CSQ VEP annotation
+        results. CSQ are Consequence
+        annotations from Ensembl VEP.
+        '''
+    if source == 'CSQ':
+        csq_columns = bcf_in.header.info[source].description.split()[-1].split('|') # grab the definitions
+    else:
+        csq_columns = bcf_in.header.info[source].description.split('Format: ')[-1].split('|') # grab the definitions
+    return csq_columns
+
+
+def get_csqs(record, csq_columns, source='CSQ'):
+    '''
+        Get new INFO field results.
+    '''
+    alt_count = len(record.alts)
+    csq_values = []
+    csq_dicts = {}
+    for i in range(alt_count):
+        try:
+            csq_line = record.info[source][i]
+        except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
+            line = str(record)
+            csq_line = line.split('\t')[7].split(source + '=')[1]
+            csq_line = csq_line.split(';')[0]
+        csq_line = csq_line.split(',')[i]
+        csq_values = csq_line.split('|')
+        try:
+            csq_dict = dict(itertools.izip(csq_columns, csq_values))
+        except AttributeError:
+            csq_dict = dict(zip(csq_columns, csq_values))
+        csq_dicts[i] = csq_dict
+    return csq_dicts
+
+
+def read_vcf(vcf_file):
+    '''
+        Read in annotated VCF file.
+        '''
+    bcf_in = pysam.VariantFile(vcf_file)  # auto-detect input format
+    return bcf_in
+
+
+def get_max_af(csq_dicts, Gnomad_afs):
+    '''
+    '''
+    max_GnomadEx_af = max([csq_dicts[af] for af in Gnomad_afs])
+    maxes = [csq_dicts[af] for af in Gnomad_afs if csq_dicts[af] == max_GnomadEx_af]
+    max_af = [af for af in Gnomad_afs if csq_dicts[af] == max_GnomadEx_af]
+    if len(maxes) > 1:
+        return 'ambiguous'
+    elif len(maxes) == 1:
+        return max_af[0]
+    else:
+        return 'ambiguous'
+
+
+def get_vaf(union_annotated_vaf, chroms, running_lengths):
+    '''
+    Calculates VAF from VCF UAC results.
+    gnomAD_AMR    gnomAD Latino population
+    gnomAD_ASJ    gnomAD Ashkenazi Jewish population
+    gnomAD_EAS    gnomAD East Asian population
+    gnomAD_FIN    gnomAD Finnish population
+    gnomAD_NFE    gnomAD non-Finnish European population
+    gnomAD_OTH    gnomAD other population
+    gnomAD_SAS    gnomAD South Asian population
+    '''
+    transitions = [set(['A', 'G']),
+                   set(['C', 'T'])]
+    vafs = []
+    normal_vafs = []
+    tools = []
+    fracts = []
+    callers_aggree = []
+    supporters_aggree = []
+    variant_effects = []
+    callers = []
+    supporters = []
+    call_types = []
+    uniq_calls = [] # True if this row represents a value that should be reported only once per variant and this column is the representative column for the value
+    vcf_chroms = []
+    positions = []
+    substitutions = []
+    color_substitutions = []
+    genes = []
+    nearests = []
+    tiers = []
+    hallmarks = []
+    max_GnomadEx_afs = []
+    max_GnomadGe_afs = []
+    GnomadEx_afs_values = []
+    GnomadGe_afs_values = []
+    impacts = []
+    clin_sigs = []
+    sifts = []
+    fathmm_somatics = []
+    HighConfidences = []
+    var_filters = []
+    bcf_in = read_vcf(union_annotated_vaf)
+    csq_columns = get_csq_columns(bcf_in)
+    cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
+    for record in bcf_in.fetch():
+        var_filter = record.filter.keys()[0] # 'PASS', 'SUPPORT' are passing values
+        csq_dicts = get_csqs(record, csq_columns)
+        cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus')
+        for i, alt in enumerate(record.alts):
+            if 'called_by' in record.info:
+                current_tools = tuple(record.info['called_by'])
+            else:
+                current_tools = ()
+#            if 'called_by' in record.info:
+#                current_tools = record.info['called_by']
+#            if 'supported_by' in record.info:
+#                current_tools += record.info['supported_by']
+            effect = 'NA'
+            HighConfidence = record.info['HighConfidence']
+            call_type = record.info['TYPE']
+            effect = csq_dicts[i]['Consequence']
+            gene = csq_dicts[i]['SYMBOL']
+            nearest = csq_dicts[i]['NEAREST']
+            impact = csq_dicts[i]['IMPACT']
+            clin_sig = csq_dicts[i]['CLIN_SIG']
+            sift = csq_dicts[i]['SIFT']
+            fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
+            tier = cgc_dicts[i]['Tier']
+            hallmark = cgc_dicts[i]['Hallmark']
+            GnomadEx_afs = ['GnomadExomes_AF_AFR', 'GnomadExomes_AF_AMR',
+                            'GnomadExomes_AF_ASJ', 'GnomadExomes_AF_EAS',
+                            'GnomadExomes_AF_FIN', 'GnomadExomes_AF_NFE',
+                            'GnomadExomes_AF_OTH']
+            GnomadGe_afs = ['GnomadGenomes_AF_AFR', 'GnomadGenomes_AF_AMR',
+                            'GnomadGenomes_AF_ASJ', 'GnomadGenomes_AF_EAS',
+                            'GnomadGenomes_AF_FIN', 'GnomadGenomes_AF_NFE',
+                            'GnomadGenomes_AF_OTH']
+            max_GnomadEx_af = get_max_af(csq_dicts[i], GnomadEx_afs)
+            max_GnomadGe_af = get_max_af(csq_dicts[i], GnomadGe_afs)
+            GnomadEx_af = csq_dicts[i]['GnomadExomes_AF']
+            GnomadGe_af = csq_dicts[i]['GnomadGenomes_AF']
+            if 'AD' in record.samples[bcf_in.header.samples[1]].keys() \
+                    and 'AD' in record.samples[bcf_in.header.samples[0]].keys():
+                t_alt_count = int(record.samples[bcf_in.header.samples[1]]['AD'][1])
+                t_ref_count = int(record.samples[bcf_in.header.samples[1]]['AD'][0])
+                n_alt_count = int(record.samples[bcf_in.header.samples[0]]['AD'][1])
+                n_ref_count = int(record.samples[bcf_in.header.samples[0]]['AD'][0])
+            else:
+                t_alt_count = False
+                t_ref_count = False
+                n_alt_count = False
+                n_ref_count = False
+            if t_alt_count:
+                vaf = 100 * (float(t_alt_count) /(t_alt_count + t_ref_count))
+                if (n_alt_count + n_ref_count) > 0:
+                    normal_vaf = 100 * (float(n_alt_count) /(n_alt_count + n_ref_count))
+                else:
+                    normal_vaf = 0
+            else:
+                normal_vaf = np.nan
+                tumor_vaf = np.nan
+            count = len(current_tools)
+            support_count = 0
+            if 'supported_by' in record.info:
+                support_count = len(record.info['supported_by'])
+            na_substitution = complement_sub(str(record.ref) + '>' + str(alt))
+            color_substitution = color_sub(na_substitution)
+            for num, tool in enumerate(current_tools):
+                if num == 0:
+                    uniq_calls.append(True)
+                else:
+                    uniq_calls.append(False)
+                genes.append(gene)
+                nearests.append(nearest)
+                tiers.append(tier)
+                hallmarks.append(hallmark)
+                impacts.append(impact)
+                clin_sigs.append(clin_sig)
+                sifts.append(sift)
+                fathmm_somatics.append(fathmm_somatic)
+                HighConfidences.append(HighConfidence)
+                max_GnomadEx_afs.append(max_GnomadEx_af)
+                max_GnomadGe_afs.append(max_GnomadGe_af)
+                GnomadEx_afs_values.append(GnomadEx_af)
+                GnomadGe_afs_values.append(GnomadGe_af)
+                callers.append(current_tools)
+                if 'supported_by' in record.info:
+                    supporters.append(tuple(record.info['supported_by']))
+                else:
+                    supporters.append(())
+                vafs.append(vaf)
+                normal_vafs.append(normal_vaf)
+                tools.append(tool)
+                callers_aggree.append(count)
+                supporters_aggree.append(support_count)
+                fracts.append(1 / float(count))
+                variant_effects.append(effect)
+                call_types.append(call_type)
+                positions.append(record.pos)
+                vcf_chroms.append(record.chrom)
+                substitutions.append(na_substitution)
+                color_substitutions.append(color_substitution)
+                var_filters.append(var_filter)
+    data = pd.DataFrame({'tool' : tools,
+                        'vaf' : vafs,
+                        'normal_vaf' : normal_vafs,
+                        'callers_agree' : callers_aggree,
+                        'supporters_aggree' : supporters_aggree,
+                        'supporters' : supporters,
+                        'callers' : callers,
+                        'fraction' : fracts,
+                        'variant_effect' : variant_effects,
+                        'uniq_call' : uniq_calls,
+                        'vcf_chrom' : vcf_chroms,
+                        'position' : positions,
+                        'call_type' : call_types,
+                        'substitution' : substitutions,
+                        'color_substitution' : color_substitutions,
+                        'max_GnomadEx_af' : max_GnomadEx_afs,
+                        'max_GnomadGe_af' : max_GnomadGe_afs,
+                        'GnomadEx_af' : GnomadEx_afs_values,
+                        'GnomadGe_af' : GnomadGe_afs_values,
+                        'gene' : genes,
+                        'nearest' : nearests,
+                        'tier' : tiers,
+                        'hallmark' : hallmarks,
+                        'impact' : impacts,
+                        'clin_sig' : clin_sigs,
+                        'sift' : sifts,
+                        'fathmm_somatic' : fathmm_somatics,
+                        'HighConfidence' : HighConfidences,
+                        'var_filter' : var_filters})
+    distances, cumulative_positions = get_distance(data, chroms, running_lengths)
+    data['distance_to_last'] = distances
+    data['cumulative_position'] = cumulative_positions
+    tools_list = data.tool.unique()
+    return data, tools_list
+
+
+def find_severe(row):
+    '''
+        Find deleterious mutations.
+    '''
+    if row.impact == 'HIGH':
+        return True
+    elif row.clin_sig in ['pathogenic', 'likely_pathogenic']:
+        return True
+    elif row.sift == 'deleterious':
+        return True
+    elif row.fathmm_somatic == 'CANCER':
+        return True
+    return False
+
+
+def filter_for_severe(data):
+    '''
+        Filter for variants or genes annotated as potentially
+        deleterious based on the estimated clinical significance
+        of regulatory or protein effects. Only works on uniq lines in the
+        dataframe (skips lines repeated once for each caller that agrees on a call).
+    '''
+    data_severe = data[data.apply(lambda row: find_severe(row), axis = 1)].copy()
+    data_severe = data_severe[(data_severe.uniq_call == True)].copy()
+    return data_severe
+
+
+def filter_for_cgc(data):
+    '''
+        Filter for variants or genes in the cancer gene census.
+        Only works on uniq lines in the data frame (skips lines repeated once for each
+        caller that agrees on a call).
+        Takes only Tier 1 and only variants with HIGH or MODERATE impact.
+    '''
+    data = data[data.apply(lambda row: row.impact in ['HIGH', 'MODERATE'], axis = 1)].copy()
+    data_cgc = data[data.apply(lambda row: row.tier in ['1'], axis = 1)].copy()
+    data_cgc = data_cgc[data_cgc.apply(lambda row: (row.gene == row.nearest) and (row.gene != ''), axis = 1)].copy()
+    data_cgc = data_cgc[(data_cgc.uniq_call == True)].copy()
+    return data_cgc
+
+
+def filter_low_confidence(data):
+    '''
+        Filter for variants not supported by many callers.
+    '''
+    high_confidence_data = data[(data.HighConfidence == True)].copy()
+    return high_confidence_data
+
+
+def filter_non_pass(data):
+    '''
+        Filter for variants not supported by many callers.
+        '''
+    pass_data = data[(data.var_filter.isin(['PASS', 'SUPPORT']))].copy()
+    return pass_data
+
+
+def filter_non_support(data):
+    '''
+        Filter for variants not supported by many callers.
+        '''
+    support_data = data[(data.supporters_aggree > 0)].copy()
+    return support_data
+
+
+def filter_supported(data):
+    '''
+        Filter for variants not supported by many callers.
+        '''
+    unsupport_data = data[(data.supporters_aggree == 0)].copy()
+    return unsupport_data
+
+
+#  =======================
+#  Process Dataframe
+#  =======================
+
+
+def get_upset(data, bad_callers=['manta', 'strelka2_SNVs', 'svaba'],
+              sv=False):
+    '''
+        Find counts for all combinations of callers (except bad callers).
+        Only works on uniq lines in the data frame (skips lines repeated once for each
+        caller that agrees on a call).
+    '''
+    if sv:
+        data['relevant_callers'] = data.apply(lambda row: tuple(sorted(row.tools.split(','))),axis=1)
+        upset_data = pd.DataFrame(data.relevant_callers.value_counts())
+    else:
+        data_uniq = data[(data.uniq_call == True)].copy()
+        data_uniq['relevant_callers'] = [tuple(sorted([caller for caller in callers if not caller in bad_callers])) for callers in data_uniq.callers]
+        upset_data = pd.DataFrame(data_uniq.relevant_callers.value_counts())
+    upset_data['counts'] = upset_data.relevant_callers.copy()
+    upset_data['relevant_callers'] = upset_data.index
+    upset_data['caller_description'] = upset_data.apply(lambda row: ','.join(row.relevant_callers), axis=1)
+    upset_data['agree_count'] = upset_data.apply(lambda row: len(row.relevant_callers), axis=1)
+    upset_data = upset_data.sort_values(by=['agree_count', 'counts'], ascending=[True, False]).copy()
+    return upset_data
+
+
+def check_caller(row, tool):
+    if tool in row.relevant_callers:
+        return True
+    return False
+
+
+def get_side_data(upset_data):
+    tools = set([tool for tools in upset_data.relevant_callers for tool in tools])
+    counts = []
+    for tool in tools:
+        upset_data_tool = upset_data[upset_data.apply(lambda row: check_caller(row, tool), axis=1)]
+        counts.append(sum(upset_data_tool.counts))
+    side_data = pd.DataFrame({'tool' : list(tools),
+                             'counts' : counts})
+    return side_data
+
+
+def refine_side_data(side_data, data,
+                     bad_callers=['manta', 'strelka2_SNVs', 'svaba']):
+    '''
+        Get counts for 'All somatic' (passing) and 'high confidence'.
+    '''
+    side_data['counts_bottom'] = 0
+    side_data['counts_pass_filter'] = side_data['counts'].copy() # set upper bar
+    pass_data = filter_non_pass(data)
+    high_confidence_data = filter_low_confidence(data)
+    upset_data_pass = get_upset(pass_data,
+                                bad_callers=bad_callers)
+    side_data_pass = get_side_data(upset_data_pass)
+    upset_data_high_confidence = get_upset(high_confidence_data,
+                                bad_callers=bad_callers)
+    side_data_high_confidence = get_side_data(upset_data_high_confidence)
+    side_data['counts_high_confidence'] = side_data_high_confidence.counts.copy()
+    side_data['counts_all_somatic_bottom'] = side_data_high_confidence.counts.copy()
+    side_data['counts_all_somatic'] = side_data_pass.counts.copy()
+    side_data.fillna(0, inplace=True)
+    return side_data
+
+
+def refine_upset(upset_data, data,
+                 bad_callers=['manta', 'strelka2_SNVs', 'svaba']):
+    '''
+        Find counts for all combinations of callers (except bad callers).
+        Only works on uniq lines in the data frame (skips lines repeated once for each
+        caller that agrees on a call).
+    '''
+    upset_data['counts_bottom'] = 0
+    upset_data['counts_pass_filter'] = upset_data['counts'].copy() # set upper bar
+    pass_data = filter_non_pass(data)
+    high_confidence_data = filter_low_confidence(data)
+    upset_data_pass = get_upset(pass_data,
+                                bad_callers=bad_callers)
+    upset_data_high_confidence = get_upset(high_confidence_data,
+                                           bad_callers=bad_callers)
+    upset_data['counts_high_confidence'] = upset_data_high_confidence.counts.copy()
+    upset_data['counts_all_somatic_bottom'] = upset_data_high_confidence.counts.copy()
+    upset_data['counts_all_somatic'] = upset_data_pass.counts.copy()
+    upset_data.fillna(0, inplace=True)
+    return upset_data
+
+
+def refine_upset_sv(upset_data, sv_data_high,
+                    bad_callers=[]):
+    '''
+        Find counts for all combinations of callers (except bad callers).
+        Only works on uniq lines in the data frame (skips lines repeated once for each
+        caller that agrees on a call).
+        '''
+    upset_data['counts_high_confidence_bottom'] = 0
+    upset_data['counts_all_somatic'] = upset_data['counts'].copy() # set upper bar
+    upset_data_high_confidence = get_upset(sv_data_high,
+                                           bad_callers=bad_callers,
+                                           sv=True)
+    upset_data['counts_high_confidence'] = upset_data_high_confidence.counts.copy()
+    upset_data['counts_all_somatic_bottom'] = upset_data_high_confidence.counts.copy()
+    upset_data['counts_all_somatic'] = upset_data.counts.copy()
+    upset_data.fillna(0, inplace=True)
+    return upset_data
+
+def summarize_calling_light(data, sv=False, sv_high=False):
+    '''
+        Find counts for all combinations of callers (except bad callers).
+        Only works on uniq lines in the data frame (skips lines repeated once for each
+        caller that agrees on a call).
+    '''
+    if sv:
+        table_all = pd.DataFrame({'counts' : [data.type.count(), sv_high.type.count()],
+                                  'call_type' :['All somatic', 'High confidence']},
+                                 columns=['call_type', 'counts'])
+    else:
+        data_uniq = data[(data.uniq_call == True)].copy()
+        table_all = pd.DataFrame({'counts' : [data_uniq.call_type.count(),
+                                              data_uniq[(data_uniq.HighConfidence)].call_type.count()],
+                                 'call_type' :['All somatic', 'High confidence']},
+                                 columns=['call_type', 'counts'])
+    return table_all
+
+def summarize_calling(data, sv=False, sv_high=False):
+    '''
+        Find counts for all combinations of callers (except bad callers).
+        Only works on uniq lines in the data frame (skips lines repeated once for each
+        caller that agrees on a call).
+    '''
+    if sv:
+        table_data = pd.DataFrame(data.type.value_counts())
+        table_data = table_data.rename(index=str, columns={"type": "call_type"}).copy()
+        table_data['counts'] = table_data.call_type.copy()
+        table_data['call_type'] = table_data.index
+        high_conf_table_data = pd.DataFrame(sv_high.type.value_counts())
+        high_conf_table_data = high_conf_table_data.rename(index=str,
+                                                          columns={"type": "call_type"}).copy()
+        high_conf_table_data['counts'] = high_conf_table_data.call_type.copy()
+        high_conf_table_data['call_type'] = high_conf_table_data.index
+        high_conf_table_data['call_type'] = 'High confidence ' + high_conf_table_data['call_type']
+    else:
+        data_uniq = data[(data.uniq_call == True)].copy()
+        table_data = pd.DataFrame(data_uniq.call_type.value_counts())
+        table_data['counts'] = table_data.call_type.copy()
+        table_data['call_type'] = table_data.index
+        high_conf_table_data = pd.DataFrame(data_uniq[(data_uniq.HighConfidence)].call_type.value_counts())
+        high_conf_table_data['counts'] = high_conf_table_data.call_type.copy()
+        high_conf_table_data['call_type'] = high_conf_table_data.index
+        high_conf_table_data['call_type'] = 'High confidence ' + high_conf_table_data['call_type']
+    high_conf_table_data.index = high_conf_table_data['call_type']
+    table_all = pd.concat([table_data, high_conf_table_data])
+    return table_all
+
+
+
+def get_joint_call_percent(data, tools_list):
+    '''
+    Return a percent of the calls which were joint calls at each VAF
+    '''
+    vaf = []
+    percent_joint = []
+    tools = []
+    for i, tool in enumerate(tools_list):
+        vaf += [percent + 1 for percent in list(range(100))]
+        percent_joint_tool = [0 for percent in list(range(100))]
+        tools += [tool for percent in list(range(100))]
+        tool_data = data[(data.tool == tool)].copy()
+    
+        if len(tool_data.vaf) > 1:
+            total = len(tool_data.vaf)
+            for percent in list(range(100)):
+                tool_data_per = len(tool_data.vaf[(percent < tool_data.vaf) & (tool_data.vaf <= percent + 1)])
+                tool_data_joint_per = len(tool_data.vaf[(percent < tool_data.vaf) & (tool_data.vaf <= percent + 1) & (tool_data.callers_agree > 1)])
+                if tool_data_per == 0:
+                    percent_joint_tool[percent] = 0
+                else:
+                    percent_joint_tool[percent] = (tool_data_joint_per / float(tool_data_per)) * 100
+        percent_joint += percent_joint_tool
+
+    joint_counts = {'vaf' : vaf,
+                   'percent_joint' : percent_joint,
+                   'tool' : tools}
+    joint_counts_data = pd.DataFrame(joint_counts)
+    return joint_counts_data
+
+
