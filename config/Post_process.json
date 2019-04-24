@@ -178,7 +178,7 @@
             ["CNV_main_supp", "txt"],
             ["SV_main_header", "txt"],
             ["SV_main_supp", "txt"],
-            ["facets_txt", "txt"],
+            ["bicseq2_txt", "txt"],
         ["sample_dir", "dir"]],
         "program": "'/gpfs/commons/groups/nygcfaculty/kancero/bin/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/scripts/copy_files_to_final_loc.sh'",
         "version": "'1.0'",
