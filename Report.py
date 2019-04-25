@@ -126,10 +126,10 @@ def make_manifest(info, pair_name):
                 haplotypecaller_version + '.baf.txt']
     if info.library == 'WGS':
         report_info['sv_bedpe'] = [pipe.sample_dir[0] + '/SVAnnotation/' +
-                         pair_name + '.cnv.annotated.v' + info.pipeline_version +
+                         pair_name + '.sv.annotated.v' + info.pipeline_version +
                          '.somatic.supplemental.bedpe']
         report_info['sv_bedpe_high'] = [pipe.sample_dir[0] + '/SVAnnotation/' +
-                              pair_name + '.cnv.annotated.v' + info.pipeline_version +
+                              pair_name + '.sv.annotated.v' + info.pipeline_version +
                               '.somatic.high_confidence.supplemental.bedpe']
     report_info['cnv_file'] = [pipe.sample_dir[0] + '/SVAnnotation/CNV/' +
                      pair_name + '.cnv.annotated.v' + info.pipeline_version +
