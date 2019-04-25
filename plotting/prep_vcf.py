@@ -416,7 +416,7 @@ def __main__():
 #    results.plot_venn()
     results.plot_upset()
     log.info('COMPOSING PLOT: make more plot objects')
-    results.plot_vaf_baf(linked=True, internal=False)
+    results.plot_vaf_baf(linked=True, internal=internal)
     results.plot_cnv(linked=True)
     results.plot_p_dist(linked=True)
     if results.library == 'WGS':

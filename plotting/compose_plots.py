@@ -173,23 +173,39 @@ def make_files(results, appendix=False):
 #    if appendix:
     log.info('PLOTTING: appendix')
     if results.library == 'WGS':
-        p = gridplot([[results.link_p_translocation],
-                      [results.link_p_head_to_head],
-                      [results.link_p_tandem_dup],
-                      [results.link_p_deletion],
-                      [results.link_cnv],
-                      [results.link_baf_widgetbox],
-                      [results.link_p_baf],
-                      [results.link_p_widgetbox],
-                      [results.link_p_vaf],
-                      [results.link_p_dist]])
+        if results.internal:
+            p = gridplot([[results.link_p_translocation],
+                          [results.link_p_head_to_head],
+                          [results.link_p_tandem_dup],
+                          [results.link_p_deletion],
+                          [results.link_cnv],
+                          [results.link_baf_widgetbox],
+                          [results.link_p_baf],
+                          [results.link_p_widgetbox],
+                          [results.link_p_vaf],
+                          [results.link_p_dist]])
+        else:
+            p = gridplot([[results.link_p_translocation],
+                          [results.link_p_head_to_head],
+                          [results.link_p_tandem_dup],
+                          [results.link_p_deletion],
+                          [results.link_cnv],
+                          [results.link_p_baf],
+                          [results.link_p_vaf],
+                          [results.link_p_dist]])
     else:
-        p = gridplot([[results.link_cnv],
-                      [results.link_baf_widgetbox],
-                      [results.link_p_baf],
-                      [results.link_p_widgetbox],
-                      [results.link_p_vaf],
-                      [results.link_p_dist]])
+        if results.internal:
+            p = gridplot([[results.link_cnv],
+                          [results.link_baf_widgetbox],
+                          [results.link_p_baf],
+                          [results.link_p_widgetbox],
+                          [results.link_p_vaf],
+                          [results.link_p_dist]])
+        else:
+            p = gridplot([[results.link_cnv],
+                          [results.link_p_baf],
+                          [results.link_p_vaf],
+                          [results.link_p_dist]])
     variants_all_plots = Plot_bokeh(p, name='variants_all_plots',
                                   dir=results.out_dir)
     results.plot_vaf_baf(linked=False, internal=True)

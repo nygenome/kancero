@@ -846,8 +846,7 @@ def plot_baf_by_position(data, running_lengths, chroms,
     if internal:
         p_widgetbox = baf_position_sliders(running_lengths, p)
     else:
-        p_widgetbox = baf_position_sliders(running_lengths, p)
-#        p_widgetbox = False
+        p_widgetbox = False
     # Vertical line for chromosomes
     p = x_for_chroms(p, chroms, lengths, running_lengths, full_x_axis=False)
     # label plots
@@ -1046,7 +1045,6 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
                  source=source,
                  name='severe')
         legend_items.append(("Severe", [leg_i]))
-#    legend_items.append(('CGC', [leg_i]))
     TOOL_TIPS = [('VAF', '@vaf'),
                  ('tier', '@tier'),
                  ('impact', '@impact'),
@@ -1064,8 +1062,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     if internal:
         p_widgetbox = vaf_position_sliders(running_lengths, p)
     else:
-        p_widgetbox = vaf_position_sliders(running_lengths, p)
-#        p_widgetbox = False
+        p_widgetbox = False
     # plot chromosome names
     p = x_for_chroms(p, chroms, lengths, running_lengths, full_x_axis=False)
     # label plots
