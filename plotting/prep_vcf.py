@@ -175,16 +175,17 @@ class Prep(object):
             self.p_upset_sv_table = plot.make_table(self.table_data_sv,
                                                     headers=['Variant type', 'counts'])
         # add 'clin_sig' after checking
-        self.p_cgc_data = self.data_cgc[['chrom', 'variant_effect', 'substitution',
-                                         'gene', 'impact',
+        self.p_cgc_data = self.data_cgc[['gene', 'HGVSp', 'variant_effect',
+                                         'substitution', 'impact',
                                          'sift',
                                          'fathmm_somatic']]
         self.p_cgc_table = plot.make_table(self.p_cgc_data)
-        self.p_severe_data = self.data_severe[['chrom', 'variant_effect', 'substitution',
-                                               'gene', 'impact',
+        self.p_severe_data = self.data_severe[['gene', 'HGVSp', 'variant_effect',
+                                               'substitution', 'impact',
                                                'sift',
                                                'fathmm_somatic']]
-        self.p_severe_data = self.p_severe_data.drop(self.p_cgc_data.index).copy()
+        shared = [index for index in self.p_severe_data.index if index in self.p_cgc_data.index]
+        self.p_severe_data = self.p_severe_data.drop(shared).copy()
         if self.severe:
                 self.p_severe_table = plot.make_table(self.p_severe_data)
     
