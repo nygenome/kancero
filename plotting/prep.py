@@ -531,6 +531,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
     fathmm_somatics = []
     HighConfidences = []
     var_filters = []
+    HGVSps = []
     bcf_in = read_vcf(union_annotated_vaf)
     csq_columns = get_csq_columns(bcf_in)
     cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
@@ -556,6 +557,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
             impact = csq_dicts[i]['IMPACT']
             clin_sig = csq_dicts[i]['CLIN_SIG']
             sift = csq_dicts[i]['SIFT']
+            HGVSp = csq_dicts[i]['HGVSp']
             fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
             tier = cgc_dicts[i]['Tier']
             hallmark = cgc_dicts[i]['Hallmark']
@@ -609,6 +611,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                 impacts.append(impact)
                 clin_sigs.append(clin_sig)
                 sifts.append(sift)
+                HGVSps.append(HGVSp.split(':')[-1])
                 fathmm_somatics.append(fathmm_somatic)
                 HighConfidences.append(HighConfidence)
                 max_GnomadEx_afs.append(max_GnomadEx_af)
@@ -659,6 +662,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                         'impact' : impacts,
                         'clin_sig' : clin_sigs,
                         'sift' : sifts,
+                        'HGVSp' : HGVSps,
                         'fathmm_somatic' : fathmm_somatics,
                         'HighConfidence' : HighConfidences,
                         'var_filter' : var_filters})
@@ -673,9 +677,10 @@ def find_severe(row):
     '''
         Find deleterious mutations.
     '''
+    for sig in row.clin_sig.split('&'):
+        if sig in ['pathogenic', 'likely_pathogenic']:
+            return True
     if row.impact == 'HIGH':
-        return True
-    elif row.clin_sig in ['pathogenic', 'likely_pathogenic']:
         return True
     elif row.sift == 'deleterious':
         return True
