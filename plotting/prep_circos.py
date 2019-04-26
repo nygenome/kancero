@@ -37,17 +37,17 @@ class Prep(object):
         info = self.read_json(self.project_info)
         self.clockwise = True
         self.sample_id = info['sample_id']
-        self.out_dir = info['out_dir'] + '/reports/' + self.sample_id + '/'
+        self.out_dir = info['out_dir']
+        self.reports_out_dir = info['reports_out_dir']
         if not os.path.exists(self.out_dir):
             os.makedirs(self.out_dir)
         self.library = info['library']
         self.chroms = info['chroms']
-        self.circos_plot_file = self.out_dir + '/' +  self.sample_id + '.v6.circos.high-conf.html'
-        self.union_annotated_vaf = info['union_annotated_vaf']
-        self.sv_bedpe_high = info['sv_bedpe_high']
-        self.bicseq2_file = info['bicseq2_file']
-        self.cnv_file = info['cnv_file'] # file is like biqsec2 but with annotations
-        self.karyotype = info['karyotype']
+        self.circos_plot_file = self.reports_out_dir + '/' +  self.sample_id + '.v6.circos.high-conf.html'
+        self.union_annotated_vaf = info['union_annotated_vaf'][0]
+        self.sv_bedpe_high = info['sv_bedpe_high'][0]
+        self.cnv_file = info['cnv_file'][0] # file is like biqsec2 but with annotations
+        self.karyotype = info['karyotype'][0]
         self.internal = internal
         log.info('DATA PREP: genome features')
         self.lengths, self.running_lengths = prep.describe_genome(self.union_annotated_vaf,
@@ -61,9 +61,6 @@ class Prep(object):
         self.cnv_data = prep.prep_annotated_cnv(self.cnv_file,
                                                 self.chroms,
                                                 self.running_lengths)
-        self.bicseq2_data = prep.prep_cnv(self.bicseq2_file,
-                                        self.chroms,
-                                        self.running_lengths)
         self.pass_data = prep.filter_non_pass(self.data)
         self.high_confidence_data = prep.filter_low_confidence(self.data)
         self.data_severe_all = prep.filter_for_severe(self.data)

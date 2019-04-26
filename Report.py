@@ -111,6 +111,7 @@ def make_manifest(info, pair_name):
     sample_dir_in = get_dir(info, pair_name)
     info.json_templates_file = 'config/Pipeline_plus.json'
     pipe.sample_dir = list(sample_dir_in)
+    report_info['reports_out_dir'] = info.out_dir + '/compbio/Reports'
     report_info['chroms'] = info.chroms
     report_info['out_dir'] = info.out_dir + '/compbio/Reports/tmp/' + pair_name + '/'
     report_info['union_annotated_vaf'] = [pipe.sample_dir[0] + '/' +
@@ -164,8 +165,8 @@ def create_reports(info, pipeline_steps, sample):
     pipe.reference = info.reference
     pipe.parent = [info.parent_dir]
     pipe.pipeline_version = info.pipeline_version
-    reports_out_dir = info.out_dir + '/compbio/Reports'
     step_names = []
+    reports_out_dir = info.out_dir + '/compbio/Reports'
     # ========================
     # Make working directory
     # ========================
