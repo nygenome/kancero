@@ -492,10 +492,17 @@ def plot_vafs_hist(data, tools_list, internal=True):
     for i, kind in enumerate(reversed(kind_list)):
         # histogram
         hist, edges, vaf = plot_hist(kind, data, internal=internal)
-        p.quad(top=hist, bottom=0,
-               left=edges[:-1], right=edges[1:],
-               fill_color=kind_colors[kind],
-               line_color="white", alpha=1)
+        if internal:
+            p.quad(top=hist, bottom=0,
+                   left=edges[:-1], right=edges[1:],
+                   fill_color=kind_colors[kind],
+                   line_color="white", alpha=0.5,
+                   legend=kind)
+        else:
+            p.quad(top=hist, bottom=0,
+                   left=edges[:-1], right=edges[1:],
+                   fill_color=kind_colors[kind],
+                   line_color="white", alpha=1)
     p.xaxis.formatter = PrintfTickFormatter(format="%d%%")
     p.axis.minor_tick_line_color = None
     p.axis.major_tick_line_color = None
@@ -1138,10 +1145,10 @@ def plot_vaf_vaf(data, data_severe, data_cgc, tools_list,
         tool, data_tool, tool_data_cgc, tool_data_severe = tool_data_frame
         tools = ["box_zoom", "reset"]
         # color by substitution
-        if tool != 'NA':
-            title = "Tumor VAF to normal VAF"
-        else:
+        if internal:
             title = tool + " : tumor VAF to normal VAF"
+        else:
+            title = "Tumor VAF to normal VAF"
         p = figure(y_range=(-2, 100),
                    x_range=(-2, 100),
                    plot_width=300,
