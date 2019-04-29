@@ -236,12 +236,31 @@ def get_x_cn(filename, chroms):
 #  =======================
 
 
+def get_col_widths(table_data):
+    '''
+        Get max row width per column
+    '''
+    col_widths = []
+    for col in table_data.columns:
+       col_widths.append(max([len(str(cell)) for cell in list(table_data[col].unique()) + list(table_data.columns)]) * 4)
+    total = sum(col_widths)
+    col_widths = [wid/float(total) for wid in col_widths]
+    columns = np.append(np.cumsum(np.array(col_widths)), 0)
+    columns = columns * (len(table_data.columns))
+    col_mid = [col - (columns[i] - columns[i-1])/2.0 for i, col in enumerate(columns)]
+    columns = np.insert(columns, 0, 0)
+    return columns[:-1], col_mid[:-1]
+
+
 def make_table(table_data, headers=False):
     '''
         Make a table from a datframe.
     '''
+    if headers:
+        table_data.columns = headers
+    columns, col_mids = get_col_widths(table_data)
     rows = 1 + len(table_data.index)
-    columns = len(table_data.columns)
+#    columns = len(table_data.columns)
     tops = []
     bottoms = []
     lefts = []
@@ -260,30 +279,27 @@ def make_table(table_data, headers=False):
     for row in range(rows):
         upper_row = -row
         lower_row = -row - 1
-        for col in range(columns):
+        for i, col in enumerate(columns[:-1]):
             if row == 0:
-                if headers:
-                    text = headers[col]
-                else:
-                    text = table_data.columns[col]
+                text = table_data.columns[i]
             else:
-                text = table_data.iloc[row - 1, col]
-            if row == 0 or col == 0:
+                text = table_data.iloc[row - 1, i]
+            if i == 0 or col == 0:
                 bold_texts.append(text)
-                bold_xs.append(col + 0.5)
+                bold_xs.append(col_mids[i])
                 bold_ys.append(upper_row - 0.5)
             else:
                 texts.append(text)
-                xs.append(col + 0.5)
+                xs.append(col_mids[i])
                 ys.append(upper_row - 0.5)
             colors.append(color_rows[row])
             tops.append(upper_row)
             bottoms.append(lower_row)
-            lefts.append(col)
-            rights.append(col + 1)
-    width = 175 * columns
+            lefts.append(columns[i])
+            rights.append(columns[i + 1])
+    width = int(columns[-1] * 150)
     height = 50 * rows
-    p = figure(x_range=(0, columns),
+    p = figure(x_range=(0, int(columns[-1])),
                y_range=(-rows, 0),
                plot_width=width,
                tools=[],
@@ -296,7 +312,7 @@ def make_table(table_data, headers=False):
     p.text(xs, ys, text=texts,
            text_baseline="middle", text_color="#282828",
            text_align="center")
-    p.line([0, columns], [-1, -1], line_width=2, color="#282828")
+    p.line([0, columns[-1]], [-1, -1], line_width=2, color="#282828")
     p.yaxis.visible = False
     p.xaxis.visible = False
     p.toolbar.logo = None
@@ -509,6 +525,8 @@ def plot_vafs_hist(data, tools_list, internal=True):
     p.axis.axis_line_color = None
     p.xaxis.axis_label = "Variant allele frequency"
     p.yaxis.axis_label = "Density"
+    if internal:
+        p.legend.click_policy="hide"
     return p
 
 
@@ -1493,7 +1511,7 @@ def plot_uptop(upset_data, dots,
     p = figure(x_range=dots.x_range,
                tools=[],
                plot_height=200,
-               plot_width=250)
+               plot_width=350)
     if 'counts_pass_filter' in upset_data.columns:
         upset_data['callQ'] = 'High Confidence'
         source = ColumnDataSource(upset_data)
@@ -1505,7 +1523,7 @@ def plot_uptop(upset_data, dots,
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_all_somatic', bottom='counts_all_somatic_bottom',
               alpha=0.5, color=color)
-        upset_data['callQ'] = 'Pass filtered'
+        upset_data['callQ'] = 'NYGC filtered'
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_pass_filter', bottom='counts_all_somatic',
@@ -1545,7 +1563,7 @@ def plot_upside(side_data, dots,
     source = ColumnDataSource(side_data)
     p = figure(y_range=dots.y_range,
                tools=[],
-               plot_width=250,
+               plot_width=350,
                plot_height=100)
     p.hbar(y='tool', height=0.5, source=source, left='counts',
            alpha=1, right='counts_bottom', color=color)
@@ -1599,7 +1617,7 @@ def plot_dot(upset_data, side_data, color='red'):
             xs.append(','.join(named_callers))
     p = figure(y_range=sort_side_data.tool,
                x_range=upset_data.caller_description,
-               plot_width=250,
+               plot_width=350,
                plot_height=100,
                tools=[],
                toolbar_location=None)

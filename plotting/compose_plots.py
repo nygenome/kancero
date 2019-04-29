@@ -298,7 +298,7 @@ def make_files(results, appendix=False):
             #  =======================
             #  Section
             #  =======================
-            section_content = '''Agreement between callers in Upset plot. Plot shows all SNV and MNV calls from Mutect2, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, Pass-filtered calls are shown in light blue. <b>Note that Lancet is only run in the exonic regions of the genome. Lancet is also run to confirm non-exonic variants that were only called by one caller.</b>\n\n'''
+            section_content = '''Agreement between callers in Upset plot. Plot shows all SNV and MNV calls from Mutect2, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue. <b>Note that Lancet is only run in the exonic regions of the genome. Lancet is also run to confirm non-exonic variants that were only called by one caller.</b>\n\n'''
             md_content = Md(report=report,
                             doc_top=False,
                             header=None,
@@ -308,7 +308,7 @@ def make_files(results, appendix=False):
             #  =======================
             #  Section
             #  =======================
-            section_content = '''Agreement between callers in Upset plot. Plot shows all INDELs and COMPLEX called by Mutect2, Svaba, Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, Pass-filtered calls are shown in light blue. <b>Note that Lancet is only run in the exonic regions of the genome. Lancet is also run to confirm non-exonic variants that were only called by one caller.</b>\n\n'''
+            section_content = '''Agreement between callers in Upset plot. Plot shows all INDELs and COMPLEX called by Mutect2, Svaba, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue. <b>Note that Lancet is only run in the exonic regions of the genome. Lancet is also run to confirm non-exonic variants that were only called by one caller.</b>\n\n'''
             md_content = Md(report=report,
                             doc_top=False,
                             header=None,
@@ -319,7 +319,7 @@ def make_files(results, appendix=False):
             #  Section
             #  =======================
             if results.library == 'WGS':
-                section_content = '''Agreement between callers in Upset plot. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, Pass-filtered calls are shown in light blue. Plot shows all SVs called by  Manta, Svaba, Lumpy.\n\n'''
+                section_content = '''Agreement between callers in Upset plot. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue. Plot shows all SVs called by  Manta, Svaba, Lumpy.\n\n'''
                 md_content = Md(report=report,
                                 doc_top=False,
                                 header=None,
