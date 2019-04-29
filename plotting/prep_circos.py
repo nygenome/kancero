@@ -300,13 +300,12 @@ class Prep(object):
                                             clockwise=self.clockwise)
             # l = ideo.cumulative_pos_dict['chr2']
             # r = ideo.cumulative_pos_dict['chr4'] # (248956422, 689445510)
-            color = self.ideo.make_color_sv(row, type='TRA',
-                                            chrom=False)
+#            color = self.ideo.make_color_sv(row, type='TRA',
+#                                            chrom=False)
             self.layout['shapes'] += (circos.make_rib(l, r,
-                                                      color,
+                                                      self.ideo.chrom_color_dict[row[1].chr1],
                                                       'rgba(175,175,175,0.0)'), )
             text = circos.make_text_sv(row, type='TRA')
-            print(color)
             self.ideograms += circos.make_rib_hover(l, r,
                                                     color=self.ideo.chrom_color_dict[row[1].chr1],
                                                     text=text,
@@ -329,10 +328,11 @@ class Prep(object):
                     annotation['gene'] = [row[1].gene]
                 text = circos.make_text(annotation)
                 name = 'CGC'
+                # was plot_colors.cancer_gene_census
                 self.ideograms += circos.plot_point(start,
                                                     self.ideo.genome_length,
                                                     name,
-                                                    plot_colors.cancer_gene_census,
+                                                    plot_colors.mutation,
                                                     text, radius=self.ideo.mut_range[0] + 0.04, width=0.25,
                                                     clockwise=self.clockwise)
 #        self.ideograms += self.ideo.plot_key()

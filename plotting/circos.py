@@ -143,7 +143,7 @@ def make_q_bezier(b):
         str(C[0])+', '+str(C[1])
 
 
-def make_rib_hover(l, r, color, text, radius=0.2, width=0.25):
+def make_rib_hover(l, r, color, text, radius=0.2, width=0.10):
     '''
         Makes annotation for ribbon connecting subarcs in two distinct ideograms
         l and r represents the opposite arcs in the ribbon
@@ -178,7 +178,7 @@ def plot_point(position, genome_length, name, color, text, radius=0.2,
                                 mode='markers',
                                 legendgroup=name,
                                 marker = dict(
-                                              size = 6,
+                                              size = 4,
                                               color = color
                                               ),
                                 text=text,
