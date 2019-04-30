@@ -26,6 +26,7 @@ class Prep(object):
         self.project_info = project_info
         info = self.read_json(self.project_info)
         self.sample_id = info['sample_id']
+        self.normal = info['normal']
         self.out_dir = info['out_dir']
         self.chroms = info['chroms']
         self.internal = internal
@@ -37,12 +38,16 @@ class Prep(object):
         self.project_name = info['project_name']
         self.report_name = self.sample_id + '.v6.final.report.md'
         self.report_supplemental_name = self.sample_id + '.v6.supplemental.report.md'
+        self.tumor_only = False
+        if self.normal in 'NA12878':
+            self.tumor_only = True
         if self.internal:
             self.out_md = self.out_dir + '/' + self.report_supplemental_name
         else:
             self.out_md = self.out_dir + '/' + self.report_name
         self.union_annotated_vaf = info['union_annotated_vaf'][0]
-        self.baf_file = info['baf_file'][0]
+        if not self.tumor_only:
+            self.baf_file = info['baf_file'][0]
         if self.library == 'WGS':
             self.sv_bedpe = info['sv_bedpe'][0]
             self.sv_bedpe_high = info['sv_bedpe_high'][0]
@@ -75,11 +80,12 @@ class Prep(object):
 #        self.knownGene_intervals = prep.genomic_cumsum(self.knownGene_intervals,
 #                                                       self.chroms,
 #                                                       self.running_lengths) # add cummulative coordinates
-        log.info('DATA PREP: BAF')
-        self.baf_data = prep.read_baf(self.baf_file)
-        self.baf_data = prep.prep_baf_by_position(self.baf_data,
-                                                  self.chroms,
-                                                  self.running_lengths)
+        if not self.tumor_only:
+            log.info('DATA PREP: BAF')
+            self.baf_data = prep.read_baf(self.baf_file)
+            self.baf_data = prep.prep_baf_by_position(self.baf_data,
+                                                      self.chroms,
+                                                      self.running_lengths)
         if self.library == 'WGS':
             log.info('DATA PREP: SV')
             self.fusions_found = prep.get_fusions(self.sv_bedpe_high,
@@ -225,19 +231,20 @@ class Prep(object):
             self.p_vaf = p_vaf
             self.p_widgetbox = p_widgetbox
             shared_x = False
-        p_baf, baf_widgetbox = plot.plot_baf_by_position(self.baf_data,
-                                                         self.running_lengths,
-                                                         self.plot_chroms,
-                                                         shared_x_range=shared_x,
-                                                         lengths=self.lengths,
-                                                         library=self.library,
-                                                         internal=internal)
-        if linked:
-            self.link_p_baf = p_baf
-            self.link_baf_widgetbox = baf_widgetbox
-        else:
-            self.p_baf = p_baf
-            self.baf_widgetbox = baf_widgetbox
+        if not self.tumor_only:
+            p_baf, baf_widgetbox = plot.plot_baf_by_position(self.baf_data,
+                                                             self.running_lengths,
+                                                             self.plot_chroms,
+                                                             shared_x_range=shared_x,
+                                                             lengths=self.lengths,
+                                                             library=self.library,
+                                                             internal=internal)
+            if linked:
+                self.link_p_baf = p_baf
+                self.link_baf_widgetbox = baf_widgetbox
+            else:
+                self.p_baf = p_baf
+                self.baf_widgetbox = baf_widgetbox
 #        log.info('COMPOSING PLOT: Known genes')
 #        self.p_known_genes = plot.plot_gene_annotation(self.knownGene_intervals,
 #                                                       self.running_lengths,

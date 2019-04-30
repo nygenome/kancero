@@ -172,40 +172,70 @@ def make_files(results, appendix=False):
                         dir=results.out_dir)
 #    if appendix:
     log.info('PLOTTING: appendix')
-    if results.library == 'WGS':
-        if results.internal:
-            p = gridplot([[results.link_p_translocation],
-                          [results.link_p_head_to_head],
-                          [results.link_p_tandem_dup],
-                          [results.link_p_deletion],
-                          [results.link_cnv],
-                          [results.link_baf_widgetbox],
-                          [results.link_p_baf],
-                          [results.link_p_widgetbox],
-                          [results.link_p_vaf],
-                          [results.link_p_dist]])
+    if results.tumor_only:
+        if results.library == 'WGS':
+            if results.internal:
+                p = gridplot([[results.link_p_translocation],
+                              [results.link_p_head_to_head],
+                              [results.link_p_tandem_dup],
+                              [results.link_p_deletion],
+                              [results.link_cnv],
+                              [results.link_p_widgetbox],
+                              [results.link_p_vaf],
+                              [results.link_p_dist]])
+            else:
+                p = gridplot([[results.link_p_translocation],
+                              [results.link_p_head_to_head],
+                              [results.link_p_tandem_dup],
+                              [results.link_p_deletion],
+                              [results.link_cnv],
+                              [results.link_p_vaf],
+                              [results.link_p_dist]])
         else:
-            p = gridplot([[results.link_p_translocation],
-                          [results.link_p_head_to_head],
-                          [results.link_p_tandem_dup],
-                          [results.link_p_deletion],
-                          [results.link_cnv],
-                          [results.link_p_baf],
-                          [results.link_p_vaf],
-                          [results.link_p_dist]])
+            if results.internal:
+                p = gridplot([[results.link_cnv],
+                              [results.link_p_widgetbox],
+                              [results.link_p_vaf],
+                              [results.link_p_dist]])
+            else:
+                p = gridplot([[results.link_cnv],
+                              [results.link_p_vaf],
+                              [results.link_p_dist]])
     else:
-        if results.internal:
-            p = gridplot([[results.link_cnv],
-                          [results.link_baf_widgetbox],
-                          [results.link_p_baf],
-                          [results.link_p_widgetbox],
-                          [results.link_p_vaf],
-                          [results.link_p_dist]])
+        if results.library == 'WGS':
+            if results.internal:
+                p = gridplot([[results.link_p_translocation],
+                              [results.link_p_head_to_head],
+                              [results.link_p_tandem_dup],
+                              [results.link_p_deletion],
+                              [results.link_cnv],
+                              [results.link_baf_widgetbox],
+                              [results.link_p_baf],
+                              [results.link_p_widgetbox],
+                              [results.link_p_vaf],
+                              [results.link_p_dist]])
+            else:
+                p = gridplot([[results.link_p_translocation],
+                              [results.link_p_head_to_head],
+                              [results.link_p_tandem_dup],
+                              [results.link_p_deletion],
+                              [results.link_cnv],
+                              [results.link_p_baf],
+                              [results.link_p_vaf],
+                              [results.link_p_dist]])
         else:
-            p = gridplot([[results.link_cnv],
-                          [results.link_p_baf],
-                          [results.link_p_vaf],
-                          [results.link_p_dist]])
+            if results.internal:
+                p = gridplot([[results.link_cnv],
+                              [results.link_baf_widgetbox],
+                              [results.link_p_baf],
+                              [results.link_p_widgetbox],
+                              [results.link_p_vaf],
+                              [results.link_p_dist]])
+            else:
+                p = gridplot([[results.link_cnv],
+                              [results.link_p_baf],
+                              [results.link_p_vaf],
+                              [results.link_p_dist]])
     variants_all_plots = Plot_bokeh(p, name='variants_all_plots',
                                   dir=results.out_dir)
     results.plot_vaf_baf(linked=False, internal=True)
@@ -246,13 +276,14 @@ def make_files(results, appendix=False):
     p = gridplot([[results.cnv]])
     cnv_position = Plot_bokeh(p, name='cnv_position',
                             dir=results.out_dir)
-    if results.internal:
-        p = gridplot([[results.baf_widgetbox],
-                      [results.p_baf]])
-    else:
-        p = gridplot([[results.p_baf]])
-    baf_position = Plot_bokeh(p, name='baf_position',
-                            dir=results.out_dir)
+    if not results.tumor_only:
+        if results.internal:
+            p = gridplot([[results.baf_widgetbox],
+                          [results.p_baf]])
+        else:
+            p = gridplot([[results.p_baf]])
+        baf_position = Plot_bokeh(p, name='baf_position',
+                                dir=results.out_dir)
     p = gridplot([[results.p_dist]])
     snv_density = Plot_bokeh(p, name='snv_density',
                             dir=results.out_dir)

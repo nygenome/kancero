@@ -186,7 +186,11 @@ def create_reports(info, pipeline_steps, sample):
     # Organize input
     # ========================
     pipe.union_annotated_vaf = report_info['union_annotated_vaf']
-    pipe.baf = report_info['baf_file']
+    normal = info.pair_info[pair_name].normal
+    if normal in ['NA12878']:
+        pipe.baf = info.reference # placeholder file for tumor-only projects
+    else:
+        pipe.baf = report_info['baf_file']
     if info.library == 'WGS':
         pipe.sv_bedpe = report_info['sv_bedpe']
         pipe.sv_bedpe_high = report_info['sv_bedpe_high']
