@@ -3,6 +3,7 @@ import pysam
 import pandas as pd
 import itertools
 #import upsetplot
+print(pysam.__version__)
 
 
 #  =================================
@@ -429,7 +430,7 @@ def get_distance(data, chroms, running_lengths):
 #  =======================
 
 
-def get_csq_columns(bcf_in, source='CSQ'):
+def get_csq_columns(bcf_in, source='CSQ', vcf_backup=False):
     '''
         get column names from the bar
         separated CSQ VEP annotation
@@ -439,23 +440,25 @@ def get_csq_columns(bcf_in, source='CSQ'):
     if source == 'CSQ':
         csq_columns = bcf_in.header.info[source].description.split()[-1].split('|') # grab the definitions
     else:
-        csq_columns = bcf_in.header.info[source].description.split('Format: ')[-1].split('|') # grab the definitions
+        csq_columns = bcf_in.header.info[source].description.split('Format: ')[-1].lstrip().split('|') # grab the definitions
     return csq_columns
 
 
-def get_csqs(record, csq_columns, source='CSQ'):
+def get_csqs(record, csq_columns, source='CSQ', vcf_backup=False):
     '''
         Get new INFO field results.
     '''
+#    import sys
     alt_count = len(record.alts)
     csq_values = []
     csq_dicts = {}
     for i in range(alt_count):
         try:
             csq_line = record.info[source][i]
-        except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
-            line = str(record)
-            csq_line = line.split('\t')[7].split(source + '=')[1]
+        except UnicodeDecodeError: # for CSQ results with accents and other unexpected non-ascii characters (rare)
+            line_data = vcf_backup[(vcf_backup.chrom == record.chrom) & (vcf_backup.pos == record.pos)
+                                   & (vcf_backup.ref == record.ref) & (vcf_backup.alt == ','.join(record.alts))]
+            csq_line = line_data.INFO.values[0].split(source + '=')[1]
             csq_line = csq_line.split(';')[0]
         csq_line = csq_line.split(',')[i]
         csq_values = csq_line.split('|')
@@ -465,6 +468,16 @@ def get_csqs(record, csq_columns, source='CSQ'):
             csq_dict = dict(zip(csq_columns, csq_values))
         csq_dicts[i] = csq_dict
     return csq_dicts
+
+
+def load_utf_backup(vcf_file):
+    '''
+        Load searchable VCF for lines that are not ASCII.
+        '''
+    header = ['chrom', 'pos', 'id', 'ref', 'alt', 'qual', 'filter', 'INFO', 'format', 'normal', 'tumor']
+    data = pd.read_csv(vcf_file, comment='#', sep='\t',
+                       names=header, encoding = 'utf8', dtype = {'chrom' : str})
+    return data
 
 
 def read_vcf(vcf_file):
@@ -532,13 +545,14 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
     HighConfidences = []
     var_filters = []
     HGVSps = []
+    vcf_backup = load_utf_backup(union_annotated_vaf)
     bcf_in = read_vcf(union_annotated_vaf)
     csq_columns = get_csq_columns(bcf_in)
     cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
     for record in bcf_in.fetch():
         var_filter = record.filter.keys()[0] # 'PASS', 'SUPPORT' are passing values
-        csq_dicts = get_csqs(record, csq_columns)
-        cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus')
+        csq_dicts = get_csqs(record, csq_columns, vcf_backup=vcf_backup)
+        cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus', vcf_backup=vcf_backup)
         for i, alt in enumerate(record.alts):
             if 'called_by' in record.info:
                 current_tools = tuple(record.info['called_by'])
@@ -591,6 +605,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                 else:
                     normal_vaf = 0
             else:
+                vaf = np.nan
                 normal_vaf = np.nan
                 tumor_vaf = np.nan
             count = len(current_tools)
