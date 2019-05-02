@@ -23,7 +23,6 @@ import pysam
 ##########################################################################
 
 
-
 def read_vcf(vcf_file):
     '''
         Read in annotated VCF file.
@@ -90,6 +89,7 @@ def write_file(bcf_in, bcf_out, tool):
     '''
        Split MNV records
     '''
+    splits = []
     for record in bcf_in.fetch():
         if len(record.alts) > 1:
             log.error('VCF file must have only one ALT per line')
@@ -114,13 +114,25 @@ def write_file(bcf_in, bcf_out, tool):
                                             orig_record, alts,
                                             mnv_id):
                 print_record(new_record, bcf_out)
-        else:
+                splits.append('|'.join([new_record.chrom, str(new_record.pos), new_record.ref, new_record.alts[0]]))
+    return set(splits)
+
+
+def write_file_non_mnv(bcf_in, splits, bcf_out, tool):
+    '''
+       Split MNV records
+    '''
+    for record in bcf_in.fetch():
+        if not (len(record.ref) > 1 \
+                and len(record.ref) == len(record.alts[0])):
             # print non-MNVs
-            record.info['TYPE'] = get_type(record) # change if multi-allelic
-            print_record(record, bcf_out)
+            id = '|'.join([record.chrom, str(record.pos), record.ref, record.alts[0]])
+            if not id in splits:
+                record.info['TYPE'] = get_type(record) # change if multi-allelic
+                print_record(record, bcf_out)
+            else:
+                print('duplicate...', id)
     return True
-
-
 
 def split_records(start_pos, refs, orig_record, alts, mnv_id):
     '''
@@ -142,6 +154,7 @@ def main():
     '''
         Prepare the VCF file for merging by:
         1) Split MNV records to one line per nucleotide
+        2) Skip any line that has an SNV called by an MNV for the same tool
     '''
     #  ==========================
     #  Input variables
@@ -167,9 +180,13 @@ def main():
                            type='String',
                            description='Variant type (SNV,INS,DEL,MNV,COMPLEX,MULTI)')
     bcf_out = pysam.VariantFile(out, 'w', header=bcf_in.header)
-    write_file(bcf_in,
-               bcf_out,
-               tool)
+    splits = write_file(bcf_in,
+                          bcf_out,
+                          tool)
+    write_file_non_mnv(bcf_in,
+                       splits,
+                       bcf_out,
+                       tool)
 
 
 ##########################################################################
