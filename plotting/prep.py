@@ -444,11 +444,37 @@ def get_csq_columns(bcf_in, source='CSQ', vcf_backup=False):
     return csq_columns
 
 
+#def get_csqs(record, csq_columns, source='CSQ', vcf_backup=False):
+#    '''
+#        Get new INFO field results. Works with (python2)
+#    '''
+#    alt_count = len(record.alts)
+#    csq_values = []
+#    csq_dicts = {}
+#    for i in range(alt_count):
+#        try:
+#            csq_line = record.info[source][i]
+#        except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
+#            line = str(record)
+#            csq_line = line.split('\t')[7].split(source + '=')[1]
+#            csq_line = csq_line.split(';')[0]
+#        csq_line = csq_line.split(',')[i]
+#        csq_values = csq_line.split('|')
+#        try:
+#            # Works with (python2)
+#            csq_dict = dict(itertools.izip(csq_columns, csq_values))
+#        except AttributeError:
+#            # Works with (python3)
+#            csq_dict = dict(zip(csq_columns, csq_values))
+#        csq_dicts[i] = csq_dict
+#    return csq_dicts
+
+
 def get_csqs(record, csq_columns, source='CSQ', vcf_backup=False):
     '''
-        Get new INFO field results.
+        Get new INFO field results. Works with (python3). Skip lines starting with '#' for vcf backup.
+        Because # can occur in info lines from VEP it can't be used as a comment character
     '''
-#    import sys
     alt_count = len(record.alts)
     csq_values = []
     csq_dicts = {}
@@ -456,26 +482,44 @@ def get_csqs(record, csq_columns, source='CSQ', vcf_backup=False):
         try:
             csq_line = record.info[source][i]
         except UnicodeDecodeError: # for CSQ results with accents and other unexpected non-ascii characters (rare)
-            line_data = vcf_backup[(vcf_backup.chrom == record.chrom) & (vcf_backup.pos == record.pos)
-                                   & (vcf_backup.ref == record.ref) & (vcf_backup.alt == ','.join(record.alts))]
+            line_data = vcf_backup[(vcf_backup.chrom == record.chrom)
+                                   & (vcf_backup.pos == record.pos)
+                                   & (vcf_backup.ref == record.ref)
+                                   & (vcf_backup.alt == ','.join(record.alts))]
             csq_line = line_data.INFO.values[0].split(source + '=')[1]
             csq_line = csq_line.split(';')[0]
         csq_line = csq_line.split(',')[i]
         csq_values = csq_line.split('|')
         try:
+            # Works with (python2)
             csq_dict = dict(itertools.izip(csq_columns, csq_values))
         except AttributeError:
+            # Works with (python3)
             csq_dict = dict(zip(csq_columns, csq_values))
         csq_dicts[i] = csq_dict
     return csq_dicts
 
 
+def find_header(vcf_file):
+    '''
+        Get VCF header line numbers (because pandas can't skip
+        based on > 1 character words. ## is a comment in VCF but
+        # can occur in the VCF INFO fields.
+    '''
+    with open(vcf_file) as vcf:
+        for i, line in enumerate(vcf):
+            if line.startswith('#'):
+                last = i
+    return last + 1
+
+
 def load_utf_backup(vcf_file):
     '''
         Load searchable VCF for lines that are not ASCII.
-        '''
+    '''
+    last = find_header(vcf_file)
     header = ['chrom', 'pos', 'id', 'ref', 'alt', 'qual', 'filter', 'INFO', 'format', 'normal', 'tumor']
-    data = pd.read_csv(vcf_file, comment='#', sep='\t',
+    data = pd.read_csv(vcf_file, skiprows=last, sep='\t',
                        names=header, encoding = 'utf8', dtype = {'chrom' : str})
     return data
 
