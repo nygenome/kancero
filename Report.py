@@ -114,9 +114,18 @@ def make_manifest(info, pair_name):
     report_info['reports_out_dir'] = info.out_dir + '/compbio/Reports'
     report_info['chroms'] = info.chroms
     report_info['out_dir'] = info.out_dir + '/compbio/Reports/tmp/' + pair_name + '/'
-    report_info['union_annotated_vaf'] = [pipe.sample_dir[0] + '/' +
-                                pair_name + '.snv.indel.supplemental.v' +
-                                info.pipeline_version + '.annotated.vcf']
+    union_annotated_vaf = [pipe.sample_dir[0] + '/' +
+                           pair_name + '.snv.indel.supplemental.v' +
+                           info.pipeline_version + '.annotated.vcf']
+    union_annotated_vaf = resolve(union_annotated_vaf[0], info)
+    if union_annotated_vaf == 'NA':
+        union_annotated_vaf = [pipe.sample_dir[0] + '/annotated/' +
+                               pair_name + '.snv.indel.supplemental.v' +
+                               info.pipeline_version + '.annotated.vcf']
+        union_annotated_vaf = resolve(union_annotated_vaf[0], info)
+    if union_annotated_vaf == 'NA':
+        log.error('Missing union_annotated_vaf ' + union_annotated_vaf)
+    report_info['union_annotated_vaf'] = [union_annotated_vaf]
     tool = 'haplotypecaller'
     haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
     if info.port:
@@ -126,15 +135,21 @@ def make_manifest(info, pair_name):
     report_info['baf_file'] = [pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' +
                 haplotypecaller_version + '.baf.txt']
     if info.library == 'WGS':
-        report_info['sv_bedpe'] = [pipe.sample_dir[0] + '/SVAnnotation/' +
+        sv_bedpe = [pipe.sample_dir[0] + '/SVAnnotation/' +
+                    pair_name + '.sv.annotated.v' + info.pipeline_version +
+                    '.somatic.supplemental.bedpe']
+        sv_bedpe = resolve(sv_bedpe[0], info)
+        report_info['sv_bedpe'] = [sv_bedpe]
+        sv_bedpe_high = [pipe.sample_dir[0] + '/SVAnnotation/' +
                          pair_name + '.sv.annotated.v' + info.pipeline_version +
-                         '.somatic.supplemental.bedpe']
-        report_info['sv_bedpe_high'] = [pipe.sample_dir[0] + '/SVAnnotation/' +
-                              pair_name + '.sv.annotated.v' + info.pipeline_version +
-                              '.somatic.high_confidence.supplemental.bedpe']
-    report_info['cnv_file'] = [pipe.sample_dir[0] + '/SVAnnotation/CNV/' +
-                     pair_name + '.cnv.annotated.v' + info.pipeline_version +
-                     '.supplemental.bed']
+                         '.somatic.high_confidence.supplemental.bedpe']
+        sv_bedpe_high = resolve(sv_bedpe_high[0], info)
+        report_info['sv_bedpe_high'] = [sv_bedpe_high]
+    cnv_file = [pipe.sample_dir[0] + '/SVAnnotation/CNV/' +
+                pair_name + '.cnv.annotated.v' + info.pipeline_version +
+                '.supplemental.bed']
+    cnv_file = resolve(cnv_file[0], info)
+    report_info['cnv_file'] = [cnv_file]
     report_info['karyotype'] = [info.genome_templates[info.reference]['karyotype']]
     info.json_templates_file = original_json_templates_file
     return report_info
@@ -188,7 +203,7 @@ def create_reports(info, pipeline_steps, sample):
     pipe.union_annotated_vaf = report_info['union_annotated_vaf']
     normal = info.pair_info[pair_name].normal
     if normal in ['NA12878']:
-        pipe.baf = info.reference # placeholder file for tumor-only projects
+        pipe.baf = info.reference_fa # placeholder file for tumor-only projects
     else:
         pipe.baf = report_info['baf_file']
     if info.library == 'WGS':
