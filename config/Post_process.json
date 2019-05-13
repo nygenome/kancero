@@ -811,6 +811,7 @@
             ["'--no_stats'"],
             ["'--use_transcript_ref'"],
             ["'--offline'"],
+            ["'--species'", "'mus_musculus'"]
             ["'--assembly'", "VEP_version"],
             ["'--cache'"],
             ["'--dir_cache'", "cacheDir[0]"],
