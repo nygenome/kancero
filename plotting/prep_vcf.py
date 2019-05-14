@@ -7,9 +7,8 @@ import compose_plots
 import prep_circos
 import pandas as pd
 # basic viewing
-from bokeh.layouts import gridplot
 # export to html
-from bokeh.plotting import output_file, save
+#from bokeh.plotting import output_file, save
 # split plots into multiple documents
 
 # docs
@@ -25,10 +24,14 @@ class Prep(object):
     def __init__(self, project_info, internal=True):
         self.project_info = project_info
         info = self.read_json(self.project_info)
+        self.sizing_mode = "scale_both"
         self.sample_id = info['sample_id']
         self.normal = info['normal']
         self.out_dir = info['out_dir']
         self.chroms = info['chroms']
+        self.VEP_version = info['VEP_version']
+        self.pipeline_version = info['pipeline_version']
+        self.platform = info['platform']
         self.internal = internal
         if not os.path.exists(self.out_dir):
             os.makedirs(self.out_dir)
@@ -45,6 +48,8 @@ class Prep(object):
             self.out_md = self.out_dir + '/' + self.report_supplemental_name
         else:
             self.out_md = self.out_dir + '/' + self.report_name
+        self.header_file = self.out_dir + '/' + self.sample_id + '.v6.report_header.txt'
+        self.header_supplemental_file = self.out_dir + '/' + self.sample_id + '.v6.supplemental.report_header.txt'
         self.union_annotated_vaf = info['union_annotated_vaf'][0]
         if not self.tumor_only:
             self.baf_file = info['baf_file'][0]
@@ -162,6 +167,13 @@ class Prep(object):
         self.table_data_large = prep.summarize_calling_light(self.data_large_var_pass)
         self.p_upset_large_table = plot.make_table(self.table_data_large,
                                                    headers=['Variant type', 'counts'])
+        # CNV table
+        cnv_types = ['Amplification', 'Deletion']
+        self.cnv_varied = self.cnv_data[(self.cnv_data.kind.isin(cnv_types))].copy()
+        data_count = self.cnv_varied.kind.value_counts()
+        self.cnv_table_data = data_count.rename_axis('call_type').reset_index(name='counts')
+        self.p_upset_cnv_table = plot.make_table(self.cnv_table_data,
+                                                  headers=['Variant type', 'counts'])
         if self.library == 'WGS':
             # SVs
             self.sv_data = prep.read_sv(self.sv_bedpe)
@@ -181,19 +193,18 @@ class Prep(object):
             self.p_upset_sv_table = plot.make_table(self.table_data_sv,
                                                     headers=['Variant type', 'counts'])
         # add 'clin_sig' after checking
-        self.p_cgc_data = self.data_cgc[['gene', 'HGVSp', 'variant_effect',
-                                         'substitution', 'impact',
-                                         'sift',
-                                         'fathmm_somatic']]
-        self.p_cgc_table = plot.make_table(self.p_cgc_data)
-        self.p_severe_data = self.data_severe[['gene', 'HGVSp', 'variant_effect',
-                                               'substitution', 'impact',
-                                               'sift',
-                                               'fathmm_somatic']]
-        shared = [index for index in self.p_severe_data.index if index in self.p_cgc_data.index]
-        self.p_severe_data = self.p_severe_data.drop(shared).copy()
+        self.high_cgc_data = prep.clean_var_table(self.data_cgc, impact='HIGH')
+        self.mod_cgc_data = prep.clean_var_table(self.data_cgc, impact='MODERATE')
+        self.p_high_cgc_table = plot.make_table(self.high_cgc_data)
+        self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data)
+        # severe
+        self.severe_data = prep.clean_var_table(self.data_severe, impact=False)
+        shared = [index for index in self.severe_data.index if index in self.high_cgc_data.index]
+        self.severe_data = self.severe_data.drop(shared).copy()
+        shared = [index for index in self.severe_data.index if index in self.mod_cgc_data.index]
+        self.severe_data = self.severe_data.drop(shared).copy()
         if self.severe:
-                self.p_severe_table = plot.make_table(self.p_severe_data)
+                self.p_severe_table = plot.make_table(self.severe_data)
     
     
     def plot_venn(self):

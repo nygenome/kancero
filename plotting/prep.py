@@ -271,6 +271,11 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths):
     cnv_data['cumulative_start_pos'] = cnv_data.apply(lambda row: row.start + earlier_bases[str(row.chr)], axis=1)
     cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
     cnv_data['xs'] = cnv_data.apply(lambda row: [row.cumulative_start_pos, row.cumulative_end_pos], axis=1)
+    cnv_data['kind'] = 'neutral'
+    cnv_data.loc[(cnv_data['log2'] > 0.2 ),
+              'kind'] = 'Amplification'
+    cnv_data.loc[(cnv_data['log2'] < -0.2),
+              'kind'] = 'Deletion'
     return cnv_data
 
 
@@ -577,6 +582,9 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
     genes = []
     nearests = []
     tiers = []
+    polyphens = []
+    cosmics = []
+    cosmic_counts = []
     hallmarks = []
     max_GnomadEx_afs = []
     max_GnomadGe_afs = []
@@ -618,6 +626,9 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
             HGVSp = csq_dicts[i]['HGVSp']
             fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
             tier = cgc_dicts[i]['Tier']
+            polyphen = csq_dicts[i]['PolyPhen']
+            cosmic = csq_dicts[i]['CosmicCoding']
+            cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
             hallmark = cgc_dicts[i]['Hallmark']
             GnomadEx_afs = ['GnomadExomes_AF_AFR', 'GnomadExomes_AF_AMR',
                             'GnomadExomes_AF_ASJ', 'GnomadExomes_AF_EAS',
@@ -666,6 +677,9 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                 genes.append(gene)
                 nearests.append(nearest)
                 tiers.append(tier)
+                polyphens.append(polyphen)
+                cosmics.append(cosmic)
+                cosmic_counts.append(cosmic_count)
                 hallmarks.append(hallmark)
                 impacts.append(impact)
                 clin_sigs.append(clin_sig)
@@ -717,6 +731,9 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                         'gene' : genes,
                         'nearest' : nearests,
                         'tier' : tiers,
+                        'polyphen' : polyphens,
+                        'cosmic' : cosmics,
+                        'cosmic_count' : cosmic_counts,
                         'hallmark' : hallmarks,
                         'impact' : impacts,
                         'clin_sig' : clin_sigs,
@@ -912,6 +929,50 @@ def refine_upset_sv(upset_data, sv_data_high,
     upset_data.fillna(0, inplace=True)
     return upset_data
 
+
+def shorten_AA(AAMutation):
+    '''
+        Lengthen to the three letter AA code
+    '''
+    AA_dict = {'Cys': 'C', 'Asp': 'D', 'Ser': 'S', 'Gln': 'Q', 'Lys': 'K',
+            'Ile': 'I', 'Pro': 'P', 'Thr': 'T', 'Phe': 'F', 'Asn': 'N',
+            'Gly': 'G', 'His': 'H', 'Leu': 'L', 'Arg': 'R', 'Trp': 'W',
+            'Ala': 'A', 'Val':'V', 'Glu': 'E', 'Tyr': 'Y', 'Met': 'M',
+            'Ter' : 'X'}
+    short_mutation = []
+    skip_until = -1
+    for i, char in enumerate(AAMutation):
+        if i > skip_until:
+            if AAMutation[i:i + 3] in AA_dict:
+                short_mutation += AA_dict[AAMutation[i:i + 3]]
+                skip_until = i + 2
+            else:
+                short_mutation += char
+    return ''.join(short_mutation)
+
+
+def clean_var_table(data_cgc, impact='HIGH'):
+    '''
+        Prep data for CGC tables in report.
+    '''
+    if impact:
+        data_cgc = data_cgc[(data_cgc.impact == impact)].copy()
+    if impact == 'HIGH':
+        cols = ['gene', 'HGVSp_short', 'variant_effect', 'cosmic', 'cosmic_count', 'vaf']
+    else:
+        cols = ['gene', 'HGVSp_short', 'variant_effect', 'cosmic', 'cosmic_count', 'vaf',
+                'polyphen', 'fathmm_somatic', 'sift']
+    data_cgc['HGVSp_short'] = data_cgc.apply(lambda row : shorten_AA(row.HGVSp), axis=1)
+    data_cgc['cosmic'] = data_cgc.apply(lambda row : ','.join(row.cosmic.split('&')), axis=1).copy()
+    data_cgc['cosmic_count'] = data_cgc.apply(lambda row : ','.join(row.cosmic_count.split('&')), axis=1).copy()
+    data_cgc = data_cgc[cols].copy()
+    data_cgc['vaf'] = data_cgc.apply(lambda row : round(row.vaf, 1), axis=1).copy()
+    final_names = ['Gene', 'Protein change', 'Variant effect', 'Cosmic ID', 'Cosmic count', 'VAF',
+                          'PolyPhen', 'FATHMM_SOMATIC', 'SIFT']
+    data_cgc.columns = final_names[0:len(data_cgc.columns)]
+    return data_cgc
+
+
 def summarize_calling_light(data, sv=False, sv_high=False):
     '''
         Find counts for all combinations of callers (except bad callers).
@@ -929,6 +990,7 @@ def summarize_calling_light(data, sv=False, sv_high=False):
                                  'call_type' :['All somatic', 'High confidence']},
                                  columns=['call_type', 'counts'])
     return table_all
+
 
 def summarize_calling(data, sv=False, sv_high=False):
     '''

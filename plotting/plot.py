@@ -35,10 +35,12 @@ import seaborn as sns
 from matplotlib import pyplot
 import itertools
 # sliders
+from bokeh.layouts import column, row
 from bokeh.layouts import row, widgetbox
 from bokeh.models import CustomJS, Slider
 # tables
 from bokeh.io import export_png
+
 
 
 
@@ -284,7 +286,7 @@ def make_table(table_data, headers=False):
                 text = table_data.columns[i]
             else:
                 text = table_data.iloc[row - 1, i]
-            if i == 0 or col == 0:
+            if i == 0 or col == 0 or row == 0:
                 bold_texts.append(text)
                 bold_xs.append(col_mids[i])
                 bold_ys.append(upper_row - 0.5)
@@ -297,7 +299,8 @@ def make_table(table_data, headers=False):
             bottoms.append(lower_row)
             lefts.append(columns[i])
             rights.append(columns[i + 1])
-    width = int(columns[-1] * 150)
+
+    width = int(columns[-1] * 200)
     height = 50 * rows
     p = figure(x_range=(0, int(columns[-1])),
                y_range=(-rows, 0),
@@ -477,7 +480,7 @@ def plot_hist(kind, data, internal=True):
     else:
         kind_data = data[(data.call_type == kind)].copy()
     # make density dataframe
-    hist, edges = np.histogram(kind_data.vaf, density=True, bins=50)
+    hist, edges = np.histogram(kind_data.vaf, density=True, bins=100)
     return hist, edges, kind_data.vaf
 
 
@@ -823,12 +826,20 @@ def baf_position_sliders(running_lengths, p):
         source_baf1.change.emit();
         """)
     ploidy_slider_baf = Slider(start=1, end=6, value=2, step=1,
-                    title="Ploidy", callback=callback_baf)
+                               title="Ploidy", callback=callback_baf,
+                               height=25, width=250,
+                               bar_color=plot_colors.overall)
     callback_baf.args["ploidy"] = ploidy_slider_baf
-    purity_slider_baf = Slider(start=0.0, end=100.0, value=100, step=1,
-                    title="Purity", callback=callback_baf)
+    purity_slider_baf = Slider(start=0.0, end=100.0, value=100,
+                               step=1, title="Purity", callback=callback_baf,
+                               height=25, width=250,
+                               bar_color=plot_colors.overall)
     callback_baf.args["purity"] = purity_slider_baf
-    p_widgetbox = widgetbox(ploidy_slider_baf, purity_slider_baf)
+    p_widgetbox = row([ploidy_slider_baf, purity_slider_baf],
+                      sizing_mode='scale_both', width=250)
+#    p_widgetbox = widgetbox([ploidy_slider_baf, purity_slider_baf],
+#                            sizing_mode='fixed',
+#                            height=20, width=500)
     p.xaxis.minor_tick_line_color = None
     p.xaxis.major_tick_line_color = None
     return p_widgetbox
@@ -982,12 +993,19 @@ def vaf_position_sliders(running_lengths, p):
         source6.change.emit();
     """)
     ploidy_slider = Slider(start=1, end=6, value=2, step=1,
-                    title="Ploidy", callback=callback)
+                           title="Ploidy", callback=callback,
+                           height=25, width=250,
+                           bar_color=plot_colors.overall)
     callback.args["ploidy"] = ploidy_slider
     purity_slider = Slider(start=0.0, end=100.0, value=100, step=1,
-                    title="Purity", callback=callback)
+                           title="Purity", callback=callback,
+                           height=25, width=250,
+                           bar_color=plot_colors.overall)
     callback.args["purity"] = purity_slider
-    p_widgetbox = widgetbox(ploidy_slider, purity_slider)
+    p_widgetbox = row([ploidy_slider, purity_slider],
+                      sizing_mode='scale_both', width=250)
+#    p_widgetbox = widgetbox([ploidy_slider, purity_slider], sizing_mode='fixed',
+#                            height=20, width=500)
     return p_widgetbox
 
 
@@ -1118,7 +1136,7 @@ def make_plot_rows(plots, n):
 
 
 def plot_vaf_vaf(data, data_severe, data_cgc, tools_list,
-                 library='WGS', internal=True):
+                 library='WGS', internal=True, sizing_mode="scale_both"):
     '''
     plot SNV tumor VAF against normal VAF
     '''
@@ -1251,7 +1269,8 @@ def plot_vaf_vaf(data, data_severe, data_cgc, tools_list,
         p.yaxis.axis_label = "Variant allele frequency in tumor"
         plots.append(p)
     row_plots = make_plot_rows(plots, n=col_count)
-    return gridplot(row_plots)
+    return gridplot(row_plots,
+                    sizing_mode=sizing_mode)
 
 
 #  =======================
@@ -1488,18 +1507,20 @@ def rename_lancet(tool):
 
 
 def arrange_upset(upset_data, side_data,
-                  color='red'):
+                  color='red', sizing_mode='scale_width'):
     '''
         Make and organize panels in upset plot.
     '''
     side_data['tool'] = [rename_lancet(tool) for tool in side_data.tool]
     upset_data['caller_description'] = [rename_lancet(caller_description) for caller_description in upset_data.caller_description]
-    dots = plot_dot(upset_data, side_data, color=color)
+    dots = plot_dot(upset_data, side_data)
     side = plot_upside(side_data,
-                       dots=dots, color=color)
+                       dots=dots)
     top = plot_uptop(upset_data,
                      dots=dots, color=color)
-    p = gridplot([[None, top], [side, dots]], toolbar_location=None)
+    legend = make_upset_legend(plot_colors=Colors())
+    p = gridplot([[legend, top], [side, dots]], toolbar_location=None,
+              sizing_mode=sizing_mode)
     return p
 
 
@@ -1510,8 +1531,8 @@ def plot_uptop(upset_data, dots,
     source = ColumnDataSource(upset_data)
     p = figure(x_range=dots.x_range,
                tools=[],
-               plot_height=200,
-               plot_width=350)
+               plot_height=400,
+               plot_width=600)
     if 'counts_pass_filter' in upset_data.columns:
         upset_data['callQ'] = 'High Confidence'
         source = ColumnDataSource(upset_data)
@@ -1563,10 +1584,10 @@ def plot_upside(side_data, dots,
     source = ColumnDataSource(side_data)
     p = figure(y_range=dots.y_range,
                tools=[],
-               plot_width=350,
-               plot_height=100)
+               plot_width=600,
+               plot_height=200)
     p.hbar(y='tool', height=0.5, source=source, left='counts',
-           alpha=1, right='counts_bottom', color=color)
+           alpha=1, right='counts_bottom', color='#464E51')
 #    if isinstance(support_side_data, pd.DataFrame):
 #        p.hbar(y='tool', height=0.5, source=source, left='supported_counts',
 #               alpha=0.5, right='supported_counts_bottom', color=color)
@@ -1584,6 +1605,74 @@ def plot_upside(side_data, dots,
     p.toolbar_location = None
     return p
 
+
+def make_upset_legend(plot_colors=Colors()):
+    '''
+        Make legend for upset plots.
+    '''
+    figure_table = {'Color' : [1,
+                               0.5,
+                               0.2],
+                    'Confidence' : ['High Confidence',
+                                  'All somatic',
+                                  'NYGC filtered']}
+    table_data = pd.DataFrame(figure_table)
+    rows = 4
+    columns = 2
+    tops = []
+    bottoms = []
+    lefts = []
+    rights = []
+    colors=[]
+    xs = []
+    ys = []
+    circ_alpha = []
+    bold_xs = []
+    bold_ys = []
+    texts = []
+    bold_texts = []
+    color_rows = (['white', '#F5F5F5'] * int(rows / 2))
+#    color_rows = (['white', '#F5F5F5'] * int(rows / 2)) + ['white']
+    # fill table
+    for row in range(rows):
+        upper_row = -row
+        lower_row = -row - 1
+        for col in range(columns):
+            if row == 0 or col == 1:
+                if row == 0:
+                    text = table_data.columns[col]
+                else:
+                    text = table_data.iloc[row - 1, col]
+                if row == 0 or col == 1:
+                    bold_texts.append(text)
+                    bold_xs.append(col + 0.5)
+                    bold_ys.append(upper_row - 0.5)
+            else:
+                xs.append(col + 0.5)
+                ys.append(upper_row - 0.5)
+                circ_alpha.append(table_data.iloc[row - 1, col])
+            colors.append(color_rows[row])
+            tops.append(upper_row)
+            bottoms.append(lower_row)
+            lefts.append(col)
+            rights.append(col + 1)
+    p = figure(x_range=(0, columns),
+               y_range=(-rows, 0),
+               plot_width=600,
+               plot_height=400,
+               tools=[])
+    p.quad(top=tops, bottom=bottoms, left=lefts,
+           right=rights, color=colors)
+    p.text(bold_xs, bold_ys, text=bold_texts,
+           text_baseline="middle", text_color="#282828",
+           text_align="center", text_font_style='bold')
+    p.circle(xs, ys, color=plot_colors.overall,
+             size=30, alpha=circ_alpha, line_alpha=0)
+    p.yaxis.visible = False
+    p.xaxis.visible = False
+    p.toolbar.logo = None
+    p.toolbar_location = None
+    return p
 
 
 def plot_dot(upset_data, side_data, color='red'):
@@ -1617,8 +1706,8 @@ def plot_dot(upset_data, side_data, color='red'):
             xs.append(','.join(named_callers))
     p = figure(y_range=sort_side_data.tool,
                x_range=upset_data.caller_description,
-               plot_width=350,
-               plot_height=100,
+               plot_width=600,
+               plot_height=200,
                tools=[],
                toolbar_location=None)
     # all
@@ -1626,7 +1715,7 @@ def plot_dot(upset_data, side_data, color='red'):
                          'tools' : xs_all})
     source = ColumnDataSource(data)
     p.circle(y='tool', x='tools',
-             size=14,
+             size=11,
              line_alpha=0,
              source=data, color = "#e3e3e4") # grey
     # connections
@@ -1634,15 +1723,15 @@ def plot_dot(upset_data, side_data, color='red'):
                          'y_pairs' : y_pairs})
     source = ColumnDataSource(connects)
     p.multi_line('x_pairs', 'y_pairs', source=source,
-                 color=color, line_width=3)
+                 color='#464E51', line_width=3)
     # matches
     data = pd.DataFrame({'tool' : ys,
                          'tools' : xs})
     source = ColumnDataSource(data)
     p.circle(y='tool', x='tools',
-             size=14,
+             size=11,
              line_alpha=0,
-             source=data, color=color)
+             source=data, color='#464E51')
     p.xgrid.grid_line_color = None
     p.ygrid.grid_line_color = None
     p.xaxis.major_label_text_color = None

@@ -1,10 +1,14 @@
 import os
 import re
 import plot
+import bokeh
 # basic viewing
 from bokeh.layouts import gridplot
+from bokeh.layouts import column
 # export to html
 from bokeh.plotting import output_file, save
+from bokeh.embed import components
+
 # split plots into multiple documents
 
 from bokeh.plotting import figure, curdoc
@@ -31,7 +35,7 @@ class Md(object):
     '''
 
     def __init__(self, report,
-                 doc_top=False,
+                 header_file,
                  header='NYGC Annotated Somatic Variant Report',
                  default='show',
                  section_header='Overview',
@@ -40,64 +44,72 @@ class Md(object):
                  figures = None,
                  plotly=False,
                  format='html'):
-        if doc_top:
-            self.header = '%' + header + '\n'
+        # set doc top
+        self.header_file = header_file
+        self.default = default
+        self.header = ['%' + header]
+#        self.header.append('<title>NYGC Report ' + '</title>')
+        self.bokeh_version = bokeh.__version__
+        self.header_includes = ['<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-' + self.bokeh_version + '.min.css" type="text/css" />',
+                                '<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-widgets-' + self.bokeh_version + '.min.css" type="text/css" />',
+                                '<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-tables-' + self.bokeh_version + '.min.css" type="text/css">',
+                                '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-' + self.bokeh_version + '.min.js"></script>',
+                                '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-api-' + self.bokeh_version + '.min.js"></script>',
+                                '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-widgets-' + self.bokeh_version + '.min.js"></script>',
+                                '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-tables-' + self.bokeh_version + '.min.js"></script>']
 #            self.header += '![NYGC]("/Users/jshelton/Desktop/bokeh_report/draft/NYGC_Logo.png")\n'
-        else:
-            self.header = ''
         self.report = report
-        self.section_header = '\n# ' + section_header + '\n'
-        self.section_content = section_content + '\n'
-        if default == 'show':
-            self.section_content = '\n<details open><summary>Hide</summary>\n' + self.section_content
-        elif default == 'hide':
-            self.section_content = '\n<details><summary>Show</summary>\n' + self.section_content
+        # start doc
+        self.body = []
+        self.update_doc(section_header, section_content, figures)
+    
+        
+    def update_doc(self, section_header, section_content, figures):
+        '''
+            Add a new section
+        '''
+        self.section_header = '\n### ' + section_header # level 3 headers
+        self.section_content = section_content
+        if self.default == 'show':
+            self.section_content = ['<details open><summary>Hide</summary>',  self.section_content]
+        elif self.default == 'hide':
+            self.section_content = ['<details><summary>Show</summary>', self.section_content]
         if not figures:
             self.figures = []
         else:
             self.figures = figures
-        if format == 'html':
-            self.figure_lines = self.import_figure(plotly)
-        self.figure_lines += ['\n</details>\n']
-        for content in self.write():
-            self.report.write(content)
+        for script, div in self.figures:
+            self.section_content.append(div)
+            self.header_includes.append(script)
+        self.section_content.append('</details>')
+        self.add_to_body()
 
 
-    def import_figure(self, plotly=False):
+    def compose_header(self):
         '''
-            Read in figures.
+            Compose start of header for reports.
         '''
-        skip_lines = ['<html lang="en">',
-                      '<!DOCTYPE html>', '</html>']
-        deindent_lines = ['<script>', '<link>', '<div>', '</script>', '</link>', '</div>']
-        start_pattern = re.compile(r'^(\s+)')
-        lines = []
-        for figure_file in self.figures:
-            with open(figure_file) as fig:
-                html = [line for line in fig]
-                bad_lines = [line for x in skip_lines for line in html if x in line]
-                indent_check_lines = [line for x in deindent_lines for line in html if x in line]
-                starts = [re.match(start_pattern, indent_check_line) for indent_check_line in indent_check_lines]
-                try:
-                    deindent = max([len(start.group(1)) for start in starts if start])
-                    deindent_pattern = re.compile(r'^\s{0,' + str(deindent) + '}')
-                    for line in html:
-                        if not line in bad_lines:
-                            lines.append(re.sub(deindent_pattern, '', line))
-                except ValueError:
-                    # skip deindenting lines without and left whitespace
-                    pass
-        return lines
+        with open(self.header_file, 'w') as header_include:
+            for line in self.header_includes:
+                header_include.write(line + '\n')
+        self.header = [line + '\n' for line in self.header]
+
+
+    def add_to_body(self):
+        '''
+            Compose new section.
+        '''
+        self.body += [section + '\n' for section in [self.section_header] + self.section_content]
 
 
     def write(self):
         '''
             Write out MD file
         '''
-        for section in [self.header, self.section_header, self.section_content]:
-            yield section
-        for line in self.figure_lines:
+        self.compose_header()
+        for line in self.header + self.body:
             yield line
+
 
 
 class Plot_bokeh(object):
@@ -106,8 +118,12 @@ class Plot_bokeh(object):
     def __init__(self, p, name, dir,
                  png_file=False, title=False,
                  plot_width=450, plot_height=450,
-                 h=4.5, w=4.5, from_png=False):
+                 h=4.5, w=4.5, from_png=False,
+                 bokeh=True):
         self.p = p
+        self.bokeh = bokeh
+        if self.bokeh:
+            self.script, self.div = components(self.p)
         self.name = name
         self.dir = dir
         self.png_file = png_file
@@ -162,27 +178,79 @@ class Plot_bokeh(object):
         self.p = static_plot
 
 
+def make_columns(texts):
+    '''
+        Put each string in a column.
+    '''
+    line = [':::::::::::::: {.columns}', '::: {.column width="40%"}']
+    line += [texts[0]]
+    line += [':::', '::: {.column width="60%"}']
+    line += [texts[1]]
+    line += [':::', '::::::::::::::']
+    return '\n'.join(line) + '\n\n'
+
+#def make_columns(texts):
+#    '''
+#        Put each string in a column.
+#        '''
+#    line = ['<div class="columns">', '<div class="column">']
+#    line += [texts[0]]
+#    line += ['</div>', '<div class="column">']
+#    line += [texts[1]]
+#    line += ['</div>', '</div>']
+#    return '\n'.join(line) + '\n\n'
+
+#def make_files(results, appendix=False):
+#    plot = figure()
+#    plot.circle([1,2], [3,4])
+#    p = gridplot([[plot]], sizing_mode="stretch_both")
+#    baf_position = Plot_bokeh(p, name='baf_position',
+#                              dir=results.out_dir)
+#    with open(results.out_md, 'w') as report:
+#        section_content = ''.join(['The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline relies on [BWA-MEM](https://arxiv.org/abs/1303.3997) when aligning to the GRCh38 genome. Several callers are run on the resulting alignments. \n\n'])
+#        md_content = Md(report=report,
+#                        header='NYGC Somatic Report ' + results.sample_id,
+#                        section_header='Overview',
+#                        section_content=section_content,
+#                        figures = None)
+#        #  =======================
+#        #  Section (try 1 newline) try this next   ~
+#        #  =======================
+#        section_content = '\n\nNYGC filtered\n: variants that were passed by at least one caller and then filtered by the NYGC because they overlap "Panel of Normal" sites or because they are common germline variants\n\nAll somatic\n: variants that were not filtered by at least one caller and not NYGC filtered (filters=PASS).\n\nHigh Confidence\n: \n\n* SNVS/Indels: "All somatic" calls that are called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs:  "All Somatic" calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n* Report excludes variants <500bp for SVs.\n\n'
+#        md_content.update_doc(section_header='Key',
+#                              section_content=section_content,
+#                              figures=[(baf_position.script, baf_position.div)])
+#        #  =======================
+#        #  Write file
+#        #  =======================
+#        for line in md_content.write():
+#            md_content.report.write(line)
+
+
 def make_files(results, appendix=False):
     '''
         Print out plots made for report.
         Removed :
         severe\n: indicates the variant is High Confidence and has on or more of the following anotations\n\n* VariantEffectPredictor(VEP) predicts impact as "HIGH"\n\n* VEP annotates Clinical Significance as "pathogenic" or "likely_pathogenic"\n\n* SIFT prediction for the variant is "deleterious"\n\n* FATHMM SOMATIC annotation for the variant is "CANCER".\n\n
     '''
+    sizing_mode = results.sizing_mode
     legend = Plot_bokeh(results.p_legend, name='legend',
                         dir=results.out_dir)
-#    if appendix:
     log.info('PLOTTING: appendix')
+    #  ===============================
+    #  make general plots
+    #  ===============================
     if results.tumor_only:
         if results.library == 'WGS':
             if results.internal:
-                p = gridplot([[results.link_p_translocation],
-                              [results.link_p_head_to_head],
-                              [results.link_p_tandem_dup],
-                              [results.link_p_deletion],
-                              [results.link_cnv],
-                              [results.link_p_widgetbox],
-                              [results.link_p_vaf],
-                              [results.link_p_dist]])
+                p = layout([[results.link_p_translocation],
+                            [results.link_p_head_to_head],
+                            [results.link_p_tandem_dup],
+                            [results.link_p_deletion],
+                            [results.link_cnv],
+                            [results.link_p_widgetbox],
+                            [results.link_p_vaf],
+                            [results.link_p_dist]], sizing_mode=sizing_mode)
             else:
                 p = gridplot([[results.link_p_translocation],
                               [results.link_p_head_to_head],
@@ -190,17 +258,17 @@ def make_files(results, appendix=False):
                               [results.link_p_deletion],
                               [results.link_cnv],
                               [results.link_p_vaf],
-                              [results.link_p_dist]])
+                              [results.link_p_dist]], sizing_mode=sizing_mode)
         else:
             if results.internal:
                 p = gridplot([[results.link_cnv],
                               [results.link_p_widgetbox],
                               [results.link_p_vaf],
-                              [results.link_p_dist]])
+                              [results.link_p_dist]], sizing_mode=sizing_mode)
             else:
                 p = gridplot([[results.link_cnv],
                               [results.link_p_vaf],
-                              [results.link_p_dist]])
+                              [results.link_p_dist]], sizing_mode=sizing_mode)
     else:
         if results.library == 'WGS':
             if results.internal:
@@ -213,7 +281,7 @@ def make_files(results, appendix=False):
                               [results.link_p_baf],
                               [results.link_p_widgetbox],
                               [results.link_p_vaf],
-                              [results.link_p_dist]])
+                              [results.link_p_dist]], sizing_mode=sizing_mode)
             else:
                 p = gridplot([[results.link_p_translocation],
                               [results.link_p_head_to_head],
@@ -222,7 +290,7 @@ def make_files(results, appendix=False):
                               [results.link_cnv],
                               [results.link_p_baf],
                               [results.link_p_vaf],
-                              [results.link_p_dist]])
+                              [results.link_p_dist]], sizing_mode=sizing_mode)
         else:
             if results.internal:
                 p = gridplot([[results.link_cnv],
@@ -230,12 +298,12 @@ def make_files(results, appendix=False):
                               [results.link_p_baf],
                               [results.link_p_widgetbox],
                               [results.link_p_vaf],
-                              [results.link_p_dist]])
+                              [results.link_p_dist]], sizing_mode=sizing_mode)
             else:
                 p = gridplot([[results.link_cnv],
                               [results.link_p_baf],
                               [results.link_p_vaf],
-                              [results.link_p_dist]])
+                              [results.link_p_dist]], sizing_mode=sizing_mode)
     variants_all_plots = Plot_bokeh(p, name='variants_all_plots',
                                   dir=results.out_dir)
     results.plot_vaf_baf(linked=False, internal=True)
@@ -245,17 +313,22 @@ def make_files(results, appendix=False):
     results.plot_p_dist(linked=False)
     results.plot_vafs_by_tool(internal=results.internal)
     results.plot_vaf_vaf_plots(internal=results.internal)
-#    else:
-    p = gridplot([[results.p_small_upset, results.p_upset_small_table]])
+    # make upsets
+    p = gridplot([[results.p_small_upset, results.p_upset_small_table]],
+                 sizing_mode=sizing_mode)
     small_upset = Plot_bokeh(p=p, name='upset_small_var',
                              dir=results.out_dir,
                              title='SNV and MNV upset plot')
-    p = gridplot([[results.p_large_upset, results.p_upset_large_table]])
+    p = gridplot([[results.p_large_upset, results.p_upset_large_table]],
+                 sizing_mode=sizing_mode)
     large_upset = Plot_bokeh(p=p, name='upset_large_var',
                           dir=results.out_dir,
                           title='INDEL and COMPLEX variant upset plot')
     if results.library == 'WGS':
-        p = gridplot([[results.p_sv_upset, results.p_upset_sv_table]])
+        p_table = gridplot([[results.p_upset_sv_table],
+                            [results.p_upset_cnv_table]])
+        p = gridplot([[results.p_sv_upset, p_table]],
+                     sizing_mode=sizing_mode)
         sv_upset = Plot_bokeh(p=p, name='upset_sv_var',
                               dir=results.out_dir,
                               title='SV upset plot')
@@ -263,38 +336,48 @@ def make_files(results, appendix=False):
         p = gridplot([[results.p_translocation],
                       [results.p_head_to_head],
                       [results.p_tandem_dup],
-                      [results.p_deletion]])
+                      [results.p_deletion]],
+                     sizing_mode=sizing_mode)
         sv_position = Plot_bokeh(p, name='sv_position',
                                  dir=results.out_dir)
-    else:
-        log.info('PLOTTING: individual views')
-    cgc_table = Plot_bokeh(results.p_cgc_table, name='cgc_table',
-                           dir=results.out_dir)
-    if results.severe:
-        severe_table = Plot_bokeh(results.p_severe_table, name='severe_table',
+    log.info('PLOTTING: individual views') # fixed size
+    high_cgc_table = Plot_bokeh(gridplot([[results.p_high_cgc_table]]),
+                               name='high_cgc_table',
+                               dir=results.out_dir)
+    mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_table]]),
+                               name='mod_cgc_table',
+                               dir=results.out_dir)
+    if results.severe: # fixed size
+        severe_table = Plot_bokeh(gridplot([[results.p_severe_table]]),
+                                  name='severe_table',
                                   dir=results.out_dir)
-    p = gridplot([[results.cnv]])
-    cnv_position = Plot_bokeh(p, name='cnv_position',
-                            dir=results.out_dir)
+    # BAF
     if not results.tumor_only:
         if results.internal:
             p = gridplot([[results.baf_widgetbox],
-                          [results.p_baf]])
+                          [results.p_baf]],
+                         sizing_mode=sizing_mode)
         else:
-            p = gridplot([[results.p_baf]])
+            p = gridplot([[results.p_baf]],
+                         sizing_mode=sizing_mode)
         baf_position = Plot_bokeh(p, name='baf_position',
                                 dir=results.out_dir)
+    # Distance to last
     p = gridplot([[results.p_dist]])
     snv_density = Plot_bokeh(p, name='snv_density',
                             dir=results.out_dir)
     if results.internal:
         p = gridplot([[results.p_widgetbox],
-                      [results.p_vaf]])
+                      [results.p_vaf]],
+                     sizing_mode=sizing_mode)
     else:
-        p = gridplot([[results.p_vaf]])
+        p = gridplot([[results.p_vaf]],
+                     sizing_mode=sizing_mode)
+    # Var by position
     vaf_position = Plot_bokeh(p, name='vaf_position',
                              dir=results.out_dir)
-    p2 = gridplot([[results.p_vafs_by_tool]])
+    p2 = gridplot([[results.p_vafs_by_tool]],
+                  sizing_mode=sizing_mode)
     caller_agreement = Plot_bokeh(p2, name='caller_agreement',
                                   dir=results.out_dir)
     evidence_in_normal = Plot_bokeh(results.vaf_vaf_plots, name='evidence_in_normal',
@@ -302,135 +385,131 @@ def make_files(results, appendix=False):
     evidence_in_normal_pass = Plot_bokeh(results.vaf_vaf_plots_pass,
                                          name='evidence_in_normal_high',
                                          dir=results.out_dir)
-    cnv = Plot_bokeh(results.cnv,
-                  name='cnv',
-                  dir=results.out_dir)
-    if not appendix:
-        log.info('PLOTTING: make report')
-        out_md = results.out_dir + results.report_name
-        with open(results.out_md, 'w') as report:
-            section_content = 'The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline relies on [BWA-MEM](https://arxiv.org/abs/1303.3997) when aligning to the GRCh38 genome. Several callers are run on the resulting alignments.\n\nReport details\n\nAnalyst\n: ' + results.analyst + '\n\nProject\n: ' + results.project_name + '\n\nSample\n: ' + results.sample_id + '\n\nLibrary\n: ' + results.library + '\n\n'
-            md_content = Md(report=report,
-                            doc_top=True,
-                            header='NYGC Annotated Somatic Variant Report',
-                            section_header='Overview',
-                            section_content=section_content,
-                            figures = None)
-            #  =======================
-            #  Section (try 1 newline) try this next   ~
-            #  =======================
-            section_content = 'Report definitions\n\nAll somatic\n: variants that were not filtered by any caller or filtered because they overlap NYGC "Panel of Normal" sites or because they are common germline variants (filters=PASS)\n\nHigh Confidence\n: "All somatic" calls that are called by two or more tools or called by one caller and one or more supporting caller\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n\n'
-            md_content = Md(report=report,
-                            doc_top=False,
-                            header=None,
-                            section_header='Report key',
-                            section_content=section_content,
-                            figures=[legend.html_file])
+    # CNV
+    cnv = Plot_bokeh(gridplot([[results.cnv]],
+                              sizing_mode=sizing_mode),
+                      name='cnv',
+                      dir=results.out_dir)
+    with open(results.out_md, 'w') as report:
+        basic_info = ''.join(['\n\nSample\n: ' + results.sample_id +
+                      '\n\nProject\n: ' + results.project_name +
+                      '\n\nReference\n: ' + results.VEP_version +
+                      '\n\nLibrary\n: ' + results.library])
+        basic_info_cont = ''.join(['\n\nPlatform\n: ' + results.platform +
+                                 '\n\nAnalyst\n: ' + results.analyst +
+                                 '\n\nPipeline\n: NYGC Somatic Pipeline v' + results.pipeline_version + '\n\n'])
+#            basic = make_columns([basic_info, basic_info_cont])
+        section_content = ''.join(['The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline relies on [BWA-MEM](https://arxiv.org/abs/1303.3997) when aligning to the GRCh38 genome. Several callers are run on the resulting alignments. \n\n', basic_info, basic_info_cont])
+
+#                                       \n\nSample\n: ' + results.sample_id +
+#                '\n\nProject\n: ' + results.project_name +
+#                '\n\nReference\n: ' + results.VEP_version +
+#                '\n\nLibrary\n: ' + results.library +
+#                '\n\nPlatform\n: ' + results.platform +
+#                '\n\nAnalyst\n: ' + results.analyst +
+#                '\n\nPipeline\n: NYGC Somatic Pipeline v' + results.pipeline_version + '\n\n'])
+        if results.internal:
+            print('results.header_supplemental_file', results.header_supplemental_file)
+            header_file = results.header_supplemental_file
+        else:
+            header_file = results.header_file
+        md_content = Md(report=report,
+                        header_file=results.header_file,
+                        header='NYGC Somatic Report ' + results.sample_id,
+                        section_header='Overview',
+                        section_content=section_content,
+                        figures = None)
+        #  =======================
+        #  Section (try 1 newline) try this next   ~
+        #  =======================
+        section_content = '\n\nNYGC filtered\n: variants that were passed by at least one caller and then filtered by the NYGC because they overlap "Panel of Normal" sites or because they are common germline variants\n\nAll somatic\n: variants that were not filtered by at least one caller and not NYGC filtered (filters=PASS).\n\nHigh Confidence\n: \n\n* SNVS/Indels: "All somatic" calls that are called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs:  "All Somatic" calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n* Report excludes variants <500bp for SVs.\n\n'
+        md_content.update_doc(section_header='Key',
+                              section_content=section_content,
+                              figures=[(legend.script, legend.div)])
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = '''Agreement between callers in Upset plot. Plot shows all SNV and MNV calls from Mutect2, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue. <b>Note that Lancet is only run in the exonic regions of the genome. Lancet is also run to confirm non-exonic variants that were only called by one caller.</b>\n\n'''
+        md_content.update_doc(section_header='Caller agreement: SNVs, MNVs',
+                              section_content=section_content,
+                              figures=[(small_upset.script, small_upset.div)])
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = '''Agreement between callers in Upset plot. Plot shows all INDELs and COMPLEX called by Mutect2, Svaba, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue. <b>Note that Lancet is only run in the exonic regions of the genome. Lancet is also run to confirm non-exonic variants that were only called by one caller.</b>\n\n'''
+        md_content.update_doc(section_header='Caller agreement: INDELs and COMPLEX',
+                              section_content=section_content,
+                              figures=[(large_upset.script, large_upset.div)])
+        #  =======================
+        #  Section
+        #  =======================
+        if results.library == 'WGS':
+            section_content = '''Agreement between callers in Upset plot. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue. Plot shows all SVs called by  Manta, Svaba, Lumpy.\n\n'''
+            md_content.update_doc(section_header='Caller agreement: SVs',
+                                  section_content=section_content,
+                                  figures=[(sv_upset.script, sv_upset.div)])
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = 'Agreement between callers. Diagram shows all High Confidence SNV calls. High Confidence calls are shown in dark blue. All Somatic calls are shown in medium blue.'
+        md_content.update_doc(section_header='Caller VAF',
+                              section_content=section_content,
+                              figures=[(caller_agreement.script, caller_agreement.div)])
+        if results.internal:
             #  =======================
             #  Section
             #  =======================
-            section_content = '''Agreement between callers in Upset plot. Plot shows all SNV and MNV calls from Mutect2, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue. <b>Note that Lancet is only run in the exonic regions of the genome. Lancet is also run to confirm non-exonic variants that were only called by one caller.</b>\n\n'''
-            md_content = Md(report=report,
-                            doc_top=False,
-                            header=None,
-                            section_header='Caller agreement: SNVs, MNVs',
-                            section_content=section_content,
-                            figures=[small_upset.html_file])
-            #  =======================
-            #  Section
-            #  =======================
-            section_content = '''Agreement between callers in Upset plot. Plot shows all INDELs and COMPLEX called by Mutect2, Svaba, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue. <b>Note that Lancet is only run in the exonic regions of the genome. Lancet is also run to confirm non-exonic variants that were only called by one caller.</b>\n\n'''
-            md_content = Md(report=report,
-                            doc_top=False,
-                            header=None,
-                            section_header='Caller agreement: INDELs and COMPLEX',
-                            section_content=section_content,
-                            figures=[large_upset.html_file])
-            #  =======================
-            #  Section
-            #  =======================
-            if results.library == 'WGS':
-                section_content = '''Agreement between callers in Upset plot. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue. Plot shows all SVs called by  Manta, Svaba, Lumpy.\n\n'''
-                md_content = Md(report=report,
-                                doc_top=False,
-                                header=None,
-                                section_header='Caller agreement: SVs',
-                                section_content=section_content,
-                                figures=[sv_upset.html_file])
-            #  =======================
-            #  Section
-            #  =======================
-            section_content = 'Agreement between callers. Diagram shows all High Confidence SNV calls. High Confidence calls are shown in dark blue. All Somatic calls are shown in medium blue.'
-            md_content = Md(report=report,
-                            doc_top=False,
-                            header=None,
-                            section_header='Caller VAF',
-                            section_content=section_content,
-                            figures=[caller_agreement.html_file])
-            if results.internal:
-                #  =======================
-                #  Section
-                #  =======================
-                section_content = 'Evidence of tumor call in normal sample. Diagram shows all passing SNV calls. Calls in genes listed in the CancerGeneCensus and/or calls classified as severe are shown if they are SNV calls made by the current tool...'
-                md_content = Md(report=report,
-                                doc_top=False,
-                                header=None,
-                                section_header='Evidence in Normal',
-                                section_content=section_content,
-                                figures=[evidence_in_normal.html_file])
-            #  =======================
-            #  CGC Tables
-            #  =======================
-            section_content = '''CancerGeneCensus Tier 1 high confidence calls with HIGH or MODERATE impact.\n'''
-            md_content = Md(report=report,
-                            doc_top=False,
-                            header=None,
-                            section_header='CancerGeneCensus table',
-                            section_content=section_content,
-                            figures=[cgc_table.html_file])
-            #  =======================
-            #  Severe Tables
-            #  =======================
-            if results.severe:
-                section_content = '''Variants or variants in genes annotated as potentially
-                    significant in cancer.\n'''
-                md_content = Md(report=report,
-                                doc_top=False,
-                                header=None,
-                                section_header='Relevant annotations table',
-                                section_content=section_content,
-                                figures=[severe_table.html_file])
-#            #  =======================
-#            #  Main linked Section
-#            #  =======================
-            section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 4 and < -4 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) plot\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
-            md_content = Md(report=report,
-                            doc_top=False,
-                            header=None,
-                            section_header='Variants by position',
-                            section_content=section_content,
-                            figures=[variants_all_plots.html_file])
+            section_content = 'Evidence of tumor call in normal sample. Diagram shows all passing SNV calls. Calls in genes listed in the CancerGeneCensus and/or calls classified as severe are shown if they are SNV calls made by the current tool...'
+            md_content.update_doc(section_header='Evidence in Normal',
+                                  section_content=section_content,
+                                  figures=[(evidence_in_normal.script, evidence_in_normal.div)])
+        #  =======================
+        #  Main linked Section
+        #  =======================
+        section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 4 and < -4 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) plot\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
+        md_content.update_doc(section_header='Variants by position',
+                              section_content=section_content,
+                              figures=[(variants_all_plots.script, variants_all_plots.div)])
 #            #  =======================
 #            #  Circos diagram
 #            #  =======================
 #            section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 4 and < -4 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) plot\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
 #            md_content = Md(report=report,
-#                            doc_top=False,
 #                            header=None,
 #                            plotly=True,
 #                            section_header='Circos plot',
 #                            section_content=section_content,
 #                            figures=[results.circos_plot])
-
-    else:
-        log.info('PLOTTING: make report supplemental')
-#        out_md = results.out_dir + results.report_supplemental_name
-        with open(results.out_md, 'w') as report:
+        #  =======================
+        #  HIGH CGC Tables
+        #  =======================
+        section_content = '''CancerGeneCensus Tier 1 high confidence calls with HIGH impact.\n'''
+        md_content.update_doc(section_header='CancerGeneCensus: HIGH',
+                                      section_content=section_content,
+                                      figures=[(high_cgc_table.script, high_cgc_table.div)])
+        #  =======================
+        #  MODERATE CGC Tables
+        #  =======================
+        section_content = '''CancerGeneCensus Tier 1 high confidence calls with MODERATE impact.\n'''
+        md_content.update_doc(section_header='CancerGeneCensus: MODERATE',
+                                    section_content=section_content,
+                                    figures=[(mod_cgc_table.script, mod_cgc_table.div)])
+        #  =======================
+        #  Severe Tables
+        #  =======================
+        if results.severe:
+            section_content = '''Variants or variants in genes annotated as potentially
+                significant in cancer.\n'''
+            md_content.update_doc(section_header='Relevant annotations table',
+                                  section_content=section_content,
+                                  figures=[(severe_table.script, severe_table.div)])
+        if appendix:
+            log.info('PLOTTING: make report supplemental')
+    #        out_md = results.out_dir + results.report_supplemental_name
             section_content = '''The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline relies on [BWA-MEM](https://arxiv.org/abs/1303.3997) when aligning to the GRCh38 genome. Several callers are run on the resulting alignments.
         
                 '''
             md_content = Md(report=report,
-                            doc_top=True,
                             header='NYGC Annotated Somatic Supplemental Report',
                             section_header='Overview',
                             section_content=section_content,
@@ -440,7 +519,6 @@ def make_files(results, appendix=False):
             #  =======================
             section_content = 'Joined plots shared x-axis. Calls in genes listed in the CancerGeneCensus and/or calls classified as severe are shown if they are SNV or MNV calls made by the current tool. These CGC and severe calls are shown even if not in the HighConfidence or PASS categories...\n\n'
             md_content = Md(report=report,
-                            doc_top=False,
                             header=None,
     #                        default='hide',
                             section_header='Appendix A: Joined plots',
@@ -451,10 +529,14 @@ def make_files(results, appendix=False):
             #  =======================
             section_content = 'Caller and annotation versions...\n\n'
             md_content = Md(report=report,
-                            doc_top=False,
                             header=None,
                             #                        default='hide',
                             section_header='Appendix B: version info',
                             section_content=section_content,
                             figures=[])
+        #  =======================
+        #  Write file
+        #  =======================
+        for line in md_content.write():
+            md_content.report.write(line)
 
