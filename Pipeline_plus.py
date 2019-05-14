@@ -341,36 +341,37 @@ def run_pipeline(info):
     pipeline_steps = info.pipeline_steps
     prior_segements = ['prep_flowcell', 'merge', 'dna_qc']
     for pair_name in set(info.pair_names):
-        info.pipe_name = 'haplotypecaller'
-        info.cores = 1
-        info.h_vmem = '32G'
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                             filenamer=haplotypecaller,
-                                             prior_segements=prior_segements,
-                                             sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
-        info.pipe_name = 'baf'
-        info.cores = 1
-        info.h_vmem = '24G'
-        prior_run_steps = prior_segements + ['haplotypecaller']
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                             filenamer=baf,
-                                             prior_segements=prior_run_steps,
-                                             sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
-        # temp swap of templates for v6 annotation
-        json_templates_file = info.json_templates_file
-        info.json_templates_file = 'config/PipelineSNV_beta.json'
-        info.pipe_name = 'annotate_hap'
-        info.cores = 2
-        info.h_vmem = '32G'
-        prior_run_steps = prior_segements + ['haplotypecaller']
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_hap',
-                                          filenamer=annotate_hap,
-                                          prior_segements=prior_run_steps,
-                                          sample=pair_name,
-                                          pipeline_steps=pipeline_steps)
-        info.json_templates_file = json_templates_file
+        if info.genome_templates[info.reference]['organism'] == 'Human':
+            info.pipe_name = 'haplotypecaller'
+            info.cores = 1
+            info.h_vmem = '32G'
+            pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                                 filenamer=haplotypecaller,
+                                                 prior_segements=prior_segements,
+                                                 sample=pair_name,
+                                                 pipeline_steps=pipeline_steps)
+            info.pipe_name = 'baf'
+            info.cores = 1
+            info.h_vmem = '24G'
+            prior_run_steps = prior_segements + ['haplotypecaller']
+            pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                                 filenamer=baf,
+                                                 prior_segements=prior_run_steps,
+                                                 sample=pair_name,
+                                                 pipeline_steps=pipeline_steps)
+            # temp swap of templates for v6 annotation
+            json_templates_file = info.json_templates_file
+            info.json_templates_file = 'config/PipelineSNV_beta.json'
+            info.pipe_name = 'annotate_hap'
+            info.cores = 2
+            info.h_vmem = '32G'
+            prior_run_steps = prior_segements + ['haplotypecaller']
+            pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_hap',
+                                              filenamer=annotate_hap,
+                                              prior_segements=prior_run_steps,
+                                              sample=pair_name,
+                                              pipeline_steps=pipeline_steps)
+            info.json_templates_file = json_templates_file
     info.pipeline_steps = pipeline_steps
     return info
 
