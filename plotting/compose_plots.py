@@ -50,6 +50,8 @@ class Md(object):
         self.header = ['%' + header]
 #        self.header.append('<title>NYGC Report ' + '</title>')
         self.bokeh_version = bokeh.__version__
+        # '<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.1/css/bootstrap.min.css">',
+        new = ['<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>']
         self.header_includes = ['<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-' + self.bokeh_version + '.min.css" type="text/css" />',
                                 '<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-widgets-' + self.bokeh_version + '.min.css" type="text/css" />',
                                 '<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-tables-' + self.bokeh_version + '.min.css" type="text/css">',
@@ -57,17 +59,22 @@ class Md(object):
                                 '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-api-' + self.bokeh_version + '.min.js"></script>',
                                 '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-widgets-' + self.bokeh_version + '.min.js"></script>',
                                 '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-tables-' + self.bokeh_version + '.min.js"></script>']
+        self.header_includes = new + list(self.header_includes)
 #            self.header += '![NYGC]("/Users/jshelton/Desktop/bokeh_report/draft/NYGC_Logo.png")\n'
         self.report = report
         # start doc
+        self.start_header()
+        for line in self.header:
+            self.report.write(line)
         self.body = []
         self.update_doc(section_header, section_content, figures)
     
         
-    def update_doc(self, section_header, section_content, figures):
+    def update_doc(self, section_header, section_content, figures, plotly=False):
         '''
             Add a new section
         '''
+        print('ADDING... ' + section_header)
         self.section_header = '\n### ' + section_header # level 3 headers
         self.section_content = section_content
         if self.default == 'show':
@@ -80,14 +87,16 @@ class Md(object):
             self.figures = figures
         for script, div in self.figures:
             self.section_content.append(div)
-            self.header_includes.append(script)
+            self.add_to_header(script)
         self.section_content.append('</details>')
-        self.add_to_body()
+        for line in self.add_to_body():
+            self.report.write(line)
 
 
-    def compose_header(self):
+    def start_header(self):
         '''
             Compose start of header for reports.
+            Also prep MD header.
         '''
         with open(self.header_file, 'w') as header_include:
             for line in self.header_includes:
@@ -95,18 +104,26 @@ class Md(object):
         self.header = [line + '\n' for line in self.header]
 
 
+    def add_to_header(self, header_include_line):
+        '''
+            Add to header for reports.
+        '''
+        with open(self.header_file, 'a') as header_include:
+            header_include.write(header_include_line + '\n')
+
+
     def add_to_body(self):
         '''
             Compose new section.
         '''
-        self.body += [section + '\n' for section in [self.section_header] + self.section_content]
+        return [section + '\n' for section in [self.section_header] + self.section_content]
 
 
     def write(self):
         '''
             Write out MD file
         '''
-        self.compose_header()
+        print('Writing...')
         for line in self.header + self.body:
             yield line
 
@@ -399,7 +416,7 @@ def make_files(results, appendix=False):
                                  '\n\nAnalyst\n: ' + results.analyst +
                                  '\n\nPipeline\n: NYGC Somatic Pipeline v' + results.pipeline_version + '\n\n'])
 #            basic = make_columns([basic_info, basic_info_cont])
-        section_content = ''.join(['The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline relies on [BWA-MEM](https://arxiv.org/abs/1303.3997) when aligning to the GRCh38 genome. Several callers are run on the resulting alignments. \n\n', basic_info, basic_info_cont])
+        section_content = ''.join(['The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline details are described in the methods section of ["Deep sequencing of 3 cancer cell lines on 2 sequencing platforms"](https://arxiv.org/abs/1303.3997).\n\n', basic_info, basic_info_cont])
 
 #                                       \n\nSample\n: ' + results.sample_id +
 #                '\n\nProject\n: ' + results.project_name +
@@ -414,7 +431,7 @@ def make_files(results, appendix=False):
         else:
             header_file = results.header_file
         md_content = Md(report=report,
-                        header_file=results.header_file,
+                        header_file=header_file,
                         header='NYGC Somatic Report ' + results.sample_id,
                         section_header='Overview',
                         section_content=section_content,
@@ -425,7 +442,7 @@ def make_files(results, appendix=False):
         section_content = '\n\nNYGC filtered\n: variants that were passed by at least one caller and then filtered by the NYGC because they overlap "Panel of Normal" sites or because they are common germline variants\n\nAll somatic\n: variants that were not filtered by at least one caller and not NYGC filtered (filters=PASS).\n\nHigh Confidence\n: \n\n* SNVS/Indels: "All somatic" calls that are called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs:  "All Somatic" calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n* Report excludes variants <500bp for SVs.\n\n'
         md_content.update_doc(section_header='Key',
                               section_content=section_content,
-                              figures=[(legend.script, legend.div)])
+                              figures=None)
         #  =======================
         #  Section
         #  =======================
@@ -470,16 +487,15 @@ def make_files(results, appendix=False):
         md_content.update_doc(section_header='Variants by position',
                               section_content=section_content,
                               figures=[(variants_all_plots.script, variants_all_plots.div)])
-#            #  =======================
-#            #  Circos diagram
-#            #  =======================
-#            section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 4 and < -4 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) plot\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
-#            md_content = Md(report=report,
-#                            header=None,
-#                            plotly=True,
-#                            section_header='Circos plot',
-#                            section_content=section_content,
-#                            figures=[results.circos_plot])
+        if results.library == 'WGS':
+            #  =======================
+            #  Circos diagram
+            #  =======================
+            section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 4 and < -4 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) plot\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
+            md_content.update_doc(section_header='Circos plot',
+                                  section_content=section_content,
+                                  figures=[(results.circos_script, results.circos_div)],
+                                  plotly=True)
         #  =======================
         #  HIGH CGC Tables
         #  =======================
