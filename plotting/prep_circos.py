@@ -338,28 +338,28 @@ class Prep(object):
 #        self.ideograms += self.ideo.plot_key()
         self.ideograms += self.ideo.plot_chroms()
 
-        log.info('adding bands to chrom ideogram...')
-        for row in self.ideo.band_data.iterrows():
-            chrom = row[1].dash_parent_chr.replace('hs', '')
-            if not chrom in ['Y', 'chrY']:
-                start = row[1].START - (row[1].START * self.ideo.gap_percent)
-                start = self.ideo.cumulative_pos_dict[chrom] + start
-                end = row[1].END - (row[1].END * self.ideo.gap_percent)
-                end = self.ideo.cumulative_pos_dict[chrom] + end
-                ideo_band_starts = circos.loc_on_unit_circle([start], self.ideo.genome_length)
-                ideo_band_ends = circos.loc_on_unit_circle([end], self.ideo.genome_length)
-                ideograms, self.layout = circos.make_ring([[ideo_band_starts[0],
-                                                            ideo_band_ends[0]]],
-                                                          [self.ideo.band_colors[row[1].COLOR]],
-                                                          self.layout,
-                                                          self.ideo.genome_length,
-                                                          width=0.25,
-                                                          #                                width=0.025,
-                                                          arc_start=self.ideo.chrom_range[0],
-                                                          arc_end=self.ideo.chrom_range[1],
-                                                          hover=False,
-                                                          clockwise=self.clockwise)
-                self.ideograms += ideograms
+#        log.info('adding bands to chrom ideogram...')
+#        for row in self.ideo.band_data.iterrows():
+#            chrom = row[1].dash_parent_chr.replace('hs', '')
+#            if not chrom in ['Y', 'chrY']:
+#                start = row[1].START - (row[1].START * self.ideo.gap_percent)
+#                start = self.ideo.cumulative_pos_dict[chrom] + start
+#                end = row[1].END - (row[1].END * self.ideo.gap_percent)
+#                end = self.ideo.cumulative_pos_dict[chrom] + end
+#                ideo_band_starts = circos.loc_on_unit_circle([start], self.ideo.genome_length)
+#                ideo_band_ends = circos.loc_on_unit_circle([end], self.ideo.genome_length)
+#                ideograms, self.layout = circos.make_ring([[ideo_band_starts[0],
+#                                                            ideo_band_ends[0]]],
+#                                                          [self.ideo.band_colors[row[1].COLOR]],
+#                                                          self.layout,
+#                                                          self.ideo.genome_length,
+#                                                          width=0.25,
+#                                                          #                                width=0.025,
+#                                                          arc_start=self.ideo.chrom_range[0],
+#                                                          arc_end=self.ideo.chrom_range[1],
+#                                                          hover=False,
+#                                                          clockwise=self.clockwise)
+#                self.ideograms += ideograms
         layers = self.ideograms # remove
         return layers, self.layout, self.ideo
 

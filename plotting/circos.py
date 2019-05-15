@@ -309,12 +309,19 @@ class Ideo_values(object):
         return fig
     
     
-    def create_file(self, fig, filename):
+    def create_html(self, fig):
         '''
-            Save figure to standalone html file
+            Get div for fig
         '''
-        po.plot(fig, filename=filename, auto_open=False)
-        return filename
+#        po.plot(fig, filename=filename, auto_open=False)
+        circos_div = po.plot(fig,
+                             include_plotlyjs=False,
+                             output_type='div',
+                             auto_open=False)
+        div_list = circos_div.split('</div>')
+        div = '\n' + div_list[0].strip() + '</div>'
+        script = div_list[1]
+        return script, div
     
     
     def plot_key(self):

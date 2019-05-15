@@ -411,10 +411,7 @@ class Prep(object):
         layers, layout, ideo = circos.plot_circos()
         log.info('PLOTTING CIRCOS: circos diagram...')
         fig = ideo.create_fig(layers, layout=layout)
-        self.circos_plot = ideo.create_file(fig, filename=circos.circos_plot_file)
-
-
-
+        self.circos_script, self.circos_div = ideo.create_html(fig)
 
 
 
