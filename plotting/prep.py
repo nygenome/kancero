@@ -7,6 +7,95 @@ print(pysam.__version__)
 
 
 #  =================================
+#  consequences to class (MAF-like) Processing
+#  =================================
+
+def set_frame_shift(type):
+    '''
+        Set the variant classification based on whether the variant is
+        an insertion or a deletion.
+    '''
+    if type == 'DEL':
+        variant_classification = 'Frame_Shift_Del'
+    elif type == 'INS':
+        variant_classification = 'Frame_Shift_Ins'
+    else:
+        variant_classification = False
+    return variant_classification
+
+
+def set_protein_altering(type, ref, alt):
+    '''
+        Set the variant classification based on whether the variant is
+        an insertion or a deletion.
+    '''
+    inframe = False
+    if abs(len(ref) - len(alt)) % 3 == 0:
+        inframe = True
+    if inframe:
+        if type == 'DEL':
+            variant_classification = 'In_Frame_Del'
+        elif type == 'INS':
+            variant_classification = 'In_Frame_Ins'
+        else:
+            variant_classification = False
+    else:
+        if type == 'DEL':
+            variant_classification = 'Frame_Shift_Del'
+        elif type == 'INS':
+            variant_classification = 'Frame_Shift_Ins'
+        else:
+            variant_classification = False
+    return variant_classification
+
+
+def get_variant_classification(consequences, type, ref, alt):
+    '''
+        Convert VEP consequences to MAF variant_classification.
+    '''
+    consequences_to_class = {'intergenic_variant' : 'Silent',
+                                'upstream_gene_variant' : 'Silent',
+                                '5_prime_UTR_variant' : 'Silent',
+                                'splice_acceptor_variant' : 'Splice_Site',
+                                'splice_donor_variant' : 'Splice_Site',
+                                'splice_region_variant' : 'Splice_Site',
+                                'missense_variant' : 'Missense_Mutation',
+                                'synonymous_variant' : 'Silent',
+                                'frameshift_variant' : set_frame_shift(type),
+                                'protein_altering_variant' : set_protein_altering(type, ref, alt),
+                                'inframe_insertion' : 'In_Frame_Ins',
+                                'inframe_deletion' : 'In_Frame_Del',
+                                'stop_gained' : 'Nonsense_Mutation',
+                                'stop_retained_variant' : 'Silent',
+                                'stop_lost' : 'Nonstop_Mutation',
+                                'intron_variant' : 'Silent',
+                                '3_prime_UTR_variant' : 'Silent',
+                                'downstream_gene_variant' : 'Silent',
+                                'initiator_codon_variant' : 'Translation_Start_Site',
+                                'regulatory_region_variant' : 'Silent',
+                                'TF_binding_site_variant' : 'Silent',
+                                'mature_miRNA_variant' : 'RNA',
+                                'regulatory_region_ablation' : 'Silent',
+                                'regulatory_region_amplification' : 'Silent',
+                                'TFBS_ablation' : 'Silent',
+                                'TFBS_amplification' : 'Silent',
+                                'non_coding_transcript_variant' : 'Silent',
+                                'NMD_transcript_variant' : 'Silent',
+                                'incomplete_terminal_codon_variant' : 'Silent',
+                                'non_coding_transcript_exon_variant' : 'RNA',
+                                'transcript_ablation' : 'Splice_Site',
+                                'transcript_amplification' : 'Silent',
+                                'feature_elongation' : False,
+                                'feature_truncation' : False,
+                                'start_lost' : 'Translation_Start_Site',
+                                'start_retained_variant' : 'Silent',
+                                'coding_sequence_variant' : 'Missense_Mutation'
+                            }
+    variant_classifications = [consequences_to_class[consequences] for consequences in consequences.split('&') if consequences_to_class[consequences]]
+    return ','.join(set(variant_classifications))
+
+
+#  =================================
 #  Generic SV Breakpoint Processing
 #  =================================
 
@@ -963,12 +1052,19 @@ def clean_var_table(data_cgc, impact='HIGH'):
         cols = ['gene', 'HGVSp_short', 'variant_effect', 'cosmic', 'cosmic_count', 'vaf',
                 'polyphen', 'fathmm_somatic', 'sift']
     data_cgc['HGVSp_short'] = data_cgc.apply(lambda row : shorten_AA(row.HGVSp), axis=1)
-    data_cgc['cosmic'] = data_cgc.apply(lambda row : ','.join(row.cosmic.split('&')), axis=1).copy()
-    data_cgc['cosmic_count'] = data_cgc.apply(lambda row : ','.join(row.cosmic_count.split('&')), axis=1).copy()
+    i = 0 # lookup cosmic variant to find matching AA change
+    data_cgc['cosmic'] = data_cgc.apply(lambda row : row.cosmic.split('&')[i], axis=1).copy()
+    data_cgc['cosmic_count'] = data_cgc.apply(lambda row : row.cosmic_count.split('&')[i], axis=1).copy()
+    data_cgc['variant_effect'] = data_cgc.apply(lambda row : get_variant_classification(row.variant_effect,
+                                                                                        row.call_type,
+                                                                                        row.substitution.split('>')[0],
+                                                                                        row.substitution.split('>')[-1]),
+                                                axis=1).copy()
+#    data_cgc['variant_effect'] = data_cgc.apply(lambda row : convert_variant_effect(row.variant_effect), axis=1).copy()
     data_cgc = data_cgc[cols].copy()
     data_cgc['vaf'] = data_cgc.apply(lambda row : round(row.vaf, 1), axis=1).copy()
-    final_names = ['Gene', 'Protein change', 'Variant effect', 'Cosmic ID', 'Cosmic count', 'VAF',
-                          'PolyPhen', 'FATHMM_SOMATIC', 'SIFT']
+    final_names = ['Gene', 'Protein change', 'Variant classification', 'Cosmic ID', 'Cosmic count', 'VAF',
+                          'PolyPhen', 'FATHMM SOMATIC', 'SIFT']
     data_cgc.columns = final_names[0:len(data_cgc.columns)]
     return data_cgc
 
