@@ -27,6 +27,7 @@ class Prep(object):
         self.sizing_mode = "scale_both"
         self.sample_id = info['sample_id']
         self.normal = info['normal']
+        self.tumor = info['tumor']
         self.out_dir = info['out_dir']
         self.chroms = info['chroms']
         self.VEP_version = info['VEP_version']

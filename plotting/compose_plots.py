@@ -369,7 +369,8 @@ def make_files(results, appendix=False):
                       name='cnv',
                       dir=results.out_dir)
     with open(results.out_md, 'w') as report:
-        basic_info = ''.join(['\n\nSample\n: ' + results.sample_id +
+        basic_info = ''.join(['\n\nTumor\n: ' + results.tumor +
+                              '\n\nNormal\n: ' + results.normal +
                               '\n\nProject\n: ' + results.project_name])
 #        basic_info = ''.join(['\n\nSample\n: ' + results.sample_id +
 #                      '\n\nProject\n: ' + results.project_name +
