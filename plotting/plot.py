@@ -5,7 +5,7 @@ import pandas as pd
 from bokeh.plotting import figure, show
 from bokeh.layouts import gridplot
 # tools and view
-from bokeh.models import ColumnDataSource, FixedTicker, PrintfTickFormatter, HoverTool, BoxZoomTool
+from bokeh.models import ColumnDataSource, FixedTicker, PrintfTickFormatter, HoverTool, BoxZoomTool, ResetTool, TapTool
 from bokeh.models import CDSView, BooleanFilter
 # color
 from bokeh.palettes import Spectral6, Spectral7, Set2
@@ -39,7 +39,11 @@ from bokeh.layouts import column, row
 from bokeh.layouts import row, widgetbox
 from bokeh.models import CustomJS, Slider
 # tables
-from bokeh.io import export_png
+from bokeh.models.widgets import (DataTable, TableColumn,
+                                  StringFormatter, NumberFormatter, HTMLTemplateFormatter,
+                                  StringEditor, IntEditor, NumberEditor, SelectEditor)
+
+
 
 
 
@@ -244,7 +248,7 @@ def get_col_widths(table_data):
     '''
     col_widths = []
     for col in table_data.columns:
-       col_widths.append(max([len(str(cell)) for cell in list(table_data[col].unique()) + list(table_data.columns)]) * 4)
+       col_widths.append(max([len(str(cell)) for cell in list(table_data[col].unique()) + list(table_data.columns)]) * 3)
     total = sum(col_widths)
     col_widths = [wid/float(total) for wid in col_widths]
     columns = np.append(np.cumsum(np.array(col_widths)), 0)
@@ -254,7 +258,59 @@ def get_col_widths(table_data):
     return columns[:-1], col_mid[:-1]
 
 
-def make_table(table_data, headers=False):
+def bold(string):
+    '''
+        Bold text
+    '''
+    return '<b>' + string + '</b>'
+
+
+def make_table(table_data, headers=False, link=False,
+               width=1200, height=False):
+    '''
+        Make tables from dataframes
+    '''
+    table_data = table_data.reset_index(drop=True)
+    if not width:
+        width = len(table_data.columns) * 250
+    if not height:
+        height = 25 * len(table_data.index)
+    if link:
+        print('width, height', width, height)
+        print(table_data.head())
+        print(table_data.columns[0])
+    if headers:
+        table_data.columns = headers
+#    if not table_data.empty:
+#        table_data[table_data.columns[0]] = table_data.apply(lambda row: bold(str(row[table_data.columns[0]])), axis=1)
+    source = ColumnDataSource(table_data)
+    columns = []
+    for i, col in enumerate(table_data.columns):
+        if 'link' == col:
+            pass
+        elif link and link == col:
+            print('<a href="<%= link %>"><%= ' + col + ' %></a>')
+            columns.append(TableColumn(field=col, title=bold(col),
+                                       formatter=HTMLTemplateFormatter(template='<a href="<%= link %>"><%= ' + col + ' %></a>')))
+        elif i == 0:
+            columns.append(TableColumn(field=col, title=bold(col),
+                                       formatter=HTMLTemplateFormatter(template='<b><%= ' + col + ' %></b>')))
+        else:
+            columns.append(TableColumn(field=col, title=bold(col)))
+    data_table = DataTable(source=source, columns=columns,
+                           index_position=None,
+                           editable=False,
+                           reorderable=True,
+#                           fit_columns=True,
+                           scroll_to_selection=True,
+                           selectable=True,
+                           width=width,
+                           height=height)
+    return data_table
+                                   
+
+
+def make_key(table_data, headers=False):
     '''
         Make a table from a datframe.
     '''
@@ -300,7 +356,7 @@ def make_table(table_data, headers=False):
             lefts.append(columns[i])
             rights.append(columns[i + 1])
 
-    width = int(columns[-1] * 200)
+    width = int(columns[-1] * 180)
     height = 50 * rows
     p = figure(x_range=(0, int(columns[-1])),
                y_range=(-rows, 0),
@@ -503,7 +559,7 @@ def plot_vafs_hist(data, tools_list, internal=True):
                plot_width=1200,
                plot_height=300,
                sizing_mode='scale_width',
-               min_border_right=200,
+               min_border_right=100,
                x_range=(0, 104),
                tools=tools,
                toolbar_location="right")
@@ -604,7 +660,8 @@ def plot_vafs(data, tools_list, internal=True):
 
 def plot_cnv(cnv_data, source,
              chroms, lengths, running_lengths,
-             shared_x_range=False, library='WGS'):
+             shared_x_range=False, library='WGS',
+             threshold=3):
     '''
         plot CNV plot
     '''
@@ -615,38 +672,38 @@ def plot_cnv(cnv_data, source,
     cnv_data.loc[(cnv_data['log2'] <= 0.2) &
                      (cnv_data['log2'] >= -0.2),
                      'color'] = 'grey'
-    cnv_data.loc[(cnv_data['log2'] > 4),
+    cnv_data.loc[(cnv_data['log2'] > threshold),
                       'color'] = plot_colors.high_amplification
     cnv_data.loc[(cnv_data['log2'] > 0.2 ) &
-               (cnv_data['log2'] <= 4),
+               (cnv_data['log2'] <= threshold),
                'color'] = plot_colors.amplification
-    cnv_data.loc[(cnv_data['log2'] < -4 ),
+    cnv_data.loc[(cnv_data['log2'] < -threshold ),
                   'color'] = plot_colors.deep_deletion
     cnv_data.loc[(cnv_data['log2'] < -0.2)&
-                   (cnv_data['log2'] >= -4),
+                   (cnv_data['log2'] >= -threshold),
                    'color'] = plot_colors.deletion
     # set CNV type
     cnv_data['cnv_type'] = ''
 #    cnv_data.loc[(cnv_data['log2'] <= 0.2 ) &
 #                     (cnv_data['log2'] >= -0.2),
 #                     'cnv_type'] = ''
-    cnv_data.loc[(cnv_data['log2'] > 4),
+    cnv_data.loc[(cnv_data['log2'] > threshold),
                       'cnv_type'] = 'high amplification'
     cnv_data.loc[(cnv_data['log2'] > 0.2 ) &
-               (cnv_data['log2'] <= 4),
+               (cnv_data['log2'] <= threshold),
                'cnv_type'] = 'amplification'
-    cnv_data.loc[(cnv_data['log2'] < -4 ),
+    cnv_data.loc[(cnv_data['log2'] < -threshold ),
                   'cnv_type'] = 'deep deletion'
     cnv_data.loc[(cnv_data['log2'] < -0.2)&
-                   (cnv_data['log2'] >= -4),
+                   (cnv_data['log2'] >= -threshold),
                    'cnv_type'] = 'deletion'
     # set y-axis for extremes
     for index, row in cnv_data.iterrows():
-        if row['log2'] > 4:
-            cnv_data.at[index, 'ys'] = [5, 5]
+        if row['log2'] > threshold:
+            cnv_data.at[index, 'ys'] = [threshold + 1, threshold + 1]
     for index, row in cnv_data.iterrows():
-        if row['log2'] < -4:
-            cnv_data.at[index, 'ys'] = [-5, -5]
+        if row['log2'] < -threshold:
+            cnv_data.at[index, 'ys'] = [-(threshold + 1), -(threshold + 1)]
     tools = ["box_zoom", "reset"]
     if not shared_x_range:
         x_range = (0, running_lengths[-1])
@@ -654,8 +711,8 @@ def plot_cnv(cnv_data, source,
         x_range = shared_x_range.x_range
     legend_items = []
     p = figure(x_range=x_range,
-               y_range=(-5.1, 5.1),
-               min_border_right=200,
+               y_range=(-(threshold + 1.1), (threshold + 1.1)),
+               min_border_right=100,
                plot_width=1200,
                plot_height=250,
                tools=tools,
@@ -678,9 +735,9 @@ def plot_cnv(cnv_data, source,
     # Vertical line for chromosomes
     p = x_for_chroms(p, chroms, lengths, running_lengths, full_x_axis=False)
     # label y-xais
-    label_dict = {i : str(i) for i in list(range(-4,5))}
-    label_dict[-5] = '< -4'
-    label_dict[5] = '> 4'
+    label_dict = {i : str(i) for i in list(range(-threshold,(threshold + 1)))}
+    label_dict[-(threshold + 1)] = '< -' + str(threshold)
+    label_dict[(threshold + 1)] = '> ' + str(threshold)
     p.yaxis.ticker = FixedTicker(ticks=list(label_dict.keys()))
     p.yaxis.major_label_overrides = label_dict
     p.yaxis.axis_label = "Log2 Copy Ratio"
@@ -712,7 +769,7 @@ def plot_distance_to_last(data, tools_list, source,
         x_range = shared_x_range.x_range
     p = figure(x_range=x_range,
                y_axis_type="log",
-               min_border_right=200,
+               min_border_right=100,
                plot_width=1200,
                plot_height=300,
                tools=tools,
@@ -725,7 +782,8 @@ def plot_distance_to_last(data, tools_list, source,
     if library == 'WGS':
         point_size = 4
     else:
-        point_size = 7
+        point_size = 4
+#        point_size = 7
     for num, substitution in enumerate(substitutions):
         sub_data = data[(data['substitution'] == substitution)].copy()
         source = ColumnDataSource(sub_data)
@@ -827,16 +885,16 @@ def baf_position_sliders(running_lengths, p):
         """)
     ploidy_slider_baf = Slider(start=1, end=6, value=2, step=1,
                                title="Ploidy", callback=callback_baf,
-                               height=25, width=250,
+                               height=25, width=225,
                                bar_color=plot_colors.overall)
     callback_baf.args["ploidy"] = ploidy_slider_baf
     purity_slider_baf = Slider(start=0.0, end=100.0, value=100,
                                step=1, title="Purity", callback=callback_baf,
-                               height=25, width=250,
+                               height=25, width=225,
                                bar_color=plot_colors.overall)
     callback_baf.args["purity"] = purity_slider_baf
     p_widgetbox = row([ploidy_slider_baf, purity_slider_baf],
-                      sizing_mode='scale_both', width=250)
+                      sizing_mode='scale_both', width=225)
 #    p_widgetbox = widgetbox([ploidy_slider_baf, purity_slider_baf],
 #                            sizing_mode='fixed',
 #                            height=20, width=500)
@@ -858,7 +916,8 @@ def plot_baf_by_position(data, running_lengths, chroms,
     if library == 'WGS':
         point_size = 3
     else:
-        point_size = 7
+        point_size = 3
+#        point_size = 7
     # Change once you have new BAF for GRCh38!!!
     if not shared_x_range:
         x_range = (0, running_lengths[-1])
@@ -868,7 +927,7 @@ def plot_baf_by_position(data, running_lengths, chroms,
                y_range=(-2, 102),
                plot_width=1200,
                plot_height=250,
-               min_border_right=200,
+               min_border_right=100,
                tools=tools,
                toolbar_location="above",
                title="")
@@ -994,16 +1053,16 @@ def vaf_position_sliders(running_lengths, p):
     """)
     ploidy_slider = Slider(start=1, end=6, value=2, step=1,
                            title="Ploidy", callback=callback,
-                           height=25, width=250,
+                           height=25, width=225,
                            bar_color=plot_colors.overall)
     callback.args["ploidy"] = ploidy_slider
     purity_slider = Slider(start=0.0, end=100.0, value=100, step=1,
                            title="Purity", callback=callback,
-                           height=25, width=250,
+                           height=25, width=225,
                            bar_color=plot_colors.overall)
     callback.args["purity"] = purity_slider
     p_widgetbox = row([ploidy_slider, purity_slider],
-                      sizing_mode='scale_both', width=250)
+                      sizing_mode='scale_both', width=225)
 #    p_widgetbox = widgetbox([ploidy_slider, purity_slider], sizing_mode='fixed',
 #                            height=20, width=500)
     return p_widgetbox
@@ -1023,7 +1082,8 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     if library == 'WGS':
         point_size = 4
     else:
-        point_size = 7
+        point_size = 4
+#        point_size = 7
     booleans = data.apply(lambda row: row.uniq_call and (row.call_type in call_types), axis=1)
     data_snv = data[booleans].copy()
     palette = [plot_colors.mutation, plot_colors.mnv_mutation]
@@ -1036,7 +1096,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
                plot_width=1200,
                plot_height=250,
                tools=tools,
-               min_border_right=200,
+               min_border_right=100,
                toolbar_location="above",
                title="")
     # plot circles
@@ -1442,7 +1502,7 @@ def plot_fusion(fusion_data, fusion_type, fusion_color,
     p = figure(title=fusion_title,
                y_range=(0,2.2),
                x_range=x_range,
-               min_border_right=200,
+               min_border_right=100,
                plot_width=1200,
                plot_height=plot_height,
                tools=tools,
@@ -1500,14 +1560,15 @@ def rename_lancet(tool):
     '''
         Replace lancet without appending extra exomes
         '''
-    if 'lancet_exome' in tool:
+    if 'lancet*' in tool:
         return tool
     else:
-        return tool.replace('lancet', 'lancet_exome')
+        return tool.replace('lancet', 'lancet*')
 
 
 def arrange_upset(upset_data, side_data,
-                  color='red', sizing_mode='scale_width'):
+                  color='red', sizing_mode='scale_width',
+                  table_top=None, table_bottom=None):
     '''
         Make and organize panels in upset plot.
     '''
@@ -1519,7 +1580,7 @@ def arrange_upset(upset_data, side_data,
     top = plot_uptop(upset_data,
                      dots=dots, color=color)
     legend = make_upset_legend(plot_colors=Colors())
-    p = gridplot([[legend, top], [side, dots]], toolbar_location=None,
+    p = gridplot([[legend, top, table_top], [side, dots, table_bottom]], toolbar_location=None,
               sizing_mode=sizing_mode)
     return p
 
@@ -1539,7 +1600,7 @@ def plot_uptop(upset_data, dots,
         p.vbar(x='caller_description', width=0.5, source=source,
                top='counts_high_confidence', bottom='counts_bottom',
                alpha=1, color=color)
-        upset_data['callQ'] = 'All somatic'
+        upset_data['callQ'] = 'Low Confidence'
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_all_somatic', bottom='counts_all_somatic_bottom',
@@ -1555,7 +1616,7 @@ def plot_uptop(upset_data, dots,
         p.vbar(x='caller_description', width=0.5, source=source,
                top='counts_high_confidence', bottom='counts_high_confidence_bottom',
                alpha=1, color=color)
-        upset_data['callQ'] = 'All somatic'
+        upset_data['callQ'] = 'Low Confidence'
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_all_somatic', bottom='counts_all_somatic_bottom',
@@ -1614,7 +1675,7 @@ def make_upset_legend(plot_colors=Colors()):
                                0.5,
                                0.2],
                     'Confidence' : ['High Confidence',
-                                  'All somatic',
+                                  'Low Confidence',
                                   'NYGC filtered']}
     table_data = pd.DataFrame(figure_table)
     rows = 4

@@ -2,6 +2,7 @@ import os
 import re
 import plot
 import bokeh
+
 # basic viewing
 from bokeh.layouts import gridplot
 from bokeh.layouts import column
@@ -51,7 +52,8 @@ class Md(object):
 #        self.header.append('<title>NYGC Report ' + '</title>')
         self.bokeh_version = bokeh.__version__
         # '<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.1/css/bootstrap.min.css">',
-        new = ['<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>']
+        new = ['<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>',
+               '<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.1/css/bootstrap.min.css">']
         self.header_includes = ['<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-' + self.bokeh_version + '.min.css" type="text/css" />',
                                 '<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-widgets-' + self.bokeh_version + '.min.css" type="text/css" />',
                                 '<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-tables-' + self.bokeh_version + '.min.css" type="text/css">',
@@ -70,7 +72,8 @@ class Md(object):
         self.update_doc(section_header, section_content, figures)
     
         
-    def update_doc(self, section_header, section_content, figures, plotly=False):
+    def update_doc(self, section_header, section_content,
+                   figures, section_footer=False, plotly=False):
         '''
             Add a new section
         '''
@@ -88,6 +91,8 @@ class Md(object):
         for script, div in self.figures:
             self.section_content.append(div)
             self.add_to_header(script)
+        if section_footer:
+            self.section_content.append(section_footer)
         self.section_content.append('</details>')
         for line in self.add_to_body():
             self.report.write(line)
@@ -191,57 +196,8 @@ class Plot_bokeh(object):
                               h=self.h, w=self.w, anchor='center',
                               source=static_source)
         static_plot.outline_line_alpha = 0
-#        curdoc().add_root(static_plot)
         self.p = static_plot
 
-
-def make_columns(texts):
-    '''
-        Put each string in a column.
-    '''
-    line = [':::::::::::::: {.columns}', '::: {.column width="40%"}']
-    line += [texts[0]]
-    line += [':::', '::: {.column width="60%"}']
-    line += [texts[1]]
-    line += [':::', '::::::::::::::']
-    return '\n'.join(line) + '\n\n'
-
-#def make_columns(texts):
-#    '''
-#        Put each string in a column.
-#        '''
-#    line = ['<div class="columns">', '<div class="column">']
-#    line += [texts[0]]
-#    line += ['</div>', '<div class="column">']
-#    line += [texts[1]]
-#    line += ['</div>', '</div>']
-#    return '\n'.join(line) + '\n\n'
-
-#def make_files(results, appendix=False):
-#    plot = figure()
-#    plot.circle([1,2], [3,4])
-#    p = gridplot([[plot]], sizing_mode="stretch_both")
-#    baf_position = Plot_bokeh(p, name='baf_position',
-#                              dir=results.out_dir)
-#    with open(results.out_md, 'w') as report:
-#        section_content = ''.join(['The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline relies on [BWA-MEM](https://arxiv.org/abs/1303.3997) when aligning to the GRCh38 genome. Several callers are run on the resulting alignments. \n\n'])
-#        md_content = Md(report=report,
-#                        header='NYGC Somatic Report ' + results.sample_id,
-#                        section_header='Overview',
-#                        section_content=section_content,
-#                        figures = None)
-#        #  =======================
-#        #  Section (try 1 newline) try this next   ~
-#        #  =======================
-#        section_content = '\n\nNYGC filtered\n: variants that were passed by at least one caller and then filtered by the NYGC because they overlap "Panel of Normal" sites or because they are common germline variants\n\nAll somatic\n: variants that were not filtered by at least one caller and not NYGC filtered (filters=PASS).\n\nHigh Confidence\n: \n\n* SNVS/Indels: "All somatic" calls that are called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs:  "All Somatic" calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n* Report excludes variants <500bp for SVs.\n\n'
-#        md_content.update_doc(section_header='Key',
-#                              section_content=section_content,
-#                              figures=[(baf_position.script, baf_position.div)])
-#        #  =======================
-#        #  Write file
-#        #  =======================
-#        for line in md_content.write():
-#            md_content.report.write(line)
 
 
 def make_files(results, appendix=False):
@@ -331,20 +287,18 @@ def make_files(results, appendix=False):
     results.plot_vafs_by_tool(internal=results.internal)
     results.plot_vaf_vaf_plots(internal=results.internal)
     # make upsets
-    p = gridplot([[results.p_small_upset, results.p_upset_small_table]],
+    p = gridplot([[results.p_small_upset]],
                  sizing_mode=sizing_mode)
     small_upset = Plot_bokeh(p=p, name='upset_small_var',
                              dir=results.out_dir,
                              title='SNV and MNV upset plot')
-    p = gridplot([[results.p_large_upset, results.p_upset_large_table]],
+    p = gridplot([[results.p_large_upset]],
                  sizing_mode=sizing_mode)
     large_upset = Plot_bokeh(p=p, name='upset_large_var',
                           dir=results.out_dir,
                           title='INDEL and COMPLEX variant upset plot')
     if results.library == 'WGS':
-        p_table = gridplot([[results.p_upset_sv_table],
-                            [results.p_upset_cnv_table]])
-        p = gridplot([[results.p_sv_upset, p_table]],
+        p = gridplot([[results.p_sv_upset]],
                      sizing_mode=sizing_mode)
         sv_upset = Plot_bokeh(p=p, name='upset_sv_var',
                               dir=results.out_dir,
@@ -357,7 +311,14 @@ def make_files(results, appendix=False):
                      sizing_mode=sizing_mode)
         sv_position = Plot_bokeh(p, name='sv_position',
                                  dir=results.out_dir)
-    log.info('PLOTTING: individual views') # fixed size
+    log.info('PLOTTING: CNV tables') # fixed size
+    cnv_amp_table = Plot_bokeh(gridplot([[results.p_cnv_amp_table]]),
+                               name='cnv_amp_table',
+                               dir=results.out_dir)
+    cnv_del_table = Plot_bokeh(gridplot([[results.p_cnv_del_table]]),
+                               name='cnv_del_table',
+                               dir=results.out_dir)
+    log.info('PLOTTING: SNV INDEL tables') # fixed size
     high_cgc_table = Plot_bokeh(gridplot([[results.p_high_cgc_table]]),
                                name='high_cgc_table',
                                dir=results.out_dir)
@@ -409,14 +370,15 @@ def make_files(results, appendix=False):
                       dir=results.out_dir)
     with open(results.out_md, 'w') as report:
         basic_info = ''.join(['\n\nSample\n: ' + results.sample_id +
-                      '\n\nProject\n: ' + results.project_name +
-                      '\n\nReference\n: ' + results.VEP_version +
-                      '\n\nLibrary\n: ' + results.library])
-        basic_info_cont = ''.join(['\n\nPlatform\n: ' + results.platform +
-                                 '\n\nAnalyst\n: ' + results.analyst +
-                                 '\n\nPipeline\n: NYGC Somatic Pipeline v' + results.pipeline_version + '\n\n'])
-#            basic = make_columns([basic_info, basic_info_cont])
-        section_content = ''.join(['The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline details are described in the methods section of ["Deep sequencing of 3 cancer cell lines on 2 sequencing platforms"](https://arxiv.org/abs/1303.3997).\n\n', basic_info, basic_info_cont])
+                              '\n\nProject\n: ' + results.project_name])
+#        basic_info = ''.join(['\n\nSample\n: ' + results.sample_id +
+#                      '\n\nProject\n: ' + results.project_name +
+#                      '\n\nReference\n: ' + results.VEP_version +
+#                      '\n\nLibrary\n: ' + results.library])
+#        basic_info_cont = ''.join(['\n\nPlatform\n: ' + results.platform +
+#                                 '\n\nAnalyst\n: ' + results.analyst +
+#                                 '\n\nPipeline\n: NYGC Somatic Pipeline v' + results.pipeline_version + '\n\n'])
+        section_content = ''.join(['The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline details are described in the methods section of ["Deep sequencing of 3 cancer cell lines on 2 sequencing platforms"](https://arxiv.org/abs/1303.3997).\n\n', basic_info])
 
 #                                       \n\nSample\n: ' + results.sample_id +
 #                '\n\nProject\n: ' + results.project_name +
@@ -439,23 +401,32 @@ def make_files(results, appendix=False):
         #  =======================
         #  Section (try 1 newline) try this next   ~
         #  =======================
-        section_content = '\n\nNYGC filtered\n: variants that were passed by at least one caller and then filtered by the NYGC because they overlap "Panel of Normal" sites or because they are common germline variants\n\nAll somatic\n: variants that were not filtered by at least one caller and not NYGC filtered (filters=PASS).\n\nHigh Confidence\n: \n\n* SNVS/Indels: "All somatic" calls that are called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs:  "All Somatic" calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n* Report excludes variants <500bp for SVs.\n\n'
-        md_content.update_doc(section_header='Key',
+
+        if results.library == 'WGS':
+            section_content = '\n\nNYGC filtered\n: variants that were passed by at least one caller and then filtered out by the NYGC because they overlap "Panel of Normal" sites or because they are common germline variants\n\nAll somatic\n: variants that were not filtered by at least one caller and not NYGC filtered (filters=PASS).\n\nLow Confidence\n: variants that are not NYGC filtered but are not High Confidence(filters=PASS).\n\nHigh Confidence\n:\n\n* SNVS/Indels: "All Somatic" calls that are called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs:  "All Somatic" calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n\n* NOTE: Report excludes variants <500bp for SVs.\n\n'
+
+        else:
+            section_content = '\n\nNYGC filtered\n: variants that were passed by at least one caller and then filtered out by the NYGC because they overlap "Panel of Normal" sites or because they are common germline variants\n\nAll somatic\n: variants that were not filtered by at least one caller and not NYGC filtered (filters=PASS)\n\nLow Confidence\n: variants that are not NYGC filtered but are not High Confidence(filters=PASS).\n\nHigh Confidence\n: For SNVS/Indels "All Somatic" calls that are called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n\n'
+        md_content.update_doc(section_header='Key terms',
                               section_content=section_content,
                               figures=None)
         #  =======================
         #  Section
         #  =======================
-        section_content = '''Agreement between callers in Upset plot. Plot shows all SNV and MNV calls from Mutect2, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue. <b>Note that Lancet is only run in the exonic regions of the genome. Lancet is also run to confirm non-exonic variants that were only called by one caller.</b>\n\n'''
+        section_content = '''Agreement between callers in Upset plot. Plot shows all SNV and MNV calls from Mutect2, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue.\n\n'''
+        section_footer = '\n\n* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller.\n\n'
         md_content.update_doc(section_header='Caller agreement: SNVs, MNVs',
                               section_content=section_content,
+                              section_footer=section_footer,
                               figures=[(small_upset.script, small_upset.div)])
         #  =======================
         #  Section
         #  =======================
-        section_content = '''Agreement between callers in Upset plot. Plot shows all INDELs and COMPLEX called by Mutect2, Svaba, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue. <b>Note that Lancet is only run in the exonic regions of the genome. Lancet is also run to confirm non-exonic variants that were only called by one caller.</b>\n\n'''
+        section_content = '''Agreement between callers in Upset plot. Plot shows all INDELs and COMPLEX called by Mutect2, Svaba, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue.\n\n'''
+        section_footer = '\n\n* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller.\n\n'
         md_content.update_doc(section_header='Caller agreement: INDELs and COMPLEX',
                               section_content=section_content,
+                              section_footer=section_footer,
                               figures=[(large_upset.script, large_upset.div)])
         #  =======================
         #  Section
@@ -483,7 +454,7 @@ def make_files(results, appendix=False):
         #  =======================
         #  Main linked Section
         #  =======================
-        section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 4 and < -4 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) plot\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
+        section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.2. Amplifications and deletions that are > 3 and < -3 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) plot\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
         md_content.update_doc(section_header='Variants by position',
                               section_content=section_content,
                               figures=[(variants_all_plots.script, variants_all_plots.div)])
@@ -499,17 +470,31 @@ def make_files(results, appendix=False):
         #  =======================
         #  HIGH CGC Tables
         #  =======================
-        section_content = '''CancerGeneCensus Tier 1 high confidence calls with HIGH impact.\n'''
-        md_content.update_doc(section_header='CancerGeneCensus: HIGH',
+        section_content = '''HIGH impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes.\n'''
+        md_content.update_doc(section_header='CGC: HIGH SNV/INDEL',
                                       section_content=section_content,
                                       figures=[(high_cgc_table.script, high_cgc_table.div)])
         #  =======================
         #  MODERATE CGC Tables
         #  =======================
-        section_content = '''CancerGeneCensus Tier 1 high confidence calls with MODERATE impact.\n'''
-        md_content.update_doc(section_header='CancerGeneCensus: MODERATE',
+        section_content = '''MODERATE impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes.\n'''
+        md_content.update_doc(section_header='CGC: MODERATE SNV/INDEL',
                                     section_content=section_content,
                                     figures=[(mod_cgc_table.script, mod_cgc_table.div)])
+        #  =======================
+        #  AMP CGC Tables
+        #  =======================
+        section_content = '''CNV amplifications with either breakpoint overlapping Tier 1 Cancer Census Genes.\n'''
+        md_content.update_doc(section_header='CGC: AMP',
+                              section_content=section_content,
+                              figures=[(cnv_amp_table.script, cnv_amp_table.div)])
+        #  =======================
+        #  DEL CGC Tables
+        #  =======================
+        section_content = '''CNV deletions with either breakpoint overlapping Tier 1 Cancer Census Genes.\n'''
+        md_content.update_doc(section_header='CGC: DEL',
+                            section_content=section_content,
+                            figures=[(cnv_del_table.script, cnv_del_table.div)])
         #  =======================
         #  Severe Tables
         #  =======================
@@ -553,6 +538,6 @@ def make_files(results, appendix=False):
         #  =======================
         #  Write file
         #  =======================
-        for line in md_content.write():
-            md_content.report.write(line)
+#        for line in md_content.write():
+#            md_content.report.write(line)
 
