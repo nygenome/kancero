@@ -8,6 +8,7 @@ import plotly.graph_objs as go
 import webcolors
 import pandas as pd
 import string
+import re
 
 import prep_vcf
 import prep
@@ -318,9 +319,10 @@ class Ideo_values(object):
                              include_plotlyjs=False,
                              output_type='div',
                              auto_open=False)
+        circos_div = re.sub(r'\n\s+' , '\n', circos_div)
         div_list = circos_div.split('</div>')
-        div = '\n' + div_list[0].strip() + '</div>'
-        script = div_list[1]
+        div = '\n' + div_list[0].strip() + '</div>\n'
+        script = '\n' + div_list[1].split('<div')[-1] + '\n'
         return script, div
     
     
