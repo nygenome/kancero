@@ -140,12 +140,16 @@ class Prep(object):
         self.upset_data_small = self.upset_data.copy()
         self.side_data_small = self.side_data.copy()
         # make plot object
-        self.p_small_upset = plot.arrange_upset(self.upset_data, self.side_data,
-                                                color=plot_colors.overall)
         self.data_small_var_pass = self.pass_data[(self.pass_data.call_type.isin(call_types))].copy()
         self.table_data_small = prep.summarize_calling_light(self.data_small_var_pass)
-        self.p_upset_small_table = plot.make_table(self.table_data_small,
+        self.p_upset_small_table = plot.make_key(self.table_data_small,
                                                    headers=['Variant type', 'counts'])
+#        self.p_upset_small_table = plot.make_table(self.table_data_small,
+#                                                   headers=['Variant type', 'counts'],
+#                                                   width=False, height=False)
+        self.p_small_upset = plot.arrange_upset(self.upset_data, self.side_data,
+                                                color=plot_colors.overall,
+                                                table_top=self.p_upset_small_table, table_bottom=None)
         # large variants
         call_types = ['DEL', 'INS', 'COMPLEX']
         # all calls
@@ -161,19 +165,21 @@ class Prep(object):
         self.upset_data_large = self.upset_data.copy()
         self.side_data_large = self.side_data.copy()
         # make plot object
-        self.p_large_upset = plot.arrange_upset(self.upset_data, self.side_data,
-                                                color=plot_colors.overall)
         self.data_large_var_pass = self.pass_data[(self.pass_data.call_type.isin(call_types))].copy()
         self.table_data_large = prep.summarize_calling_light(self.data_large_var_pass)
-        self.p_upset_large_table = plot.make_table(self.table_data_large,
+        self.p_upset_large_table = plot.make_key(self.table_data_large,
                                                    headers=['Variant type', 'counts'])
+        self.p_large_upset = plot.arrange_upset(self.upset_data, self.side_data,
+                                                color=plot_colors.overall,
+                                                table_top=self.p_upset_large_table, table_bottom=None)
         # CNV table
         cnv_types = ['Amplification', 'Deletion']
         self.cnv_varied = self.cnv_data[(self.cnv_data.kind.isin(cnv_types))].copy()
         data_count = self.cnv_varied.kind.value_counts()
         self.cnv_table_data = data_count.rename_axis('call_type').reset_index(name='counts')
         self.p_upset_cnv_table = plot.make_table(self.cnv_table_data,
-                                                  headers=['Variant type', 'counts'])
+                                                 headers=['Variant type', 'counts'],
+                                                 width=False, height=False)
         if self.library == 'WGS':
             # SVs
             self.sv_data = prep.read_sv(self.sv_bedpe)
@@ -185,18 +191,26 @@ class Prep(object):
                                                    bad_callers=[])
             self.side_data = prep.get_side_data(self.upset_data)
             # make plot object
-            self.p_sv_upset = plot.arrange_upset(self.upset_data,
-                                                 self.side_data, color=plot_colors.overall)
             self.table_data_sv = prep.summarize_calling_light(self.sv_data,
                                                            sv=True,
                                                            sv_high=self.sv_data_high)
             self.p_upset_sv_table = plot.make_table(self.table_data_sv,
-                                                    headers=['Variant type', 'counts'])
+                                                    headers=['Variant type', 'counts'],
+                                                    width=False, height=False)
+            self.p_sv_upset = plot.arrange_upset(self.upset_data,
+                                                 self.side_data, color=plot_colors.overall,
+                                                 table_top=self.p_upset_sv_table,
+                                                 table_bottom=self.p_upset_cnv_table)
+        # add CNV tables
+        self.cnv_data_amp = prep.clean_cnv_table(self.cnv_data, kind='Amplification')
+        self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
+        self.p_cnv_amp_table = plot.make_table(self.cnv_data_amp)
+        self.p_cnv_del_table  = plot.make_table(self.cnv_data_del)
         # add 'clin_sig' after checking
         self.high_cgc_data = prep.clean_var_table(self.data_cgc, impact='HIGH')
         self.mod_cgc_data = prep.clean_var_table(self.data_cgc, impact='MODERATE')
-        self.p_high_cgc_table = plot.make_table(self.high_cgc_data)
-        self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data)
+        self.p_high_cgc_table = plot.make_table(self.high_cgc_data, link='CosmicID')
+        self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data, link='CosmicID')
         # severe
         self.severe_data = prep.clean_var_table(self.data_severe, impact=False)
         shared = [index for index in self.severe_data.index if index in self.high_cgc_data.index]
