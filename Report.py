@@ -80,6 +80,9 @@ def make_manifest(info, pair_name):
     normal = info.pair_info[pair_name].normal
     report_info['tumor'] = tumor
     report_info['normal'] = normal
+    report_info['VEP_version'] = info.genome_templates[info.reference]['annotation']['VEP_version']
+    report_info['pipeline_version'] = info.pipeline_version
+    report_info['platform'] = 'platform'
     if info.analyst == 'False':
         analysts = pipe.read_template(info.parent_dir,
                                       'config/analysts.json')
