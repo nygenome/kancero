@@ -31,6 +31,7 @@ class Prep(object):
         self.out_dir = info['out_dir']
         self.chroms = info['chroms']
         self.VEP_version = info['VEP_version']
+        self.metadata = prep.get_metadata(info['union_annotated_vaf'][0])
         self.pipeline_version = info['pipeline_version']
         self.platform = info['platform']
         self.internal = internal

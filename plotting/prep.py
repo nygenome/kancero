@@ -2,6 +2,7 @@ import numpy as np
 import pysam
 import pandas as pd
 import itertools
+import shlex
 #import upsetplot
 print(pysam.__version__)
 
@@ -651,6 +652,16 @@ def get_max_af(csq_dicts, Gnomad_afs):
         return max_af[0]
     else:
         return 'ambiguous'
+    
+def get_metadata(union_annotated_vaf):
+    bcf_in = read_vcf(union_annotated_vaf)
+    for record in bcf_in.header.records:
+        if record.key == 'VEP':
+            vep_array = shlex.split(str(record)[2:])
+            for i in range(0,len(vep_array)):
+                vep_array[i] = vep_array[i].split('=')
+            return dict(vep_array)
+
 
 
 def get_vaf(union_annotated_vaf, chroms, running_lengths):

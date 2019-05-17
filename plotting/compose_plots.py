@@ -514,6 +514,17 @@ def make_files(results, appendix=False):
             md_content.update_doc(section_header='Relevant annotations table',
                                   section_content=section_content,
                                   figures=[(severe_table.script, severe_table.div)])
+            
+        #  =======================
+        #  Section
+        #  =======================
+        print(results.pipeline_version)
+        section_content = ''.join(['\n\nVEP version: ' + results.metadata['VEP'] +
+                          '\n\nCOSMIC version: ' + results.metadata['COSMIC']])
+        md_content.update_doc(section_header='Appendix',
+                section_content=section_content,
+                figures = None)
+        
         if appendix:
             log.info('PLOTTING: make report supplemental')
     #        out_md = results.out_dir + results.report_supplemental_name
@@ -545,6 +556,7 @@ def make_files(results, appendix=False):
                             section_header='Appendix B: version info',
                             section_content=section_content,
                             figures=[])
+            
         #  =======================
         #  Write file
         #  =======================
