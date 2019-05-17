@@ -510,9 +510,8 @@ def make_files(results, appendix=False):
         #  =======================
         #  Section
         #  =======================
-        print(results.pipeline_version)
-        section_content = ''.join(['\n\nVEP version: ' + results.metadata['VEP'] +
-                          '\n\nCOSMIC version: ' + results.metadata['COSMIC']])
+        section_content = ''.join(['\n\n<b>VEP version: </b>' + results.metadata['VEP'] +
+                          '\n\n<b>COSMIC version: </b>' + results.metadata['COSMIC']])
         md_content.update_doc(section_header='Appendix',
                 section_content=section_content,
                 figures = None)
