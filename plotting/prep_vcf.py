@@ -151,7 +151,8 @@ class Prep(object):
 #                                                   width=False, height=False)
         self.p_small_upset = plot.arrange_upset(self.upset_data, self.side_data,
                                                 color=plot_colors.overall,
-                                                table_top=self.p_upset_small_table, table_bottom=None)
+                                                table_top=self.p_upset_small_table,
+                                                table_bottom=None, library=self.library)
         # large variants
         call_types = ['DEL', 'INS', 'COMPLEX']
         # all calls
@@ -173,15 +174,18 @@ class Prep(object):
                                                    headers=['Variant type', 'counts'])
         self.p_large_upset = plot.arrange_upset(self.upset_data, self.side_data,
                                                 color=plot_colors.overall,
-                                                table_top=self.p_upset_large_table, table_bottom=None)
+                                                table_top=self.p_upset_large_table,
+                                                table_bottom=None, library=self.library)
         # CNV table
         cnv_types = ['Amplification', 'Deletion']
         self.cnv_varied = self.cnv_data[(self.cnv_data.kind.isin(cnv_types))].copy()
         data_count = self.cnv_varied.kind.value_counts()
         self.cnv_table_data = data_count.rename_axis('call_type').reset_index(name='counts')
-        self.p_upset_cnv_table = plot.make_table(self.cnv_table_data,
-                                                 headers=['Variant type', 'counts'],
-                                                 width=False, height=False)
+        self.p_upset_cnv_table = plot.make_key(self.cnv_table_data,
+                                                 headers=['CNVs', 'Segment counts'])
+#        self.p_upset_cnv_table = plot.make_table(self.cnv_table_data,
+#                                                 headers=['Variant type', 'counts'],
+#                                                 width=False, height=False)
         if self.library == 'WGS':
             # SVs
             self.sv_data = prep.read_sv(self.sv_bedpe)
@@ -196,13 +200,16 @@ class Prep(object):
             self.table_data_sv = prep.summarize_calling_light(self.sv_data,
                                                            sv=True,
                                                            sv_high=self.sv_data_high)
-            self.p_upset_sv_table = plot.make_table(self.table_data_sv,
-                                                    headers=['Variant type', 'counts'],
-                                                    width=False, height=False)
+            self.p_upset_sv_table = plot.make_key(self.table_data_sv,
+                                                    headers=['Variant type', 'counts'])
+#            self.p_upset_sv_table = plot.make_table(self.table_data_sv,
+#                                                    headers=['Variant type', 'counts'],
+#                                                    width=False, height=False)
             self.p_sv_upset = plot.arrange_upset(self.upset_data,
                                                  self.side_data, color=plot_colors.overall,
                                                  table_top=self.p_upset_sv_table,
-                                                 table_bottom=self.p_upset_cnv_table)
+                                                 table_bottom=self.p_upset_cnv_table,
+                                                 library=self.library)
         # add CNV tables
         self.cnv_data_amp = prep.clean_cnv_table(self.cnv_data, kind='Amplification')
         self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
@@ -211,8 +218,10 @@ class Prep(object):
         # add 'clin_sig' after checking
         self.high_cgc_data = prep.clean_var_table(self.data_cgc, impact='HIGH')
         self.mod_cgc_data = prep.clean_var_table(self.data_cgc, impact='MODERATE')
-        self.p_high_cgc_table = plot.make_table(self.high_cgc_data, link='CosmicID')
-        self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data, link='CosmicID')
+        link = {'CosmicID' : 'link',
+                'Gene' : 'gene_link'}
+        self.p_high_cgc_table = plot.make_table(self.high_cgc_data, link=link)
+        self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data, link=link)
         # severe
         self.severe_data = prep.clean_var_table(self.data_severe, impact=False)
         shared = [index for index in self.severe_data.index if index in self.high_cgc_data.index]
