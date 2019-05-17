@@ -638,7 +638,7 @@ def plot_vafs(data, tools_list, internal=True):
     p.add_tools(hover)
     p.xaxis.major_label_orientation = 'vertical'
     legend = Legend(items=legend_items,
-                    location=(0, 75))
+                    location='center')
     p.add_layout(legend, 'right')
     p.legend.click_policy="mute"
     p.xaxis.formatter = PrintfTickFormatter(format="%d%%")
@@ -741,7 +741,7 @@ def plot_cnv(cnv_data, source,
     p.xaxis.minor_tick_line_color = None
     p.xaxis.major_tick_line_color = None
     legend = Legend(items=legend_items,
-                    location=(0, 75))
+                    location='center')
     p.add_layout(legend, 'right')
     return p
 
@@ -808,7 +808,7 @@ def plot_distance_to_last(data, tools_list, source,
 #    legend = Legend(items=legend_items,
 #                    location=(0, -30))
     legend = Legend(items=legend_items,
-                    location=(0, 75))
+                    location='center')
     p.add_layout(legend, 'right')
     p.legend.click_policy="hide"
     p.xaxis.minor_tick_line_color = None
@@ -1171,7 +1171,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     # label plots
     p.yaxis.axis_label = "Variant allele frequency"
     legend = Legend(items=legend_items,
-                    location=(0, 110))
+                    location='center')
     p.add_layout(legend, 'right')
     p.legend.click_policy = "hide"
     p.xaxis.minor_tick_line_color = None
