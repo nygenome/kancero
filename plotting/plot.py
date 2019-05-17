@@ -1555,14 +1555,16 @@ def plot_fusion(fusion_data, fusion_type, fusion_color,
 #  Plot Upset plots
 #  =======================
 
-def rename_lancet(tool):
+def rename_lancet(tool, library):
     '''
         Replace lancet without appending extra exomes
         '''
     if 'lancet*' in tool:
         return tool
     else:
-        return tool.replace('lancet', 'lancet*')
+        if library == 'WGS':
+            return tool.replace('lancet', 'lancet*')
+    return tool
 
 
 def arrange_upset(upset_data, side_data,
@@ -1573,9 +1575,9 @@ def arrange_upset(upset_data, side_data,
         Make and organize panels in upset plot.
     '''
     if library == 'WGS':
-        side_data['tool'] = [rename_lancet(tool) for tool in side_data.tool]
+        side_data['tool'] = [rename_lancet(tool, library) for tool in side_data.tool]
         upset_data['caller_description'] = [rename_lancet(caller_description) for caller_description in upset_data.caller_description]
-    dots = plot_dot(upset_data, side_data)
+    dots = plot_dot(upset_data, side_data, library=library)
     side = plot_upside(side_data,
                        dots=dots)
     top = plot_uptop(upset_data,
@@ -1672,12 +1674,12 @@ def make_upset_legend(plot_colors=Colors()):
     '''
         Make legend for upset plots.
     '''
-    figure_table = {' ' : [1,
-                               0.5,
-                               0.2],
-                    'Confidence' : ['High Confidence',
-                                  'Low Confidence',
-                                  'NYGC filtered']}
+    figure_table = {' ' : [0.2,
+                           0.5,
+                           1],
+        'Confidence' : ['NYGC filtered',
+                        'Low Confidence',
+                        'High Confidence']}
     table_data = pd.DataFrame(figure_table)
     rows = 4
     columns = 2
@@ -1737,7 +1739,7 @@ def make_upset_legend(plot_colors=Colors()):
     return p
 
 
-def plot_dot(upset_data, side_data, color='red'):
+def plot_dot(upset_data, side_data, color='red', library='WGS'):
     '''
         Plot dots in upset plot
     '''
@@ -1750,19 +1752,19 @@ def plot_dot(upset_data, side_data, color='red'):
     y_pairs = []
     x_pairs = []
     for callers in upset_data.relevant_callers:
-        named_callers = tuple([rename_lancet(tool) for tool in callers])
+        named_callers = tuple([rename_lancet(tool, library) for tool in callers])
         new_y_pairs = [x for x in itertools.combinations(named_callers, 2)]
         y_pairs += new_y_pairs
         x_pairs += [[','.join(named_callers), ','.join(named_callers)] for i in range(len(new_y_pairs))]
     # all points
     for callers in upset_data.relevant_callers:
-        named_callers = tuple([rename_lancet(tool) for tool in callers])
+        named_callers = tuple([rename_lancet(tool, library) for tool in callers])
         for caller in side_data.tool:
             ys_all.append(caller)
             xs_all.append(','.join(named_callers))
     # matches
     for callers in upset_data.relevant_callers:
-        named_callers = tuple([rename_lancet(tool) for tool in callers])
+        named_callers = tuple([rename_lancet(tool, library) for tool in callers])
         for caller in named_callers:
             ys.append(caller)
             xs.append(','.join(named_callers))
