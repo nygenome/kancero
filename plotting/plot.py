@@ -703,7 +703,7 @@ def plot_cnv(cnv_data, source,
             cnv_data.at[index, 'ys'] = [-(threshold + 1), -(threshold + 1)]
     tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     if not shared_x_range:
-        x_range = (0, running_lengths[-1])
+        x_range = Range1d(0, running_lengths[-1], bounds='auto')
     else:
         x_range = shared_x_range.x_range
     legend_items = []
@@ -761,7 +761,7 @@ def plot_distance_to_last(data, tools_list, source,
     # color by substitution
     data = data[(data.uniq_call == True)].copy()
     if not shared_x_range:
-        x_range = (0, running_lengths[-1])
+        x_range = Range1d(0, running_lengths[-1], bounds='auto')
     else:
         x_range = shared_x_range.x_range
     p = figure(x_range=x_range,
@@ -919,7 +919,7 @@ def plot_baf_by_position(data, running_lengths, chroms,
 #        point_size = 7
     # Change once you have new BAF for GRCh38!!!
     if not shared_x_range:
-        x_range = (0, running_lengths[-1])
+        x_range = Range1d(0, running_lengths[-1], bounds='auto')
     else:
         x_range = shared_x_range.x_range
     p = figure(x_range=x_range,
@@ -1091,7 +1091,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     # color by substitution
     p = figure(y_range=(-2, 102),
-               x_range=(0, running_lengths[-1]),
+               x_range=Range1d(0, running_lengths[-1], bounds='auto'),
                plot_width=1200,
                plot_height=250,
                tools=tools,
@@ -1491,7 +1491,7 @@ def plot_fusion(fusion_data, fusion_type, fusion_color,
     if shared_x_range:
         x_range = shared_x_range.x_range
     else:
-        x_range = (0, running_lengths[-1])
+        x_range = Range1d(0, running_lengths[-1], bounds='auto')
     if label_x:
         plot_height = 100
     else:
