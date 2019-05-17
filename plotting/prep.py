@@ -1141,7 +1141,7 @@ def clean_var_table(data_cgc, impact='HIGH'):
     '''
     data_cgc['coordinates'] = data_cgc.apply(lambda row: '{}:{}'.format(row.vcf_chrom,
                                                                            row.position), axis=1)
-    data_cgc.loc[(data_cgc.fathmm_pred == 1000), 'fathmm_pred'] = np.nan # clean fake value used for sort
+    data_cgc.loc[(data_cgc.fathmm_pred == 1000), 'fathmm_pred'] = '' # clean fake value used for sort
     if impact:
         data_cgc = data_cgc[(data_cgc.impact == impact)].copy()
     if impact == 'HIGH':
