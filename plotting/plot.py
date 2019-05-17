@@ -273,12 +273,10 @@ def make_table(table_data, headers=False, link=False,
     table_data = table_data.reset_index(drop=True)
     if not width:
         width = len(table_data.columns) * 250
-    if not height:
+    if len(table_data.index) < 20:
         height = 25 * len(table_data.index)
-    if link:
-        print('width, height', width, height)
-        print(table_data.head())
-        print(table_data.columns[0])
+    elif not height:
+        height = 25 * 20
     if headers:
         table_data.columns = headers
 #    if not table_data.empty:
@@ -286,12 +284,11 @@ def make_table(table_data, headers=False, link=False,
     source = ColumnDataSource(table_data)
     columns = []
     for i, col in enumerate(table_data.columns):
-        if 'link' == col:
+        if link and col in link.values():
             pass
-        elif link and link == col:
-            print('<a href="<%= link %>"><%= ' + col + ' %></a>')
+        elif link and col in link.keys():
             columns.append(TableColumn(field=col, title=bold(col),
-                                       formatter=HTMLTemplateFormatter(template='<a href="<%= link %>"><%= ' + col + ' %></a>')))
+                                       formatter=HTMLTemplateFormatter(template='<a href="<%= {} %>" target="_blank"><%= {} %> </a>'.format(link[col], col))))
         elif i == 0:
             columns.append(TableColumn(field=col, title=bold(col),
                                        formatter=HTMLTemplateFormatter(template='<b><%= ' + col + ' %></b>')))
@@ -299,7 +296,7 @@ def make_table(table_data, headers=False, link=False,
             columns.append(TableColumn(field=col, title=bold(col)))
     data_table = DataTable(source=source, columns=columns,
                            index_position=None,
-                           editable=False,
+                           editable=True,
                            reorderable=True,
 #                           fit_columns=True,
                            scroll_to_selection=True,
@@ -641,7 +638,7 @@ def plot_vafs(data, tools_list, internal=True):
     p.add_tools(hover)
     p.xaxis.major_label_orientation = 'vertical'
     legend = Legend(items=legend_items,
-                    location=(0, -30))
+                    location=(0, 75))
     p.add_layout(legend, 'right')
     p.legend.click_policy="mute"
     p.xaxis.formatter = PrintfTickFormatter(format="%d%%")
@@ -670,7 +667,7 @@ def plot_cnv(cnv_data, source,
     # set plot color
     cnv_data.rename(columns={'chr' : 'chrom'}, inplace=True)
     cnv_data.loc[(cnv_data['log2'] <= 0.2) &
-                     (cnv_data['log2'] >= -0.2),
+                     (cnv_data['log2'] >= -0.235),
                      'color'] = 'grey'
     cnv_data.loc[(cnv_data['log2'] > threshold),
                       'color'] = plot_colors.high_amplification
@@ -679,13 +676,13 @@ def plot_cnv(cnv_data, source,
                'color'] = plot_colors.amplification
     cnv_data.loc[(cnv_data['log2'] < -threshold ),
                   'color'] = plot_colors.deep_deletion
-    cnv_data.loc[(cnv_data['log2'] < -0.2)&
+    cnv_data.loc[(cnv_data['log2'] < -0.235)&
                    (cnv_data['log2'] >= -threshold),
                    'color'] = plot_colors.deletion
     # set CNV type
     cnv_data['cnv_type'] = ''
 #    cnv_data.loc[(cnv_data['log2'] <= 0.2 ) &
-#                     (cnv_data['log2'] >= -0.2),
+#                     (cnv_data['log2'] >= -0.235),
 #                     'cnv_type'] = ''
     cnv_data.loc[(cnv_data['log2'] > threshold),
                       'cnv_type'] = 'high amplification'
@@ -694,7 +691,7 @@ def plot_cnv(cnv_data, source,
                'cnv_type'] = 'amplification'
     cnv_data.loc[(cnv_data['log2'] < -threshold ),
                   'cnv_type'] = 'deep deletion'
-    cnv_data.loc[(cnv_data['log2'] < -0.2)&
+    cnv_data.loc[(cnv_data['log2'] < -0.235)&
                    (cnv_data['log2'] >= -threshold),
                    'cnv_type'] = 'deletion'
     # set y-axis for extremes
@@ -704,7 +701,7 @@ def plot_cnv(cnv_data, source,
     for index, row in cnv_data.iterrows():
         if row['log2'] < -threshold:
             cnv_data.at[index, 'ys'] = [-(threshold + 1), -(threshold + 1)]
-    tools = ["box_zoom", "reset"]
+    tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     if not shared_x_range:
         x_range = (0, running_lengths[-1])
     else:
@@ -744,7 +741,7 @@ def plot_cnv(cnv_data, source,
     p.xaxis.minor_tick_line_color = None
     p.xaxis.major_tick_line_color = None
     legend = Legend(items=legend_items,
-                    location=(0, -30))
+                    location=(0, 75))
     p.add_layout(legend, 'right')
     return p
 
@@ -760,7 +757,7 @@ def plot_distance_to_last(data, tools_list, source,
     '''
     plot rainfall plot for SNVs (length must = 3 when adding REF and ALT and >)
     '''
-    tools = ["box_zoom", "reset"]
+    tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     # color by substitution
     data = data[(data.uniq_call == True)].copy()
     if not shared_x_range:
@@ -808,8 +805,10 @@ def plot_distance_to_last(data, tools_list, source,
         hover = HoverTool(tooltips=TOOL_TIPS, names=['dist'])
         p.add_tools(hover)
     p.yaxis.axis_label = "Intermutation distance (log scale)"
+#    legend = Legend(items=legend_items,
+#                    location=(0, -30))
     legend = Legend(items=legend_items,
-                    location=(0, -30))
+                    location=(0, 75))
     p.add_layout(legend, 'right')
     p.legend.click_policy="hide"
     p.xaxis.minor_tick_line_color = None
@@ -912,7 +911,7 @@ def plot_baf_by_position(data, running_lengths, chroms,
     '''
     baf_data = data.sample(frac=0.005) # from 0.05
     source = ColumnDataSource(baf_data)
-    tools = ["box_zoom", "reset"]
+    tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     if library == 'WGS':
         point_size = 3
     else:
@@ -1089,7 +1088,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     palette = [plot_colors.mutation, plot_colors.mnv_mutation]
     call_colors = {call_type : palette[i] for i, call_type in enumerate(call_types)}
 #     view_snv = CDSView(source=source, filters=[BooleanFilter(booleans)])
-    tools = ["box_zoom", "reset"]
+    tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     # color by substitution
     p = figure(y_range=(-2, 102),
                x_range=(0, running_lengths[-1]),
@@ -1172,7 +1171,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     # label plots
     p.yaxis.axis_label = "Variant allele frequency"
     legend = Legend(items=legend_items,
-                    location=(0, -30))
+                    location=(0, 110))
     p.add_layout(legend, 'right')
     p.legend.click_policy = "hide"
     p.xaxis.minor_tick_line_color = None
@@ -1239,7 +1238,7 @@ def plot_vaf_vaf(data, data_severe, data_cgc, tools_list,
         data_frames = [('NA', data_snv, kind_data_cgc, kind_data_severe)]
     for i, tool_data_frame in enumerate(data_frames):
         tool, data_tool, tool_data_cgc, tool_data_severe = tool_data_frame
-        tools = ["box_zoom", "reset"]
+        tools = ["pan", "box_zoom", "reset"]
         # color by substitution
         if internal:
             title = tool + " : tumor VAF to normal VAF"
@@ -1439,7 +1438,7 @@ def plot_gene_annotation(knownGene_intervals,
         Having an issue plotting at the moment.
     '''
     source = ColumnDataSource(knownGene_intervals)
-    tools = ["box_zoom", "reset"]
+    tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     p = figure(y_range=['Known genes'],
 #               x_range=shared_x_range.x_range,
                plot_width=1200,
@@ -1488,7 +1487,7 @@ def plot_fusion(fusion_data, fusion_type, fusion_color,
     else:
         fusion_data_type['height'] = [((num / max(fusion_data_type['span'])) * 2) + 2 for num in fusion_data_type['span']]
     source = ColumnDataSource(fusion_data_type)
-    tools = ["box_zoom", "reset"]
+    tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     if shared_x_range:
         x_range = shared_x_range.x_range
     else:
@@ -1568,12 +1567,14 @@ def rename_lancet(tool):
 
 def arrange_upset(upset_data, side_data,
                   color='red', sizing_mode='scale_width',
-                  table_top=None, table_bottom=None):
+                  table_top=None, table_bottom=None,
+                  library='WGS'):
     '''
         Make and organize panels in upset plot.
     '''
-    side_data['tool'] = [rename_lancet(tool) for tool in side_data.tool]
-    upset_data['caller_description'] = [rename_lancet(caller_description) for caller_description in upset_data.caller_description]
+    if library == 'WGS':
+        side_data['tool'] = [rename_lancet(tool) for tool in side_data.tool]
+        upset_data['caller_description'] = [rename_lancet(caller_description) for caller_description in upset_data.caller_description]
     dots = plot_dot(upset_data, side_data)
     side = plot_upside(side_data,
                        dots=dots)
@@ -1671,7 +1672,7 @@ def make_upset_legend(plot_colors=Colors()):
     '''
         Make legend for upset plots.
     '''
-    figure_table = {'Color' : [1,
+    figure_table = {' ' : [1,
                                0.5,
                                0.2],
                     'Confidence' : ['High Confidence',

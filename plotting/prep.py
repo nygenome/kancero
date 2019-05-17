@@ -370,7 +370,7 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths):
     cnv_data['kind'] = 'neutral'
     cnv_data.loc[(cnv_data['log2'] > 0.2 ),
               'kind'] = 'Amplification'
-    cnv_data.loc[(cnv_data['log2'] < -0.2),
+    cnv_data.loc[(cnv_data['log2'] < -0.235),
               'kind'] = 'Deletion'
     cnv_data['Cancer_census'] = cnv_data.apply(lambda row: get_genes(row, 'Cancer_census'), axis=1)
     cnv_data['DisruptL'] = cnv_data.apply(lambda row: get_genes(row, 'DisruptL'), axis=1)
@@ -686,6 +686,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
     tiers = []
     polyphens = []
     cosmics = []
+    gene_links = []
     links = []
     cosmic_counts = []
     hallmarks = []
@@ -697,6 +698,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
     clin_sigs = []
     sifts = []
     fathmm_somatics = []
+    fathmm_classes = []
     fathmm_preds = []
     HighConfidences = []
     var_filters = []
@@ -729,6 +731,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
             sift = csq_dicts[i]['SIFT']
             HGVSp = csq_dicts[i]['HGVSp']
             fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
+            fathmm_class = fathmm_somatic.split('(')[0]
             try:
                 fathmm_pred = float(fathmm_somatic.split('(')[-1].split(')')[0])
             except ValueError:
@@ -736,6 +739,10 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
             tier = cgc_dicts[i]['Tier']
             polyphen = csq_dicts[i]['PolyPhen']
             cosmic = csq_dicts[i]['CosmicCoding']
+            if gene != '':
+                gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
+            else:
+                gene_link = 'https://www.genecards.org'
             if cosmic != '':
                 link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
             else:
@@ -792,6 +799,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                 polyphens.append(polyphen)
                 cosmics.append(cosmic)
                 links.append(link)
+                gene_links.append(gene_link)
                 cosmic_counts.append(cosmic_count)
                 hallmarks.append(hallmark)
                 impacts.append(impact)
@@ -799,6 +807,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                 sifts.append(sift)
                 HGVSps.append(HGVSp.split(':')[-1])
                 fathmm_somatics.append(fathmm_somatic)
+                fathmm_classes.append(fathmm_class)
                 fathmm_preds.append(fathmm_pred)
                 HighConfidences.append(HighConfidence)
                 max_GnomadEx_afs.append(max_GnomadEx_af)
@@ -848,6 +857,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                         'polyphen' : polyphens,
                         'cosmic' : cosmics,
                         'link' : links,
+                        'gene_link' : gene_links,
                         'cosmic_count' : cosmic_counts,
                         'hallmark' : hallmarks,
                         'impact' : impacts,
@@ -855,6 +865,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                         'sift' : sifts,
                         'HGVSp' : HGVSps,
                         'fathmm_somatic' : fathmm_somatics,
+                        'fathmm_class' : fathmm_classes,
                         'fathmm_pred' : fathmm_preds,
                         'HighConfidence' : HighConfidences,
                         'var_filter' : var_filters})
@@ -962,7 +973,7 @@ def get_upset(data, bad_callers=['manta', 'strelka2_SNVs', 'svaba'],
     upset_data['relevant_callers'] = upset_data.index
     upset_data['caller_description'] = upset_data.apply(lambda row: ','.join(row.relevant_callers), axis=1)
     upset_data['agree_count'] = upset_data.apply(lambda row: len(row.relevant_callers), axis=1)
-    upset_data = upset_data.sort_values(by=['agree_count', 'counts'], ascending=[True, False]).copy()
+    upset_data = upset_data.sort_values(by=['agree_count', 'counts'], ascending=[False, False]).copy()
     return upset_data
 
 
@@ -1068,12 +1079,19 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
         Filter for Tier1 in one GCG gene.
     '''
     cnv_data = cnv_data[(cnv_data.kind == kind)].copy()
+    cnv_data['log2_abs'] = cnv_data.apply(lambda row: abs(row.log2), axis=1)
+    cnv_data = cnv_data.sort_values(by=['log2_abs'], ascending=[False])
+    cnv_data['log2'] = cnv_data.apply(lambda row: round(row.log2, 2), axis=1)
     cnv_data['genes_tier'] = cnv_data.apply(lambda row: get_cnv_cgc(row), axis=1)
     cnv_data['size_mb'] = cnv_data.apply(lambda row: (row.end - row.start) / 1000000, axis=1)
+    cnv_data['coordinates'] = cnv_data.apply(lambda row: '{}:{}-{}'.format(row.chr,
+                                                                           row.start,
+                                                                           row.end),
+                                             axis=1)
     cnv_data = cnv_data[(cnv_data.genes_tier != False)].copy()
-    cols = ['chr', 'start', 'end', 'size_mb', 'log2', 'genes_tier', 'cytoband']
+    cols = ['coordinates', 'size_mb', 'log2', 'genes_tier', 'cytoband']
     cnv_data = cnv_data[cols].copy()
-    cnv_data.columns = ['Chrom', 'Start', 'End', 'Size (Mb)', 'Log2', 'Genes(Tier)', 'Cytoband']
+    cnv_data.columns = ['Coordinates', 'Size (Mb)', 'Log2', 'Genes(Tier)', 'Cytoband']
     return cnv_data
 
 
@@ -1121,13 +1139,18 @@ def clean_var_table(data_cgc, impact='HIGH'):
     '''
         Prep data for CGC tables in report.
     '''
+    data_cgc['coordinates'] = data_cgc.apply(lambda row: '{}:{}'.format(row.vcf_chrom,
+                                                                           row.position), axis=1)
+    data_cgc.loc[(data_cgc.fathmm_pred != 1000), 'fathmm_pred'] = np.nan # clean fake value used for sort
     if impact:
         data_cgc = data_cgc[(data_cgc.impact == impact)].copy()
     if impact == 'HIGH':
-        cols = ['gene', 'HGVSp_short', 'variant_effect', 'cosmic', 'cosmic_count', 'vaf', 'link']
+        cols = ['gene', 'HGVSp_short', 'coordinates', 'variant_effect', 'cosmic', 'cosmic_count', 'vaf', 'link', 'gene_link']
     else:
-        cols = ['gene', 'HGVSp_short', 'variant_effect', 'cosmic', 'cosmic_count', 'vaf', 'link',
-                'polyphen', 'fathmm_somatic', 'sift']
+        cols = ['gene', 'HGVSp_short', 'coordinates', 'variant_effect',
+                'cosmic', 'cosmic_count', 'vaf', 'link',
+                'gene_link', 'polyphen', 'fathmm_class', 'fathmm_pred',
+                'sift']
     data_cgc['HGVSp_short'] = data_cgc.apply(lambda row : shorten_AA(row.HGVSp, clean=True), axis=1)
     i = 0 # lookup cosmic variant to find matching AA change
     data_cgc['cosmic'] = data_cgc.apply(lambda row : row.cosmic.split('&')[i], axis=1).copy()
@@ -1147,9 +1170,11 @@ def clean_var_table(data_cgc, impact='HIGH'):
                                     ascending=[True, False, False, True]).copy()
     data_cgc = data_cgc[cols].copy()
     data_cgc['vaf'] = data_cgc.apply(lambda row : round(row.vaf, 1), axis=1).copy()
-    final_names = ['Gene', 'Protein change', 'Variant classification', 'CosmicID', 'Cosmic count', 'VAF', 'link',
-                   'PolyPhen', 'FATHMM SOMATIC', 'SIFT']
-    data_cgc.columns = final_names[0:len(data_cgc.columns)] # remove link
+    final_names = ['Gene', 'Protein change', 'Coordinates', 'Variant classification',
+                   'CosmicID', 'Cosmic count', 'VAF', 'link',
+                   'gene_link', 'PolyPhen', 'FATHMM SOMATIC', 'FATHMM pred',
+                   'SIFT']
+    data_cgc.columns = final_names[0:len(data_cgc.columns)]
     return data_cgc
 
 

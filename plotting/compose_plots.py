@@ -369,9 +369,9 @@ def make_files(results, appendix=False):
                       name='cnv',
                       dir=results.out_dir)
     with open(results.out_md, 'w') as report:
-        basic_info = ''.join(['\n\nTumor\n: ' + results.tumor +
-                              '\n\nNormal\n: ' + results.normal +
-                              '\n\nProject\n: ' + results.project_name])
+        basic_info = ''.join(['\n\n<b>Tumor :</b> ' + results.tumor +
+                              '\n<b>Normal :</b> ' + results.normal +
+                              '\n\n<b>Project :</b> ' + results.project_name])
 #        basic_info = ''.join(['\n\nSample\n: ' + results.sample_id +
 #                      '\n\nProject\n: ' + results.project_name +
 #                      '\n\nReference\n: ' + results.VEP_version +
@@ -407,7 +407,7 @@ def make_files(results, appendix=False):
             section_content = '\n\nNYGC filtered\n: variants that were passed by at least one caller and then filtered out by the NYGC because they overlap "Panel of Normal" sites or because they are common germline variants\n\nAll somatic\n: variants that were not filtered by at least one caller and not NYGC filtered (filters=PASS).\n\nLow Confidence\n: variants that are not NYGC filtered but are not High Confidence(filters=PASS).\n\nHigh Confidence\n:\n\n* SNVS/Indels: "All Somatic" calls that are called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs:  "All Somatic" calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n\n* NOTE: Report excludes variants <500bp for SVs.\n\n'
 
         else:
-            section_content = '\n\nNYGC filtered\n: variants that were passed by at least one caller and then filtered out by the NYGC because they overlap "Panel of Normal" sites or because they are common germline variants\n\nAll somatic\n: variants that were not filtered by at least one caller and not NYGC filtered (filters=PASS)\n\nLow Confidence\n: variants that are not NYGC filtered but are not High Confidence(filters=PASS).\n\nHigh Confidence\n: For SNVS/Indels "All Somatic" calls that are called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n\n'
+            section_content = '\n\nNYGC filtered\n: variants that were passed by at least one caller and then filtered out by the NYGC because they overlap "Panel of Normal" sites or because they are common germline variants\n\nAll somatic\n: variants that were not filtered by at least one caller and not NYGC filtered (filters=PASS)\n\nLow Confidence\n: variants that are not NYGC filtered but are not High Confidence(filters=PASS).\n\nHigh Confidence\n: For SNVS/Indels "All Somatic" calls that are called by two or more tools or called by one caller and validated by Manta SV calls\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n\n'
         md_content.update_doc(section_header='Key terms',
                               section_content=section_content,
                               figures=None)
@@ -415,7 +415,9 @@ def make_files(results, appendix=False):
         #  Section
         #  =======================
         section_content = '''Agreement between callers in Upset plot. Plot shows all SNV and MNV calls from Mutect2, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue.\n\n'''
-        section_footer = '\n\n* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller.\n\n'
+        section_footer =''
+        if results.library == 'WGS':
+            section_footer = '\n\n* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller.\n\n'
         md_content.update_doc(section_header='Caller agreement: SNVs, MNVs',
                               section_content=section_content,
                               section_footer=section_footer,
@@ -424,7 +426,6 @@ def make_files(results, appendix=False):
         #  Section
         #  =======================
         section_content = '''Agreement between callers in Upset plot. Plot shows all INDELs and COMPLEX called by Mutect2, Svaba, Strelka2 and Lancet. In the top barplot, High Confidence calls are shown in dark blue and AllSomatic calls are shown in medium blue. Also in the top barplot, NYGC-filtered calls are shown in light blue.\n\n'''
-        section_footer = '\n\n* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller.\n\n'
         md_content.update_doc(section_header='Caller agreement: INDELs and COMPLEX',
                               section_content=section_content,
                               section_footer=section_footer,
@@ -455,7 +456,7 @@ def make_files(results, appendix=False):
         #  =======================
         #  Main linked Section
         #  =======================
-        section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.2. Amplifications and deletions that are > 3 and < -3 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) plot\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
+        section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 3 and < -3 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) plot\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
         md_content.update_doc(section_header='Variants by position',
                               section_content=section_content,
                               figures=[(variants_all_plots.script, variants_all_plots.div)])
