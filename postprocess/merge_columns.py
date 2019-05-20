@@ -71,7 +71,6 @@ class Variant(Naming):
         self.tumor = tumor
         self.normal = normal
         Naming.__init__(self, self.samples, self.tumor, self.normal)
-        self.mutual_excusive_samples = self.get_mutual_excusive()
         self.parts = self.line.split('\t')
         # GT fields found
         self.gt_tools = set()
@@ -86,21 +85,6 @@ class Variant(Naming):
         self.info = self.parts[7]
         self.format = ':'.join([key for key in self.get_uniq_keys()])
         self.find_tools()
-
-
-    def get_mutual_excusive(self):
-        '''
-            List samples that should be mutually exclusive (e.g.
-            don't call with Lancet twice)
-        '''
-        tumor_lancets = [sample for sample in self.samples if sample.split('_')[0].split(':')[-1] == 'lancet' and sample.split('_')[1] == self.tumor]
-        normal_lancets = [sample for sample in self.samples if sample.split('_')[0].split(':')[-1] == 'lancet' and sample.split('_')[1] == self.normal]
-        if len(tumor_lancets) == 2:
-            keep = [tumor_lancets[0], normal_lancets[0]]
-            skip = [tumor_lancets[1], normal_lancets[1]]
-            return [keep, skip]
-        else:
-            return False
 
 
     def replace_empty(self, value, key, sep=','):
@@ -160,27 +144,15 @@ class Variant(Naming):
                 
     def find_tools(self):
         '''
-            Return list of samples with keys. Exclude double calls by lancet
-            in the rare event lancet makes a call twice.
+            Return list of samples with keys.
         '''
         self.final_normal_samples = []
         self.final_tumor_samples = []
-        populated = []
         for pair in self.pairs:
             found_keys = []
             for sample_name in pair:
-                found_keys += [key for key in self.uniq_keys if self.not_empty(self.record.samples[sample_name][self.deuniqify_gt(key,
-                                                                                                                                  sample_name)],
-                                                                               self.deuniqify_gt(key, sample_name))]
-                not_empty = [self.not_empty(self.record.samples[sample_name][self.deuniqify_gt(key,sample_name)],
-                                            self.deuniqify_gt(key, sample_name)) for key in self.uniq_keys]
-                if any(not_empty):
-                    populated.append(sample_name)
+                found_keys += [key for key in self.uniq_keys if self.not_empty(self.record.samples[sample_name][self.deuniqify_gt(key, sample_name)], self.deuniqify_gt(key, sample_name))]
             if len(found_keys) > 0:
-                may_exclude = any([sample_name for sample_name in populated if sample_name in self.mutual_excusive_samples[1]])
-                already_included = any([sample_name for sample_name in self.final_normal_samples + self.final_tumor_samples if sample_name in self.mutual_excusive_samples[0]])
-                if already_included and may_exclude:
-                    continue
                 self.final_normal_samples.append(pair[0])
                 self.final_tumor_samples.append(pair[1])
     
@@ -229,8 +201,7 @@ class Variant(Naming):
         for sample_name in samples:
             tool = sample_name.split('_')[0]
             tool = tool.split(':')[-1]
-            sample_result.append(':'.join([self.replace_empty(self.record.samples[sample_name][self.deuniqify_gt(key, sample_name)],
-                                                              self.deuniqify_gt(key, sample_name)) for key in uniq_keys if tool == key.split('_')[0]]))
+            sample_result.append(':'.join([self.replace_empty(self.record.samples[sample_name][self.deuniqify_gt(key, sample_name)], self.deuniqify_gt(key, sample_name)) for key in uniq_keys if tool == key.split('_')[0]]))
         return ':'.join(sample_result)
 
     

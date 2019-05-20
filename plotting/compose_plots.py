@@ -69,21 +69,26 @@ class Md(object):
         for line in self.header:
             self.report.write(line)
         self.body = []
-        self.update_doc(section_header, section_content, figures)
+        self.update_doc(section_header, section_content, figures, header=True)
     
         
     def update_doc(self, section_header, section_content,
-                   figures, section_footer=False, plotly=False):
+                   figures, section_footer=False, plotly=False,
+                   header=False):
         '''
             Add a new section
         '''
         print('ADDING... ' + section_header)
-        self.section_header = '\n### ' + section_header # level 3 headers
         self.section_content = section_content
-        if self.default == 'show':
-            self.section_content = ['<details open><summary>Hide</summary>',  self.section_content]
-        elif self.default == 'hide':
-            self.section_content = ['<details><summary>Show</summary>', self.section_content]
+        if not header:
+            self.section_header = '\n### ' + section_header # level 3 headers
+            if self.default == 'show':
+                self.section_content = ['<details open><summary>Hide</summary>',  self.section_content]
+            elif self.default == 'hide':
+                self.section_content = ['<details><summary>Show</summary>', self.section_content]
+        else:
+            self.section_header = ''
+            self.section_content = [self.section_content]
         if not figures:
             self.figures = []
         else:
@@ -93,7 +98,8 @@ class Md(object):
             self.add_to_header(script)
         if section_footer:
             self.section_content.append(section_footer)
-        self.section_content.append('</details>')
+        if not header:
+            self.section_content.append('</details>')
         for line in self.add_to_body():
             self.report.write(line)
 
@@ -379,7 +385,9 @@ def make_files(results, appendix=False):
 #        basic_info_cont = ''.join(['\n\nPlatform\n: ' + results.platform +
 #                                 '\n\nAnalyst\n: ' + results.analyst +
 #                                 '\n\nPipeline\n: NYGC Somatic Pipeline v' + results.pipeline_version + '\n\n'])
-        section_content = ''.join(['The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline details are described in the methods section of ["Deep sequencing of 3 cancer cell lines on 2 sequencing platforms"](https://arxiv.org/abs/1303.3997).\n\n', basic_info])
+        logo = '<img src="NY-Genome-Logo.jpg" class="center">' + ('\n' * 4)
+        section_content = ''.join([logo,
+                                   'The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline details are described in the methods section of ["Deep sequencing of 3 cancer cell lines on 2 sequencing platforms"](https://arxiv.org/abs/1303.3997).\n\n', basic_info])
 
 #                                       \n\nSample\n: ' + results.sample_id +
 #                '\n\nProject\n: ' + results.project_name +
