@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 #	USAGE: python cancer_gene_census.py cancer_gene_census.csv VCF VCF_OUT
 #   DESCRIPTION: Annotates files by adding information about the
-# Cosmic Genome Census entry for the nearest gene.
+# Cosmic Genome Census entry for the gene symbol.
 ################################################################################
 ##################### COPYRIGHT ################################################
 # New York Genome Center
@@ -100,7 +100,7 @@ def get_CancerGeneCensus(record, csq_columns, cancer_gene_census):
 #    ('Mutation Types', 'F, Mis')
 #    ('Mutation Types', 'F; Mis')
 #    ('Mutation Types', 'Promoter Mis')
-#    grab the nearest from the first annotation ALT
+#    grab the gene symbol from the first annotation ALT
     CancerGeneCensus_lists = []
     csq_dicts = get_csqs(record, csq_columns)
     for i, alt in enumerate(record.alts):
@@ -109,10 +109,10 @@ def get_CancerGeneCensus(record, csq_columns, cancer_gene_census):
                     'Tumour Types(Somatic)', 'Tumour Types(Germline)',
                     'Cancer Syndrome', 'Tissue Type', 'Molecular Genetics',
                     'Role in Cancer', 'Mutation Types']:
-            result = get_record(csq_dicts[i]['NEAREST'], key, cancer_gene_census)
+            result = get_record(csq_dicts[i]['SYMBOL'], key, cancer_gene_census)
             if key == 'Hallmark':
                 if result == 'Yes':
-                    result = 'https://cancer.sanger.ac.uk/cosmic/census-page/' + csq_dicts[i]['NEAREST']
+                    result = 'https://cancer.sanger.ac.uk/cosmic/census-page/' + csq_dicts[i]['SYMBOL']
                 else:
                     result = ''
             result = convert_numpy(result).replace(', ', ',')
@@ -142,7 +142,7 @@ def modify_record(record, cancer_gene_census, csq_columns):
         Add new INFO field to each record
     '''
     record.info['CancerGeneCensus'] = get_CancerGeneCensus(record, csq_columns,
-                                                   cancer_gene_census)
+                                                           cancer_gene_census)
     return record
 
 
@@ -182,7 +182,7 @@ def prep_resitance_mutations():
 def main():
     '''
         Annotates files by adding information about the
-        Cosmic Genome Census entry for the nearest gene
+        Cosmic Genome Census entry for the gene symbol
     '''
     cancer_gene_census_file = sys.argv[1]
     vcf_file = sys.argv[2]
