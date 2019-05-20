@@ -63,6 +63,19 @@ def get_dir(info, pair_name):
     return sample_dir
 
 
+def get_version(step_name, info, json_templates_file='config/PipelineSNV_beta.json'):
+    '''
+    Return the caller software version
+    '''
+    step_templates = pipe.read_template(info.parent_dir, json_templates_file)
+    print(step_templates[step_name]['version'])
+    version = step_templates[step_name]['version']
+    libraries = step_templates[step_name]['libraries']
+    if info.library in libraries:
+        return version
+    return False
+
+
 def make_manifest(info, pair_name):
     '''
         Write manifest for reports script.
@@ -80,6 +93,34 @@ def make_manifest(info, pair_name):
     normal = info.pair_info[pair_name].normal
     report_info['tumor'] = tumor
     report_info['normal'] = normal
+    # ========================
+    # Tool info
+    # ========================
+    # Alignment
+    align_names = ['BWA', 'ShortAlignMark', 'GATK', 'Novosort']
+    align_tools = ['align_bwa_mem', 'short_align_mark', 'fixmate', 'novosort_mark_dup']
+    align_versions = [get_version(step_name, info, json_templates_file='config/preprocess_beta.json') for step_name in align_tools]
+    report_info['align_refs'] = {'Tool' : align_names,
+                'Version' : align_versions}
+    # Calling
+    calling_names = ['Strelka2', 'Lancet', 'Manta', 'Facets',
+                     'Excavator2', 'Svaba', 'Svaba', 'Mutect2', 'Mutect2',
+                     'Mantis', 'Mantis', 'Lumpy', 'SVtyper', 'Bicseq2',
+                     'OptiType', 'Kourami', 'HaplotypeCaller', 'HaplotypeCaller']
+    calling_tools = ['strelka2', 'lancet_exome', 'manta_wgs', 'facets_exome',
+                     'excavator2_target', 'svaba_wgs', 'svaba_exome',
+                     'mutect2_wgs', 'mutect2_exome', 'mantis_wgs', 'mantis_exome', 'lumpy_wgs',
+                     'svtyper', 'bicseq2_wgs', 'optitype',
+                     'kourami', 'haplotypecaller_wgs', 'haplotypecaller_exome']
+    calling_versions = [get_version(step_name, info, json_templates_file='config/PipelineSNV_beta.json') for step_name in calling_tools]
+    report_info['calling_refs'] = {'Tool' : calling_names,
+                    'Version' : calling_versions}
+    # Annotation
+    annot_names = ['VEP']
+    annot_tools = ['vep']
+    annot_versions = [get_version(step_name, info, json_templates_file='config/Post_process.json') for step_name in annot_tools]
+    report_info['annot_refs'] = {'Tool' : annot_names,
+                'Version' : annot_versions}
     report_info['VEP_version'] = info.genome_templates[info.reference]['annotation']['VEP_version']
     report_info['pipeline_version'] = info.pipeline_version
     report_info['platform'] = 'platform'
