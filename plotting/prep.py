@@ -661,8 +661,12 @@ def get_metadata(union_annotated_vaf):
             vep_array = shlex.split(str(record)[2:])
             for i in range(0,len(vep_array)):
                 vep_array[i] = vep_array[i].split('=')
-            return dict(vep_array)
+            vep_dict = dict(vep_array)
+            return pd.DataFrame({'Resource':list(vep_dict.keys()), 'Version': list(vep_dict.values())},columns=['Resource','Version'])
 
+def make_tool_table(tables):
+    df = pd.concat(tables)
+    return df.loc[df['Version'] != False].applymap(lambda x: x.replace("'", ""))
 
 
 def get_vaf(union_annotated_vaf, chroms, running_lengths):

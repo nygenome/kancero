@@ -335,6 +335,11 @@ def make_files(results, appendix=False):
         severe_table = Plot_bokeh(gridplot([[results.p_severe_table]]),
                                   name='severe_table',
                                   dir=results.out_dir)
+    log.info('PLOTTING: Appendix version tables')
+    #gridplot to add resource table as well
+    version_table = Plot_bokeh(gridplot([[results.tool_version_table,results.resource_version_table]]),
+                                name='version_table',
+                                dir=results.out_dir)
     # BAF
     if not results.tumor_only:
         if results.internal:
@@ -517,12 +522,12 @@ def make_files(results, appendix=False):
             
         #  =======================
         #  Section
-        #  =======================
-        section_content = ''.join(['\n\n<b>VEP version: </b>' + results.metadata['VEP'] +
-                          '\n\n<b>COSMIC version: </b>' + results.metadata['COSMIC']])
+        #  =======================   
+        #section_content = ''.join(['\n\n<b>VEP version: </b>' + results.metadata['VEP'] + '\n\n<b>COSMIC version: </b>' + results.metadata['COSMIC']])
+        section_content = '''Tool and resource versions for alignment, calling, and annotation'''
         md_content.update_doc(section_header='Appendix',
                 section_content=section_content,
-                figures = None)
+                figures=[(version_table.script, version_table.div)])
         
         if appendix:
             log.info('PLOTTING: make report supplemental')

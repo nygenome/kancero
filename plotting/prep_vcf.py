@@ -31,7 +31,11 @@ class Prep(object):
         self.out_dir = info['out_dir']
         self.chroms = info['chroms']
         self.VEP_version = info['VEP_version']
-        self.metadata = prep.get_metadata(info['union_annotated_vaf'][0])
+        self.resource_versions = prep.get_metadata(info['union_annotated_vaf'][0])
+        self.align_refs = pd.DataFrame(info['align_refs'], columns = ['Tool','Version'])
+        self.calling_refs = pd.DataFrame(info['calling_refs'], columns = ['Tool','Version'])
+        self.annot_refs = pd.DataFrame(info['annot_refs'], columns = ['Tool','Version'])
+        self.tool_versions = prep.make_tool_table([self.align_refs,self.calling_refs,self.annot_refs])
         self.pipeline_version = info['pipeline_version']
         self.platform = info['platform']
         self.internal = internal
@@ -215,6 +219,8 @@ class Prep(object):
         self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
         self.p_cnv_amp_table = plot.make_table(self.cnv_data_amp)
         self.p_cnv_del_table  = plot.make_table(self.cnv_data_del)
+        self.tool_version_table = plot.make_table(self.tool_versions, width=300)
+        self.resource_version_table = plot.make_table(self.resource_versions, width=300)
         # add 'clin_sig' after checking
         self.high_cgc_data = prep.clean_var_table(self.data_cgc, impact='HIGH')
         self.mod_cgc_data = prep.clean_var_table(self.data_cgc, impact='MODERATE')
