@@ -843,12 +843,11 @@ def run_pipeline(info):
                                              prior_segements=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
-        prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype']
+        prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype', 'annotate']
         info.pipeline_steps = pipeline_steps
         info.pipe_name = 'deliver'
         info.cores = 1
         info.h_vmem = '4G'
-        prior_run_steps=['annotate']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='deliver',
                                              filenamer=deliver,
                                              prior_segements=prior_run_steps,
