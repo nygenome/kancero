@@ -579,7 +579,7 @@ def plot_vafs_hist(data, tools_list, internal=True):
     p.axis.minor_tick_line_color = None
     p.axis.major_tick_line_color = None
     p.axis.axis_line_color = None
-    p.xaxis.axis_label = "Variant allele frequency"
+    p.xaxis.axis_label = "Variant allele frequency (%)"
     p.yaxis.axis_label = "Density"
     if internal:
         p.legend.click_policy="hide"

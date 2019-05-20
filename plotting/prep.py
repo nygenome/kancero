@@ -365,20 +365,21 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths):
     cnv_data = cnv_data[(~cnv_data.chr.isin(['Y', 'chrY', 'M', 'chrM']))].copy() # remove y to match other plots
     cnv_data['ys'] = [[log2, log2] for log2 in cnv_data['log2']]
     earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
-    cnv_data['cumulative_start_pos'] = cnv_data.apply(lambda row: row.start + earlier_bases[str(row.chr)], axis=1)
-    cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
-    cnv_data['xs'] = cnv_data.apply(lambda row: [row.cumulative_start_pos, row.cumulative_end_pos], axis=1)
-    cnv_data['kind'] = 'neutral'
-    cnv_data.loc[(cnv_data['log2'] > 0.2 ),
-              'kind'] = 'Amplification'
-    cnv_data.loc[(cnv_data['log2'] < -0.235),
-              'kind'] = 'Deletion'
-    cnv_data['Cancer_census'] = cnv_data.apply(lambda row: get_genes(row, 'Cancer_census'), axis=1)
-    cnv_data['DisruptL'] = cnv_data.apply(lambda row: get_genes(row, 'DisruptL'), axis=1)
-    cnv_data['DisruptR'] = cnv_data.apply(lambda row: get_genes(row, 'DisruptR'), axis=1)
-#    cnv_data['Cancer_census'] = cnv_data.apply(lambda row: row['info'].split('Cancer_census=')[1].split(';')[0].split(','), axis=1)
-#    cnv_data['DisruptL'] = cnv_data.apply(lambda row: row['info'].split('DisruptL=')[1].split(';')[0].split(','), axis=1)
-#    cnv_data['DisruptR'] = cnv_data.apply(lambda row: row['info'].split('DisruptR=')[1].split(';')[0].split(','), axis=1)
+    if cnv_data.empty:
+        cnv_data = cnv_data.assign(cumulative_start_pos=None, cumulative_end_pos=None, xs=None,
+                                   kind=None, Cancer_census=None, DisruptL=None, DisruptR=None)
+    else:
+        cnv_data['cumulative_start_pos'] = cnv_data.apply(lambda row: row.start + earlier_bases[str(row.chr)], axis=1)
+        cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
+        cnv_data['xs'] = cnv_data.apply(lambda row: [row.cumulative_start_pos, row.cumulative_end_pos], axis=1)
+        cnv_data['kind'] = 'neutral'
+        cnv_data.loc[(cnv_data['log2'] > 0.2 ),
+                  'kind'] = 'Amplification'
+        cnv_data.loc[(cnv_data['log2'] < -0.235),
+                  'kind'] = 'Deletion'
+        cnv_data['Cancer_census'] = cnv_data.apply(lambda row: get_genes(row, 'Cancer_census'), axis=1)
+        cnv_data['DisruptL'] = cnv_data.apply(lambda row: get_genes(row, 'DisruptL'), axis=1)
+        cnv_data['DisruptR'] = cnv_data.apply(lambda row: get_genes(row, 'DisruptR'), axis=1)
     return cnv_data
 
 
@@ -1068,21 +1069,21 @@ def refine_upset_sv(upset_data, sv_data_high,
     return upset_data
 
 
-def get_cnv_cgc(row):
-    '''
-        Grab rows with CGC genes that are Tier1 (for old BED files any GCG
-        gene will be accepted). Only take if CGC in disrupted.
-    '''
-    disrupted = row.DisruptL + row.DisruptR
-    if any(['|' in possible for possible in row.Cancer_census]):
-        if any(['Tier1' in possible for possible in row.Cancer_census]):
-            genes = [hit.split('|')[0] for hit in row.Cancer_census]
-            if bool(set(genes) & set(disrupted)):
-                return ','.join([hit.split('|')[0] + '(' + hit.split('|')[1] + ')' for hit in row.Cancer_census])
-    else:
-        if bool(set(row.Cancer_census) & set(disrupted)):
-            return ','.join([hit for hit in row.Cancer_census])
-    return False
+#def get_cnv_cgc(row):
+#    '''
+#        Grab rows with CGC genes that are Tier1 (for old BED files any GCG
+#        gene will be accepted). Only take if CGC in disrupted.
+#    '''
+#    disrupted = row.DisruptL + row.DisruptR
+#    if any(['|' in possible for possible in row.Cancer_census]):
+#        if any(['Tier1' in possible for possible in row.Cancer_census]):
+#            genes = [hit.split('|')[0] for hit in row.Cancer_census]
+#            if bool(set(genes) & set(disrupted)):
+#                return ','.join([hit.split('|')[0] + '(' + hit.split('|')[1] + ')' for hit in row.Cancer_census])
+#    else:
+#        if bool(set(row.Cancer_census) & set(disrupted)):
+#            return ','.join([hit for hit in row.Cancer_census])
+#    return False
 
 
 def clean_cnv_table(cnv_data, kind='Amplification'):
@@ -1093,8 +1094,8 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
     cnv_data['log2_abs'] = cnv_data.apply(lambda row: abs(row.log2), axis=1)
     cnv_data = cnv_data.sort_values(by=['log2_abs'], ascending=[False])
     cnv_data['log2'] = cnv_data.apply(lambda row: round(row.log2, 2), axis=1)
-    cnv_data['genes_tier'] = cnv_data.apply(lambda row: get_cnv_cgc(row), axis=1)
-    cnv_data['size_mb'] = cnv_data.apply(lambda row: (row.end - row.start) / 1000000, axis=1)
+    cnv_data['genes_tier'] = cnv_data.apply(lambda row: row.Cancer_census, axis=1)
+    cnv_data['size_mb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000000), 2), axis=1)
     cnv_data['coordinates'] = cnv_data.apply(lambda row: '{}:{}-{}'.format(row.chr,
                                                                            row.start,
                                                                            row.end),
