@@ -1635,7 +1635,7 @@ def plot_uptop(upset_data, dots,
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_all_somatic', bottom='counts_all_somatic_bottom',
               alpha=0.5, color=color)
-        upset_data['callQ'] = 'NYGC filtered'
+        upset_data['callQ'] = 'NYGC rejected'
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_pass_filter', bottom='counts_all_somatic',
@@ -1704,7 +1704,7 @@ def make_upset_legend(plot_colors=Colors()):
     figure_table = {' ' : [0.2,
                            0.5,
                            1],
-        'Confidence' : ['NYGC filtered',
+        'Confidence' : ['NYGC rejected',
                         'Low Confidence',
                         'High Confidence']}
     table_data = pd.DataFrame(figure_table)
