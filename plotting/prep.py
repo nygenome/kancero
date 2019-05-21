@@ -1105,15 +1105,15 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
     cnv_data = cnv_data.sort_values(by=['log2_abs'], ascending=[False])
     cnv_data['log2'] = cnv_data.apply(lambda row: round(row.log2, 2), axis=1)
     cnv_data['genes_tier'] = cnv_data.apply(lambda row: row.Cancer_census, axis=1)
-    cnv_data['size_mb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000000), 2), axis=1)
+    cnv_data['size_kb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000), 2), axis=1)
     cnv_data['coordinates'] = cnv_data.apply(lambda row: '{}:{}-{}'.format(row.chr,
                                                                            row.start,
                                                                            row.end),
                                              axis=1)
     cnv_data = cnv_data[(cnv_data.genes_tier != False)].copy()
-    cols = ['coordinates', 'size_mb', 'log2', 'genes_tier', 'cytoband']
+    cols = ['coordinates', 'size_kb', 'log2', 'genes_tier', 'cytoband']
     cnv_data = cnv_data[cols].copy()
-    cnv_data.columns = ['Coordinates', 'Size (Mb)', 'Log2', 'Genes(Tier)', 'Cytoband']
+    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier)', 'Cytoband']
     return cnv_data
 
 
