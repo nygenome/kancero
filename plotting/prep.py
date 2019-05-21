@@ -353,7 +353,7 @@ def get_genes(row, field):
 
 def prep_annotated_cnv(cnv_file, chroms, running_lengths):
     '''
-        Prep CNV data for CNV plot.
+        Prep CNV data for CNV plot. WARNING: uses TYPE to determine amplification and deletion.
     '''
     with open(cnv_file) as cnv:
         for line in cnv:
@@ -373,10 +373,12 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths):
         cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
         cnv_data['xs'] = cnv_data.apply(lambda row: [row.cumulative_start_pos, row.cumulative_end_pos], axis=1)
         cnv_data['kind'] = 'neutral'
-        cnv_data.loc[(cnv_data['log2'] > 0.2 ),
-                  'kind'] = 'Amplification'
-        cnv_data.loc[(cnv_data['log2'] < -0.235),
-                  'kind'] = 'Deletion'
+        #cnv_data.loc[(cnv_data['log2'] > 0.2 ),
+        #          'kind'] = 'Amplification'
+        #cnv_data.loc[(cnv_data['log2'] < -0.235),
+        #          'kind'] = 'Deletion'
+        cnv_data.loc[cnv_data['type'] == 'DUP', 'kind'] = 'Amplification'
+        cnv_data.loc[cnv_data['type'] == 'DEL', 'kind'] = 'Deletion'
         cnv_data['Cancer_census'] = cnv_data.apply(lambda row: get_genes(row, 'Cancer_census'), axis=1)
         cnv_data['DisruptL'] = cnv_data.apply(lambda row: get_genes(row, 'DisruptL'), axis=1)
         cnv_data['DisruptR'] = cnv_data.apply(lambda row: get_genes(row, 'DisruptR'), axis=1)
