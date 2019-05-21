@@ -654,7 +654,7 @@ def get_max_af(csq_dicts, Gnomad_afs):
     else:
         return 'ambiguous'
     
-def get_metadata(union_annotated_vaf):
+def get_metadata(union_annotated_vaf, pipeline_version, platform, library):
     bcf_in = read_vcf(union_annotated_vaf)
     for record in bcf_in.header.records:
         if record.key == 'VEP':
@@ -662,7 +662,9 @@ def get_metadata(union_annotated_vaf):
             for i in range(0,len(vep_array)):
                 vep_array[i] = vep_array[i].split('=')
             vep_dict = dict(vep_array)
-            return pd.DataFrame({'Resource':list(vep_dict.keys()), 'Version': list(vep_dict.values())},columns=['Resource','Version'])
+            keys = list(vep_dict.keys()) + ['kancero','platform','library']
+            values = list(vep_dict.values()) + [pipeline_version,platform,library]
+            return pd.DataFrame({'Resource':keys, 'Version':values}, columns=['Resource','Version'])
 
 def make_tool_table(tables):
     df = pd.concat(tables)

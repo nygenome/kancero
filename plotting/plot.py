@@ -273,10 +273,11 @@ def make_table(table_data, headers=False, link=False,
     table_data = table_data.reset_index(drop=True)
     if not width:
         width = len(table_data.columns) * 250
-    if len(table_data.index) < 20:
-        height = 25 * len(table_data.index)
-    elif not height:
-        height = 25 * 20
+    if not height:
+        if len(table_data.index) < 20:
+            height = 25 * (len(table_data.index) + 1)
+        else:
+            height = 25 * 21
     if headers:
         table_data.columns = headers
 #    if not table_data.empty:
