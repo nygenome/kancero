@@ -37,13 +37,13 @@ import getpass
 ##########################################################################
 
 
-def resolve(file, info):
+def resolve(file, info, fast=True):
     '''
         Locate file if possible. Skip if this runs as part of an
         entire pipeline (then default filename should work)
     '''
     if info.resolve:
-        file = info.resolve_input_path([file], fast=True)
+        file = info.resolve_input_path([file], fast=fast)
         if not file:
             return 'NA'
         return file[0]
@@ -68,7 +68,6 @@ def get_version(step_name, info, json_templates_file='config/PipelineSNV_beta.js
     Return the caller software version
     '''
     step_templates = pipe.read_template(info.parent_dir, json_templates_file)
-    print(step_templates[step_name]['version'])
     version = step_templates[step_name]['version']
     libraries = step_templates[step_name]['libraries']
     if info.library in libraries:
@@ -170,6 +169,47 @@ def make_manifest(info, pair_name):
     if union_annotated_vaf == 'NA':
         log.error('Missing union_annotated_vaf ' + union_annotated_vaf)
     report_info['union_annotated_vaf'] = [union_annotated_vaf]
+    # Mutational Sigs
+    tool = 'deconstructsig'
+    deconstructsig_version = info.get_software_version('deconstructsig',
+                                                       json_templates_file='config/Post_process.json')
+    if info.port:
+        tool_v = 'deconstructsig'
+    else:
+        tool_v = 'deconstructsig_' + deconstructsig_version
+    # Switch this section to handle non-prexisting deconstructsig
+    tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' # from output dir work backwards
+    tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/'
+    if info.resolve_decon:
+        print(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt')
+        tri_nuc_file = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt', info, fast=False)
+        reconstructed = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt', info, fast=False)
+        diff_txt = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt', info, fast=False)
+    else:
+        tri_nuc_file = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt'
+        reconstructed = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt'
+        diff_txt = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt'
+    report_info['tri_nuc_file'] = [tri_nuc_file]
+    report_info['reconstructed'] = [reconstructed]
+    report_info['diff_txt'] = [diff_txt]
+    tool = 'optitype'
+    optitype_version = info.get_software_version('optitype',
+                                                 json_templates_file='config/PipelineSNV_beta.json')
+    if info.port:
+        tool_v = 'optitype'
+    else:
+        tool_v = 'optitype_' + optitype_version
+    hla_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
+    hla_file = resolve(hla_file, info)
+    # try without tool version
+    if hla_file == 'NA':
+        tool_v = 'optitype'
+        hla_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
+        old_resolve = info.resolve
+        info.resolve = True
+        hla_file = resolve(hla_file, info)
+        info.resolve = old_resolve
+    report_info['hla_file'] = [hla_file]
     tool = 'haplotypecaller'
     haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
     if info.port:
@@ -246,6 +286,9 @@ def create_reports(info, pipeline_steps, sample):
     # ========================
     pipe.union_annotated_vaf = report_info['union_annotated_vaf']
     normal = info.pair_info[pair_name].normal
+    pipe.trinuc = report_info['tri_nuc_file']
+    pipe.reconstructed = report_info['reconstructed']
+    pipe.diff = report_info['diff_txt']
     if normal in ['NA12878']:
         pipe.baf = info.reference_fa # placeholder file for tumor-only projects
     else:
@@ -284,6 +327,7 @@ def create_reports(info, pipeline_steps, sample):
     pipe.legend = [reports_tmp_dir  + '/' + 'legend'  + '.html']
     # plot internal
     step_names.append('report_html')
+    pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.report_header.txt']
     pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
     pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
     pipeline_steps += pipe.make_chain(step_names=step_names,
@@ -291,6 +335,7 @@ def create_reports(info, pipeline_steps, sample):
                                       info=info)
                                       # plot internal
     step_names = ['report_html']
+    pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.supplemental.report_header.txt']
     pipe.report_md = list(pipe.report_md_internal)
     pipe.report_html = list(pipe.report_html_internal)
     pipeline_steps += pipe.make_chain(step_names=step_names,
@@ -306,19 +351,24 @@ def run_reports(info):
         Function to run test workflow for Reports from kancero.
     '''
     pipeline_steps = info.pipeline_steps
-    if len(pipeline_steps) == 0:
-        info.resolve = True
-    else:
+    prior_run_segements = [pipeline_step.step_name for pipeline_step in pipeline_steps if pipeline_step.job_id != '']
+    if 'annotate' in prior_run_segements:
         info.resolve = False
+    else:
+        info.resolve = True
+    if 'deconstructsig' in prior_run_segements:
+        info.resolve_decon = False
+    else:
+        info.resolve_decon = True
+    prior_segements = ['strelka2', 'lancet', 'lancet_post', 'manta', 'facets', 'excavator2',
+                       'lancet_wgs', 'lancet_post_wgs', 'svaba,mutect2', 'mutect2_post',
+                       'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter',
+                       'bicseq2', 'optitype', 'kourami', 'annotate', 'annotate_sv_cnv',
+                       'deliver', 'deconstructsig']
     for pair_name in set(info.pair_names):
         info.pipe_name = 'create_reports'
         info.cores = 1
         info.h_vmem = '24G'
-        prior_segements = ['strelka2', 'lancet', 'lancet_post', 'manta', 'facets', 'excavator2',
-                           'lancet_wgs', 'lancet_post_wgs', 'svaba,mutect2', 'mutect2_post',
-                           'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter',
-                           'bicseq2', 'optitype', 'kourami', 'annotate', 'annotate_sv_cnv',
-                           'deliver']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                              filenamer=create_reports,
                                              prior_segements=prior_segements,
