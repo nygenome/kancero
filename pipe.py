@@ -1190,6 +1190,7 @@ class Project(object):
         delivery_compbio_paths = list(itertools.chain.from_iterable(delivery_compbio_paths))
         likely_paths += delivery_compbio_paths
         if len(likely_paths) > 0:
+            log.info('Found :' + basename)
             return [likely_paths[0]]
         if not fast:
             # Run slower but low-mem search if path cannot be found
@@ -1201,6 +1202,7 @@ class Project(object):
             for search_generator in generators:
                 for root, subdirs, files in search_generator:
                     if basename in files:
+                        log.info('Found :' + basename)
                         return [root + '/' + basename]
         if report_missing:
             log.warning('missing file :' + basename)
