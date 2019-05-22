@@ -408,7 +408,7 @@ def get_genes(row, field):
 
 def prep_annotated_cnv(cnv_file, chroms, running_lengths):
     '''
-        Prep CNV data for CNV plot.
+        Prep CNV data for CNV plot. WARNING: uses TYPE to determine amplification and deletion.
     '''
     with open(cnv_file) as cnv:
         for line in cnv:
@@ -428,10 +428,12 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths):
         cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
         cnv_data['xs'] = cnv_data.apply(lambda row: [row.cumulative_start_pos, row.cumulative_end_pos], axis=1)
         cnv_data['kind'] = 'neutral'
-        cnv_data.loc[(cnv_data['log2'] > 0.2 ),
-                  'kind'] = 'Amplification'
-        cnv_data.loc[(cnv_data['log2'] < -0.235),
-                  'kind'] = 'Deletion'
+        #cnv_data.loc[(cnv_data['log2'] > 0.2 ),
+        #          'kind'] = 'Amplification'
+        #cnv_data.loc[(cnv_data['log2'] < -0.235),
+        #          'kind'] = 'Deletion'
+        cnv_data.loc[cnv_data['type'] == 'DUP', 'kind'] = 'Amplification'
+        cnv_data.loc[cnv_data['type'] == 'DEL', 'kind'] = 'Deletion'
         cnv_data['Cancer_census'] = cnv_data.apply(lambda row: get_genes(row, 'Cancer_census'), axis=1)
         cnv_data['DisruptL'] = cnv_data.apply(lambda row: get_genes(row, 'DisruptL'), axis=1)
         cnv_data['DisruptR'] = cnv_data.apply(lambda row: get_genes(row, 'DisruptR'), axis=1)
@@ -709,15 +711,25 @@ def get_max_af(csq_dicts, Gnomad_afs):
     else:
         return 'ambiguous'
     
-def get_metadata(union_annotated_vaf):
+def get_metadata(union_annotated_vaf, pipeline_version, platform, library):
     bcf_in = read_vcf(union_annotated_vaf)
     for record in bcf_in.header.records:
         if record.key == 'VEP':
             vep_array = shlex.split(str(record)[2:])
             for i in range(0,len(vep_array)):
                 vep_array[i] = vep_array[i].split('=')
-            return dict(vep_array)
+            vep_dict = dict(vep_array)
+            keys = list(vep_dict.keys()) + ['NYGC somatic pipeline','library']
+            values = list(vep_dict.values()) + [pipeline_version, library]
+            if platform:
+                keys = keys + ['platform']
+                values = values + [platform]
+            df = pd.DataFrame({'Resource':keys, 'Version':values}, columns=['Resource','Version'])
+            return df.loc[df['Resource'] != 'cache']
 
+def make_tool_table(tables):
+    df = pd.concat(tables)
+    return df.loc[df['Version'] != False].applymap(lambda x: x.replace("'", ""))
 
 
 def get_vaf(union_annotated_vaf, chroms, running_lengths):
@@ -1150,15 +1162,15 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
     cnv_data = cnv_data.sort_values(by=['log2_abs'], ascending=[False])
     cnv_data['log2'] = cnv_data.apply(lambda row: round(row.log2, 2), axis=1)
     cnv_data['genes_tier'] = cnv_data.apply(lambda row: row.Cancer_census, axis=1)
-    cnv_data['size_mb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000000), 2), axis=1)
+    cnv_data['size_kb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000), 2), axis=1)
     cnv_data['coordinates'] = cnv_data.apply(lambda row: '{}:{}-{}'.format(row.chr,
                                                                            row.start,
                                                                            row.end),
                                              axis=1)
     cnv_data = cnv_data[(cnv_data.genes_tier != False)].copy()
-    cols = ['coordinates', 'size_mb', 'log2', 'genes_tier', 'cytoband']
+    cols = ['coordinates', 'size_kb', 'log2', 'genes_tier', 'cytoband']
     cnv_data = cnv_data[cols].copy()
-    cnv_data.columns = ['Coordinates', 'Size (Mb)', 'Log2', 'Genes(Tier)', 'Cytoband']
+    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier)', 'Cytoband']
     return cnv_data
 
 
