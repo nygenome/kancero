@@ -596,6 +596,15 @@ def parse_args():
     pipeline_post_process.add_argument('-p', '--port',
                                    help='Create a log to using when porting',
                                    action='store_true', dest='port')
+    pipeline_post_process.add_argument('--post_run_steps', help='Final steps to run',
+                              nargs='*',
+                              default=['prep', 'merge_callers',  'merge_chroms',
+                                       'annotate', 'deconstructsig', 'annotate_sv_cnv',
+                                       'deliver'],
+                              dest='post_run_steps',
+                               choices=['prep', 'merge_callers',  'merge_chroms',
+                                        'annotate', 'deconstructsig', 'annotate_sv_cnv',
+                                        'deliver']),
     pipeline_post_process.add_argument('--q_project',
                               help='Project name for input on cluster',
                               default='compbio')
@@ -1784,7 +1793,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         # Merge files
         # ========================
         run_steps = ['deliver', 'prep', 'merge_callers',
-                     'merge_chroms', 'annotate', 'annotate_sv_cnv']
+                     'merge_chroms', 'annotate', 'annotate_sv_cnv', 'deconstructsig']
         if args['other_projects'] != None:
                 alternate = args['other_projects'] + [about.project]
         else:
@@ -1817,7 +1826,9 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate',
-                          'deliver', 'annotate_sv_cnv']
+                          'deliver', 'annotate_sv_cnv', 'deconstructsig']
+#        info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate',
+#                          'deliver']
         info = Post_process.run_pipeline(info)
         info.project_name = os.path.basename(about.project)
         analysts_file = os.path.join(parent_dir, 'config/analysts.json')
@@ -1850,8 +1861,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         # ========================
         # Merge files
         # ========================
-        run_steps = ['deliver', 'prep', 'merge_callers',
-                     'merge_chroms', 'annotate', 'annotate_sv_cnv']
+        run_steps = args['post_run_steps']
         # Interval list
         if about.library == 'WGS':
             about.interval_list = 'knownGene_intervals_bed' # add for lancet
@@ -1879,8 +1889,6 @@ def pipeline_execute(args, about, genomes, pipelines):
                             testing=False)
         info.read_length = str(args['read_length'])
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
-        info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate',
-                          'deliver', 'annotate_sv_cnv']
         info = Post_process.run_pipeline(info)
         info.record_job_ids('Post_process')
         info.json_templates_file = 'config/Usage.json'
