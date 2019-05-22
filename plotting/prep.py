@@ -311,11 +311,38 @@ def prep_hla(hla_file):
         Pre tables for mutSig plot
         '''
     hla_data = pd.read_csv(hla_file, sep='\t')
-    hla_data_table = hla_data[['A1', 'A2', 'B1', 'B2', 'C1', 'C2']].transpose()
-    hla_data_table['gene'] = ['HLA-A', 'HLA-A', 'HLA-B', 'HLA-B', 'HLA-C', 'HLA-C']
-    hla_data_table.columns = ['Allele', 'Gene']
-    hla_data_table[['Gene', 'Allele']]
+    As = hla_data[['A1', 'A2']].values.tolist()[0]
+    Bs = hla_data[['B1', 'B2']].values.tolist()[0]
+    Cs = hla_data[['C1', 'C2']].values.tolist()[0]
+    hla_data_table = pd.DataFrame({'Alleles' : ['1', '2'], 'HLA-A': As, 'HLA-B': Bs, 'HLA-C': Cs})
     return hla_data_table
+
+#  =======================
+#  Mantis table data
+#  =======================
+
+
+def prep_mantis(mantis):
+    '''
+        Pre tables for mantis
+    '''
+    mantis_data = pd.read_csv(mantis, sep='\t')
+    mantis_data = mantis_data[(mantis_data['Average Metric Value (Abbr)'] == 'Step-Wise Difference (DIF)')]
+    return mantis_data[['Value', 'Threshold', 'Status']]
+
+#  =======================
+#  DeconstructSig table data
+#  =======================
+
+
+def prep_signatures(signatures):
+    '''
+    Pre tables for mutSig table
+    '''
+    signatures_data = pd.read_csv(signatures, sep='\t')
+    signatures_data = signatures_data.loc[:, (signatures_data != 0).any(axis=0)]
+    return signatures_data
+
 
 #  =======================
 #  DeconstructSig plot

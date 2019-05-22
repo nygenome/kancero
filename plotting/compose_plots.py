@@ -335,12 +335,18 @@ def make_files(results, appendix=False):
     mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_table]]),
                                name='mod_cgc_table',
                                dir=results.out_dir)
-    mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs]]),
+    mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs, results.signatures_table]]),
                           name='mut_profile',
                           dir=results.out_dir)
+#    mut_sigs_table = Plot_bokeh(gridplot([[results.signatures_table]]),
+#                          name='mut_profile',
+#                          dir=results.out_dir)
     hla_table = Plot_bokeh(gridplot([[results.hla_table]]),
                     name='hla_table',
                     dir=results.out_dir)
+    mantis_table = Plot_bokeh(gridplot([[results.mantis_table]]),
+                           name='mantis_table',
+                           dir=results.out_dir)
     if results.severe: # fixed size
         severe_table = Plot_bokeh(gridplot([[results.p_severe_table]]),
                                   name='severe_table',
@@ -526,17 +532,31 @@ def make_files(results, appendix=False):
         #  =======================
         #  Mutational Signatures
         #  =======================
-        section_content = '''Mutational profiles for the tumor sample. Below are the Tumor mutational profile, the reconstructed profile and the SSE between the two as esitmated by deconstructSigs. The profiles are calculated from the High Confidence SNVs/INDELs. The profiles are shown as a fraction of the total calls\n'''
-        md_content.update_doc(section_header='Mutational Signatures',
+        section_content = '''Mutational profiles from COSMIC for the tumor sample. Below are the Tumor mutational profile, the reconstructed profile and the SSE between the two as esitmated by deconstructSigs. The profiles are calculated from the High Confidence SNVs/INDELs. The profiles are shown as a fraction of the total calls\n'''
+        md_content.update_doc(section_header='Mutational profile',
                               section_content=section_content,
                               figures=[(mut_sigs.script, mut_sigs.div)])
         #  =======================
+#        #  Mutational Signatures
+#        #  =======================
+#        section_content = '''Mutational profiles from COSMIC for the tumor sample. Below are the Tumor mutational profile, the reconstructed profile and the SSE between the two as esitmated by deconstructSigs. The profiles are calculated from the High Confidence SNVs/INDELs. The profiles are shown as a fraction of the total calls\n'''
+#        md_content.update_doc(section_header='Mutational Signatures contribution',
+#                             section_content=section_content,
+#                             figures=[(mut_sigs_table.script, mut_sigs_table.div)])
+#        #  =======================
         #  HLA predictions
         #  =======================
-        section_content = '''HLA predictions from Optitype\n'''
+        section_content = '''HLA predictions from the normal Optitype\n'''
         md_content.update_doc(section_header='HLA table',
                               section_content=section_content,
                               figures=[(hla_table.script, hla_table.div)])
+        #  =======================
+        #  MAntis
+        #  =======================
+        section_content = '''Mantis status derived at using Step-Wise Difference\n'''
+        md_content.update_doc(section_header='Mantis table',
+                            section_content=section_content,
+                            figures=[(mantis_table.script, mantis_table.div)])
         #  =======================
         #  Section
         #  =======================

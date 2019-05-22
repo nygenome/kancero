@@ -55,8 +55,10 @@ class Prep(object):
         self.union_annotated_vaf = info['union_annotated_vaf'][0]
         self.tri_nuc_file = info['tri_nuc_file'][0]
         self.reconstructed = info['reconstructed'][0]
+        self.signatures = info['signatures'][0]
         self.diff_txt = info['diff_txt'][0]
         self.hla_file = info['hla_file'][0]
+        self.mantis = info['mantis'][0]
         if not self.tumor_only:
             self.baf_file = info['baf_file'][0]
         if self.library == 'WGS':
@@ -244,8 +246,11 @@ class Prep(object):
         # HLA
         self.hla_data_table  = prep.prep_hla(self.hla_file)
         self.hla_table  = plot.make_table(self.hla_data_table, width=600)
-    
-    
+        # Mantis
+        self.mantis_data  = prep.prep_mantis(self.mantis)
+        self.mantis_table  = plot.make_key(self.mantis_data)
+
+
     def plot_venn(self):
         '''
             PLOT VENN DIAGRAM OF all call types.
@@ -259,6 +264,8 @@ class Prep(object):
         '''
             Plot mutational signatures.
         '''
+        self.signatures_data = prep.prep_signatures(self.signatures)
+        self.signatures_table  = plot.make_table(self.signatures_data, width=600)
         self.mut_sigs = plot.plot_sigs(sample=self.tumor,
                                        tri_nuc=self.tri_nuc,
                                        reconstructed_data=self.reconstructed_data,

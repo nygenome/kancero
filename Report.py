@@ -181,17 +181,39 @@ def make_manifest(info, pair_name):
     tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' # from output dir work backwards
     tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/'
     if info.resolve_decon:
-        print(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt')
+        signatures = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt', info, fast=False)
         tri_nuc_file = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt', info, fast=False)
         reconstructed = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt', info, fast=False)
         diff_txt = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt', info, fast=False)
     else:
+        signatures = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt'
         tri_nuc_file = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt'
         reconstructed = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt'
         diff_txt = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt'
     report_info['tri_nuc_file'] = [tri_nuc_file]
     report_info['reconstructed'] = [reconstructed]
     report_info['diff_txt'] = [diff_txt]
+    report_info['signatures'] = [signatures]
+
+    # Mantis
+    tool = 'mantis'
+    mantis_version = info.get_software_version('mantis_wgs',
+                                                       json_templates_file='config/PipelineSNV_beta.json')
+    if info.port:
+        tool_v = 'mantis'
+    else:
+        tool_v = 'mantis_' + mantis_version
+    mantis_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt.status'
+    mantis_file = resolve(mantis_file, info)
+    # try without tool version
+    if mantis_file == 'NA':
+        tool_v = 'mantis'
+        mantis_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt.status'
+        old_resolve = info.resolve
+        info.resolve = True
+        mantis_file = resolve(mantis_file, info)
+        info.resolve = old_resolve
+    report_info['mantis'] = [mantis_file]
     tool = 'optitype'
     optitype_version = info.get_software_version('optitype',
                                                  json_templates_file='config/PipelineSNV_beta.json')

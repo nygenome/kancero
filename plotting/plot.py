@@ -153,27 +153,29 @@ def plot_sigs(sample, tri_nuc, reconstructed_data, mp_v_reconstructed_mp, sizing
     '''
     Plot mutational signatures
     '''
-    p = figure(x_range=list(tri_nuc.columns),
-               y_range=(0, 0.25),
-               plot_height=200,
-               plot_width=600,
-               title="Tumor mutational profile")
-    p = plot_mutation(tri_nuc, p, sample=sample)
+#    p = figure(x_range=list(tri_nuc.columns),
+#               y_range=(0, 0.25),
+#               plot_height=200,
+#               plot_width=600,
+#               title="Tumor mutational profile")
+#    p = plot_mutation(tri_nuc, p, sample=sample)
     p_recon = figure(x_range=list(reconstructed_data.columns),
                y_range=(0, 0.25),
                plot_height=200,
                plot_width=600,
                title="Reconstructed mutational profile")
-    p_recon = plot_mutation(reconstructed_data, p_recon, sample=sample)
-    p_err = figure(x_range=list(mp_v_reconstructed_mp.columns),
-                   y_range=(-0.2, 0.2),
-                   plot_height=200,
-                   plot_width=600,
-                   title="SSE between mutational profile and reconstructed mutational profile")
-    p_err = plot_mutation(mp_v_reconstructed_mp, p_err,
-                          sample=sample, last=True)
-    return gridplot([[p], [p_recon], [p_err]],
-                    sizing_mode=sizing_mode)
+    p_recon = plot_mutation(reconstructed_data, p_recon,
+                            sample=sample, last=True)
+    return p_recon
+#    p_err = figure(x_range=list(mp_v_reconstructed_mp.columns),
+#                   y_range=(-0.2, 0.2),
+#                   plot_height=200,
+#                   plot_width=600,
+#                   title="SSE between mutational profile and reconstructed mutational profile")
+#    p_err = plot_mutation(mp_v_reconstructed_mp, p_err,
+#                          sample=sample, last=True)
+#    return gridplot([[p], [p_recon], [p_err]],
+#                    sizing_mode=sizing_mode)
 
 
 def make_report_legend(plot_colors=Colors()):
@@ -342,7 +344,10 @@ def make_table(table_data, headers=False, link=False,
     if not width:
         width = len(table_data.columns) * 250
     if len(table_data.index) < 20:
-        height = 25 * len(table_data.index)
+        if len(table_data.index) < 10:
+            height = 25 * 20
+        else:
+            height = 25 * len(table_data.index)
     elif not height:
         height = 25 * 20
     if headers:

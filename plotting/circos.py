@@ -462,8 +462,6 @@ def make_layout(title, plot_size, upper=1.2, lower=-1.2):
                      yaxis=axis,
                      showlegend=False,
                      autosize=True,
-                    width=plot_size,
-                    height=plot_size,
                      margin={'t' : 25,
                      'b' : 25,
                      'l' : 25,
