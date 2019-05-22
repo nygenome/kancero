@@ -210,7 +210,6 @@ class Plot_bokeh(object):
         self.p = static_plot
 
 
-
 def make_files(results, appendix=False):
     '''
         Print out plots made for report.
@@ -336,6 +335,12 @@ def make_files(results, appendix=False):
     mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_table]]),
                                name='mod_cgc_table',
                                dir=results.out_dir)
+    mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs]]),
+                          name='mut_profile',
+                          dir=results.out_dir)
+    hla_table = Plot_bokeh(gridplot([[results.hla_table]]),
+                    name='hla_table',
+                    dir=results.out_dir)
     if results.severe: # fixed size
         severe_table = Plot_bokeh(gridplot([[results.p_severe_table]]),
                                   name='severe_table',
@@ -402,7 +407,6 @@ def make_files(results, appendix=False):
 #                '\n\nAnalyst\n: ' + results.analyst +
 #                '\n\nPipeline\n: NYGC Somatic Pipeline v' + results.pipeline_version + '\n\n'])
         if results.internal:
-            print('results.header_supplemental_file', results.header_supplemental_file)
             header_file = results.header_supplemental_file
         else:
             header_file = results.header_file
@@ -519,7 +523,20 @@ def make_files(results, appendix=False):
             md_content.update_doc(section_header='Relevant annotations table',
                                   section_content=section_content,
                                   figures=[(severe_table.script, severe_table.div)])
-            
+        #  =======================
+        #  Mutational Signatures
+        #  =======================
+        section_content = '''Mutational profiles for the tumor sample. Below are the Tumor mutational profile, the reconstructed profile and the SSE between the two as esitmated by deconstructSigs. The profiles are calculated from the High Confidence SNVs/INDELs. The profiles are shown as a fraction of the total calls\n'''
+        md_content.update_doc(section_header='Mutational Signatures',
+                              section_content=section_content,
+                              figures=[(mut_sigs.script, mut_sigs.div)])
+        #  =======================
+        #  HLA predictions
+        #  =======================
+        section_content = '''HLA predictions from Optitype\n'''
+        md_content.update_doc(section_header='HLA table',
+                              section_content=section_content,
+                              figures=[(hla_table.script, hla_table.div)])
         #  =======================
         #  Section
         #  =======================
