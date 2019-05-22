@@ -1422,7 +1422,7 @@ def get_insert_size(insert_size_file, info):
     reformatted = False
     if not os.path.isfile(insert_size_file):
         insert_size_file_list = info.resolve_input_path([insert_size_file])
-        print('insert_size_file_list', insert_size_file_list)
+#        print('insert_size_file_list', insert_size_file_list)
         if insert_size_file_list:
             insert_size_file = insert_size_file_list[0]
         else:

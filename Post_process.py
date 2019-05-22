@@ -794,6 +794,60 @@ def annotate(info, pipeline_steps, sample):
     return pipeline_steps, len(info.pair_names)
 
 
+def deconstructsig(info, pipeline_steps, sample):
+    '''
+        Run DeconstructSig for mutational signatures
+    '''
+    pair_name = sample
+    tool = 'deconstructsig'
+    type = '' # either .snv, .indel or ''
+    deconstructsig_version = info.get_software_version('deconstructsig')
+    if info.port:
+        tool_v = 'deconstructsig'
+    else:
+        tool_v = 'deconstructsig_' + deconstructsig_version
+    pipe.reference_fa = info.reference_fa
+    pipe.tumor = info.pair_info[pair_name].tumor
+    if 'annotate' in info.run_steps:
+        annotated_final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + 'annotated'
+    else:
+        annotated_final_dir = info.pair_info[pair_name].sample_dir[0] + '/'
+    main_indicator = '.snv.indel.final'
+    pipe.main_vcf = [annotated_final_dir + '/' + pair_name +  main_indicator + '.v' + info.pipeline_version + '.annotated.vcf']
+    if not 'annotate' in info.run_steps:
+        pipe.main_vcf = info.resolve_input_path(pipe.main_vcf)
+    final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + 'annotated'
+    tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
+    pipe.header = [parent_dir + '/mutational_sig/header.txt']
+    pipe.highconfidence = [tool_dir + '/' + pipe.tumor + '.annotated.highconfidence.txt']
+    pipe.diff = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt']
+    pipe.input = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.input.txt']
+    pipe.old = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.old.txt']
+    pipe.trinuc = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt']
+    pipe.highconfidence_png = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.png']
+    pipe.highconfidence_txt = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt']
+    pipe.reconstructed = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt']
+    if info.reference in ['Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                          'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
+                          'Human_GRCh37_external',
+                          'Human_GRCh38_external']:
+        step_names = ['deconstructsig_prep_38']
+    elif info.reference in ['Human_GRCh37_decoy']:
+        step_names = ['deconstructsig_prep_37']
+    pipe.deconstructSig = parent_dir + '/mutational_sig/run_deconstructSigs.v2.R'
+    pipe.plotting = [parent_dir + '/mutational_sig/plotting.R']
+    pipe.customFasta = [info.genome_templates[info.reference]['deconstructsigs']]
+    pipe.deconstructsigs_bed = [info.genome_templates[info.reference]['deconstructsigs_bed']]
+    pipe.deconstructsigs_bs = info.genome_templates[info.reference]['deconstructsigs_bs']
+    pipe.suffix = 'deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence'
+    step_names.append('deconstructsig')
+    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      sample=pair_name,
+                                      info=info)
+    return pipeline_steps, len(info.pair_names)
+
+
+
 def annotate_sv_cnv(info, pipeline_steps, sample):
     '''
         Merge and annotate BED files. Script
@@ -903,6 +957,15 @@ def run_pipeline(info):
                                              prior_segements=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
+        info.pipe_name = 'deconstructsig'
+        info.cores = 1
+        info.h_vmem = '4G'
+        prior_run_steps=['annotate']
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment='deconstructsig',
+                                          filenamer=deconstructsig,
+                                          prior_segements=prior_run_steps,
+                                          sample=pair_name,
+                                          pipeline_steps=pipeline_steps)
         info.pipe_name = 'annotate_sv_cnv'
         info.cores = 1
         info.h_vmem = '24G'
@@ -924,6 +987,7 @@ def run_pipeline(info):
                                              prior_segements=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
+        
         info.pipeline_steps = pipeline_steps
     return info
 
