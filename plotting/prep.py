@@ -303,6 +303,34 @@ def get_x_cn(filename, chroms):
     return x, depth
 
 #  =======================
+#  HLA plot
+#  =======================
+
+def prep_hla(hla_file):
+    '''
+        Pre tables for mutSig plot
+        '''
+    hla_data = pd.read_csv(hla_file, sep='\t')
+    hla_data_table = hla_data[['A1', 'A2', 'B1', 'B2', 'C1', 'C2']].transpose()
+    hla_data_table['gene'] = ['HLA-A', 'HLA-A', 'HLA-B', 'HLA-B', 'HLA-C', 'HLA-C']
+    hla_data_table.columns = ['Allele', 'Gene']
+    hla_data_table[['Gene', 'Allele']]
+    return hla_data_table
+
+#  =======================
+#  DeconstructSig plot
+#  =======================
+
+def prep_sig(tri_nuc_file, reconsructed, diff_txt):
+    '''
+        Pre tables for mutSig plot
+    '''
+    tri_nuc = pd.read_csv(tri_nuc_file, sep='\t')
+    reconsructed_data = pd.read_csv(reconsructed, sep='\t')
+    mp_v_reconstructed_mp = pd.read_csv(diff_txt, sep='\t')
+    return tri_nuc, reconsructed_data, mp_v_reconstructed_mp
+
+#  =======================
 #  B-allele frequency (BAF) results
 #  =======================
 

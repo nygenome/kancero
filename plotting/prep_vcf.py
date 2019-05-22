@@ -53,6 +53,10 @@ class Prep(object):
         self.header_file = self.out_dir + '/' + self.sample_id + '.v6.report_header.txt'
         self.header_supplemental_file = self.out_dir + '/' + self.sample_id + '.v6.supplemental.report_header.txt'
         self.union_annotated_vaf = info['union_annotated_vaf'][0]
+        self.tri_nuc_file = info['tri_nuc_file'][0]
+        self.reconstructed = info['reconstructed'][0]
+        self.diff_txt = info['diff_txt'][0]
+        self.hla_file = info['hla_file'][0]
         if not self.tumor_only:
             self.baf_file = info['baf_file'][0]
         if self.library == 'WGS':
@@ -87,12 +91,19 @@ class Prep(object):
 #        self.knownGene_intervals = prep.genomic_cumsum(self.knownGene_intervals,
 #                                                       self.chroms,
 #                                                       self.running_lengths) # add cummulative coordinates
+        log.info('DATA PREP: MUT Profile')
+        self.tri_nuc, self.reconstructed_data, self.mp_v_reconstructed_mp = prep.prep_sig(self.tri_nuc_file,
+                                                                              self.reconstructed,
+                                                                              self.diff_txt)
+        log.info('DATA PREP: HLA table')
+
         if not self.tumor_only:
             log.info('DATA PREP: BAF')
             self.baf_data = prep.read_baf(self.baf_file)
             self.baf_data = prep.prep_baf_by_position(self.baf_data,
                                                       self.chroms,
                                                       self.running_lengths)
+
         if self.library == 'WGS':
             log.info('DATA PREP: SV')
             self.fusions_found = prep.get_fusions(self.sv_bedpe_high,
@@ -230,6 +241,9 @@ class Prep(object):
         self.severe_data = self.severe_data.drop(shared).copy()
         if self.severe:
                 self.p_severe_table = plot.make_table(self.severe_data)
+        # HLA
+        self.hla_data_table  = prep.prep_hla(self.hla_file)
+        self.hla_table  = plot.make_table(self.hla_data_table, width=600)
     
     
     def plot_venn(self):
@@ -240,6 +254,16 @@ class Prep(object):
         plot.plot_overlap_venn(self.data, output_file)
         self.venn_png = output_file
     
+
+    def plot_mut_sig(self, linked=False, internal=True):
+        '''
+            Plot mutational signatures.
+        '''
+        self.mut_sigs = plot.plot_sigs(sample=self.tumor,
+                                       tri_nuc=self.tri_nuc,
+                                       reconstructed_data=self.reconstructed_data,
+                                       mp_v_reconstructed_mp=self.mp_v_reconstructed_mp,
+                                       sizing_mode=self.sizing_mode)
 
 
     def plot_vaf_baf(self, linked=False, internal=True):
@@ -460,6 +484,7 @@ def __main__():
     results.plot_vaf_baf(linked=True, internal=internal)
     results.plot_cnv(linked=True)
     results.plot_p_dist(linked=True)
+    results.plot_mut_sig(internal=internal)
     if results.library == 'WGS':
         results.plot_fusions(linked=True)
         results.plot_circos()

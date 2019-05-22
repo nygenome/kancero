@@ -1,5 +1,6 @@
 import logging as log
 import numpy as np
+from math import pi
 import pandas as pd
 # basic viewing
 from bokeh.plotting import figure, show
@@ -80,6 +81,8 @@ class Colors(object):
                                     }
         self.substitutions = ['C>A', 'C>G', 'C>T',
                               'T>A', 'T>C', 'T>G']
+        self.mutsig_colors = ["#999999", "#E69F00", "#56B4E9",
+                                "#009E73", "#F0E442", "#0072B2"]
 
     
     def make_tool_colors(self, tools_list):
@@ -107,7 +110,72 @@ class Colors(object):
 
 plot_colors = Colors()
 
-    
+def plot_mutation(data, plot, sample, last=False):
+    '''
+        Add all contexts for each mutation.
+        '''
+    mutations = plot_colors.substitutions
+    colors = plot_colors.mutsig_colors
+    legend_items = []
+    columns = list(data.columns)
+    for num, i in enumerate(range(0, 81, 16)):
+        sub_data = data[columns[i:(i + 16)]].copy()
+        if last:
+            leg_i = plot.vbar(x=list(sub_data.columns),
+                         top=sub_data.loc[sample],
+                         color=colors[num],
+                         width=0.9)
+            legend_items.append((mutations[num], [leg_i]))
+        else:
+            plot.vbar(x=list(sub_data.columns),
+                     top=sub_data.loc[sample],
+                     color=colors[num],
+                     width=0.9)
+    plot.yaxis.axis_label = "Fraction"
+    if last:
+        legend = Legend(items=legend_items,
+                    location='center')
+        plot.xaxis.axis_label = "Trinucleaotide context"
+        plot.xaxis.major_label_orientation = pi/2
+        plot.xaxis.major_label_text_font_size = '3pt'
+        plot.add_layout(legend, 'right')
+        plot.legend.label_text_font_size = '5pt'
+    else:
+        plot.xaxis.major_label_text_font_size = '0pt'
+        plot.xaxis.major_tick_line_color = None
+        plot.xaxis.minor_tick_line_color = None
+    plot.xgrid.grid_line_color = None
+    plot.ygrid.grid_line_color = None
+    return plot
+
+
+def plot_sigs(sample, tri_nuc, reconstructed_data, mp_v_reconstructed_mp, sizing_mode="scale_both"):
+    '''
+    Plot mutational signatures
+    '''
+    p = figure(x_range=list(tri_nuc.columns),
+               y_range=(0, 0.25),
+               plot_height=200,
+               plot_width=600,
+               title="Tumor mutational profile")
+    p = plot_mutation(tri_nuc, p, sample=sample)
+    p_recon = figure(x_range=list(reconstructed_data.columns),
+               y_range=(0, 0.25),
+               plot_height=200,
+               plot_width=600,
+               title="Reconstructed mutational profile")
+    p_recon = plot_mutation(reconstructed_data, p_recon, sample=sample)
+    p_err = figure(x_range=list(mp_v_reconstructed_mp.columns),
+                   y_range=(-0.2, 0.2),
+                   plot_height=200,
+                   plot_width=600,
+                   title="SSE between mutational profile and reconstructed mutational profile")
+    p_err = plot_mutation(mp_v_reconstructed_mp, p_err,
+                          sample=sample, last=True)
+    return gridplot([[p], [p_recon], [p_err]],
+                    sizing_mode=sizing_mode)
+
+
 def make_report_legend(plot_colors=Colors()):
     '''
         Make legend for entire report.
