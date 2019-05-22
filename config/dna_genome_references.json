@@ -399,7 +399,7 @@
             "cancer_gene_census" : "",
             "snpeff_version" : "4.1g",
             "ENSEMBL_version" : "GRCm38.79",
-            "VEP_version" : "",
+            "VEP_version" : "GRCm38",
             "chasmplus_version" : "",
             "vep_fastaReference" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/Mus_musculus.GRCm38.dna_rm.primary_assembly.fa.gz",
             "vep_caddSnp" : "",
