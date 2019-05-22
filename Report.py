@@ -87,6 +87,7 @@ def make_manifest(info, pair_name):
     report_info['project_name'] = info.project_name
     report_info['library'] = info.library
     report_info['sample_id'] = pair_name
+    report_info['organism'] = info.genome_templates[info.reference]['organism']
     report_info['severe'] = info.severe
     tumor = info.pair_info[pair_name].tumor
     normal = info.pair_info[pair_name].normal

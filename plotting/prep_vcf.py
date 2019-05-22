@@ -30,6 +30,7 @@ class Prep(object):
         self.tumor = info['tumor']
         self.out_dir = info['out_dir']
         self.chroms = info['chroms']
+        self.organism = info['organism']
         self.VEP_version = info['VEP_version']
         self.resource_versions = prep.get_metadata(info['union_annotated_vaf'][0],
                                                   info['pipeline_version'],

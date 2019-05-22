@@ -957,15 +957,16 @@ def run_pipeline(info):
                                              prior_segements=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
-        info.pipe_name = 'deconstructsig'
-        info.cores = 1
-        info.h_vmem = '4G'
-        prior_run_steps=['annotate']
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment='deconstructsig',
-                                          filenamer=deconstructsig,
-                                          prior_segements=prior_run_steps,
-                                          sample=pair_name,
-                                          pipeline_steps=pipeline_steps)
+        if info.genome_templates[info.reference]['organism'] == 'Human':
+            info.pipe_name = 'deconstructsig'
+            info.cores = 1
+            info.h_vmem = '4G'
+            prior_run_steps=['annotate']
+            pipeline_steps = pipe.make_pipelines(info, pipe_segment='deconstructsig',
+                                              filenamer=deconstructsig,
+                                              prior_segements=prior_run_steps,
+                                              sample=pair_name,
+                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'annotate_sv_cnv'
         info.cores = 1
         info.h_vmem = '24G'
