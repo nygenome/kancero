@@ -32,7 +32,7 @@ import argparse
 ##########################################################################
 
 
-def ensembl_gene_id_entrez_id(ensembl_gene_id):
+def ensembl_gene_id_entrez_id(ensembl_gene_id, mg):
     '''
         Returns entrez id from ensemble.
         False is used for regions that do not
@@ -40,12 +40,12 @@ def ensembl_gene_id_entrez_id(ensembl_gene_id):
     '''
     entrez_id = 0
     if ensembl_gene_id != '':
-        mg = mygene.MyGeneInfo()
         results = mg.query(ensembl_gene_id)
         try:
             entrez_id = str(results['hits'][0]['entrezgene'])
         except (KeyError, IndexError):
-            sys.stderr.write('WARNING: entrezgene not found for ' + str(ensembl_gene_id) + ' in ' + str(results) + '\n')
+            pass
+#            sys.stderr.write('WARNING: entrezgene not found for ' + str(ensembl_gene_id) + ' in ' + str(results) + '\n')
     return entrez_id
 
 
@@ -245,14 +245,14 @@ def make_row(record, csq_columns, bcf_in, library,
     elif tumor == bcf_in.header.samples[1]:
         normal_index = 0
         tumor_index = 1
-    
+    mg = mygene.MyGeneInfo()
     for i, alt in enumerate(record.alts):
         if csq_dicts[i]['SYMBOL_SOURCE'] == 'HGNC':
             hugo = csq_dicts[i]['SYMBOL']
         else:
             hugo = 'Unknown'
         ensembl_gene_id = csq_dicts[i]['Gene']
-        entrez_id = ensembl_gene_id_entrez_id(ensembl_gene_id) # default '0'
+        entrez_id = ensembl_gene_id_entrez_id(ensembl_gene_id, mg) # default '0'
         center = 'NYGenome'
         ncbi_build = VEP_version
         chrom = record.chrom
