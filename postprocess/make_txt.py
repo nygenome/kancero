@@ -120,16 +120,6 @@ def make_row(record, csq_columns, bcf_in,
             CosmicNonCoding = csq_dicts[i]['CosmicNonCoding']
             fathmm = csq_dicts[i]['FATHMM']
             fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
-        else:
-            PolyPhen = ''
-            AF_1000G = ''
-            GnomadExomes_AF = ''
-            GnomadGenomes_AF = ''
-            CosmicCoding = ''
-            CosmicCoding_AA = ''
-            CosmicNonCoding = ''
-            fathmm = ''
-            fathmm_somatic = ''
         sift = csq_dicts[i]['SIFT']
         HighConfidence = record.info['HighConfidence']
         if 'called_by' in record.info:
@@ -155,13 +145,19 @@ def make_row(record, csq_columns, bcf_in,
             t_VAF = record.samples[bcf_in.header.samples[tumor_index]]['AF'][i]
         else:
             t_VAF = ''
-        line = [record.chrom, record.pos, id, record.ref, alt,
-                consequence, impact, GENE_SYMBOL, HGVSc, HGVSp, type,
-                PolyPhen, AF_1000G, GnomadExomes_AF, GnomadGenomes_AF,
-                CosmicCoding, CosmicCoding_AA, CosmicNonCoding,
-                n_ref_count, n_alt_count, t_ref_count, t_alt_count,
-                t_VAF, fathmm, fathmm_somatic, sift,
-                HighConfidence, called_by, supported_by]
+        if human:
+            line = [record.chrom, record.pos, id, record.ref, alt,
+                    consequence, impact, GENE_SYMBOL, HGVSc, HGVSp, type,
+                    PolyPhen, AF_1000G, GnomadExomes_AF, GnomadGenomes_AF,
+                    CosmicCoding, CosmicCoding_AA, CosmicNonCoding,
+                    n_ref_count, n_alt_count, t_ref_count, t_alt_count,
+                    t_VAF, fathmm, fathmm_somatic, sift,
+                    HighConfidence, called_by, supported_by]
+        else:
+            line = [record.chrom, record.pos, id, record.ref, alt,
+                    consequence, impact, GENE_SYMBOL, HGVSc, HGVSp, type,
+                    n_ref_count, n_alt_count, t_ref_count, t_alt_count,
+                    t_VAF, sift, HighConfidence, called_by, supported_by]
         line = [str(part).replace('&', ',') for part in line]
         line = [str(part).replace(';', ',') for part in line]
         yield line
@@ -173,13 +169,20 @@ def write_file(bcf_in, out, csq_columns,
         Write out the header
     '''
     with open(out, 'w') as o:
-        header = ['CHROM', 'POS', 'ID', 'REF', 'ALT', 'Consequence', 'IMPACT',
-                  'GENE_SYMBOL', 'HGVSc', 'HGVSp', 'TYPE', 'PolyPhen', 'AF_1000G',
-                  'GnomadExomes_AF', 'GnomadGenomes_AF', 'CosmicCoding',
-                  'CosmicCoding_AA', 'CosmicNonCoding',
-                  'n_ref_count', 'n_alt_count', 't_ref_count', 't_alt_count',
-                  't_VAF', 'FATHMM', 'FATHMM_SOMATIC', 'SIFT', 'HighConfidence',
-                  'called_by', 'supported_by']
+        if human:
+            header = ['CHROM', 'POS', 'ID', 'REF', 'ALT', 'Consequence', 'IMPACT',
+                      'GENE_SYMBOL', 'HGVSc', 'HGVSp', 'TYPE', 'PolyPhen', 'AF_1000G',
+                      'GnomadExomes_AF', 'GnomadGenomes_AF', 'CosmicCoding',
+                      'CosmicCoding_AA', 'CosmicNonCoding',
+                      'n_ref_count', 'n_alt_count', 't_ref_count', 't_alt_count',
+                      't_VAF', 'FATHMM', 'FATHMM_SOMATIC', 'SIFT', 'HighConfidence',
+                      'called_by', 'supported_by']
+        else:
+            header = ['CHROM', 'POS', 'ID', 'REF', 'ALT', 'Consequence', 'IMPACT',
+                      'GENE_SYMBOL', 'HGVSc', 'HGVSp', 'TYPE',
+                      'n_ref_count', 'n_alt_count', 't_ref_count', 't_alt_count',
+                      't_VAF', 'SIFT', 'HighConfidence',
+                      'called_by', 'supported_by']
         o.write('\t'.join(header) + '\n')
         header_len = len(header)
         for record in bcf_in.fetch():
