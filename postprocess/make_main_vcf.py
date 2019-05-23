@@ -11,7 +11,7 @@
 # Genome Center. All rights are reserved. This software is supplied without
 # any warranty or guaranteed support whatsoever. The New York Genome Center
 # cannot be responsible for its use, misuse, or functionality.
-# Version: 0.1
+# Version: 0.2
 # Author: Jennifer M Shelton
 ##################### /COPYRIGHT ###############################################
 ################################################################################
@@ -194,8 +194,8 @@ def write_vcf(bcf_in, vcf_out_file, csq_columns, human=True):
                        'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
     else:
         good_fields = ['Gene', 'BIOTYPE', 'Consequence',
-                       'Existing_variation', 'IMPACT',
-                       'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
+                       'Existing_variation', 'HGVSc', 'HGVSp', 'IMPACT',
+                       'NEAREST', 'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
     # Import the header after removal of extra metadata
     header = str(bcf_in.header).rstrip()
     csq_format = '|'.join(good_fields)
