@@ -30,7 +30,8 @@
         "supported_genomes" : ["Human_GRCh37",
                                 "Human_GRCh37_decoy",
                                 "Human_GRCh38_full_analysis_set_plus_decoy_hla",
-                                "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty"],
+                                "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty",
+                                "Mouse_GRCm38_mm10"],
         "padding" : "50"
     }
 }
