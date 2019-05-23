@@ -789,11 +789,11 @@ def annotate(info, pipeline_steps, sample):
     pipe.tumor = info.pair_info[pair_name].tumor
     step_names.append('table_vcf')
     pipe.make_txt = parent_dir + '/postprocess/make_txt.py'
-    
-    pipe.make_maf = parent_dir + '/postprocess/make_maf.py'
-    pipe.maf = [final_dir + '/' + pair_name + main_indicator + '.v' + info.results.version + '.annotated.maf']
-    pipe.library = info.library
-    step_names.append('vcf_to_maf')
+    if info.genome_templates[info.reference]['organism'] == 'Human':
+        pipe.make_maf = parent_dir + '/postprocess/make_maf.py'
+        pipe.maf = [final_dir + '/' + pair_name + main_indicator + '.v' + info.results.version + '.annotated.maf']
+        pipe.library = info.library
+        step_names.append('vcf_to_maf')
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       info=info)
