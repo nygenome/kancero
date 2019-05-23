@@ -70,8 +70,20 @@ def read_vcf(vcf_file):
     return bcf_in
 
 
+def check_build(bcf_in):
+        '''
+            Check if genome is in a list of supprted non-human genomes.
+        '''
+        VEP_line = [metadata.value for metadata in bcf_in.header.records if metadata.key == 'VEP'][0]
+        vep_info  = {entry.split('=')[0] : entry.split('=')[-1]  for entry in VEP_line.split(' ')}
+        if vep_info['assembly'] in ['"GRCm38.p6"']:
+            return False
+        else:
+            return True
+
+
 def make_row(record, csq_columns, bcf_in,
-             normal, tumor):
+             normal, tumor, human=True):
     '''
         Fill in MAF row
     '''
@@ -98,15 +110,26 @@ def make_row(record, csq_columns, bcf_in,
         HGVSc = csq_dicts[i]['HGVSc']
         HGVSp = csq_dicts[i]['HGVSp']
         type = record.info['TYPE']
-        PolyPhen = csq_dicts[i]['PolyPhen']
-        AF_1000G = csq_dicts[i]['AF_1000G']
-        GnomadExomes_AF = csq_dicts[i]['GnomadExomes_AF']
-        GnomadGenomes_AF = csq_dicts[i]['GnomadGenomes_AF']
-        CosmicCoding = csq_dicts[i]['CosmicCoding']
-        CosmicCoding_AA = csq_dicts[i]['CosmicCoding_AA']
-        CosmicNonCoding = csq_dicts[i]['CosmicNonCoding']
-        fathmm = csq_dicts[i]['FATHMM']
-        fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
+        if human:
+            PolyPhen = csq_dicts[i]['PolyPhen']
+            AF_1000G = csq_dicts[i]['AF_1000G']
+            GnomadExomes_AF = csq_dicts[i]['GnomadExomes_AF']
+            GnomadGenomes_AF = csq_dicts[i]['GnomadGenomes_AF']
+            CosmicCoding = csq_dicts[i]['CosmicCoding']
+            CosmicCoding_AA = csq_dicts[i]['CosmicCoding_AA']
+            CosmicNonCoding = csq_dicts[i]['CosmicNonCoding']
+            fathmm = csq_dicts[i]['FATHMM']
+            fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
+        else:
+            PolyPhen = ''
+            AF_1000G = ''
+            GnomadExomes_AF = ''
+            GnomadGenomes_AF = ''
+            CosmicCoding = ''
+            CosmicCoding_AA = ''
+            CosmicNonCoding = ''
+            fathmm = ''
+            fathmm_somatic = ''
         sift = csq_dicts[i]['SIFT']
         HighConfidence = record.info['HighConfidence']
         if 'called_by' in record.info:
@@ -145,7 +168,7 @@ def make_row(record, csq_columns, bcf_in,
 
 
 def write_file(bcf_in, out, csq_columns,
-               normal, tumor):
+               normal, tumor, human=True):
     '''
         Write out the header
     '''
@@ -161,7 +184,7 @@ def write_file(bcf_in, out, csq_columns,
         header_len = len(header)
         for record in bcf_in.fetch():
             for alt_line in make_row(record, csq_columns, bcf_in,
-                                     normal, tumor):
+                                     normal, tumor, human):
                 assert len(alt_line) == header_len, "columns don't equal header names"
                 joined_line = '\t'.join([x for x in alt_line]) + '\n'
                 o.write(joined_line)
@@ -198,9 +221,10 @@ def main():
     assert os.path.isfile(args.vcf_file), 'Failed to find caller VCF call file :' + args.vcf_file
     assert os.path.isdir(os.path.dirname(args.txt)), 'Failed to find directory for ' + args.txt
     bcf_in = read_vcf(args.vcf_file)
+    human = check_build(bcf_in)
     csq_columns = get_csq_columns(bcf_in)
     write_file(bcf_in, args.txt, csq_columns,
-               args.normal, args.tumor)
+               args.normal, args.tumor, human=human)
 
 
 ##########################################################################
