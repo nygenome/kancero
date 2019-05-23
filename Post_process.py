@@ -270,6 +270,7 @@ def deliver(info, pipeline_steps, sample):
     pipe.svaba_indel_vcf = [info.results.final_vcfs['svaba']['indel'][pair_name]]
     pipe.final_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.results.version + '.annotated.vcf']
     pipe.final_txt = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.results.version + '.annotated.txt']
+    organism = info.genome_templates[info.reference]['organism']
     pipe.final_maf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.results.version + '.annotated.maf']
     pipe.supplemental_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.supplemental.v' + info.results.version + '.annotated.vcf']
     if info.library == 'WGS':
@@ -283,10 +284,15 @@ def deliver(info, pipeline_steps, sample):
                             pipe.lancet_vcf + pipe.strelka2_indel_vcf + \
                             pipe.strelka2_snv_vcf + pipe.mutect2_vcf + \
                             pipe.svaba_indel_vcf
-    pipe.deliverables += pipe.final_vcf + \
-                            pipe.final_txt + \
-                            pipe.final_maf + \
-                            pipe.supplemental_vcf
+    if organism in ['Human']:
+        pipe.deliverables += pipe.final_vcf + \
+                                pipe.final_txt + \
+                                pipe.final_maf + \
+                                pipe.supplemental_vcf
+    else:
+        pipe.deliverables += pipe.final_vcf + \
+                                pipe.final_txt + \
+                                pipe.supplemental_vcf
     pipe.deliverables_list = ' '.join(pipe.deliverables)
     pipe.deliverables_copy = [pipe.sample_dir[0] + '/' + os.path.basename(deliverable)
                               for deliverable in pipe.deliverables]
