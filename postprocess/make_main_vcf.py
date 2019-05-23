@@ -83,12 +83,25 @@ def modify_record(record, csq_columns, good_fields):
     return csq_out
 
 
+def check_build(bcf_in):
+        '''
+            Check if genome is in a list of supprted non-human genomes.
+        '''
+        VEP_line = [metadata.value for metadata in bcf_in.header.records if metadata.key == 'VEP'][0]
+        vep_info  = {entry.split('=')[0] : entry.split('=')[-1]  for entry in VEP_line.split(' ')}
+        if vep_info['assembly'] in ['"GRCm38.p6"']:
+            return False
+        else:
+            return True
+
+
 class Variant(object):
     
     
-    def __init__(self, record, csq_out):
+    def __init__(self, record, csq_out, human=True):
         self.record = record
         self.csq_out = csq_out
+        self.human = human
         self.line = str(self.record).rstrip()
         self.parts = self.line.split('\t')
         # VCF columns
@@ -104,13 +117,16 @@ class Variant(object):
         self.samples = self.parts[9:]
         # modify
         self.good_format = ['AD','DP', 'AF']
-        self.good_info = ['HighConfidence','TYPE', 'called_by', 'num_callers',
-                          'supported_by', 'CSQ', 'CancerGeneCensus']
+        if self.human:
+            self.good_info = ['HighConfidence','TYPE', 'called_by', 'num_callers',
+                              'supported_by', 'CSQ', 'CancerGeneCensus']
+        else:
+            self.good_info = ['HighConfidence','TYPE', 'called_by', 'num_callers',
+                              'supported_by', 'CSQ']
         self.info_dict = self.get_info()
         self.samples[0] = self.fix_format(self.samples[0].split(':'))
         self.samples[1] = self.fix_format(self.samples[1].split(':'))
         self.format = [key for key in self.good_format if key in self.format]
-    
     
     def get_info(self):
         '''
@@ -127,8 +143,6 @@ class Variant(object):
                     info_dict.update({item : None })
         return info_dict
     
-    
-    
     def fix_format(self, sample):
         '''
             Reduce to good formats
@@ -136,8 +150,7 @@ class Variant(object):
         format_dict = dict(zip(self.format, sample))
         new_format = [format_dict[key] for key in self.good_format if key in format_dict]
         return ':'.join(new_format)
-    
-    
+
     def write(self):
         if ':'.join(self.format) == '':
             self.format = '.'
@@ -167,17 +180,22 @@ def read_vcf(vcf_file):
     return bcf_in
 
 
-def write_vcf(bcf_in, vcf_out_file, csq_columns):
+def write_vcf(bcf_in, vcf_out_file, csq_columns, human=True):
     '''
         Write out the download
     '''
     # CSQ to keep
-    good_fields = ['Gene', 'BIOTYPE', 'CLN_CLINICAL_SIGNIFICANCE', 'Consequence',
-                   'CosmicCoding', 'CosmicCoding_AA', 'CosmicNonCoding',
-                   'Existing_variation', 'AF_1000G', 'GnomadExomes_AF', 'GnomadGenomes_AF',
-                   'HGVSc', 'HGVSp', 'IMPACT', 'NEAREST', 'PolyPhen',
-                   'FATHMM', 'FATHMM_SOMATIC',
-                   'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
+    if human:
+        good_fields = ['Gene', 'BIOTYPE', 'CLN_CLINICAL_SIGNIFICANCE', 'Consequence',
+                       'CosmicCoding', 'CosmicCoding_AA', 'CosmicNonCoding',
+                       'Existing_variation', 'AF_1000G', 'GnomadExomes_AF', 'GnomadGenomes_AF',
+                       'HGVSc', 'HGVSp', 'IMPACT', 'NEAREST', 'PolyPhen',
+                       'FATHMM', 'FATHMM_SOMATIC',
+                       'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
+    else:
+        good_fields = ['Gene', 'BIOTYPE', 'Consequence',
+                       'Existing_variation', 'IMPACT',
+                       'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
     # Import the header after removal of extra metadata
     header = str(bcf_in.header).rstrip()
     csq_format = '|'.join(good_fields)
@@ -189,7 +207,7 @@ def write_vcf(bcf_in, vcf_out_file, csq_columns):
             vcf_out.write(line + '\n')
         for record in bcf_in:
             csq_out = modify_record(record, csq_columns, good_fields)
-            line = Variant(record, csq_out).write()
+            line = Variant(record, csq_out, human).write()
             if line:
                 vcf_out.write(line + '\n')
 
@@ -201,10 +219,11 @@ def main():
     vcf_file = sys.argv[1]
     vcf_out_file = sys.argv[2]
     bcf_in = read_vcf(vcf_file)
+    human = check_build(bcf_in)
     csq_columns = bcf_in.header.info['CSQ'].description.split()[-1].split('|') # grab the definitions
     bcf_in = remove_format(bcf_in)
     bcf_in = remove_info(bcf_in, csq_columns)
-    write_vcf(bcf_in, vcf_out_file, csq_columns)
+    write_vcf(bcf_in, vcf_out_file, csq_columns, human=human)
 
 
 ##########################################################################
