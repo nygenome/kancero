@@ -169,16 +169,16 @@ def shorten_AA(AAMutation):
             'Ile': 'I', 'Pro': 'P', 'Thr': 'T', 'Phe': 'F', 'Asn': 'N',
             'Gly': 'G', 'His': 'H', 'Leu': 'L', 'Arg': 'R', 'Trp': 'W',
             'Ala': 'A', 'Val':'V', 'Glu': 'E', 'Tyr': 'Y', 'Met': 'M',
-            'Ter' : 'X'}
+            'Ter' : '*'}
     short_mutation = []
     skip_until = -1
-    for i, AA in enumerate(AAMutation):
+    for i, char in enumerate(AAMutation):
         if i > skip_until:
             if AAMutation[i:i + 3] in AA_dict:
                 short_mutation += AA_dict[AAMutation[i:i + 3]]
                 skip_until = i + 2
             else:
-                short_mutation += AA
+                short_mutation += char
     return ''.join(short_mutation)
 
 
