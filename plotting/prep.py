@@ -322,13 +322,25 @@ def prep_hla(hla_file):
 #  =======================
 
 
-def prep_mantis(mantis):
+def prep_mantis(mantis, normal):
     '''
-        Pre tables for mantis
+        Pre tables for mantis. Adjust threshold for
+        projects without matcxhed normals from
+        0.4 to 0.62
     '''
     mantis_data = pd.read_csv(mantis, sep='\t')
     mantis_data = mantis_data[(mantis_data['Average Metric Value (Abbr)'] == 'Step-Wise Difference (DIF)')]
-    return mantis_data[['Value', 'Threshold', 'Status']]
+    mantis_table_data = mantis_data[['Status', 'Value', 'Threshold']]
+    if normal in ['NA12878']:
+        mantis_table_data.Threshold = [0.62]
+        print(type(mantis_table_data.Value[0]))
+        print(type(mantis_table_data.Threshold[0]))
+        if mantis_table_data.Value[0] > mantis_table_data.Threshold[0]:
+            mantis_table_data.Status = ['Unstable']
+        else:
+            mantis_table_data.Status = ['Stable']
+    mantis_table_data.columns = ['MSI Status', 'MSI Score', 'Threshold']
+    return mantis_table_data
 
 #  =======================
 #  DeconstructSig table data

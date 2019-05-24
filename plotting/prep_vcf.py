@@ -259,7 +259,7 @@ class Prep(object):
         self.hla_data_table  = prep.prep_hla(self.hla_file)
         self.hla_table  = plot.make_table(self.hla_data_table, width=600)
         # Mantis
-        self.mantis_data  = prep.prep_mantis(self.mantis)
+        self.mantis_data  = prep.prep_mantis(self.mantis, self.normal)
         self.mantis_table  = plot.make_table(self.mantis_data, width=600)
 
 

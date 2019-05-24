@@ -538,7 +538,7 @@ def make_files(results, appendix=False):
         #  =======================
         #  Mutational Signatures
         #  =======================
-        section_content = '''Mutational profiles from COSMIC for the tumor sample. Below are the Tumor mutational profile, the reconstructed profile and the SSE between the two as esitmated by deconstructSigs. The profiles are calculated from the High Confidence SNVs/INDELs. The profiles are shown as a fraction of the total calls\n'''
+        section_content = '''Mutational profiles from COSMIC for the tumor sample. Mutational profile deconvolution using deconstructSigs\n'''
         md_content.update_doc(section_header='Mutational profile',
                               section_content=section_content,
                               figures=[(mut_sigs.script, mut_sigs.div)])
@@ -552,7 +552,7 @@ def make_files(results, appendix=False):
 #        #  =======================
         #  HLA predictions
         #  =======================
-        section_content = '''HLA predictions from the normal Optitype\n'''
+        section_content = '''HLA allele predictions with 2 field allele designation [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) on MHC class I genes from Optitype run on Normal sample\n'''
         md_content.update_doc(section_header='HLA table',
                               section_content=section_content,
                               figures=[(hla_table.script, hla_table.div)])
