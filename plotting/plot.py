@@ -345,7 +345,7 @@ def make_table(table_data, headers=False, link=False,
         width = len(table_data.columns) * 250
     if len(table_data.index) < 20:
         if len(table_data.index) < 10:
-            height = 25 * 20
+            height = 15 * 21
         else:
             height = 25 * (len(table_data.index) + 1)
     elif not height:

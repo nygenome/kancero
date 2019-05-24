@@ -260,7 +260,7 @@ class Prep(object):
         self.hla_table  = plot.make_table(self.hla_data_table, width=600)
         # Mantis
         self.mantis_data  = prep.prep_mantis(self.mantis)
-        self.mantis_table  = plot.make_key(self.mantis_data)
+        self.mantis_table  = plot.make_table(self.mantis_data, width=600)
 
 
     def plot_venn(self):
@@ -277,7 +277,7 @@ class Prep(object):
             Plot mutational signatures.
         '''
         self.signatures_data = prep.prep_signatures(self.signatures)
-        self.signatures_table  = plot.make_table(self.signatures_data, width=600)
+        self.signatures_table  = plot.make_key(self.signatures_data)
         self.mut_sigs = plot.plot_sigs(sample=self.tumor,
                                        tri_nuc=self.tri_nuc,
                                        reconstructed_data=self.reconstructed_data,

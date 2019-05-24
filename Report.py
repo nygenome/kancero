@@ -199,17 +199,21 @@ def make_manifest(info, pair_name):
     # Mantis
     tool = 'mantis'
     mantis_version = info.get_software_version('mantis_wgs',
-                                                       json_templates_file='config/PipelineSNV_beta.json')
+                                               json_templates_file='config/PipelineSNV_beta.json')
     if info.port:
         tool_v = 'mantis'
     else:
         tool_v = 'mantis_' + mantis_version
-    mantis_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt.status'
+    if info.library == 'WGS':
+        library = info.library
+    elif info.library == 'Exome':
+        library = 'WXS'
+    mantis_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '.txt.status'
     mantis_file = resolve(mantis_file, info)
-    # try without tool version
+    # try without tool version (for mixed ER and kancero output)
     if mantis_file == 'NA':
         tool_v = 'mantis'
-        mantis_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WGS-targeted.txt.status'
+        mantis_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '.txt.status'
         old_resolve = info.resolve
         info.resolve = True
         mantis_file = resolve(mantis_file, info)
@@ -224,7 +228,7 @@ def make_manifest(info, pair_name):
         tool_v = 'optitype_' + optitype_version
     hla_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
     hla_file = resolve(hla_file, info)
-    # try without tool version
+    # try without tool version (for mixed ER and kancero output)
     if hla_file == 'NA':
         tool_v = 'optitype'
         hla_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'

@@ -558,7 +558,7 @@ def make_files(results, appendix=False):
         #  =======================
         #  MAntis
         #  =======================
-        section_content = '''Mantis status derived at using Step-Wise Difference\n'''
+        section_content = '''Mantis status derived at using Step-Wise Difference metrics\n'''
         md_content.update_doc(section_header='Mantis table',
                             section_content=section_content,
                             figures=[(mantis_table.script, mantis_table.div)])
