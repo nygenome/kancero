@@ -153,20 +153,21 @@ def plot_sigs(sample, tri_nuc, reconstructed_data, mp_v_reconstructed_mp, sizing
     '''
     Plot mutational signatures
     '''
-#    p = figure(x_range=list(tri_nuc.columns),
+    p = figure(x_range=list(tri_nuc.columns),
+               y_range=(0, 0.25),
+               plot_height=200,
+               plot_width=1200,
+               title="Tumor mutational profile")
+    p = plot_mutation(tri_nuc, p, sample=sample, last=True)
+    return p
+#    p_recon = figure(x_range=list(reconstructed_data.columns),
 #               y_range=(0, 0.25),
 #               plot_height=200,
 #               plot_width=600,
-#               title="Tumor mutational profile")
-#    p = plot_mutation(tri_nuc, p, sample=sample)
-    p_recon = figure(x_range=list(reconstructed_data.columns),
-               y_range=(0, 0.25),
-               plot_height=200,
-               plot_width=600,
-               title="Reconstructed mutational profile")
-    p_recon = plot_mutation(reconstructed_data, p_recon,
-                            sample=sample, last=True)
-    return p_recon
+#               title="Reconstructed mutational profile")
+#    p_recon = plot_mutation(reconstructed_data, p_recon,
+#                            sample=sample, last=True)
+#    return p_recon
 #    p_err = figure(x_range=list(mp_v_reconstructed_mp.columns),
 #                   y_range=(-0.2, 0.2),
 #                   plot_height=200,
@@ -344,8 +345,8 @@ def make_table(table_data, headers=False, link=False,
     if not width:
         width = len(table_data.columns) * 250
     if len(table_data.index) < 20:
-        if len(table_data.index) < 10:
-            height = 15 * 21
+        if len(table_data.index) < 5:
+            height = 6 * 21
         else:
             height = 25 * (len(table_data.index) + 1)
     elif not height:
@@ -861,7 +862,8 @@ def plot_distance_to_last(data, tools_list, source,
                          y='distance_to_last',
                          size=point_size,
                          line_alpha=0,
-                         color=plot_colors.substitution_colors[substitution],
+                         color=plot_colors.mutsig_colors[num],
+#                         color=plot_colors.substitution_colors[substitution],
                          source=source,
                          name='dist')
         legend_items.append((substitution, [leg_i]))

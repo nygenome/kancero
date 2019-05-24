@@ -335,7 +335,8 @@ def make_files(results, appendix=False):
     mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_table]]),
                                name='mod_cgc_table',
                                dir=results.out_dir)
-    mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs, results.signatures_table]]),
+    mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs], [results.signatures_table]],
+                                   sizing_mode=sizing_mode),
                           name='mut_profile',
                           dir=results.out_dir)
 #    mut_sigs_table = Plot_bokeh(gridplot([[results.signatures_table]]),
@@ -556,7 +557,7 @@ def make_files(results, appendix=False):
                               section_content=section_content,
                               figures=[(hla_table.script, hla_table.div)])
         #  =======================
-        #  MAntis
+        #  Mantis
         #  =======================
         section_content = '''Mantis status derived at using Step-Wise Difference metrics\n'''
         md_content.update_doc(section_header='Mantis table',
