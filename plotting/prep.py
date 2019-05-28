@@ -325,7 +325,7 @@ def prep_hla(hla_file):
 def prep_mantis(mantis, normal):
     '''
         Pre tables for mantis. Adjust threshold for
-        projects without matcxhed normals from
+        projects without matched normals from
         0.4 to 0.62
     '''
     mantis_data = pd.read_csv(mantis, sep='\t')
@@ -333,8 +333,6 @@ def prep_mantis(mantis, normal):
     mantis_table_data = mantis_data[['Status', 'Value', 'Threshold']]
     if normal in ['NA12878']:
         mantis_table_data.Threshold = [0.62]
-        print(type(mantis_table_data.Value[0]))
-        print(type(mantis_table_data.Threshold[0]))
         if mantis_table_data.Value[0] > mantis_table_data.Threshold[0]:
             mantis_table_data.Status = ['Unstable']
         else:
@@ -410,13 +408,29 @@ def prep_baf_by_position(baf_data, chroms, running_lengths):
     baf_data['cumulative_position'] = baf_data.apply(lambda row: row.POS + earlier_bases[str(row.CHR)], axis=1)
     return baf_data
 
-def get_genes(row, field):
+
+def get_genes(row, field='Cancer_census'):
     '''
         Retrieve from inconsistantly annotated fields.
     '''
     if 'Cancer_census' in row['info']:
         return row['info'].split(field + '=')[1].split(';')[0].split(',')
     return []
+
+
+def get_tier(row, field, tier):
+    '''
+        Retrieve from inconsistantly annotated fields.
+        '''
+    if 'Cancer_census' in row['info']:
+        cancer_census = row['info'].split(field + '=')[1].split(';')[0].split(',')
+        if any(['|' in possible for possible in row.Cancer_census]):
+            tier_dict = {hit.split('|')[1] : hit.split('|')[0] for hit in row.Cancer_census}
+            if tier in tier_dict:
+                return ','.join(tier_dict[tier])
+        return row.Cancer_census # temp return all genes for bith cols while testing
+    return []
+
 
 def prep_annotated_cnv(cnv_file, chroms, running_lengths):
     '''
@@ -446,9 +460,11 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths):
         #          'kind'] = 'Deletion'
         cnv_data.loc[cnv_data['type'] == 'DUP', 'kind'] = 'Amplification'
         cnv_data.loc[cnv_data['type'] == 'DEL', 'kind'] = 'Deletion'
-        cnv_data['Cancer_census'] = cnv_data.apply(lambda row: get_genes(row, 'Cancer_census'), axis=1)
-        cnv_data['DisruptL'] = cnv_data.apply(lambda row: get_genes(row, 'DisruptL'), axis=1)
-        cnv_data['DisruptR'] = cnv_data.apply(lambda row: get_genes(row, 'DisruptR'), axis=1)
+        cnv_data['Cancer_census'] = cnv_data.apply(lambda row: get_genes(row), axis=1)
+        cnv_data['Cancer_census_tier1'] = cnv_data.apply(lambda row: get_tier(row, 'Cancer_census', 'Tier1'), axis=1)
+        cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: get_tier(row, 'Cancer_census', 'Tier2'), axis=1)
+        print(cnv_data.head())
+        print(cnv_data.columns)
     return cnv_data
 
 
@@ -1148,6 +1164,17 @@ def refine_upset_sv(upset_data, sv_data_high,
     return upset_data
 
 
+def wrap_row(values, n=3):
+    '''
+        wraps row every three items in a comma
+        separated list.
+    '''
+#    values = value.split(',')
+    triplets = [values[i * n:(i + 1) * n] for i in range((len(values) + n - 1) // n )]
+    wrapped = '<br>'.join([','.join(tri) for tri in triplets])
+    return wrapped
+
+
 #def get_cnv_cgc(row):
 #    '''
 #        Grab rows with CGC genes that are Tier1 (for old BED files any GCG
@@ -1173,16 +1200,18 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
     cnv_data['log2_abs'] = cnv_data.apply(lambda row: abs(row.log2), axis=1)
     cnv_data = cnv_data.sort_values(by=['log2_abs'], ascending=[False])
     cnv_data['log2'] = cnv_data.apply(lambda row: round(row.log2, 2), axis=1)
-    cnv_data['genes_tier'] = cnv_data.apply(lambda row: row.Cancer_census, axis=1)
+    print(cnv_data)
+    cnv_data['genes_tier1'] = cnv_data.apply(lambda row: wrap_row(row.Cancer_census_tier1), axis=1)
+    cnv_data['genes_tier2'] = cnv_data.apply(lambda row: wrap_row(row.Cancer_census_tier2), axis=1)
     cnv_data['size_kb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000), 2), axis=1)
     cnv_data['coordinates'] = cnv_data.apply(lambda row: '{}:{}-{}'.format(row.chr,
                                                                            row.start,
                                                                            row.end),
                                              axis=1)
-    cnv_data = cnv_data[(cnv_data.genes_tier != False)].copy()
-    cols = ['coordinates', 'size_kb', 'log2', 'genes_tier', 'cytoband']
+    cnv_data = cnv_data[(cnv_data.astype(str).genes_tier1 != '[]')].copy()
+    cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'genes_tier2', 'cytoband']
     cnv_data = cnv_data[cols].copy()
-    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier)', 'Cytoband']
+    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier1)', 'Genes(Tier2)', 'Cytoband']
     return cnv_data
 
 
@@ -1240,7 +1269,7 @@ def clean_var_table(data_cgc, impact='HIGH'):
     else:
         cols = ['gene', 'HGVSp_short', 'coordinates', 'variant_effect',
                 'cosmic', 'cosmic_count', 'vaf', 'link',
-                'gene_link', 'polyphen', 'fathmm_class', 'fathmm_pred',
+                'gene_link', 'polyphen', 'fathmm_somatic',
                 'sift']
     data_cgc['HGVSp_short'] = data_cgc.apply(lambda row : shorten_AA(row.HGVSp, clean=True), axis=1)
     i = 0 # lookup cosmic variant to find matching AA change
@@ -1263,7 +1292,7 @@ def clean_var_table(data_cgc, impact='HIGH'):
     data_cgc['vaf'] = data_cgc.apply(lambda row : round(row.vaf, 1), axis=1).copy()
     final_names = ['Gene', 'Protein change', 'Coordinates', 'Variant classification',
                    'CosmicID', 'Cosmic count', 'VAF', 'link',
-                   'gene_link', 'PolyPhen', 'FATHMM SOMATIC', 'FATHMM pred',
+                   'gene_link', 'PolyPhen', 'FATHMM SOMATIC',
                    'SIFT']
     data_cgc.columns = final_names[0:len(data_cgc.columns)]
     return data_cgc

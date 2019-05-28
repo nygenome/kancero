@@ -347,6 +347,9 @@ def make_table(table_data, headers=False, link=False,
     if len(table_data.index) < 20:
         if len(table_data.index) < 5:
             height = 6 * 21
+            if len(table_data.index) < 2:
+                # add an extra blank row because tables with one row fail to plot correctly
+                table_data.append(pd.Series([np.nan] * len(table_data.columns), index=list(table_data.columns)), ignore_index=True)
         else:
             height = 25 * (len(table_data.index) + 1)
     elif not height:
@@ -372,7 +375,7 @@ def make_table(table_data, headers=False, link=False,
                            index_position=None,
                            editable=True,
                            reorderable=True,
-#                           fit_columns=True,
+                           fit_columns=True,
                            scroll_to_selection=True,
                            selectable=True,
                            width=width,

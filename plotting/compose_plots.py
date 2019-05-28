@@ -535,10 +535,24 @@ def make_files(results, appendix=False):
             md_content.update_doc(section_header='Relevant annotations table',
                                   section_content=section_content,
                                   figures=[(severe_table.script, severe_table.div)])
+#        #  =======================
+        #  HLA predictions
+        #  =======================
+        section_content = '''HLA allele predictions with 2 field allele designation [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) on MHC class I genes from Optitype run on normal sample\n'''
+        md_content.update_doc(section_header='HLA table',
+                              section_content=section_content,
+                              figures=[(hla_table.script, hla_table.div)])
+        #  =======================
+        #  Mantis
+        #  =======================
+        section_content = '''Mantis status derived at using Step-Wise Difference metrics. Default threshold of 0.4 is used unless sample has no matched normal (alternate threshold = 0.62).\n'''
+        md_content.update_doc(section_header='Mantis table',
+                            section_content=section_content,
+                            figures=[(mantis_table.script, mantis_table.div)])
         #  =======================
         #  Mutational Signatures
         #  =======================
-        section_content = '''Mutational profiles from COSMIC for the tumor sample. Mutational profile deconvolution using deconstructSigs\n'''
+        section_content = '''Tumor mutational profile deconvolution using deconstructSigs and COSMIC data.\n'''
         md_content.update_doc(section_header='Mutational profile',
                               section_content=section_content,
                               figures=[(mut_sigs.script, mut_sigs.div)])
@@ -549,20 +563,6 @@ def make_files(results, appendix=False):
 #        md_content.update_doc(section_header='Mutational Signatures contribution',
 #                             section_content=section_content,
 #                             figures=[(mut_sigs_table.script, mut_sigs_table.div)])
-#        #  =======================
-        #  HLA predictions
-        #  =======================
-        section_content = '''HLA allele predictions with 2 field allele designation [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) on MHC class I genes from Optitype run on Normal sample\n'''
-        md_content.update_doc(section_header='HLA table',
-                              section_content=section_content,
-                              figures=[(hla_table.script, hla_table.div)])
-        #  =======================
-        #  Mantis
-        #  =======================
-        section_content = '''Mantis status derived at using Step-Wise Difference metrics\n'''
-        md_content.update_doc(section_header='Mantis table',
-                            section_content=section_content,
-                            figures=[(mantis_table.script, mantis_table.div)])
         #  =======================
         #  Section
         #  =======================   
