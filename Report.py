@@ -217,6 +217,12 @@ def make_manifest(info, pair_name):
         old_resolve = info.resolve
         info.resolve = True
         mantis_file = resolve(mantis_file, info)
+        if mantis_file == 'NA': # original benchmarking name
+            tool_v = 'mantis_' + mantis_version
+            mantis_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '-targeted.txt.status'
+            old_resolve = info.resolve
+            info.resolve = True
+            mantis_file = resolve(mantis_file, info)
         info.resolve = old_resolve
     report_info['mantis'] = [mantis_file]
     tool = 'optitype'

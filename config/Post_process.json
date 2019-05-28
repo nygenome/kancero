@@ -1055,7 +1055,6 @@
             ["customFasta[0]"],
             ["plotting[0]"]],
         "output": [["input", "txt"],
-                    ["old", "txt"],
                     ["trinuc", "txt"],
                     ["highconfidence_png", "txt"],
                     ["highconfidence_txt", "txt"],
