@@ -96,7 +96,7 @@ class Prep(object):
         self.ideo = circos.Ideo_values(self)
         self.ideo_intervals = circos.get_ideogram_interval(self.ideo.len_on_unit_circ, self.ideo.gap)
         self.layout = circos.make_layout('Somatic mutations and rearrangements',
-                                         700, upper=2.2, lower=-2.2)
+                                         1200, upper=2.2, lower=-2.2)
          #  ======================
          #  Make ideograms
          #  ======================
