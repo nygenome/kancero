@@ -358,14 +358,14 @@ def prep_signatures(signatures):
 #  DeconstructSig plot
 #  =======================
 
-def prep_sig(tri_nuc_file, reconsructed, diff_txt):
+def prep_sig(tri_nuc_file, reconstructed, diff_txt):
     '''
         Pre tables for mutSig plot
     '''
     tri_nuc = pd.read_csv(tri_nuc_file, sep='\t')
-    reconsructed_data = pd.read_csv(reconsructed, sep='\t')
+    reconstructed_data = pd.read_csv(reconstructed, sep='\t')
     mp_v_reconstructed_mp = pd.read_csv(diff_txt, sep='\t')
-    return tri_nuc, reconsructed_data, mp_v_reconstructed_mp
+    return tri_nuc, reconstructed_data, mp_v_reconstructed_mp
 
 #  =======================
 #  B-allele frequency (BAF) results

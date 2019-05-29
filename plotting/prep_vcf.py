@@ -105,8 +105,8 @@ class Prep(object):
 #                                                       self.running_lengths) # add cummulative coordinates
         log.info('DATA PREP: MUT Profile')
         self.tri_nuc, self.reconstructed_data, self.mp_v_reconstructed_mp = prep.prep_sig(self.tri_nuc_file,
-                                                                              self.reconstructed,
-                                                                              self.diff_txt)
+                      self.reconstructed,
+                      self.diff_txt)
         log.info('DATA PREP: HLA table')
 
         if not self.tumor_only:
@@ -175,7 +175,8 @@ class Prep(object):
         self.p_small_upset = plot.arrange_upset(self.upset_data, self.side_data,
                                                 color=plot_colors.overall,
                                                 table_top=self.p_upset_small_table,
-                                                table_bottom=None, library=self.library)
+                                                table_bottom=None, library=self.library,
+                                                title='SNVs and MNVs')
         # large variants
         call_types = ['DEL', 'INS', 'COMPLEX']
         # all calls
@@ -198,7 +199,8 @@ class Prep(object):
         self.p_large_upset = plot.arrange_upset(self.upset_data, self.side_data,
                                                 color=plot_colors.overall,
                                                 table_top=self.p_upset_large_table,
-                                                table_bottom=None, library=self.library)
+                                                table_bottom=None, library=self.library,
+                                                title='INDELs and COMPLEX')
         # CNV table
         cnv_types = ['Amplification', 'Deletion']
         self.cnv_varied = self.cnv_data[(self.cnv_data.kind.isin(cnv_types))].copy()
@@ -232,7 +234,8 @@ class Prep(object):
                                                  self.side_data, color=plot_colors.overall,
                                                  table_top=self.p_upset_sv_table,
                                                  table_bottom=self.p_upset_cnv_table,
-                                                 library=self.library)
+                                                 library=self.library,
+                                                 title='SV')
         # add CNV tables
         self.cnv_data_amp = prep.clean_cnv_table(self.cnv_data, kind='Amplification')
         self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')

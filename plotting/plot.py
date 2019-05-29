@@ -135,7 +135,7 @@ def plot_mutation(data, plot, sample, last=False):
     if last:
         legend = Legend(items=legend_items,
                     location='center')
-        plot.xaxis.axis_label = "Trinucleaotide context"
+        plot.xaxis.axis_label = "Trinucleotide context"
         plot.xaxis.major_label_orientation = pi/2
         plot.xaxis.major_label_text_font_size = '3pt'
         plot.add_layout(legend, 'right')
@@ -156,8 +156,7 @@ def plot_sigs(sample, tri_nuc, reconstructed_data, mp_v_reconstructed_mp, sizing
     p = figure(x_range=list(tri_nuc.columns),
                y_range=(0, 0.25),
                plot_height=200,
-               plot_width=1200,
-               title="Tumor mutational profile")
+               plot_width=1200)
     p = plot_mutation(tri_nuc, p, sample=sample, last=True)
     return p
 #    p_recon = figure(x_range=list(reconstructed_data.columns),
@@ -628,9 +627,7 @@ def plot_vafs_hist(data, tools_list, internal=True):
     else:
         kind_list = ['SNV']
 #    max_density = max(hist) + 10
-    p = figure(title="Histogram of variant allele frequency (VAF) by tool",
-#               y_range=(0, max_density),
-               plot_width=1200,
+    p = figure(plot_width=1200,
                plot_height=300,
                sizing_mode='scale_width',
                min_border_right=100,
@@ -652,7 +649,7 @@ def plot_vafs_hist(data, tools_list, internal=True):
                    left=edges[:-1], right=edges[1:],
                    fill_color=kind_colors[kind],
                    line_color="white", alpha=1)
-    p.xaxis.formatter = PrintfTickFormatter(format="%d%%")
+    p.xaxis.formatter = PrintfTickFormatter(format="%d")
     p.axis.minor_tick_line_color = None
     p.axis.major_tick_line_color = None
     p.axis.axis_line_color = None
@@ -799,8 +796,7 @@ def plot_cnv(cnv_data, source,
     TOOL_TIPS = [('chrom', '@chrom'),
                  ('start', '@start'),
                  ('end', '@end'),
-                 ('log2', '@log2{0.00}'),
-                 ('type', '@cnv_type')]
+                 ('log2', '@log2{0.00}')]
     hover = HoverTool(tooltips=TOOL_TIPS)
     p.add_tools(hover)
     hline = Span(location=0, dimension='width', line_color='grey',
@@ -814,7 +810,7 @@ def plot_cnv(cnv_data, source,
     label_dict[(threshold + 1)] = '> ' + str(threshold)
     p.yaxis.ticker = FixedTicker(ticks=list(label_dict.keys()))
     p.yaxis.major_label_overrides = label_dict
-    p.yaxis.axis_label = "Log2 Copy Ratio"
+    p.yaxis.axis_label = "Log2"
     p.xaxis.minor_tick_line_color = None
     p.xaxis.major_tick_line_color = None
     legend = Legend(items=legend_items,
@@ -1252,18 +1248,12 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
                  source=source,
                  name='severe')
         legend_items.append(("Severe", [leg_i]))
-    TOOL_TIPS = [('VAF', '@vaf'),
-                 ('tier', '@tier'),
+    TOOL_TIPS = [('gene', '@gene'),
                  ('impact', '@impact'),
-                 ('clinical sig', '@clin_sig'),
-                 ('sift', '@sift'),
-                 ('fathmm somatic', '@fathmm_somatic'),
-                 ('variant_effect', '@variant_effect'),
-                 ('callers', '@callers'),
-                 ('substitution', '@substitution'),
-                 ('position', '@position'),
+                 ('variant_classification', '@variant_effect'),
                  ('chromosome', '@vcf_chrom'),
-                 ('gene', '@gene')]
+                 ('position', '@position'),
+                 ('VAF', '@vaf')]
     hover = HoverTool(tooltips=TOOL_TIPS, names=['severe'])
     p.add_tools(hover)
     if internal:
@@ -1671,7 +1661,7 @@ def rename_lancet(tool, library):
     return tool
 
 
-def arrange_upset(upset_data, side_data,
+def arrange_upset(upset_data, side_data, title,
                   color='red', sizing_mode='scale_width',
                   table_top=None, table_bottom=None,
                   library='WGS'):
@@ -1686,7 +1676,7 @@ def arrange_upset(upset_data, side_data,
                        dots=dots)
     top = plot_uptop(upset_data,
                      dots=dots, color=color)
-    legend = make_upset_legend(plot_colors=Colors())
+    legend = make_upset_legend(title, plot_colors=Colors())
     p = gridplot([[legend, top, table_top], [side, dots, table_bottom]], toolbar_location=None,
               sizing_mode=sizing_mode)
     return p
@@ -1774,7 +1764,7 @@ def plot_upside(side_data, dots,
     return p
 
 
-def make_upset_legend(plot_colors=Colors()):
+def make_upset_legend(title, plot_colors=Colors()):
     '''
         Make legend for upset plots.
     '''
@@ -1828,7 +1818,8 @@ def make_upset_legend(plot_colors=Colors()):
                y_range=(-rows, 0),
                plot_width=600,
                plot_height=400,
-               tools=[])
+               tools=[],
+               title=title)
     p.quad(top=tops, bottom=bottoms, left=lefts,
            right=rights, color=colors)
     p.text(bold_xs, bold_ys, text=bold_texts,
