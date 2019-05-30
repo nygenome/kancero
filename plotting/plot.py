@@ -154,7 +154,7 @@ def plot_sigs(sample, tri_nuc, reconstructed_data, mp_v_reconstructed_mp, sizing
     Plot mutational signatures
     '''
     p = figure(x_range=list(tri_nuc.columns),
-               y_range=(0, 0.25),
+               y_range=(0, tri_nuc.max(axis=1)[0] * 1.05),
                plot_height=200,
                plot_width=1200)
     p = plot_mutation(tri_nuc, p, sample=sample, last=True)

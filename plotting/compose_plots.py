@@ -334,13 +334,13 @@ def make_files(results, appendix=False):
     mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_table]]),
                                name='mod_cgc_table',
                                dir=results.out_dir)
-    mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs], [results.signatures_table]],
+    mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs]],
                                    sizing_mode=sizing_mode),
                           name='mut_profile',
                           dir=results.out_dir)
-#    mut_sigs_table = Plot_bokeh(gridplot([[results.signatures_table]]),
-#                          name='mut_profile',
-#                          dir=results.out_dir)
+    mut_sigs_table = Plot_bokeh(gridplot([[results.signatures_table]]),
+                          name='mut_table',
+                          dir=results.out_dir)
     hla_table = Plot_bokeh(gridplot([[results.hla_table]]),
                     name='hla_table',
                     dir=results.out_dir)
@@ -530,8 +530,8 @@ def make_files(results, appendix=False):
         #  =======================
         #  Mantis
         #  =======================
-        section_content = '''Mantis status derived at using Step-Wise Difference metrics. Default threshold of 0.4 is used unless sample has no matched normal (alternate threshold = 0.62).\n'''
-        md_content.update_doc(section_header='Mantis table',
+        section_content = '''MSI status derived at using Step-Wise Difference metrics.\n'''
+        md_content.update_doc(section_header='MSI status',
                             section_content=section_content,
                             figures=[(mantis_table.script, mantis_table.div)])
         #  =======================
@@ -540,7 +540,7 @@ def make_files(results, appendix=False):
         section_content = '''Mutational profile and COSMIC signatures for the tumor sample as determined by deconstructSigs.\n'''
         md_content.update_doc(section_header='Mutational profile',
                               section_content=section_content,
-                              figures=[(mut_sigs.script, mut_sigs.div)])
+                              figures=[(mut_sigs.script, mut_sigs.div),(mut_sigs_table.script, mut_sigs_table.div)])
         #  =======================
 #        #  Mutational Signatures
 #        #  =======================

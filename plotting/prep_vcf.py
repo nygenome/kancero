@@ -280,7 +280,7 @@ class Prep(object):
             Plot mutational signatures.
         '''
         self.signatures_data = prep.prep_signatures(self.signatures)
-        self.signatures_table  = plot.make_key(self.signatures_data)
+        self.signatures_table  = plot.make_table(self.signatures_data, width=600, headers=['Signature','Fraction'])
         self.mut_sigs = plot.plot_sigs(sample=self.tumor,
                                        tri_nuc=self.tri_nuc,
                                        reconstructed_data=self.reconstructed_data,

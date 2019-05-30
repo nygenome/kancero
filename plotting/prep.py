@@ -351,7 +351,9 @@ def prep_signatures(signatures):
     '''
     signatures_data = pd.read_csv(signatures, sep='\t')
     signatures_data = signatures_data.loc[:, (signatures_data != 0).any(axis=0)]
-    return signatures_data
+    signatures_data = signatures_data.round(2).transpose()
+    
+    return signatures_data.reset_index()
 
 
 #  =======================
