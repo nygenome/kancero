@@ -314,7 +314,7 @@ def prep_hla(hla_file):
     As = hla_data[['A1', 'A2']].values.tolist()[0]
     Bs = hla_data[['B1', 'B2']].values.tolist()[0]
     Cs = hla_data[['C1', 'C2']].values.tolist()[0]
-    hla_data_table = pd.DataFrame({'Alleles' : ['1', '2'], 'HLA-A': As, 'HLA-B': Bs, 'HLA-C': Cs})
+    hla_data_table = pd.DataFrame({'HLA-A': As, 'HLA-B': Bs, 'HLA-C': Cs})
     return hla_data_table
 
 #  =======================

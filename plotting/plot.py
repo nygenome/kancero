@@ -344,13 +344,7 @@ def make_table(table_data, headers=False, link=False,
     if not width:
         width = len(table_data.columns) * 250
     if len(table_data.index) < 20:
-        if len(table_data.index) < 5:
-            height = 6 * 21
-            if len(table_data.index) < 2:
-                # add an extra blank row because tables with one row fail to plot correctly
-                table_data.append(pd.Series([np.nan] * len(table_data.columns), index=list(table_data.columns)), ignore_index=True)
-        else:
-            height = 25 * (len(table_data.index) + 1)
+        height = 25 * (len(table_data.index) + 1)
     elif not height:
         height = 25 * 21
     if headers:
@@ -365,9 +359,9 @@ def make_table(table_data, headers=False, link=False,
         elif link and col in link.keys():
             columns.append(TableColumn(field=col, title=bold(col),
                                        formatter=HTMLTemplateFormatter(template='<a href="<%= {} %>" target="_blank"><%= {} %> </a>'.format(link[col], col))))
-        elif i == 0:
-            columns.append(TableColumn(field=col, title=bold(col),
-                                       formatter=HTMLTemplateFormatter(template='<b><%= ' + col + ' %></b>')))
+#        elif i == 0:
+#            columns.append(TableColumn(field=col, title=bold(col),
+#                                       formatter=HTMLTemplateFormatter(template='<b><%= ' + col + ' %></b>')))
         else:
             columns.append(TableColumn(field=col, title=bold(col)))
     data_table = DataTable(source=source, columns=columns,
