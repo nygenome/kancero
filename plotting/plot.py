@@ -336,7 +336,7 @@ def bold(string):
 
 
 def make_table(table_data, headers=False, link=False,
-               width=1200, height=False):
+               width=1100, height=False):
     '''
         Make tables from dataframes
     '''
@@ -1243,10 +1243,10 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
                  name='severe')
         legend_items.append(("Severe", [leg_i]))
     TOOL_TIPS = [('gene', '@gene'),
+                 ('HGVSp','@HGVSp'),
                  ('impact', '@impact'),
                  ('variant_classification', '@variant_effect'),
-                 ('chromosome', '@vcf_chrom'),
-                 ('position', '@position'),
+                 ('coordinates', '@coordinates'),
                  ('VAF', '@vaf')]
     hover = HoverTool(tooltips=TOOL_TIPS, names=['severe'])
     p.add_tools(hover)
@@ -1687,27 +1687,32 @@ def plot_uptop(upset_data, dots,
                plot_width=600)
     if 'counts_pass_filter' in upset_data.columns:
         upset_data['callQ'] = 'High Confidence'
+        upset_data['counts'] = upset_data['counts_high_confidence']-upset_data['counts_bottom']
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
                top='counts_high_confidence', bottom='counts_bottom',
                alpha=1, color=color)
         upset_data['callQ'] = 'Low Confidence'
+        upset_data['counts'] = upset_data['counts_all_somatic']-upset_data['counts_all_somatic_bottom']
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_all_somatic', bottom='counts_all_somatic_bottom',
               alpha=0.5, color=color)
         upset_data['callQ'] = 'NYGC rejected'
+        upset_data['counts'] = upset_data['counts_pass_filter']-upset_data['counts_all_somatic']
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_pass_filter', bottom='counts_all_somatic',
               alpha=0.20, color=color)
     else:
         upset_data['callQ'] = 'High Confidence'
+        upset_data['counts'] = upset_data['counts_high_confidence']-upset_data['counts_high_confidence_bottom']
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
                top='counts_high_confidence', bottom='counts_high_confidence_bottom',
                alpha=1, color=color)
         upset_data['callQ'] = 'Low Confidence'
+        upset_data['counts'] = upset_data['counts_all_somatic']-upset_data['counts_all_somatic_bottom']
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_all_somatic', bottom='counts_all_somatic_bottom',
@@ -1717,7 +1722,7 @@ def plot_uptop(upset_data, dots,
 #               top='supported_counts_top', bottom='supported_counts_bottom',
 #               alpha=0.5, color=color)
     TOOL_TIPS = [('CallQ', '@callQ'),
-                 ('Callers', '@relevant_callers')]
+                 ('Counts', '@counts')]
     hover = HoverTool(tooltips=TOOL_TIPS)
     p.add_tools(hover)
     p.xgrid.grid_line_color = None
