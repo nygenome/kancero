@@ -464,7 +464,7 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths):
         cnv_data.loc[cnv_data['type'] == 'DEL', 'kind'] = 'Deletion'
         cnv_data['Cancer_census'] = cnv_data.apply(lambda row: get_genes(row), axis=1)
         cnv_data['Cancer_census_tier1'] = cnv_data.apply(lambda row: get_tier(row, 'Cancer_census', 'Tier1'), axis=1)
-        cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: get_tier(row, 'Cancer_census', 'Tier2'), axis=1)
+        #cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: get_tier(row, 'Cancer_census', 'Tier2'), axis=1)
         print(cnv_data.head())
         print(cnv_data.columns)
     return cnv_data
@@ -1022,7 +1022,7 @@ def filter_for_cgc(data):
     '''
     data = data[data.apply(lambda row: row.impact in ['HIGH', 'MODERATE'], axis = 1)].copy()
     data_cgc = data[data.apply(lambda row: row.tier in ['1'], axis = 1)].copy()
-    data_cgc = data_cgc[data_cgc.apply(lambda row: (row.gene == row.nearest) and (row.gene != ''), axis = 1)].copy()
+    #data_cgc = data_cgc[data_cgc.apply(lambda row: (row.gene == row.nearest) and (row.gene != ''), axis = 1)].copy()
     data_cgc = data_cgc[(data_cgc.uniq_call == True)].copy()
     return data_cgc
 
@@ -1204,16 +1204,18 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
     cnv_data['log2'] = cnv_data.apply(lambda row: round(row.log2, 2), axis=1)
     print(cnv_data)
     cnv_data['genes_tier1'] = cnv_data.apply(lambda row: wrap_row(row.Cancer_census_tier1), axis=1)
-    cnv_data['genes_tier2'] = cnv_data.apply(lambda row: wrap_row(row.Cancer_census_tier2), axis=1)
+    #cnv_data['genes_tier2'] = cnv_data.apply(lambda row: wrap_row(row.Cancer_census_tier2), axis=1)
     cnv_data['size_kb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000), 2), axis=1)
     cnv_data['coordinates'] = cnv_data.apply(lambda row: '{}:{}-{}'.format(row.chr,
                                                                            row.start,
                                                                            row.end),
                                              axis=1)
     cnv_data = cnv_data[(cnv_data.astype(str).genes_tier1 != '[]')].copy()
-    cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'genes_tier2', 'cytoband']
+    #cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'genes_tier2', 'cytoband']
+    cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'cytoband']
     cnv_data = cnv_data[cols].copy()
-    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier1)', 'Genes(Tier2)', 'Cytoband']
+    #cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier1)', 'Genes(Tier2)', 'Cytoband']
+    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier1)', 'Cytoband']
     return cnv_data
 
 
