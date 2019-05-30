@@ -537,7 +537,7 @@ def make_files(results, appendix=False):
         #  =======================
         #  Mutational Signatures
         #  =======================
-        section_content = '''Mutational profile and COSMIC signatures for the tumor sample as determined by deconstructSigs.\n'''
+        section_content = '''Mutational profile and [COSMIC signatures v2](https://cancer.sanger.ac.uk/cosmic/signatures_v2) for the tumor sample as determined by deconstructSigs.\n'''
         md_content.update_doc(section_header='Mutational profile',
                               section_content=section_content,
                               figures=[(mut_sigs.script, mut_sigs.div),(mut_sigs_table.script, mut_sigs_table.div)])
