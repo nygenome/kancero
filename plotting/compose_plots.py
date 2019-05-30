@@ -431,10 +431,10 @@ def make_files(results, appendix=False):
         #  =======================
 
         if results.library == 'WGS':
-            section_content = '\n\nNYGC rejected\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps.\n\nAll somatic\n:All PASS-filtered calls by the NYGC pipeline.\n\nHigh Confidence\n:\n\n* SNVS/Indels: "All Somatic" calls that are called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs:  "All Somatic" calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n\n* NOTE: Report excludes variants <500bp for SVs.\n\n'
+            section_content = '\n\nNYGC rejected\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps.\n\nAll somatic\n:All PASS-filtered calls by the NYGC pipeline.\n\nHigh Confidence\n:\n\n* SNVS/Indels: "All Somatic" calls that were called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs:  "All Somatic" calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus(CGC)\n: indicates a variant is High Confidence and is on a gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions). Must also be Tier 1 and a variant with HIGH or MODERATE impact.\n\n* NOTE: Report excludes variants <500bp for SVs.\n\n'
 
         else:
-            section_content = '\n\nNYGC rejected\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps.\n\nAll somatic\n: All PASS-filtered calls by the NYGC pipeline.\n\nLow Confidence\n: All Somatic calls that were only called by one caller.\n\nHigh Confidence\n: All Somatic calls that are called by two or more callers.\n\nCancerGeneCensus(CGC)\n: High Confidence variants that overlap genes listed in the Tier 1 Cancer Gene Census list from COSMIC.\n\n'
+            section_content = '\n\nNYGC rejected\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps.\n\nAll somatic\n: All PASS-filtered calls by the NYGC pipeline.\n\nLow Confidence\n: All Somatic calls that were only called by one caller.\n\nHigh Confidence\n: All Somatic calls that were called by two or more callers.\n\nCancerGeneCensus(CGC)\n: High Confidence variants that overlap genes listed in the Tier 1 Cancer Gene Census list from COSMIC.\n\n'
         md_content.update_doc(section_header='Key terms',
                               section_content=section_content,
                               figures=None)
@@ -523,14 +523,14 @@ def make_files(results, appendix=False):
 #        #  =======================
         #  HLA predictions
         #  =======================
-        section_content = '''HLA allele predictions with 2 field allele designation [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) on MHC class I genes from Optitype run on normal sample\n'''
+        section_content = '''HLA allele predictions with 2 field allele designation [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) on MHC class I genes from OptiType run on normal sample\n'''
         md_content.update_doc(section_header='HLA-typing',
                               section_content=section_content,
                               figures=[(hla_table.script, hla_table.div)])
         #  =======================
         #  Mantis
         #  =======================
-        section_content = '''MSI status derived at using Step-Wise Difference metrics.\n'''
+        section_content = '''MSI status derived using Step-Wise Difference metrics from MANTIS.\n'''
         md_content.update_doc(section_header='MSI status',
                             section_content=section_content,
                             figures=[(mantis_table.script, mantis_table.div)])
@@ -548,14 +548,6 @@ def make_files(results, appendix=False):
 #        md_content.update_doc(section_header='Mutational Signatures contribution',
 #                             section_content=section_content,
 #                             figures=[(mut_sigs_table.script, mut_sigs_table.div)])
-        #  =======================
-        #  Section
-        #  =======================   
-        #section_content = ''.join(['\n\n<b>VEP version: </b>' + results.metadata['VEP'] + '\n\n<b>COSMIC version: </b>' + results.metadata['COSMIC']])
-        section_content = '''Tool and resource versions for alignment, calling, and annotation'''
-        md_content.update_doc(section_header='Appendix',
-                section_content=section_content,
-                figures=[(version_table.script, version_table.div)])
         
         if appendix:
             log.info('PLOTTING: make report supplemental')
@@ -580,14 +572,12 @@ def make_files(results, appendix=False):
                             figures=[variants_all_plots.html_file])
             #  =======================
             #  Section
-            #  =======================
-            section_content = 'Caller and annotation versions...\n\n'
-            md_content = Md(report=report,
-                            header=None,
-                            #                        default='hide',
-                            section_header='Appendix B: version info',
-                            section_content=section_content,
-                            figures=[])
+            #  =======================   
+            #section_content = ''.join(['\n\n<b>VEP version: </b>' + results.metadata['VEP'] + '\n\n<b>COSMIC version: </b>' + results.metadata['COSMIC']])
+            section_content = '''Tool and resource versions for alignment, calling, and annotation'''
+            md_content.update_doc(section_header='Appendix B: Version info',
+                    section_content=section_content,
+                    figures=[(version_table.script, version_table.div)])
             
         #  =======================
         #  Write file
