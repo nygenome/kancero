@@ -1173,7 +1173,7 @@ def wrap_row(values, n=3):
     '''
 #    values = value.split(',')
     triplets = [values[i * n:(i + 1) * n] for i in range((len(values) + n - 1) // n )]
-    wrapped = '<br>'.join([','.join(tri) for tri in triplets])
+    wrapped = ''.join([','.join(tri) for tri in triplets])
     return wrapped
 
 
