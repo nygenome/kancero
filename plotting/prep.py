@@ -352,8 +352,10 @@ def prep_signatures(signatures):
     signatures_data = pd.read_csv(signatures, sep='\t')
     signatures_data = signatures_data.loc[:, (signatures_data != 0).any(axis=0)]
     signatures_data = signatures_data.round(2).transpose()
+    signatures_data = signatures_data.reset_index()
+    signatures_data['index'] = signatures_data['index'].str.replace('Signature.','')
     
-    return signatures_data.reset_index()
+    return signatures_data
 
 
 #  =======================
@@ -1173,7 +1175,7 @@ def wrap_row(values, n=3):
     '''
 #    values = value.split(',')
     triplets = [values[i * n:(i + 1) * n] for i in range((len(values) + n - 1) // n )]
-    wrapped = ''.join([','.join(tri) for tri in triplets])
+    wrapped = ','.join([','.join(tri) for tri in triplets])
     return wrapped
 
 
@@ -1203,7 +1205,8 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
     cnv_data = cnv_data.sort_values(by=['log2_abs'], ascending=[False])
     cnv_data['log2'] = cnv_data.apply(lambda row: round(row.log2, 2), axis=1)
     print(cnv_data)
-    cnv_data['genes_tier1'] = cnv_data.apply(lambda row: wrap_row(row.Cancer_census_tier1), axis=1)
+    #temp: only show rows with genes.
+    cnv_data['genes_tier1'] = cnv_data.apply(lambda row: row.Cancer_census_tier1, axis=1)
     #cnv_data['genes_tier2'] = cnv_data.apply(lambda row: wrap_row(row.Cancer_census_tier2), axis=1)
     cnv_data['size_kb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000), 2), axis=1)
     cnv_data['coordinates'] = cnv_data.apply(lambda row: '{}:{}-{}'.format(row.chr,
@@ -1215,7 +1218,7 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
     cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'cytoband']
     cnv_data = cnv_data[cols].copy()
     #cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier1)', 'Genes(Tier2)', 'Cytoband']
-    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier1)', 'Cytoband']
+    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes', 'Cytoband']
     return cnv_data
 
 

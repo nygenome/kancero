@@ -500,14 +500,14 @@ def make_files(results, appendix=False):
         #  =======================
         #  AMP CGC Tables
         #  =======================
-        section_content = '''CNV amplifications with either breakpoint overlapping Tier 1 Cancer Census Genes.\n'''
+        section_content = '''CNV amplifications overlapping Tier 1 or Tier 2 Cancer Census Genes.\n'''
         md_content.update_doc(section_header='Amplifications',
                               section_content=section_content,
                               figures=[(cnv_amp_table.script, cnv_amp_table.div)])
         #  =======================
         #  DEL CGC Tables
         #  =======================
-        section_content = '''CNV deletions with either breakpoint overlapping Tier 1 Cancer Census Genes.\n'''
+        section_content = '''CNV deletions overlapping Tier 1 or Tier 2 Cancer Census Genes.\n'''
         md_content.update_doc(section_header='Deletions',
                             section_content=section_content,
                             figures=[(cnv_del_table.script, cnv_del_table.div)])
