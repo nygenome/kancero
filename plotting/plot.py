@@ -335,8 +335,8 @@ def bold(string):
     return '<b>' + string + '</b>'
 
 
-def make_table(table_data, headers=False, link=False,
-               width=1100, height=False):
+def make_table(table_data, column_widths=False, headers=False, link=False,
+               width=500, height=False):
     '''
         Make tables from dataframes
     '''
@@ -357,13 +357,34 @@ def make_table(table_data, headers=False, link=False,
         if link and col in link.values():
             pass
         elif link and col in link.keys():
-            columns.append(TableColumn(field=col, title=bold(col),
-                                       formatter=HTMLTemplateFormatter(template='<a href="<%= {} %>" target="_blank"><%= {} %> </a>'.format(link[col], col))))
+            if column_widths:
+                columns.append(TableColumn(field=col, 
+                                           title=bold(col),
+                                           formatter=HTMLTemplateFormatter(template='<a href="<%= {} %>" target="_blank"><%= {} %> </a>'.format(link[col], col)),
+                                           width=column_widths[i]
+                                          )
+                              )
+            else:
+                columns.append(TableColumn(field=col, 
+                                           title=bold(col),
+                                           formatter=HTMLTemplateFormatter(template='<a href="<%= {} %>" target="_blank"><%= {} %> </a>'.format(link[col], col))
+                                          )
+                              )
 #        elif i == 0:
 #            columns.append(TableColumn(field=col, title=bold(col),
 #                                       formatter=HTMLTemplateFormatter(template='<b><%= ' + col + ' %></b>')))
         else:
-            columns.append(TableColumn(field=col, title=bold(col)))
+            if column_widths:
+                columns.append(TableColumn(field=col, 
+                                           title=bold(col),
+                                           width=column_widths[i]
+                                          )
+                              )
+            else:
+                columns.append(TableColumn(field=col, 
+                                           title=bold(col)
+                                          )
+                              )
     data_table = DataTable(source=source, columns=columns,
                            index_position=None,
                            editable=True,

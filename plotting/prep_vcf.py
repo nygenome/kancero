@@ -239,8 +239,8 @@ class Prep(object):
         # add CNV tables
         self.cnv_data_amp = prep.clean_cnv_table(self.cnv_data, kind='Amplification')
         self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
-        self.p_cnv_amp_table = plot.make_table(self.cnv_data_amp)
-        self.p_cnv_del_table  = plot.make_table(self.cnv_data_del)
+        self.p_cnv_amp_table = plot.make_table(self.cnv_data_amp, column_widths=[50,40,20,200,40])
+        self.p_cnv_del_table  = plot.make_table(self.cnv_data_del, column_widths=[50,40,20,200,40])
         self.tool_version_table = plot.make_table(self.tool_versions, width=300, height=375)
         self.resource_version_table = plot.make_table(self.resource_versions, width=300, height=375)
         # add 'clin_sig' after checking
@@ -248,8 +248,10 @@ class Prep(object):
         self.mod_cgc_data = prep.clean_var_table(self.data_cgc, impact='MODERATE')
         link = {'CosmicID' : 'link',
                 'Gene' : 'gene_link'}
-        self.p_high_cgc_table = plot.make_table(self.high_cgc_data, link=link)
-        self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data, link=link)
+        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link']
+        self.p_high_cgc_table = plot.make_table(self.high_cgc_data, link=link, column_widths=[80,100,100,180,140,70,50,0,0])
+        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link','polyphen','fathmm_somatic','sift']
+        self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data, link=link, column_widths=[80,90,90,120,100,70,0,0,50,100,150,150])
         # severe
         self.severe_data = prep.clean_var_table(self.data_severe, impact=False)
         shared = [index for index in self.severe_data.index if index in self.high_cgc_data.index]

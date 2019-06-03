@@ -321,17 +321,21 @@ def make_files(results, appendix=False):
                               dir=results.out_dir,
                               title='All Upset Plots')
     log.info('PLOTTING: CNV tables') # fixed size
-    cnv_amp_table = Plot_bokeh(gridplot([[results.p_cnv_amp_table]]),
+    cnv_amp_table = Plot_bokeh(gridplot([[results.p_cnv_amp_table]],
+                                        sizing_mode="stretch_width"),
                                name='cnv_amp_table',
                                dir=results.out_dir)
-    cnv_del_table = Plot_bokeh(gridplot([[results.p_cnv_del_table]]),
+    cnv_del_table = Plot_bokeh(gridplot([[results.p_cnv_del_table]],
+                                        sizing_mode="stretch_width"),
                                name='cnv_del_table',
                                dir=results.out_dir)
     log.info('PLOTTING: SNV INDEL tables') # fixed size
-    high_cgc_table = Plot_bokeh(gridplot([[results.p_high_cgc_table]]),
+    high_cgc_table = Plot_bokeh(gridplot([[results.p_high_cgc_table]],
+                                        sizing_mode="stretch_width"),
                                name='high_cgc_table',
                                dir=results.out_dir)
-    mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_table]]),
+    mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_table]],
+                                        sizing_mode="stretch_width"),
                                name='mod_cgc_table',
                                dir=results.out_dir)
     mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs]],
