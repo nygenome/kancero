@@ -3,6 +3,7 @@ import pysam
 import pandas as pd
 import itertools
 import shlex
+from collections import defaultdict
 #import upsetplot
 print(pysam.__version__)
 
@@ -429,11 +430,13 @@ def get_tier(row, field, tier):
     if 'Cancer_census' in row['info']:
         cancer_census = row['info'].split(field + '=')[1].split(';')[0].split(',')
         if any(['|' in possible for possible in row.Cancer_census]):
-            tier_dict = {hit.split('|')[1] : hit.split('|')[0] for hit in row.Cancer_census}
+            tier_dict = defaultdict(list)
+            for hit in row.Cancer_census:
+                tier_dict[hit.split('|')[1]].append(hit.split('|')[0])
             if tier in tier_dict:
                 return ','.join(tier_dict[tier])
-        return row.Cancer_census # temp return all genes for bith cols while testing
-    return []
+        #return row.Cancer_census # temp return all genes for bith cols while testing
+    return ''
 
 
 def prep_annotated_cnv(cnv_file, chroms, running_lengths):
@@ -466,7 +469,7 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths):
         cnv_data.loc[cnv_data['type'] == 'DEL', 'kind'] = 'Deletion'
         cnv_data['Cancer_census'] = cnv_data.apply(lambda row: get_genes(row), axis=1)
         cnv_data['Cancer_census_tier1'] = cnv_data.apply(lambda row: get_tier(row, 'Cancer_census', 'Tier1'), axis=1)
-        #cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: get_tier(row, 'Cancer_census', 'Tier2'), axis=1)
+        cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: get_tier(row, 'Cancer_census', 'Tier2'), axis=1)
         print(cnv_data.head())
         print(cnv_data.columns)
     return cnv_data
@@ -1195,7 +1198,6 @@ def wrap_row(values, n=3):
 #            return ','.join([hit for hit in row.Cancer_census])
 #    return False
 
-
 def clean_cnv_table(cnv_data, kind='Amplification'):
     '''
         Filter for Tier1 in one GCG gene.
@@ -1206,19 +1208,21 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
     cnv_data['log2'] = cnv_data.apply(lambda row: round(row.log2, 2), axis=1)
     print(cnv_data)
     #temp: only show rows with genes.
+    #cnv_data['genes_tier1'] = cnv_data.apply(lambda row: row.Cancer_census_tier1, axis=1)
+    #cnv_data['genes_tier2'] = cnv_data.apply(lambda row: row.Cancer_census_tier2, axis=1)
     cnv_data['genes_tier1'] = cnv_data.apply(lambda row: row.Cancer_census_tier1, axis=1)
-    #cnv_data['genes_tier2'] = cnv_data.apply(lambda row: wrap_row(row.Cancer_census_tier2), axis=1)
+    cnv_data['genes_tier2'] = cnv_data.apply(lambda row: row.Cancer_census_tier2, axis=1)
     cnv_data['size_kb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000), 2), axis=1)
     cnv_data['coordinates'] = cnv_data.apply(lambda row: '{}:{}-{}'.format(row.chr,
                                                                            row.start,
                                                                            row.end),
                                              axis=1)
-    cnv_data = cnv_data[(cnv_data.astype(str).genes_tier1 != '[]')].copy()
-    #cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'genes_tier2', 'cytoband']
-    cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'cytoband']
+    cnv_data = cnv_data[(cnv_data.astype(str).genes_tier1 != '')].copy()
+    cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'genes_tier2', 'cytoband']
+    #cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'cytoband']
     cnv_data = cnv_data[cols].copy()
-    #cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier1)', 'Genes(Tier2)', 'Cytoband']
-    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes', 'Cytoband']
+    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier1)', 'Genes(Tier2)', 'Cytoband']
+    #cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes', 'Cytoband']
     return cnv_data
 
 

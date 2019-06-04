@@ -239,8 +239,8 @@ class Prep(object):
         # add CNV tables
         self.cnv_data_amp = prep.clean_cnv_table(self.cnv_data, kind='Amplification')
         self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
-        self.p_cnv_amp_table = plot.make_table(self.cnv_data_amp, column_widths=[50,40,20,200,40])
-        self.p_cnv_del_table  = plot.make_table(self.cnv_data_del, column_widths=[50,40,20,200,40])
+        self.p_cnv_amp_table = plot.make_table(self.cnv_data_amp, column_widths=[40,5,5,100,100,20])
+        self.p_cnv_del_table  = plot.make_table(self.cnv_data_del, column_widths=[40,5,5,100,100,20])
         self.tool_version_table = plot.make_table(self.tool_versions, width=300, height=375)
         self.resource_version_table = plot.make_table(self.resource_versions, width=300, height=375)
         # add 'clin_sig' after checking
