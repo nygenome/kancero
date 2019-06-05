@@ -528,7 +528,8 @@ def parse_args():
     qc_post_calling = qc_sub.add_parser('post-calling',
                                         help='MISSING: Variant call QC metrics.',
                                         parents=[parent_parser_project_info,
-                                                 parent_parser_pipeline_script])
+                                                 parent_parser_pipeline_script,
+                                                 parent_parser_target_info])
     qc_post_calling.add_argument('--q_project',
                                  help='Project name for cluster',
                                  default='compbio')
@@ -1573,8 +1574,7 @@ def pipeline_command(args, about, genomes, pipelines):
     if 'library' in args:
         if args['pipeline_menu'] not in ['slide_deck',
                                          'create-reports-beta',
-                                         'create-qc-reports-beta',
-                                         'post-process'] and \
+                                         'create-qc-reports-beta'] and \
                 about.library in ["Exome", "Targeted", "Panel"]:
             # ========================
             # Interval lists

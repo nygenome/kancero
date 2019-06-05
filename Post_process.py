@@ -842,8 +842,12 @@ def deconstructsig(info, pipeline_steps, sample):
         step_names = ['deconstructsig_prep_37']
     pipe.deconstructSig = parent_dir + '/mutational_sig/run_deconstructSigs.v2.R'
     pipe.plotting = [parent_dir + '/mutational_sig/plotting.R']
-    pipe.customFasta = [info.genome_templates[info.reference]['deconstructsigs']]
-    pipe.deconstructsigs_bed = [info.genome_templates[info.reference]['deconstructsigs_bed']]
+    if info.library == 'WGS':
+        pipe.customFasta = [info.genome_templates[info.reference]['deconstructsigs']]
+        pipe.deconstructsigs_bed = [info.genome_templates[info.reference]['deconstructsigs_bed']]
+    else:
+        pipe.customFasta = [info.interval_list_templates[info.reference][info.interval_list]['deconstructsigs']['fasta']]
+        pipe.deconstructsigs_bed = [info.interval_list_templates[info.reference][info.interval_list]['deconstructsigs']['bed']]
     pipe.deconstructsigs_bs = info.genome_templates[info.reference]['deconstructsigs_bs']
     pipe.suffix = 'deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence'
     step_names.append('deconstructsig')
