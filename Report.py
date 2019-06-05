@@ -106,12 +106,12 @@ def make_manifest(info, pair_name):
     calling_names = ['Strelka2', 'Lancet', 'Manta', 'Facets',
                      'Excavator2', 'Svaba', 'Svaba', 'Mutect2', 'Mutect2',
                      'Mantis', 'Mantis', 'Lumpy', 'SVtyper', 'Bicseq2',
-                     'OptiType', 'Kourami', 'HaplotypeCaller', 'HaplotypeCaller']
+                     'OptiType', 'Kourami', 'HaplotypeCaller']
     calling_tools = ['strelka2', 'lancet_exome', 'manta_wgs', 'facets_exome',
                      'excavator2_target', 'svaba_wgs', 'svaba_exome',
                      'mutect2_wgs', 'mutect2_exome', 'mantis_wgs', 'mantis_exome', 'lumpy_wgs',
                      'svtyper', 'bicseq2_wgs', 'optitype',
-                     'kourami', 'haplotypecaller_wgs', 'haplotypecaller_exome']
+                     'kourami', 'haplotypecaller']
     calling_versions = [get_version(step_name, info, json_templates_file='config/PipelineSNV_beta.json') for step_name in calling_tools]
     report_info['calling_refs'] = {'Tool' : calling_names,
                     'Version' : calling_versions}
@@ -244,13 +244,18 @@ def make_manifest(info, pair_name):
         info.resolve = old_resolve
     report_info['hla_file'] = [hla_file]
     tool = 'haplotypecaller'
-    haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
-    if info.port:
-        tool_v = 'haplotypecaller'
+    haplotypecaller_version = info.get_software_version('haplotypecaller')
+    haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/variants/']
+    if normal in ['NA12878']:
+        baf_txt = info.reference_fa # placeholder file for tumor-only projects
     else:
-        tool_v = 'haplotypecaller_' + haplotypecaller_version
-    report_info['baf_file'] = [pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' +
-                haplotypecaller_version + '.baf.txt']
+        baf_txt = haplotypecaller_dir[0] + '/' + normal + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt'
+        if info.resolve_baf:
+            baf_txt = resolve(baf_txt, info)
+            if baf_txt == 'NA':
+                baf_txt = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt' # old BAF file
+                baf_txt = resolve(baf_txt, info) # resolve old files
+    report_info['baf_file'] = [baf_txt]
     if info.library == 'WGS':
         sv_bedpe = [pipe.sample_dir[0] + '/SVAnnotation/' +
                     pair_name + '.sv.annotated.v' + info.pipeline_version +
@@ -322,10 +327,7 @@ def create_reports(info, pipeline_steps, sample):
     pipe.trinuc = report_info['tri_nuc_file']
     pipe.reconstructed = report_info['reconstructed']
     pipe.diff = report_info['diff_txt']
-    if normal in ['NA12878']:
-        pipe.baf = info.reference_fa # placeholder file for tumor-only projects
-    else:
-        pipe.baf = report_info['baf_file']
+    pipe.baf = report_info['baf_file']
     if info.library == 'WGS':
         pipe.sv_bedpe = report_info['sv_bedpe']
         pipe.sv_bedpe_high = report_info['sv_bedpe_high']
@@ -393,11 +395,15 @@ def run_reports(info):
         info.resolve_decon = False
     else:
         info.resolve_decon = True
+    if 'calc_baf' in prior_run_segements:
+        info.resolve_baf = False
+    else:
+        info.resolve_baf = True
     prior_segements = ['strelka2', 'lancet', 'lancet_post', 'manta', 'facets', 'excavator2',
                        'lancet_wgs', 'lancet_post_wgs', 'svaba,mutect2', 'mutect2_post',
                        'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter',
                        'bicseq2', 'optitype', 'kourami', 'annotate', 'annotate_sv_cnv',
-                       'deliver', 'deconstructsig']
+                       'deliver', 'deconstructsig', 'baf', 'haplotypecaller', 'haplotypecaller_post', 'annotate_hap']
     for pair_name in set(info.pair_names):
         info.pipe_name = 'create_reports'
         info.cores = 1
