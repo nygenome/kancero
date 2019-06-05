@@ -472,9 +472,9 @@ def make_files(results, appendix=False):
         #  Main linked Section
         #  =======================
         if results.library == 'WGS':
-            section_content = '''\n\nSV\n: High Confidence SV calls\n\nCNV\n: Amplification: log2 > 0.2. Deletion: log2 < -0.235.\n\nBAF\n: B-Allele Frequency\n\nVAF\n: Variant allele frequency of High Confidence SNVs.\n\nIntermutation distance\n: Distance between all High Confidence SNV calls\n\n'''
+            section_content = '''\n\n<b>SV:</b> High Confidence SV calls\n\n<b>CNV:</b> Amplification: log2 > 0.2. Deletion: log2 < -0.235.\n\n<b>BAF</b>: B-Allele Frequency\n\n<b>VAF:</b> Variant allele frequency of High Confidence SNVs.\n\n<b>Intermutation distance:</b> Distance between all High Confidence SNV calls\n\n'''
         else:
-            section_content = '''\n\nCNV\n: Amplification: log2 > 0.2. Deletion: log2 < -0.235.\n\nBAF\n: B-Allele Frequency\n\nVAF\n: Variant allele frequency of High Confidence SNVs.\n\nIntermutation distance\n: Distance between all High Confidence SNV calls\n\n'''
+            section_content = '''\n\n<b>CNV:</b> Amplification: log2 > 0.2. Deletion: log2 < -0.235.\n\n<b>BAF:</b> B-Allele Frequency\n\n<b>VAF:</b> Variant allele frequency of High Confidence SNVs.\n\n<b>Intermutation distance:</b> Distance between all High Confidence SNV calls\n\n'''
         md_content.update_doc(section_header='Variants Profile',
                               section_content=section_content,
                               figures=[(variants_all_plots.script, variants_all_plots.div)])
