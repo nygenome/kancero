@@ -490,14 +490,14 @@ def make_files(results, appendix=False):
         #  =======================
         #  HIGH CGC Tables
         #  =======================
-        section_content = '''HIGH impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes.\n'''
+        section_content = '''HIGH impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes. The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay.\n'''
         md_content.update_doc(section_header='HIGH impact SNVs/INDELs',
                                       section_content=section_content,
                                       figures=[(high_cgc_table.script, high_cgc_table.div)])
         #  =======================
         #  MODERATE CGC Tables
         #  =======================
-        section_content = '''MODERATE impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes.\n'''
+        section_content = '''MODERATE impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes. MODERATE variants are non-disruptive variants that might change protein effectiveness.\n'''
         md_content.update_doc(section_header='MODERATE impact SNVs/INDELs',
                                     section_content=section_content,
                                     figures=[(mod_cgc_table.script, mod_cgc_table.div)])
