@@ -78,6 +78,7 @@ success=$(grep "Line" <<< "${output}" \
         | grep -v "Lines" \
         | grep -v "Info field value is not a comma-separated list" \
         | grep -v "Error in FILTER metadata" \
+        | grep -v "Error in meta-data section" \
         | grep -v "Metadata ID contains a character different from alphanumeric, dot, underscore and dash" \
         | grep -v "Metadata description string is not valid" \
         | grep -v "Info key is not a sequence of alphanumeric and/or punctuation characters" \

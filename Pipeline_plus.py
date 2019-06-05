@@ -57,8 +57,7 @@ def baf(info, pipeline_steps, sample):
     pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
     tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/baf/tmp'
     baf_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/baf'
-#    norm_ext = '.recalibrated.haplotypeCalls.norm.vcf.gz'
-    norm_ext = '.recalibrated.haplotypeCalls.vcf.gz' # for tests CHANGE!!!
+    annotated_ext = '.recalibrated.haplotypeCalls.norm.annotated.vcf'
     pipe.cores = str(info.cores)
     pipe.h_vmem = str(info.h_vmem)
     haplotypecaller_version = info.get_software_version('haplotypecaller')
@@ -67,12 +66,12 @@ def baf(info, pipeline_steps, sample):
     tmp_out_prefix = pipe.haplotypecaller_dir[0] + '/tmp'
     pipe.reference_fa = info.reference_fa
     pipe.normal_final_bam = info.sample_info[normal].final_bam
-    if not 'haplotypecaller_post' in info.run_steps:
+    if info.resolve_haplotypecaller_annot:
         haplotypecaller_dir_in = [info.sample_info[normal].sample_dir_in[0] + '/variants/']
-        haplotypecaller_norm_vcf = [haplotypecaller_dir_in[0] + '/' + normal + norm_ext]
+        haplotypecaller_norm_vcf = [haplotypecaller_dir_in[0] + '/' + normal + annotated_ext]
         pipe.haplotypecaller_norm_vcf = info.resolve_input_path(haplotypecaller_norm_vcf)
     else:
-        pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + norm_ext]
+        pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + annotated_ext]
     # filter_for_het_snps
     pipe.geno_vcf = list(pipe.haplotypecaller_norm_vcf)
     step_names.append('filter_for_het_snps')
@@ -233,7 +232,7 @@ def annotate_hap(info, pipeline_steps, sample):
     #  =================
     #  Get filenames
     #  =================
-    if not 'haplotypecaller_post' in info.run_steps:
+    if info.resolve_haplotypecaller:
         haplotypecaller_dir_in = [info.sample_info[normal].sample_dir_in[0] + '/variants/']
         haplotypecaller_norm_vcf = [haplotypecaller_dir_in[0] + '/' + normal + norm_ext]
         pipe.haplotypecaller_norm_vcf = info.resolve_input_path(haplotypecaller_norm_vcf)
@@ -305,6 +304,12 @@ def run_pipeline(info):
     '''
         Function to run test workflow for Strelka2 from kancero.
     '''
+    info.resolve_haplotypecaller = False
+    if not 'haplotypecaller_post' in info.run_steps:
+        info.resolve_haplotypecaller = True
+    info.resolve_haplotypecaller_annot = False
+    if not 'annotate_hap' in info.run_steps:
+        info.resolve_haplotypecaller_annot = True
     pipeline_steps = info.pipeline_steps
     prior_segements = ['prep_flowcell', 'merge', 'dna_qc']
     info.vcfs_to_merge = {}
@@ -337,7 +342,7 @@ def run_pipeline(info):
             info.pipe_name = 'annotate_hap'
             info.cores = 2
             info.h_vmem = '32G'
-            prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post']
+            prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post', 'baf']
             pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_hap',
                                                filenamer=annotate_hap,
                                                prior_segements=prior_run_steps,
@@ -351,7 +356,7 @@ def run_pipeline(info):
         info.pipe_name = 'baf'
         info.cores = 1
         info.h_vmem = '24G'
-        prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post']
+        prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post', 'annotate_hap']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=baf,
                                              prior_segements=prior_run_steps,
