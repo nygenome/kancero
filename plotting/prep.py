@@ -1001,7 +1001,7 @@ def find_severe(row):
         return True
     elif row.sift == 'deleterious':
         return True
-    elif row.fathmm_somatic == 'CANCER':
+    elif row.fathmm_class == 'CANCER':
         return True
     return False
 
@@ -1297,7 +1297,10 @@ def clean_var_table(data_cgc, impact='HIGH'):
     sift_order = ['deleterious', 'deleterious_low_confidence', 'tolerated', 'tolerated_low_confidence']
     sort_index = dict(zip(sift_order, range(len(sift_order))))
     data_cgc['sift_rank'] = data_cgc['sift'].map(sort_index)
-    data_cgc = data_cgc.sort_values(by=['fathmm_pred', 'vaf', 'cosmic_rank', 'sift_rank'],
+    fathmm_order = ['CANCER', 'PASSANGER/OTHER']
+    fathmm_sort_index = dict(zip(fathmm_order, range(len(fathmm_order))))
+    data_cgc['fathmm_rank'] = data_cgc['fathmm_class'].map(fathmm_sort_index)
+    data_cgc = data_cgc.sort_values(by=['fathmm_rank', 'vaf', 'cosmic_rank', 'sift_rank'],
                                     ascending=[True, False, False, True]).copy()
     data_cgc = data_cgc[cols].copy()
     data_cgc['vaf'] = data_cgc.apply(lambda row : round(row.vaf, 1), axis=1).copy()
