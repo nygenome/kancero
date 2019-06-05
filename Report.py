@@ -247,7 +247,7 @@ def make_manifest(info, pair_name):
     haplotypecaller_version = info.get_software_version('haplotypecaller')
     haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/variants/']
     if normal in ['NA12878']:
-        baf_txt = info.reference_fa # placeholder file for tumor-only projects
+        baf_txt = info.reference_fa[0] # placeholder file for tumor-only projects
     else:
         baf_txt = haplotypecaller_dir[0] + '/' + normal + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt'
         if info.resolve_baf:
