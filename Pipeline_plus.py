@@ -40,111 +40,6 @@ import numpy as np
 ##############                    Functions                   ############
 ##########################################################################
 
-
-class Parallel_run(object):
-    '''
-        Object for jobs with multiple output files
-    '''
-    def __init__(self, info, tool, tool_v, step_name, type):
-        self.info = info
-        self.tool = tool
-        self.tool_v = tool_v
-        self.step_name = step_name
-        if type != '':
-            self.type = '.' + type
-        else:
-            self.type = type
-        self.version = self.info.get_software_version(step_name)
-        self.vcfs_to_merge = {}
-        self.other_vcfs_to_merge = {} # hash for possible extra VCFs
-        for pair_name in self.info.pair_names:
-            self.vcfs_to_merge[pair_name] = []
-
-
-
-def add_command(in_vcf, out_vcf, pipeline_steps,
-                step_names, pair_info, info, tool, shell_id='',
-                json_id='', sort=False):
-    '''
-        Add finishing steps to caller output files. 
-        Add caller commands.
-    '''
-    #  =====================
-    #  Test if library matches
-    #  =====================
-    step_templates = pipe.read_template(info.parent_dir, info.json_templates_file)
-    step_libraries = [libraries for step_name in step_names
-                      for libraries in step_templates[step_name]['libraries']]
-    caller_step_names = step_names
-    if info.library in step_libraries:
-        step_names = []
-        lines = {}
-        tmp_out_prefix = pair_info.sample_dir[0] + '/' + tool + '/tmp'
-        pipe.temp_dir = [tmp_out_prefix]
-        pipe.json_log = [tmp_out_prefix + '/' + tool + '_' + json_id + pair_info.sample + '.json']
-        if not os.path.isdir(os.path.dirname(pipe.json_log[0])):
-            os.makedirs(os.path.dirname(pipe.json_log[0]), 0770)
-        #  =====================
-        #  optional sort VCF
-        #  =====================
-        if sort:
-            caller_step_names.append('gatk4_merge_sort_vcf')
-            step_names.append('gatk4_merge_sort_vcf')
-            pipe.dict = info.add_to_pipe('dict')
-            pipe.temp_chrom_vcfs = list(in_vcf)
-            pipe.sorted_vcf = [in_vcf[0] + '.sorted.vcf']
-            pipe.sorted_vcf_idx = [in_vcf[0] + '.sorted.vcf.idx']
-        #  =====================
-        #  add vcf command
-        #  =====================
-        for pipeline_step in pipeline_steps:
-            if pipeline_step.step_name in caller_step_names:
-                if pair_info.sample == pipeline_step.sample:
-                    key = '__'.join([pair_info.sample, pipeline_step.step_name, 'command'])
-                    if key in lines:
-                        num = 0
-                        kind = 'command'
-                        try:
-                            sample, step_name, kind = key.split('__')
-                        except ValueError:
-                            sample, num, step_name, kind = key.split('__')
-                        while key in lines:
-                            num = int(num) + 1
-                            key = '__'.join([sample, str(num), step_name, kind])
-                    line = pipeline_step.vcf_command
-                    lines[key] = line
-        with open(pipe.json_log[0], 'w') as outfile:
-            json.dump(lines, outfile)
-        step_names.append('add_vcf_command')
-        pipe.add_vcf_command = info.parent_dir + '/postprocess/add_command.py'
-        if sort:
-            pipe.in_vcf = list(pipe.sorted_vcf)
-        else:
-            pipe.in_vcf = list(in_vcf)
-        pipe.out_vcf = [in_vcf[0] + '_w_command.vcf']
-        #  =====================
-        #  reorder vcf
-        #  =====================
-        step_names.append('reorder_vcf_columns')
-        pipe.reorder_vcf = info.parent_dir + '/util/reorder_vcf.py'
-        pipe.raw_snv_vcf = list(pipe.out_vcf)
-        pipe.unfiltered_snv_vcf = list(out_vcf)
-        pipe.normal = pair_info.normal
-        pipe.tumor = pair_info.tumor
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_info.sample,
-                                          new_script_file=False,
-                                          shell_id=shell_id,
-                                          info=info)
-    else:
-        log.info('PASSING calling step named:' + ' '.join([' '.join(step_names),
-                                             'tool: ' + tool, 'current: ' + info.library,
-                                             'required: ' + ' '.join(step_libraries)]))
-    return pipeline_steps
-
-
-
-
 #######################################
 # Main function writes shell scripts
 # and organizes output directories
@@ -153,40 +48,44 @@ def add_command(in_vcf, out_vcf, pipeline_steps,
 
 def baf(info, pipeline_steps, sample):
     '''
-        Make array jobs for manta.
+        Make array jobs for BAF calc.
     '''
+    pair_name = sample
+    step_names = []
+    normal = info.pair_info[pair_name].normal
+    pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+    pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
+    tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/baf/tmp'
+    baf_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/baf'
+#    norm_ext = '.recalibrated.haplotypeCalls.norm.vcf.gz'
+    norm_ext = '.recalibrated.haplotypeCalls.vcf.gz' # for tests CHANGE!!!
     pipe.cores = str(info.cores)
     pipe.h_vmem = str(info.h_vmem)
-    pair_name = sample
-    haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
+    haplotypecaller_version = info.get_software_version('haplotypecaller')
     tool = 'haplotypecaller'
-    if info.port:
-        tool_v = tool
-    else:
-        tool_v = tool + '_' + haplotypecaller_version
+    pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/variants/']
+    tmp_out_prefix = pipe.haplotypecaller_dir[0] + '/tmp'
     pipe.reference_fa = info.reference_fa
-    tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
-    pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
-    pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
-    step_names = ['gentotype_gvcfs']
-    pipe.baf_dir = [tmp_out_prefix + '/output']
-    out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
-    germ_final_vcf = out_prefix  + '.' + tool + '.v' + haplotypecaller_version + '.vcf'
-    # gentotype_gvcfs
-    pipe.haplotype_caller_vcf = [germ_final_vcf]
-    pipe.geno_vcf = [pipe.baf_dir[0] + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.geno.vcf']
+    pipe.normal_final_bam = info.sample_info[normal].final_bam
+    if not 'haplotypecaller_post' in info.run_steps:
+        haplotypecaller_dir_in = [info.sample_info[normal].sample_dir_in[0] + '/variants/']
+        haplotypecaller_norm_vcf = [haplotypecaller_dir_in[0] + '/' + normal + norm_ext]
+        pipe.haplotypecaller_norm_vcf = info.resolve_input_path(haplotypecaller_norm_vcf)
+    else:
+        pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + norm_ext]
     # filter_for_het_snps
+    pipe.geno_vcf = list(pipe.haplotypecaller_norm_vcf)
     step_names.append('filter_for_het_snps')
-    pipe.normal = info.pair_info[pair_name].normal
-    pipe.het_vcf = [pipe.baf_dir[0] + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.het.vcf']
+    pipe.normal = normal
+    pipe.het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.het.vcf']
     # allele_counts
     step_names.append('allele_counts')
     pipe.allele_counts = info.parent_dir + '/germ/parse_bam_generate_features_v3.py'
-    pipe.allele_counts_txt = [pipe.baf_dir[0] + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.alleles.txt']
+    pipe.allele_counts_txt = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.alleles.txt']
     # calc_baf
     step_names.append('calc_baf')
     pipe.calc_baf = info.parent_dir + '/germ/calc_baf.py'
-    pipe.baf_txt = [out_prefix  + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt']
+    pipe.baf_txt = [baf_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt']
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       info=info)
@@ -197,68 +96,152 @@ def haplotypecaller(info, pipeline_steps, sample):
     '''
         Make array jobs for haplotypecaller.
     '''
+    normal = sample
     pipe.cores = str(info.cores)
-    pair_name = sample
-    haplotypecaller_version = info.get_software_version('haplotypecaller_wgs')
+    pipe.h_vmem = str(info.h_vmem)
+    haplotypecaller_version = info.get_software_version('haplotypecaller')
     tool = 'haplotypecaller'
-    if info.port:
-        tool_v = tool
-    else:
-        tool_v = tool + '_' + haplotypecaller_version
     pipe.reference_fa = info.reference_fa
-    pipe.interval_list = [info.interval_list_file]
-    pipe.padding = info.padding
-    pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+    pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/variants/']
+    tmp_out_prefix = pipe.haplotypecaller_dir[0] + '/tmp'
+    pipe.normal_final_bam = info.sample_info[normal].final_bam
+    info.vcfs_to_merge[normal] = []
+    for chrom in info.chroms:
+        pipe.chrom = chrom
+        #  =================
+        #  HC step
+        #  =================
+        pipe.temp_dir = [tmp_out_prefix]
+        step_names = ['haplotypecaller']
+        pipe.haplotypecaller_chrom_vcf = [tmp_out_prefix + '/' + normal + '.' + chrom + '.haplotypeCalls.er.raw.vcf']
+        info.vcfs_to_merge[normal].append(pipe.haplotypecaller_chrom_vcf)
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=normal,
+                                          info=info)
+    return pipeline_steps, len(info.normals)
+
+
+def haplotypecaller_post(info, pipeline_steps, sample):
+    '''
+        Make array jobs for running after haplotypecaller.
+    '''
+    normal = sample
+    step_names = []
+    tmp_out_prefix = info.sample_info[normal].sample_dir[0] + '/analysis/tmp'
     #  =================
-    #  WGS step
+    #  Merge VCFs
     #  =================
-    tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
-    pipe.temp_dir = [tmp_out_prefix]
-    step_names = ['haplotypecaller_wgs']
+    step_names.append('vcf_concat')
+    pipe.temp_chrom_vcfs = info.vcfs_to_merge[normal]
+    pipe.temp_chrom_vcfs_list = ' '.join(info.vcfs_to_merge[normal])
+    pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/analysis/']
+    pipe.haplotypecaller_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.' + chrom + '.haplotypeCalls.er.raw.vcf']
+    pipe.concat_vcf = list(pipe.haplotypecaller_vcf)
     #  =================
-    #  WGS step
+    #  Compress files
     #  =================
-    step_names += ['haplotypecaller_exome']
-    pipe.haplotypecaller_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/output']
-    pipe.haplotypecaller_vcf = [pipe.haplotypecaller_dir[0] + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.vcf']
+    step_names.append('compress_vcf')
+    pipe.vcf = list(pipe.concat_vcf)
+    pipe.vcf_compressed = [pipe.concat_vcf[0] + '.gz']
+    pipe.vcf_compressed_index = [pipe.concat_vcf[0] + '.gz.tbi']
+    step_names.append('index_vcf')
+    #  =================
+    #  Genotype
+    #  =================
+    step_names.append('gentotype_gvcfs')
+    pipe.haplotypecaller_geno_vcf = [tmp_out_prefix + '/' + normal + '.genotypeGVCFs.vcf']
+    #  =================
+    #  Recalibration
+    #  =================
+    step_names.append('recal_vcfs_snp')
+    pipe.recal_snp = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.recal']
+    pipe.tranches_snp = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.tranches']
+    pipe.recalibrate_plots = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP_plots.R']
+    pipe.dbsnp = info.genome_templates[info.reference]['hc_files']['dbsnp']
+    pipe.omni = info.genome_templates[info.reference]['hc_files']['omni']
+    pipe.hapmap = info.genome_templates[info.reference]['hc_files']['hapmap']
+    pipe.onekG = info.genome_templates[info.reference]['hc_files']['onekG']
+    step_names.append('recal_vcfs_indels')
+    pipe.mills = info.genome_templates[info.reference]['hc_files']['mills']
+    pipe.recal_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.recal']
+    pipe.tranches_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.tranches']
+    pipe.recalibrate_plots_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL_plots.R']
+    #  =================
+    #  Apply Recalibration
+    #  =================
+    step_names.append('apply_recal')
+    pipe.recal = list(pipe.recal_snp)
+    pipe.tranches = list(pipe.tranches_snp)
+    pipe.haplotypecaller_geno_vcf_apply = list(pipe.haplotypecaller_geno_vcf)
+    pipe.haplotypecaller_geno_vcf_apply_snp_indel = [tmp_out_prefix + '/' + normal + '.SNP.apply_vqsr.vcf']
     pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      sample=pair_name,
+                                      sample=normal,
                                       info=info)
-    out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
-    germ_final_vcf = out_prefix  + '.' + tool + '.v' + haplotypecaller_version + '.vcf'
-    pipeline_steps = add_command(in_vcf=list(pipe.haplotypecaller_vcf),
-                                 out_vcf=[germ_final_vcf],
-                                 pipeline_steps=pipeline_steps,
-                                 step_names=['haplotypecaller_wgs',
-                                             'haplotypecaller_exome'],
-                                 pair_info=info.pair_info[pair_name],
-                                 info=info,
-                                 tool=tool_v)
-    return pipeline_steps, len(info.pair_names)
+    step_names = ['apply_recal']
+    pipe.recal = list(pipe.recal_indel)
+    pipe.tranches = list(pipe.tranches_indel)
+    pipe.haplotypecaller_geno_vcf_apply = list(pipe.haplotypecaller_geno_vcf_apply_snp_indel)
+    pipe.haplotypecaller_geno_vcf_apply_snp_indel = [tmp_out_prefix + '/' + normal + '.SNP.INDEL.apply_vqsr.vcf']
+    #  =================
+    #  Filter VCF
+    #  =================
+    step_names.append('var_filter')
+    pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/variants/']
+    pipe.haplotypecaller_recal_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.vcf']
+    #  =================
+    #  Compress files
+    #  =================
+    step_names.append('compress_vcf')
+    pipe.vcf = list(pipe.haplotypecaller_recal_vcf)
+    pipe.vcf_compressed = [pipe.haplotypecaller_recal_vcf[0] + '.gz']
+    pipe.vcf_compressed_index = [pipe.haplotypecaller_recal_vcf[0] + '.gz.tbi']
+    step_names.append('index_vcf')
+    #  =================
+    #  Normalize files
+    #  =================
+    step_names.append('vcf_norm')
+    pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.vcf.gz']
+    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      sample=normal,
+                                      new_script_file=False,
+                                      info=info)
+    step_names = ['index_vcf']
+    pipe.vcf_compressed = list(pipe.haplotypecaller_norm_vcf)
+    pipe.vcf_compressed_index = [pipe.haplotypecaller_norm_vcf[0] + '.gz.tbi']
+    step_names.append('var_eval')
+    pipe.var_report = [pipe.haplotypecaller_dir[0] + '/' + normal + '.VariantEval.report.jg.txt']
+    step_names.append('var_sum')
+    pipe.var_summary = [pipe.haplotypecaller_dir[0] + '/' + normal + '.VariantEval.summary.jg.txt']
+    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      sample=normal,
+                                      new_script_file=False,
+                                      info=info)
 
 
 def annotate_hap(info, pipeline_steps, sample):
     '''
        Annotate VCF files.
     '''
-    pair_name = sample
+    normal = sample
+    #    norm_ext = '.recalibrated.haplotypeCalls.norm.vcf.gz'
+    norm_ext = '.recalibrated.haplotypeCalls.vcf.gz' # for tests CHANGE!!!
+    step_names = []
     tool = 'annotated'
+#    haplotypecaller_version = info.get_software_version('haplotypecaller')
     type = '' # either .snv, .indel or ''
     pipe.reference_fa = info.reference_fa
     #  =================
     #  Get filenames
     #  =================
-    pipe.temp_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool + '/tmp/' ]
-    #  =================
-    #  Compress files
-    #  =================
-    step_names = ['compress_vcf']
-    pipe.haplotypecaller_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/output']
-    pipe.haplotypecaller_vcf = [pipe.haplotypecaller_dir[0] + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.vcf']
-    pipe.vcf = [pipe.haplotypecaller_vcf[0]]
-    pipe.vcf_compressed = [pipe.temp_dir[0] + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.vcf.gz']
-    pipe.vcf_compressed_index = [pipe.temp_dir[0] + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.vcf.gz.tbi']
-    step_names.append('index_vcf')
+    if not 'haplotypecaller_post' in info.run_steps:
+        haplotypecaller_dir_in = [info.sample_info[normal].sample_dir_in[0] + '/variants/']
+        haplotypecaller_norm_vcf = [haplotypecaller_dir_in[0] + '/' + normal + norm_ext]
+        pipe.haplotypecaller_norm_vcf = info.resolve_input_path(haplotypecaller_norm_vcf)
+    else:
+        pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + norm_ext]
+    pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/variants/']
+    pipe.temp_dir = [pipe.haplotypecaller_dir[0] + '/tmp/']
+    pipe.haplotypecaller_vcf = list(pipe.haplotypecaller_norm_vcf)
     pipe.VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
     pipe.cacheDir = ['/gpfs/commons/resources/ensembl_vep']
     pipe.vep_fastaReference = [info.genome_templates[info.reference]['annotation']['vep_fastaReference']]
@@ -266,12 +249,12 @@ def annotate_hap(info, pipeline_steps, sample):
     # ================
     # final VCF naming
     # ================
-    final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
-    pipe.vcf_annotated = [final_dir + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.annotated.vcf']
+    pipe.vcf_compressed = list(pipe.haplotypecaller_vcf)
+    pipe.vcf_annotated = [pipe.haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf']
     if info.reference in ['Mouse_GRCm38_mm10']:
         pipe.vcf_annotated_vep = list(pipe.vcf_annotated)
     else:
-        pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.vep.annotated.vcf']
+        pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.vep.annotated.vcf']
     pipe.fathmm_py = [parent_dir + '/postprocess/fathmm.py']
     if info.reference in ['Mouse_GRCm38_mm10']:
         step_names.append('vep_mouse')
@@ -289,49 +272,33 @@ def annotate_hap(info, pipeline_steps, sample):
         pipe.cosmic_coding = [info.genome_templates[info.reference]['cosmic_coding']]
         pipe.cosmic_noncoding = [info.genome_templates[info.reference]['cosmic_noncoding']]
         pipe.cosmic_census = [info.genome_templates[info.reference]['cosmic_census']]
-        pipe.vcf_annotated_cancer_gene_census = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.cosmic_census.vep.annotated.vcf']
+        pipe.vcf_annotated_cancer_gene_census = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.cosmic_census.vep.annotated.vcf']
         pipe.add_cancer_gene_census = parent_dir + '/postprocess/add_cancer_gene_census.py'
         step_names.append('add_cosmic')
 #        pipe.add_civic =  parent_dir + '/postprocess/add_civic.py'
-#        pipe.vcf_annotated_civic = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.civic.vep.annotated.vcf']
+#        pipe.vcf_annotated_civic = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.civic.vep.annotated.vcf']
 #        step_names.append('add_civic')
         pipe.genome = info.reference
         step_names.append('add_cancer_resistance_mutations')
         pipe.cancer_resistance_mutations = [info.genome_templates[info.reference]['cancer_resistance_mutations']]
-        pipe.vcf_annotated_resistance = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.resistance.vep.annotated.vcf']
+        pipe.vcf_annotated_resistance = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.resistance.vep.annotated.vcf']
         pipe.add_cancer_resistance_mutations = parent_dir + '/postprocess/add_cancer_resistance_mutations.py'
         step_names.append('annotate_id')
         pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
-        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
-#        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
+        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.id.vep.annotated.vcf']
+#        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.id.vep.annotated.vcf']
 #        step_names.append('chasmplus')
 #        pipe.chasmplus_version = info.genome_templates[info.reference]['annotation']['chasmplus_version']
-#        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.chasmplus.vep.annotated.vcf']
+#        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.chasmplus.vep.annotated.vcf']
 #        pipe.out_basename = os.path.basename(pipe.vcf_annotated_chasmplus[0])
         step_names.append('rename_csq_vcf')
         pipe.rename_csq_vcf = parent_dir + '/postprocess/rename_csq_vcf.py'
         pipe.vcf_csq_renamed = list(pipe.vcf_annotated)
-    # =========
-    # main VCF
-    # =========
-    step_names.append('main_vcf')
-    pipe.make_main_vcf = parent_dir + '/postprocess/make_main_vcf.py'
-    main_indicator = '.snv.indel.final'
-    pipe.main_vcf = [final_dir + '/' + pair_name +  main_indicator + '.v' + info.results.version + '.annotated.vcf']
-    pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + main_indicator + '.v' + info.results.version + '.annotated.txt']
-    pipe.normal = info.pair_info[pair_name].normal
-    pipe.tumor = info.pair_info[pair_name].tumor
-    step_names.append('table_vcf')
-    pipe.make_txt = parent_dir + '/postprocess/make_txt.py'
-    
-    pipe.make_maf = parent_dir + '/postprocess/make_maf.py'
-    pipe.maf = [final_dir + '/' + pair_name + main_indicator + '.v' + info.results.version + '.annotated.maf']
-    pipe.library = info.library
-    step_names.append('vcf_to_maf')
+    print(info.json_templates_file)
     pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      sample=pair_name,
+                                      sample=normal,
                                       info=info)
-    return pipeline_steps, len(info.pair_names)
+    return pipeline_steps, len(info.normals)
 
 
 def run_pipeline(info):
@@ -340,38 +307,56 @@ def run_pipeline(info):
     '''
     pipeline_steps = info.pipeline_steps
     prior_segements = ['prep_flowcell', 'merge', 'dna_qc']
-    for pair_name in set(info.pair_names):
+    info.vcfs_to_merge = {}
+    info.normals = [normal for tumor, normal in info.pairs]
+    for normal in set(info.normals):
         if info.genome_templates[info.reference]['organism'] == 'Human':
             info.pipe_name = 'haplotypecaller'
-            info.cores = 1
+            info.cores = 4
             info.h_vmem = '32G'
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                  filenamer=haplotypecaller,
                                                  prior_segements=prior_segements,
-                                                 sample=pair_name,
+                                                 sample=normal,
                                                  pipeline_steps=pipeline_steps)
-            info.pipe_name = 'baf'
-            info.cores = 1
-            info.h_vmem = '24G'
+            info.pipe_name = 'haplotypecaller_post'
+            info.cores = 6
+            info.h_vmem = '48G'
             prior_run_steps = prior_segements + ['haplotypecaller']
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                                 filenamer=baf,
-                                                 prior_segements=prior_run_steps,
-                                                 sample=pair_name,
-                                                 pipeline_steps=pipeline_steps)
+                                              filenamer=haplotypecaller_post,
+                                              prior_segements=prior_run_steps,
+                                              sample=normal,
+                                              pipeline_steps=pipeline_steps)
             # temp swap of templates for v6 annotation
+            #  =================
+            #  Use main annotation recipes
+            #  =================
             json_templates_file = info.json_templates_file
-            info.json_templates_file = 'config/PipelineSNV_beta.json'
+            info.json_templates_file = 'config/Post_process.json'
             info.pipe_name = 'annotate_hap'
             info.cores = 2
             info.h_vmem = '32G'
-            prior_run_steps = prior_segements + ['haplotypecaller']
+            prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post']
             pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_hap',
-                                              filenamer=annotate_hap,
-                                              prior_segements=prior_run_steps,
-                                              sample=pair_name,
-                                              pipeline_steps=pipeline_steps)
-            info.json_templates_file = json_templates_file
+                                               filenamer=annotate_hap,
+                                               prior_segements=prior_run_steps,
+                                               sample=normal,
+                                               pipeline_steps=pipeline_steps)
+            #  =================
+            #  Revert annotation recipes
+            #  =================
+            info.json_templates_file = json_templates_file # swap back
+    for pair_name in set(info.pair_names):
+        info.pipe_name = 'baf'
+        info.cores = 1
+        info.h_vmem = '24G'
+        prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post']
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                             filenamer=baf,
+                                             prior_segements=prior_run_steps,
+                                             sample=pair_name,
+                                             pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     return info
 
