@@ -66,6 +66,7 @@ def make_pipelines(info, pipe_segment,
         info.chain_name = pipe_segment
         info.pipe_name = pipe_segment
         if sample:
+            print(info.script_dir, pipe_segment,  sample)
             info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '_' + sample + '.txt'
         else:
             info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '.txt'
@@ -800,6 +801,8 @@ class Step(object):
             validate = os.path.join(self.parent_dir, 'util/validate_vcf.sh')
         elif type == 'vcf_formatless':
             validate = os.path.join(self.parent_dir, 'util/validate_vcf_formatless.sh')
+        elif type == 'vcf_formatless_germ':
+            validate = os.path.join(self.parent_dir, 'util/validate_vcf_formatless_germ.sh')
         elif type == 'vcf_annotated':
             validate = os.path.join(self.parent_dir, 'util/validate_vcf_annotated.sh')
         elif type == 'pdf':
@@ -848,6 +851,8 @@ class Step(object):
             validate = os.path.join(self.parent_dir, 'util/validate_vcf.sh')
         elif type == 'vcf_formatless':
             validate = os.path.join(self.parent_dir, 'util/validate_vcf_formatless.sh')
+        elif type == 'vcf_formatless_germ':
+            validate = os.path.join(self.parent_dir, 'util/validate_vcf_formatless_germ.sh')
         elif type == 'vcf_annotated':
             validate = os.path.join(self.parent_dir, 'util/validate_vcf_annotated.sh')
         elif type == 'pdf':
