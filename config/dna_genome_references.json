@@ -12,6 +12,13 @@
         "ensembl_genes" : "/gpfs/commons/datasets/old-nygc-resources/Ensembl/GRCh37/ensembl_genes_unique_sorted.GRCh37.gencodev18.short.bed",
         "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg19.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh37.callregions.bed.gz",
+        "hc_files" : {
+            "omni" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_omni2.5.b37.vcf.gz",
+            "hapmap" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/hapmap_3.3.b37.vcf.gz",
+            "dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/dbsnp_137.b37.vcf.gz",
+            "onekG" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_phase1.snps.high_confidence.b37.vcf.gz",
+            "mills" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/Mills_and_1000G_gold_standard.indels.b37.vcf.gz"
+        },
         "annotation" : {
             "cosmic_for_annotation" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/Cosmic_Coding_And_NonCoding_v75.vcf",
             "cancer_gene_census" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/cancer_gene_census.tsv",
@@ -96,6 +103,13 @@
         "ensembl_genes" : "/gpfs/commons/datasets/old-nygc-resources/Ensembl/GRCh37/ensembl_genes_unique_sorted.GRCh37.gencodev18.short.bed",
         "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg19.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh37.callregions.bed.gz",
+        "hc_files" : {
+            "omni" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_omni2.5.b37.vcf.gz",
+            "hapmap" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/hapmap_3.3.b37.vcf.gz",
+            "dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/dbsnp_137.b37.vcf.gz",
+            "onekG" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_phase1.snps.high_confidence.b37.vcf.gz",
+            "mills" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/Mills_and_1000G_gold_standard.indels.b37.vcf.gz"
+        },
         "annotation" : {
             "cosmic_for_annotation" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v73/Cosmic_Coding_And_NonCoding_v73.vcf",
             "cancer_gene_census" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v73/cancer_gene_census.tsv",
@@ -181,6 +195,13 @@
         "ensembl_genes" : "",
         "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg38.chr.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh38.callregions.bed.gz",
+        "hc_files" : {
+            "omni" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/1000G_omni2.5.hg38.vcf.gz",
+            "hapmap" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/hapmap_3.3.hg38.vcf.gz",
+            "dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Homo_sapiens_assembly38.dbsnp138.vcf",
+            "onekG" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/1000G_phase1.snps.high_confidence.hg38.vcf.gz",
+            "mills" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz"
+        },
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
@@ -265,6 +286,13 @@
         "ensembl_genes" : "",
         "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg38.chr.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh38.callregions.bed.gz",
+        "hc_files" : {
+            "omni" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/1000G_omni2.5.hg38.vcf.gz",
+            "hapmap" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/hapmap_3.3.hg38.vcf.gz",
+            "dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Homo_sapiens_assembly38.dbsnp138.vcf",
+            "onekG" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/1000G_phase1.snps.high_confidence.hg38.vcf.gz",
+            "mills" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz"
+        },
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
@@ -343,6 +371,13 @@
 	"ensembl_genes" : "",
     "karyotype" : "",
         "call_regions" : "",
+        "hc_files" : {
+            "omni" : "",
+            "hapmap" : "",
+            "dbsnp" : "",
+            "onekG" : "",
+            "mills" : ""
+        },
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
@@ -394,6 +429,13 @@
         "ensembl_genes" : "",
         "karyotype" : "",
         "call_regions" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/mm10_callregions.bed.gz",
+        "hc_files" : {
+            "omni" : "",
+            "hapmap" : "",
+            "dbsnp" : "",
+            "onekG" : "",
+            "mills" : ""
+        },
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
@@ -460,6 +502,13 @@
         "ensembl_genes" : "",
         "karyotype" : "",
         "call_regions" : "",
+        "hc_files" : {
+            "omni" : "",
+            "hapmap" : "",
+            "dbsnp" : "",
+            "onekG" : "",
+            "mills" : ""
+        },
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
@@ -520,6 +569,13 @@
         "ensembl_genes" : "",
         "karyotype" : "",
         "call_regions" : "",
+        "hc_files" : {
+            "omni" : "",
+            "hapmap" : "",
+            "dbsnp" : "",
+            "onekG" : "",
+            "mills" : ""
+        },
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
@@ -583,6 +639,13 @@
         "ensembl_genes" : "/gpfs/commons/datasets/old-nygc-resources/Ensembl/GRCh37/ensembl_genes_unique_sorted.GRCh37.gencodev18.short.bed",
         "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg19.chr.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh37.callregions.chrprefix.bed.gz",
+        "hc_files" : {
+            "omni" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_omni2.5.b37.vcf.gz",
+            "hapmap" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/hapmap_3.3.b37.vcf.gz",
+            "dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/dbsnp_137.b37.vcf.gz",
+            "onekG" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_phase1.snps.high_confidence.b37.vcf.gz",
+            "mills" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/Mills_and_1000G_gold_standard.indels.b37.vcf.gz"
+        },
         "annotation" : {
             "cosmic_for_annotation" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/Cosmic_Coding_And_NonCoding_v75.vcf",
             "cancer_gene_census" : "/gpfs/commons/datasets/old-nygc-resources/Cosmic/v75/cancer_gene_census.tsv",
@@ -669,6 +732,13 @@
         "ensembl_genes" : "",
         "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.human.hg38.chr.txt",
         "call_regions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/call_regions/GRCh38.callregions.bed.gz",
+        "hc_files" : {
+            "omni" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/1000G_omni2.5.hg38.vcf.gz",
+            "hapmap" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/hapmap_3.3.hg38.vcf.gz",
+            "dbsnp" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Homo_sapiens_assembly38.dbsnp138.vcf",
+            "onekG" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/1000G_phase1.snps.high_confidence.hg38.vcf.gz",
+            "mills" : "/gpfs/commons/datasets/old-nygc-resources/GatkBundle/hg38bundle/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz"
+        },
         "annotation" : {
             "cosmic_for_annotation" : "",
             "cancer_gene_census" : "",
