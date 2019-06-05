@@ -74,8 +74,7 @@ class Tool_result(object):
         self.tool_metadata = tool_metadata
         self.version = self.info.pipeline_version
         self.final_vcfs = self.get_finals()
-
-        
+    
     def get_finals(self):
         '''
             Compose final VCF path for each tool.
@@ -148,7 +147,7 @@ def prep_vcfs(info, pipeline_steps):
                                                 info=info,
                                                 ext='.vcf'),
                         'haplotypecaller' : Tool_basics(tool='haplotypecaller',
-                                                        step_name='haplotypecaller_exome',
+                                                        step_name='haplotypecaller',
                                                         type='',
                                                         info=info,
                                                         ext='.vcf'),
@@ -195,7 +194,7 @@ def prep_vcfs(info, pipeline_steps):
                                                 info=info,
                                                 ext='.txt'),
                         'haplotypecaller' : Tool_basics(tool='haplotypecaller',
-                                                step_name='haplotypecaller_wgs',
+                                                step_name='haplotypecaller',
                                                 type='',
                                                 info=info,
                                                 ext='.vcf'),
@@ -734,13 +733,14 @@ def annotate(info, pipeline_steps, sample):
     # ================
     final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
     pipe.vcf_annotated = [final_dir + '/' + pair_name + '.snv.indel.supplemental' + '.v' + info.results.version + '.annotated.vcf']
-    if info.reference in ['Mouse_GRCm38_mm10']:
-        pipe.vcf_annotated_vep = list(pipe.vcf_annotated)
-    else:
-        pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.vep.annotated.vcf']
+    pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.vep.annotated.vcf']
     pipe.fathmm_py = [parent_dir + '/postprocess/fathmm.py']
     if info.reference in ['Mouse_GRCm38_mm10']:
         step_names.append('vep_mouse')
+        step_names.append('annotate_id')
+        pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
+        pipe.vcf_annotated_resistance = list(pipe.vcf_annotated_vep) # stand in if non-human sample
+        pipe.vcf_annotated_id = list(pipe.vcf_annotated)
     else:
         #  =================
         #  Human steps
