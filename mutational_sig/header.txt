@@ -1,0 +1,1 @@
+Sample	chr	pos	ref	alt
