@@ -66,7 +66,6 @@ def make_pipelines(info, pipe_segment,
         info.chain_name = pipe_segment
         info.pipe_name = pipe_segment
         if sample:
-            print(info.script_dir, pipe_segment,  sample)
             info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '_' + sample + '.txt'
         else:
             info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '.txt'
