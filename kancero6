@@ -573,7 +573,7 @@ def parse_args():
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
-                                            'haplotypecaller', 'baf'],
+                                            'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'],
                                    dest='run_steps',
                                    choices=['strelka2', 'lancet',  'lancet_post',
                                             'manta', 'facets', 'excavator2', 
@@ -581,7 +581,16 @@ def parse_args():
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
-                                            'haplotypecaller', 'baf'])
+                                            'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'])
+    pipeline_run_beta.add_argument('--post_run_steps', help='Final steps to run',
+                                       nargs='*',
+                                       default=['prep', 'merge_callers',  'merge_chroms',
+                                                'annotate', 'deconstructsig', 'annotate_sv_cnv',
+                                                'deliver'],
+                                       dest='post_run_steps',
+                                       choices=['prep', 'merge_callers',  'merge_chroms',
+                                                'annotate', 'deconstructsig', 'annotate_sv_cnv',
+                                                'deliver']),
     pipeline_run_beta.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                    action='store_true',
                                    dest='severe')
@@ -1825,8 +1834,7 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.pair_info[pair_name].tumor_final_bam = caller_info.pair_info[pair_name].tumor_final_bam
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
-        info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate',
-                          'deliver', 'annotate_sv_cnv', 'deconstructsig']
+        info.run_steps = args['post_run_steps']
 #        info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate',
 #                          'deliver']
         info = Post_process.run_pipeline(info)
