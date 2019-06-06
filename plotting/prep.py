@@ -331,13 +331,11 @@ def prep_mantis(mantis, normal):
     '''
     mantis_data = pd.read_csv(mantis, sep='\t')
     mantis_data = mantis_data[(mantis_data['Average Metric Value (Abbr)'] == 'Step-Wise Difference (DIF)')]
-    mantis_table_data = mantis_data[['Status', 'Value', 'Threshold']]
+    mantis_table_data = mantis_data[['Status', 'Value', 'Threshold']].copy()
     if normal in ['NA12878']:
-        mantis_table_data.Threshold = [0.62]
-        if mantis_table_data.Value[0] > mantis_table_data.Threshold[0]:
-            mantis_table_data.Status = ['Unstable']
-        else:
-            mantis_table_data.Status = ['Stable']
+        mantis_table_data['Threshold'] = 0.62
+        mantis_table_data.loc[(mantis_table_data.Value > mantis_table_data.Threshold), 'Status'] = 'Unstable'
+        mantis_table_data.loc[(mantis_table_data.Value <= mantis_table_data.Threshold), 'Status'] = 'Stable'
     mantis_table_data.columns = ['MSI Status', 'MSI Score', 'Threshold']
     return mantis_table_data
 

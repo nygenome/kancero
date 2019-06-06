@@ -1073,6 +1073,23 @@
                    ["mantis_wgs_status", "txt"],
                    ["mantis_wgs_kmer_counts_final", "txt"]]
     },
+    "mantis_rethreshold" :{
+        "name": "mantis_rethreshold",
+        "libraries" : ["WGS", "Exome"],
+        "inhouse" : "False",
+        "dependencies" : [],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
+        "input_exist": [],
+        "input_runtime": [["mantis_wxs_status", "txt"]],
+        "program": "reset_mantis",
+        "version": "'0.1'",
+        "arguments":[["'python'"],
+            ["program"],
+            ["mantis_wxs_status[0]"],
+            ["mantis_status_final[0]"],
+            ["normal"]],
+        "output": [["mantis_status_final", "txt"]]
+    },
     "mutect2_wgs" :{
         "name": "mutect2_wgs",
         "libraries" : ["WGS"],

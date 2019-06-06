@@ -1122,6 +1122,7 @@ def mantis(info, pipeline_steps, sample):
     pair_name = sample
     mantis_version = info.get_software_version('mantis_wgs')
     tool = 'mantis'
+    pipe.normal = info.pair_info[pair_name].normal
     if info.port:
         tool_v = tool
     else:
@@ -1169,6 +1170,7 @@ def mantis(info, pipeline_steps, sample):
             pipe.mantis_wxs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts_filtered.txt']
             pipe.mantis_wxs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
             pipe.mantis_wxs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WXS.kmer_counts.txt']
+            pipe.mantis_status_final = [out_prefix + '.' + tool + '.v' + mantis_version + '.WXS.status.final.tsv']
         #  =================
         #  Mantis WGS
         #  =================
@@ -1178,6 +1180,12 @@ def mantis(info, pipeline_steps, sample):
             pipe.mantis_wxs_kmer_counts_filtered = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts_filtered.txt']
             pipe.mantis_wxs_kmer_counts = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
             pipe.mantis_wxs_kmer_counts_final = [mantis_dir + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.WGS-targeted.kmer_counts.txt']
+            pipe.mantis_status_final = [out_prefix + '.' + tool + '.v' + mantis_version + '.WGS-targeted.status.final.tsv']
+        #  =================
+        #  Fix threshold
+        #  =================
+        step_names.append('mantis_rethreshold')
+        pipe.reset_mantis = info.parent_dir + '/postprocess/reset_mantis.py'
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=pair_name,
                                           info=info)
