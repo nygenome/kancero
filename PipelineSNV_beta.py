@@ -1643,7 +1643,6 @@ def optitype(info, pipeline_steps, sample):
         else:
             tool_v = tool + '_' + optitype_version
         tmp_out_prefix = info.sample_info[normal].sample_dir[0] + '/' + tool_v + '/tmp'
-#        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.temp_dir = [tmp_out_prefix]
         pipe.normal_final_bam = info.sample_info[normal].final_bam
         bam_basename = re.sub('.bam', '', os.path.basename(pipe.normal_final_bam[0]))
