@@ -331,44 +331,35 @@ def run_pipeline(info):
     info.vcfs_to_merge = {}
     info.normals = [normal for tumor, normal in info.pairs]
     for normal in set(info.normals):
-        if info.genome_templates[info.reference]['organism'] == 'Human':
-            info.pipe_name = 'haplotypecaller'
-            info.cores = 4
-            info.h_vmem = '32G'
-            pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                                 filenamer=haplotypecaller,
-                                                 prior_segements=prior_segements,
-                                                 sample=normal,
-                                                 pipeline_steps=pipeline_steps)
-            info.pipe_name = 'haplotypecaller_post'
-            info.cores = 6
-            info.h_vmem = '48G'
-            prior_run_steps = prior_segements + ['haplotypecaller']
-            pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                              filenamer=haplotypecaller_post,
-                                              prior_segements=prior_run_steps,
-                                              sample=normal,
-                                              pipeline_steps=pipeline_steps)
-            # temp swap of templates for v6 annotation
-            #  =================
-            #  Use main annotation recipes
-            #  =================
-#            json_templates_file = info.json_templates_file
-#            info.json_templates_file = 'config/Post_process.json'
-            info.pipe_name = 'annotate_hap'
-            info.cores = 2
-            info.h_vmem = '32G'
-            prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post', 'baf']
-            pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_hap',
-                                               filenamer=annotate_hap,
-                                               prior_segements=prior_run_steps,
-                                               sample=normal,
-                                               pipeline_steps=pipeline_steps)
-            #  =================
-            #  Revert annotation recipes
-            #  =================
-#            info.json_templates_file = json_templates_file # swap back
+#        if info.genome_templates[info.reference]['organism'] == 'Human':
+        info.pipe_name = 'haplotypecaller'
+        info.cores = 4
+        info.h_vmem = '32G'
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                             filenamer=haplotypecaller,
+                                             prior_segements=prior_segements,
+                                             sample=normal,
+                                             pipeline_steps=pipeline_steps)
+        info.pipe_name = 'haplotypecaller_post'
+        info.cores = 6
+        info.h_vmem = '48G'
+        prior_run_steps = prior_segements + ['haplotypecaller']
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                          filenamer=haplotypecaller_post,
+                                          prior_segements=prior_run_steps,
+                                          sample=normal,
+                                          pipeline_steps=pipeline_steps)
+        info.pipe_name = 'annotate_hap'
+        info.cores = 2
+        info.h_vmem = '32G'
+        prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post', 'baf']
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_hap',
+                                           filenamer=annotate_hap,
+                                           prior_segements=prior_run_steps,
+                                           sample=normal,
+                                           pipeline_steps=pipeline_steps)
     for pair_name in set(info.pair_names):
+#        if info.genome_templates[info.reference]['organism'] == 'Human':
         info.pipe_name = 'baf'
         info.cores = 1
         info.h_vmem = '24G'
