@@ -1633,7 +1633,7 @@ def optitype(info, pipeline_steps, sample):
         Make array jobs for optitype.
     '''
     pipe.cores = str(info.cores)
-    pair_name = sample
+    normal = sample
     if info.genome_templates[info.reference]['organism'] == 'Human':
         pipe.reference_fa = info.reference_fa
         optitype_version = info.get_software_version('optitype')
@@ -1642,17 +1642,16 @@ def optitype(info, pipeline_steps, sample):
             tool_v = tool
         else:
             tool_v = tool + '_' + optitype_version
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
+        tmp_out_prefix = info.sample_info[normal].sample_dir[0] + '/' + tool_v + '/tmp'
+#        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.temp_dir = [tmp_out_prefix]
-        pipe.tumor = info.pair_info[pair_name].tumor
-        pipe.normal = info.pair_info[pair_name].normal
-        pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+        pipe.normal_final_bam = info.sample_info[normal].final_bam
         bam_basename = re.sub('.bam', '', os.path.basename(pipe.normal_final_bam[0]))
         pipe.optitype_dir = [tmp_out_prefix + '/output']
         # =================================
         # Add chr 6
         # =================================
-        pipe.normal_final_bai = [info.pair_info[pair_name].normal_final_bam[0] + '.bai']
+        pipe.normal_final_bai = [pipe.normal_final_bam[0] + '.bai']
         pipe.normal_final_bai_2 = [re.sub(r'.bam$', '.bai', pipe.normal_final_bam[0])]
         if not info.testing:
             if not os.path.isfile(pipe.normal_final_bai[0]):
@@ -1672,8 +1671,8 @@ def optitype(info, pipeline_steps, sample):
         # =================================
         # Merge FASTQ from BAMs
         # =================================
-        pipe.non_canonical_and_chr6_fastq1 = [tmp_out_prefix + '/' + pipe.normal + '.non_canonical_and_chr6_1.fastq']
-        pipe.non_canonical_and_chr6_fastq2 = [tmp_out_prefix + '/' + pipe.normal + '.non_canonical_and_chr6_2.fastq']
+        pipe.non_canonical_and_chr6_fastq1 = [tmp_out_prefix + '/' + normal + '.non_canonical_and_chr6_1.fastq']
+        pipe.non_canonical_and_chr6_fastq2 = [tmp_out_prefix + '/' + normal + '.non_canonical_and_chr6_2.fastq']
         step_names += ['merge_bam']
         # =================================
         # Align FASTQ to HLA ref
@@ -1681,28 +1680,28 @@ def optitype(info, pipeline_steps, sample):
         # Use bwa to take the reads that mapped to chr6 or non-canonical
         # chromosomes, and now map to an HLA reference.
         pipe.hla_reference = ['/gpfs/commons/groups/nygcfaculty/kancero/data/hla_reference_dna.fasta']
-        pipe.non_canonical_and_chr6_fastq_prefix = [tmp_out_prefix + '/' + pipe.normal + '.non_canonical_and_chr6']
-        pipe.fished_fastq1 = [tmp_out_prefix + '/' + pipe.normal + '.R1.fished.fastq']
+        pipe.non_canonical_and_chr6_fastq_prefix = [tmp_out_prefix + '/' + normal + '.non_canonical_and_chr6']
+        pipe.fished_fastq1 = [tmp_out_prefix + '/' + normal + '.R1.fished.fastq']
         step_names += ['align_to_hla1']
-        pipe.fished_fastq2 = [tmp_out_prefix + '/' + pipe.normal + '.R2.fished.fastq']
+        pipe.fished_fastq2 = [tmp_out_prefix + '/' + normal + '.R2.fished.fastq']
         step_names += ['align_to_hla2']
         # =================================
         # Run Optitype
         # =================================
         pipe.optitype_config = ['/gpfs/commons/datasets/old-nygc-resources/RNASeqPipelineResources/optitype_config.txt']
-        pipe.optitype_log = [tmp_out_prefix + '/' + pipe.normal + '_OptiType_error.log']
-        pipe.optitype_prefix = pair_name + '_' + tool + '.v' + optitype_version
-        pipe.final_optitype_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v ]
-        out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' + pair_name
+        pipe.optitype_log = [tmp_out_prefix + '/' + normal + '_OptiType_error.log']
+        pipe.optitype_prefix = normal + '_' + tool + '.v' + optitype_version
+        pipe.final_optitype_dir = [info.sample_info[normal].sample_dir[0] + '/' + tool_v ]
+        out_prefix = info.sample_info[normal].sample_dir[0] + '/' + tool_v + '/' + normal
         pipe.optitype_final_out = [out_prefix + '_' + tool + '.v' + optitype_version + '_result.tsv']
         step_names += ['optitype']
         # =================================
         # Write jobs
         # =================================
         pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
+                                          sample=normal,
                                           info=info)
-    return pipeline_steps, len(info.pair_names)
+    return pipeline_steps, len(info.normals)
 
 
 def kourami(info, pipeline_steps, sample):
@@ -1922,22 +1921,6 @@ def run_pipeline(info):
                                              prior_segements=prior_segements,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
-        info.pipe_name = 'optitype'
-        info.cores = 8
-        info.h_vmem = '32G'
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                             filenamer=optitype,
-                                             prior_segements=prior_segements,
-                                             sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
-#        info.pipe_name = 'haplotypecaller'
-#        info.cores = 1
-#        info.h_vmem = '32G'
-#        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-#                                             filenamer=haplotypecaller,
-#                                             prior_segements=prior_segements,
-#                                             sample=pair_name,
-#                                             pipeline_steps=pipeline_steps)
         info.pipe_name = 'bicseq2'
         info.cores = 1
         info.h_vmem = '8G'
@@ -1953,6 +1936,17 @@ def run_pipeline(info):
                                              filenamer=kourami,
                                              prior_segements=prior_segements,
                                              sample=pair_name,
+                                             pipeline_steps=pipeline_steps)
+    
+    info.normals = [normal for tumor, normal in info.pairs]
+    for normal in set(info.normals):
+        info.pipe_name = 'optitype'
+        info.cores = 8
+        info.h_vmem = '32G'
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                             filenamer=optitype,
+                                             prior_segements=prior_segements,
+                                             sample=normal,
                                              pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     return info
