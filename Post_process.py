@@ -267,11 +267,11 @@ def deliver(info, pipeline_steps, sample):
     pipe.strelka2_snv_vcf = [info.results.final_vcfs['strelka2']['snv'][pair_name]]
     pipe.mutect2_vcf = [info.results.final_vcfs['mutect2'][''][pair_name]]
     pipe.svaba_indel_vcf = [info.results.final_vcfs['svaba']['indel'][pair_name]]
-    pipe.final_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.results.version + '.annotated.vcf']
-    pipe.final_txt = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.results.version + '.annotated.txt']
+    pipe.final_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.pipeline_version + '.annotated.vcf']
+    pipe.final_txt = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.pipeline_version + '.annotated.txt']
     organism = info.genome_templates[info.reference]['organism']
-    pipe.final_maf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.results.version + '.annotated.maf']
-    pipe.supplemental_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.supplemental.v' + info.results.version + '.annotated.vcf']
+    pipe.final_maf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.pipeline_version + '.annotated.maf']
+    pipe.supplemental_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.supplemental.v' + info.pipeline_version + '.annotated.vcf']
     if info.library == 'WGS':
         pipe.deliverables = pipe.manta_vcf + pipe.bicseq2_txt + \
                             pipe.lumpy_vcf + pipe.svaba_sv_vcf + \
@@ -452,7 +452,7 @@ def merge_callers(info, pipeline_steps, sample):
         pipe.all_vcf_compressed = list(info.all_vcf_compressed[pair_name])
         pipe.all_vcf_compressed_indices = list(info.all_vcf_compressed_indices[pair_name])
         pipe.all_vcf_compressed_list = ' '.join(pipe.all_vcf_compressed)
-        pipe.merged_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
+        pipe.merged_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'merged' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
         if info.library == 'WGS':
             #  =================
             #  start candidate list
@@ -461,25 +461,25 @@ def merge_callers(info, pipeline_steps, sample):
             interval_list_templates = pipe.read_template(parent_dir, 'config/interval_lists_references.json')
             pipe.known_gene_bed = [interval_list_templates[info.reference][info.interval_list]['bed']]
 #                pipe.compressed_mnv_vcf = list(pipe.vcf_compressed)
-            pipe.start_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'start' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipe.start_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'start' + '.' + 'merged' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
             #  =================
             #  finish candidate list
             #  =================
             step_names.append('get_candidates')
             pipe.get_candidates = parent_dir + '/postprocess/get_candidates.py'
-            pipe.candidate_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'candidate' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipe.candidate_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'candidate' + '.' + 'merged' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
             #  =================
             #  convert VCF to BED
             #  =================
             step_names.append('vcf_to_bed')
             pipe.vcf_to_bed = parent_dir + '/util/vcf_to_bed.py'
-            pipe.candidate_chrom_bed = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'candidate' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.bed']
+            pipe.candidate_chrom_bed = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'candidate' + '.' + 'merged' + '.v' + info.pipeline_version + '.' + chrom + '.bed']
             #  =================
             #  run lancet to confirm calls
             #  =================
             step_names.append('lancet_confirm')
             pipe.cores = str(info.cores)
-            pipe.lancet_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'lancet' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipe.lancet_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'lancet' + '.' + 'merged' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
             #  =================
             #  Compress files
             #  =================
@@ -508,7 +508,7 @@ def merge_callers(info, pipeline_steps, sample):
             #  Intersect
             #  =================
             step_names.append('intersect_vcfs')
-            pipe.vcf_confirmed_candidate = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'merged' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipe.vcf_confirmed_candidate = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'merged' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
             #  =================================================================
             #                   Prep supporting Lancet calls
             #  =================================================================
@@ -519,13 +519,13 @@ def merge_callers(info, pipeline_steps, sample):
             pipe.rename_metadata = parent_dir + '/postprocess/rename_metadata.py'
             pipe.caller_vcf = list(pipe.vcf_confirmed_candidate)
             pipe.tool = 'lancet'
-            pipe.rename_meta_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'rename_metadata' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipe.rename_meta_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'rename_metadata' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
             #  =================
             #  Prep VCF file
             #  =================
             step_names.append('merge_prep_support')
             pipe.merge_prep = parent_dir + '/postprocess/merge_prep.py'
-            pipe.prep_caller_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'merge_prep' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipe.prep_caller_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'merge_prep' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
             #  =================
             #  Rename VCF w/ tool
             #  =================
@@ -533,7 +533,7 @@ def merge_callers(info, pipeline_steps, sample):
             pipe.rename_vcf_py = parent_dir + '/util/rename_vcf.py'
             pipe.normal = info.pair_info[pair_name].normal
             pipe.tumor = info.pair_info[pair_name].tumor
-            pipe.rename_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'rename' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipe.rename_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'rename' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
             pipeline_steps += pipe.make_chain(step_names=step_names,
                                               sample=pair_name,
                                               shell_id=chrom,
@@ -551,13 +551,13 @@ def merge_callers(info, pipeline_steps, sample):
             #  Split multi-allelic
             #  =================
             step_names.append('split_multi_allelic')
-            pipe.split_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'split' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipe.split_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'split' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
             #  =================
             #  Split MNVs
             #  =================
             step_names.append('split_mnv')
             pipe.split_mnvs = parent_dir + '/postprocess/split_mnv.py'
-            pipe.mnv_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'split_mnvs' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipe.mnv_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'confirmed_lancet' + '.' + 'split_mnvs' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
             #  =================
             #  Remove lancet disordered contigs
             #  =================
@@ -602,14 +602,14 @@ def merge_callers(info, pipeline_steps, sample):
                                                confirmed_lancet_compressed_index[0]]
             pipe.all_vcf_compressed_list = ' '.join([pipe.vcf_compressed[0],
                                                     confirmed_lancet_compressed[0]])
-            pipe.merged_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'merged_supported' + '.v' + info.results.version + '.' + chrom + '.vcf']
+            pipe.merged_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'merged_supported' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
         #  =================
         #  merge columns
         #  =================
         step_names.append('merge_columns')
         pipe.merge_columns = parent_dir + '/postprocess/merge_columns.py'
         pipe.supported_chrom_vcf = list(pipe.merged_chrom_vcf)
-        pipe.column_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'single_column' + '.v' + info.results.version + '.' + chrom + '.vcf']
+        pipe.column_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'single_column' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
         pipe.normal = info.pair_info[pair_name].normal
         pipe.tumor = info.pair_info[pair_name].tumor
         #  =================
@@ -617,10 +617,10 @@ def merge_callers(info, pipeline_steps, sample):
         #  =================
         step_names.append('add_nygc_allele_counts_to_vcf')
         pipe.add_nygc_allele_counts_to_vcf = parent_dir + '/postprocess/add_nygc_allele_counts_to_vcf.py'
-        pipe.pre_counts_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'pre_count' + '.v' + info.results.version + '.' + chrom + '.vcf']
+        pipe.pre_counts_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'pre_count' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
         step_names.append('add_final_allele_counts_to_vcf')
         pipe.add_final_allele_counts_to_vcf = parent_dir + '/postprocess/add_final_allele_counts_to_vcf.py'
-        pipe.counts_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'final' + '.v' + info.results.version + '.' + chrom + '.vcf']
+        pipe.counts_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'final' + '.v' + info.pipeline_version + '.' + chrom + '.vcf']
         if info.library == 'WGS':
             new_script_file = False
         else:
@@ -643,7 +643,7 @@ def merge_callers(info, pipeline_steps, sample):
             pipe.counts_chrom_vcf = list(pipe.counts_chrom_vcf)
             pipe.chrom = chrom
             filter = '.pon'
-            pipe.pon_out_file = [pipe.temp_chrom_dir[0] + '/' + pair_name + filter + '.' + 'final' + '.v' + info.results.version + '.vcf']
+            pipe.pon_out_file = [pipe.temp_chrom_dir[0] + '/' + pair_name + filter + '.' + 'final' + '.v' + info.pipeline_version + '.vcf']
         else:
             pipe.pon_out_file = list(pipe.counts_chrom_vcf)
         #  =================
@@ -651,14 +651,14 @@ def merge_callers(info, pipeline_steps, sample):
         #  =================
         step_names.append('filter_vcf')
         pipe.filter_vcf = parent_dir + '/postprocess/filter_vcf.py'
-        pipe.filtered_out_file = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'final' + '.v' + info.results.version + '.filtered.vcf']
+        pipe.filtered_out_file = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'final' + '.v' + info.pipeline_version + '.filtered.vcf']
         pipe.germ_file = [info.genome_templates[info.reference]['known_germline_variants']]
         #  =================
         #  Join SNVs to MNVs
         #  =================
         step_names.append('SNVsToMNVs_CountsBasedFilter_AnnotateHighConf')
         pipe.SNVsToMNVs = parent_dir + '/postprocess/SNVsToMNVs_CountsBasedFilter_AnnotateHighConf.py'
-        pipe.final_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'mnv' + '.' + 'final' + '.v' + info.results.version + '.filtered.vcf']
+        pipe.final_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'mnv' + '.' + 'final' + '.v' + info.pipeline_version + '.filtered.vcf']
         #  =================
         #  Add to list
         #  =================
@@ -686,8 +686,8 @@ def merge_chroms(info, pipeline_steps, sample):
     step_names = [step_name]
     final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
     pipe.temp_chrom_vcfs = list(info.final_chrom_vcfs[pair_name])
-    pipe.sorted_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.vcf']
-    pipe.sorted_vcf_idx = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.vcf.idx']
+    pipe.sorted_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.pipeline_version + '.vcf']
+    pipe.sorted_vcf_idx = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.pipeline_version + '.vcf.idx']
     #  =================
     #  Reorder column
     #  =================
@@ -695,8 +695,8 @@ def merge_chroms(info, pipeline_steps, sample):
     pipe.reorder_vcf = parent_dir + '/util/reorder_vcf.py'
     pipe.normal = info.pair_info[pair_name].normal
     pipe.tumor = info.pair_info[pair_name].tumor
-    pipe.raw_snv_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.vcf']
-    pipe.unfiltered_snv_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.results.version + '.vcf']
+    pipe.raw_snv_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.pipeline_version + '.vcf']
+    pipe.unfiltered_snv_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.pipeline_version + '.vcf']
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       info=info)
@@ -720,9 +720,9 @@ def annotate(info, pipeline_steps, sample):
     #  =================
     step_names = ['compress_vcf']
     final_merge_dir = info.pair_info[pair_name].sample_dir[0] + '/' + 'merged'
-    pipe.vcf = [final_merge_dir + '/' + pair_name + '.' + 'merged' + '.v' + info.results.version + '.vcf']
-    pipe.vcf_compressed = [pipe.temp_dir[0] + '/' + pair_name + '.' + 'merged' + '.v' + info.results.version + '.vcf.gz']
-    pipe.vcf_compressed_index = [pipe.temp_dir[0] + '/' + pair_name + '.' + 'merged' + '.v' + info.results.version + '.vcf.gz.tbi']
+    pipe.vcf = [final_merge_dir + '/' + pair_name + '.' + 'merged' + '.v' + info.pipeline_version + '.vcf']
+    pipe.vcf_compressed = [pipe.temp_dir[0] + '/' + pair_name + '.' + 'merged' + '.v' + info.pipeline_version + '.vcf.gz']
+    pipe.vcf_compressed_index = [pipe.temp_dir[0] + '/' + pair_name + '.' + 'merged' + '.v' + info.pipeline_version + '.vcf.gz.tbi']
     step_names.append('index_vcf')
     pipe.VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
     pipe.cacheDir = ['/gpfs/commons/resources/ensembl_vep']
@@ -732,8 +732,8 @@ def annotate(info, pipeline_steps, sample):
     # final VCF naming
     # ================
     final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
-    pipe.vcf_annotated = [final_dir + '/' + pair_name + '.snv.indel.supplemental' + '.v' + info.results.version + '.annotated.vcf']
-    pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.vep.annotated.vcf']
+    pipe.vcf_annotated = [final_dir + '/' + pair_name + '.snv.indel.supplemental' + '.v' + info.pipeline_version + '.annotated.vcf']
+    pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.pipeline_version + '.vep.annotated.vcf']
     pipe.fathmm_py = [parent_dir + '/postprocess/fathmm.py']
     if info.reference in ['Mouse_GRCm38_mm10']:
         step_names.append('vep_mouse')
@@ -755,24 +755,24 @@ def annotate(info, pipeline_steps, sample):
         pipe.cosmic_coding = [info.genome_templates[info.reference]['cosmic_coding']]
         pipe.cosmic_noncoding = [info.genome_templates[info.reference]['cosmic_noncoding']]
         pipe.cosmic_census = [info.genome_templates[info.reference]['cosmic_census']]
-        pipe.vcf_annotated_cancer_gene_census = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.cosmic_census.vep.annotated.vcf']
+        pipe.vcf_annotated_cancer_gene_census = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.pipeline_version + '.cosmic_census.vep.annotated.vcf']
         pipe.add_cancer_gene_census = parent_dir + '/postprocess/add_cancer_gene_census.py'
         step_names.append('add_cosmic')
 #        pipe.add_civic =  parent_dir + '/postprocess/add_civic.py'
-#        pipe.vcf_annotated_civic = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.civic.vep.annotated.vcf']
+#        pipe.vcf_annotated_civic = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.pipeline_version + '.civic.vep.annotated.vcf']
 #        step_names.append('add_civic')
         pipe.genome = info.reference
         step_names.append('add_cancer_resistance_mutations')
         pipe.cancer_resistance_mutations = [info.genome_templates[info.reference]['cancer_resistance_mutations']]
-        pipe.vcf_annotated_resistance = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.resistance.vep.annotated.vcf']
+        pipe.vcf_annotated_resistance = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.pipeline_version + '.resistance.vep.annotated.vcf']
         pipe.add_cancer_resistance_mutations = parent_dir + '/postprocess/add_cancer_resistance_mutations.py'
         step_names.append('annotate_id')
         pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
-        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
-#        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.id.vep.annotated.vcf']
+        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.pipeline_version + '.id.vep.annotated.vcf']
+#        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.pipeline_version + '.id.vep.annotated.vcf']
 #        step_names.append('chasmplus')
 #        pipe.chasmplus_version = info.genome_templates[info.reference]['annotation']['chasmplus_version']
-#        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.results.version + '.chasmplus.vep.annotated.vcf']
+#        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.pipeline_version + '.chasmplus.vep.annotated.vcf']
 #        pipe.out_basename = os.path.basename(pipe.vcf_annotated_chasmplus[0])
         step_names.append('rename_csq_vcf')
         pipe.rename_csq_vcf = parent_dir + '/postprocess/rename_csq_vcf.py'
@@ -783,15 +783,15 @@ def annotate(info, pipeline_steps, sample):
     step_names.append('main_vcf')
     pipe.make_main_vcf = parent_dir + '/postprocess/make_main_vcf.py'
     main_indicator = '.snv.indel.final'
-    pipe.main_vcf = [final_dir + '/' + pair_name +  main_indicator + '.v' + info.results.version + '.annotated.vcf']
-    pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + main_indicator + '.v' + info.results.version + '.annotated.txt']
+    pipe.main_vcf = [final_dir + '/' + pair_name +  main_indicator + '.v' + info.pipeline_version + '.annotated.vcf']
+    pipe.vcf_annotated_txt = [final_dir + '/' + pair_name + main_indicator + '.v' + info.pipeline_version + '.annotated.txt']
     pipe.normal = info.pair_info[pair_name].normal
     pipe.tumor = info.pair_info[pair_name].tumor
     step_names.append('table_vcf')
     pipe.make_txt = parent_dir + '/postprocess/make_txt.py'
     if info.genome_templates[info.reference]['organism'] == 'Human':
         pipe.make_maf = parent_dir + '/postprocess/make_maf.py'
-        pipe.maf = [final_dir + '/' + pair_name + main_indicator + '.v' + info.results.version + '.annotated.maf']
+        pipe.maf = [final_dir + '/' + pair_name + main_indicator + '.v' + info.pipeline_version + '.annotated.maf']
         pipe.library = info.library
         step_names.append('vcf_to_maf')
     pipeline_steps += pipe.make_chain(step_names=step_names,
@@ -895,13 +895,13 @@ def annotate_sv_cnv(info, pipeline_steps, sample):
     pipe.SVAnnotation_dir = [info.pair_info[pair_name].sample_dir[0] + '/SVAnnotation/']
     final_dir = info.pair_info[pair_name].sample_dir[0]
     tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
-    pipe.supplemental_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.results.version + '.somatic.supplemental.bedpe']
-    pipe.high_supplemental_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.results.version + '.somatic.high_confidence.supplemental.bedpe']
-    pipe.final_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.results.version + '.somatic.final.bedpe']
-    pipe.high_final_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.results.version + '.somatic.high_confidence.final.bedpe']
+    pipe.supplemental_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.supplemental.bedpe']
+    pipe.high_supplemental_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.supplemental.bedpe']
+    pipe.final_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.final.bedpe']
+    pipe.high_final_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.final.bedpe']
     step_names.append('annotate_cnv_exome')
-    pipe.supplemental_bed = [tool_dir + '/CNV/' + pair_name + '.cnv.annotated.v' + info.results.version + '.supplemental.bed']
-    pipe.final_bed = [final_dir + '/' + pair_name + '.cnv.annotated.v' + info.results.version + '.final.bed']
+    pipe.supplemental_bed = [tool_dir + '/CNV/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.supplemental.bed']
+    pipe.final_bed = [final_dir + '/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.final.bed']
     step_names.append('deliver_sv_cnv')
     step_names.append('deliver_sv_cnv_exome')
     if info.library == 'Exome':

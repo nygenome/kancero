@@ -93,7 +93,8 @@ def baf(info, pipeline_steps, sample):
 
 def haplotypecaller(info, pipeline_steps, sample):
     '''
-        Make array jobs for haplotypecaller.
+        Make array jobs for haplotypecaller. Run on
+        autosomes and ChrM for mitochondrial annotation steps.
     '''
     normal = sample
     pipe.cores = str(info.cores)
@@ -105,7 +106,7 @@ def haplotypecaller(info, pipeline_steps, sample):
     tmp_out_prefix = pipe.haplotypecaller_dir[0] + '/tmp'
     pipe.normal_final_bam = info.sample_info[normal].final_bam
     info.vcfs_to_merge[normal] = []
-    for chrom in info.chroms:
+    for chrom in info.chroms + [info.m]:
         pipe.chrom = chrom
         #  =================
         #  HC step
@@ -113,7 +114,7 @@ def haplotypecaller(info, pipeline_steps, sample):
         pipe.temp_dir = [tmp_out_prefix]
         step_names = ['haplotypecaller']
         pipe.haplotypecaller_chrom_vcf = [tmp_out_prefix + '/' + normal + '.' + chrom + '.haplotypeCalls.er.raw.vcf']
-        info.vcfs_to_merge[normal].append(pipe.haplotypecaller_chrom_vcf)
+        info.vcfs_to_merge[normal].append(pipe.haplotypecaller_chrom_vcf[0])
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=normal,
                                           info=info)
@@ -134,7 +135,7 @@ def haplotypecaller_post(info, pipeline_steps, sample):
     pipe.temp_chrom_vcfs = info.vcfs_to_merge[normal]
     pipe.temp_chrom_vcfs_list = ' '.join(info.vcfs_to_merge[normal])
     pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/analysis/']
-    pipe.haplotypecaller_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.' + chrom + '.haplotypeCalls.er.raw.vcf']
+    pipe.haplotypecaller_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.er.raw.vcf']
     pipe.concat_vcf = list(pipe.haplotypecaller_vcf)
     #  =================
     #  Compress files
@@ -156,12 +157,12 @@ def haplotypecaller_post(info, pipeline_steps, sample):
     pipe.recal_snp = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.recal']
     pipe.tranches_snp = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.tranches']
     pipe.recalibrate_plots = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP_plots.R']
-    pipe.dbsnp = info.genome_templates[info.reference]['hc_files']['dbsnp']
-    pipe.omni = info.genome_templates[info.reference]['hc_files']['omni']
-    pipe.hapmap = info.genome_templates[info.reference]['hc_files']['hapmap']
-    pipe.onekG = info.genome_templates[info.reference]['hc_files']['onekG']
-    step_names.append('recal_vcfs_indels')
-    pipe.mills = info.genome_templates[info.reference]['hc_files']['mills']
+    pipe.dbsnp = [info.genome_templates[info.reference]['hc_files']['dbsnp']]
+    pipe.omni = [info.genome_templates[info.reference]['hc_files']['omni']]
+    pipe.hapmap = [info.genome_templates[info.reference]['hc_files']['hapmap']]
+    pipe.onekG = [info.genome_templates[info.reference]['hc_files']['onekG']]
+    step_names.append('recal_vcfs_indel')
+    pipe.mills = [info.genome_templates[info.reference]['hc_files']['mills']]
     pipe.recal_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.recal']
     pipe.tranches_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.tranches']
     pipe.recalibrate_plots_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL_plots.R']
@@ -173,6 +174,7 @@ def haplotypecaller_post(info, pipeline_steps, sample):
     pipe.tranches = list(pipe.tranches_snp)
     pipe.haplotypecaller_geno_vcf_apply = list(pipe.haplotypecaller_geno_vcf)
     pipe.haplotypecaller_geno_vcf_apply_snp_indel = [tmp_out_prefix + '/' + normal + '.SNP.apply_vqsr.vcf']
+    pipe.mode = 'SNP'
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=normal,
                                       info=info)
@@ -181,6 +183,7 @@ def haplotypecaller_post(info, pipeline_steps, sample):
     pipe.tranches = list(pipe.tranches_indel)
     pipe.haplotypecaller_geno_vcf_apply = list(pipe.haplotypecaller_geno_vcf_apply_snp_indel)
     pipe.haplotypecaller_geno_vcf_apply_snp_indel = [tmp_out_prefix + '/' + normal + '.SNP.INDEL.apply_vqsr.vcf']
+    pipe.mode = 'INDEL'
     #  =================
     #  Filter VCF
     #  =================
@@ -215,6 +218,7 @@ def haplotypecaller_post(info, pipeline_steps, sample):
                                       sample=normal,
                                       new_script_file=False,
                                       info=info)
+    return pipeline_steps, len(info.normals)
 
 
 def annotate_hap(info, pipeline_steps, sample):
@@ -256,12 +260,12 @@ def annotate_hap(info, pipeline_steps, sample):
         pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.vep.annotated.vcf']
     pipe.fathmm_py = [parent_dir + '/postprocess/fathmm.py']
     if info.reference in ['Mouse_GRCm38_mm10']:
-        step_names.append('vep_mouse')
+        step_names.append('germ_vep_mouse')
     else:
         #  =================
         #  Human steps
         #  =================
-        step_names.append('vep')
+        step_names.append('germ_vep')
         pipe.vep_caddSnp = [info.genome_templates[info.reference]['annotation']['vep_caddSnp']]
         pipe.vep_caddIndel = [info.genome_templates[info.reference]['annotation']['vep_caddIndel']]
         pipe.vep_gnomadExomes = [info.genome_templates[info.reference]['annotation']['vep_gnomadExomes']]
@@ -271,6 +275,18 @@ def annotate_hap(info, pipeline_steps, sample):
         pipe.cosmic_coding = [info.genome_templates[info.reference]['cosmic_coding']]
         pipe.cosmic_noncoding = [info.genome_templates[info.reference]['cosmic_noncoding']]
         pipe.cosmic_census = [info.genome_templates[info.reference]['cosmic_census']]
+        pipe.phylop100 = [info.genome_templates[info.reference]['phylop100']]
+        pipe.phastcons100 = [info.genome_templates[info.reference]['phastcons100']]
+        pipe.clinvarXMLDisease = [info.genome_templates[info.reference]['clinvarXMLDisease']]
+        pipe.acmg = [info.genome_templates[info.reference]['acmg']]
+        pipe.pgx = [info.genome_templates[info.reference]['pgx']]
+        pipe.ar_extended = [info.genome_templates[info.reference]['ar_extended']]
+        pipe.revel = [info.genome_templates[info.reference]['revel']]
+        pipe.ccrs = [info.genome_templates[info.reference]['ccrs']]
+        pipe.mitimpact = [info.genome_templates[info.reference]['mitimpact']]
+        pipe.mtFuncLoc = [info.genome_templates[info.reference]['mtFuncLoc']]
+        pipe.mitomapPolymorphisms = [info.genome_templates[info.reference]['mitomapPolymorphisms']]
+        pipe.mitomapDisease = [info.genome_templates[info.reference]['mitomapDisease']]
         pipe.vcf_annotated_cancer_gene_census = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.cosmic_census.vep.annotated.vcf']
         pipe.add_cancer_gene_census = parent_dir + '/postprocess/add_cancer_gene_census.py'
         step_names.append('add_cosmic')
@@ -337,8 +353,8 @@ def run_pipeline(info):
             #  =================
             #  Use main annotation recipes
             #  =================
-            json_templates_file = info.json_templates_file
-            info.json_templates_file = 'config/Post_process.json'
+#            json_templates_file = info.json_templates_file
+#            info.json_templates_file = 'config/Post_process.json'
             info.pipe_name = 'annotate_hap'
             info.cores = 2
             info.h_vmem = '32G'
@@ -351,7 +367,7 @@ def run_pipeline(info):
             #  =================
             #  Revert annotation recipes
             #  =================
-            info.json_templates_file = json_templates_file # swap back
+#            info.json_templates_file = json_templates_file # swap back
     for pair_name in set(info.pair_names):
         info.pipe_name = 'baf'
         info.cores = 1
