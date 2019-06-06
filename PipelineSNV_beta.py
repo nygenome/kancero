@@ -1709,7 +1709,7 @@ def kourami(info, pipeline_steps, sample):
         Make array jobs for kourami. (only runs on human GRCh38)
     '''
     pipe.cores = str(info.cores)
-    pair_name = sample
+    normal = sample
     if info.reference in ['Human_GRCh38_full_analysis_set_plus_decoy_hla',
                           'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty']:
         pipe.reference_fa = info.reference_fa
@@ -1719,12 +1719,12 @@ def kourami(info, pipeline_steps, sample):
             tool_v = tool
         else:
             tool_v = tool + '_' + kourami_version
-        tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
+        tmp_out_prefix = info.sample_info[normal].sample_dir[0] + '/' + tool_v + '/tmp'
         pipe.temp_dir = [tmp_out_prefix]
-        pipe.normal = info.pair_info[pair_name].normal
-        pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+        pipe.normal = normal
+        pipe.normal_final_bam = info.sample_info[normal].final_bam
         pipe.kourami_dir = [tmp_out_prefix + '/output']
-        pipe.kourami_final_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v]
+        pipe.kourami_final_dir = [info.sample_info[normal].sample_dir[0] + '/' + tool_v]
         # =================================
         # Extract reads and align
         # =================================
@@ -1754,9 +1754,9 @@ def kourami(info, pipeline_steps, sample):
         # Write jobs
         # =================================
         pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
+                                          sample=normal,
                                           info=info)
-    return pipeline_steps, len(info.pair_names)
+    return pipeline_steps, len(info.normals)
 
 
 
@@ -1929,15 +1929,6 @@ def run_pipeline(info):
                                              prior_segements=prior_segements,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
-        info.pipe_name = 'kourami'
-        info.cores = 1
-        info.h_vmem = '16G' 
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                             filenamer=kourami,
-                                             prior_segements=prior_segements,
-                                             sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
-    
     info.normals = [normal for tumor, normal in info.pairs]
     for normal in set(info.normals):
         info.pipe_name = 'optitype'
@@ -1948,6 +1939,14 @@ def run_pipeline(info):
                                              prior_segements=prior_segements,
                                              sample=normal,
                                              pipeline_steps=pipeline_steps)
+        info.pipe_name = 'kourami'
+        info.cores = 1
+        info.h_vmem = '16G'
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                          filenamer=kourami,
+                                          prior_segements=prior_segements,
+                                          sample=normal,
+                                          pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     return info
 
