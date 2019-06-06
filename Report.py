@@ -413,7 +413,7 @@ def run_reports(info):
                                              prior_segements=prior_segements,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
-        info.pipeline_steps = pipeline_steps
+    info.pipeline_steps = pipeline_steps
     return info
 
 
