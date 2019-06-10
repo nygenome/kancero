@@ -319,6 +319,22 @@
             ["'-O'", "het_vcf[0]"]],
         "output": [["het_vcf", "vcf_formatless_germ"]]
     },
+    "filter_baf" :{
+        "name": "filter_baf",
+        "libraries" : ["WGS", "Exome"],
+        "inhouse" : "True",
+        "dependencies" : ["pysam >= 0.11.2.1"],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
+        "input_exist": [],
+        "input_runtime": [["het_vcf", "vcf_formatless_germ"]],
+        "program": "filter_baf",
+        "version": "'0.1'",
+        "arguments":[["'python2.7'"],
+            ["program"],
+            ["het_vcf[0]"],
+            ["known_het_vcf[0]"]],
+        "output": [["known_het_vcf", "vcf_formatless_germ"]]
+    },
     "allele_counts" :{
         "name": "allele_counts",
         "libraries" : ["WGS", "Exome"],
@@ -326,7 +342,7 @@
         "dependencies" : [],
         "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
         "input_exist": [["reference_fa", "txt"]],
-        "input_runtime": [["het_vcf", "vcf_formatless_germ"],
+        "input_runtime": [["known_het_vcf", "vcf_formatless_germ"],
                             ["normal_final_bam", "bam"],
                             ["tumor_final_bam", "bam"]],
         "program": "allele_counts",
@@ -335,7 +351,7 @@
             ["program"],
             ["'--tumor_bam'", "tumor_final_bam[0]"],
             ["'--normal_bam'", "normal_final_bam[0]"],
-            ["'--vcf'", "het_vcf[0]"],
+            ["'--vcf'", "known_het_vcf[0]"],
             ["'--output'", "allele_counts_txt[0]"],
             ["'--reference'", "reference_fa[0]"]],
         "output": [["allele_counts_txt", "txt"]]

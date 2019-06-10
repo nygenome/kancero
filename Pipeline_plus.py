@@ -77,6 +77,10 @@ def baf(info, pipeline_steps, sample):
     step_names.append('filter_for_het_snps')
     pipe.normal = normal
     pipe.het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.het.vcf']
+    # filter for known variants
+    step_names.append('filter_baf')
+    pipe.filter_baf = info.parent_dir + '/postprocess/filter_baf.py'
+    pipe.known_het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.known.het.vcf']
     # allele_counts
     step_names.append('allele_counts')
     pipe.allele_counts = info.parent_dir + '/germ/parse_bam_generate_features_v3.py'
@@ -331,7 +335,6 @@ def run_pipeline(info):
     info.vcfs_to_merge = {}
     info.normals = [normal for tumor, normal in info.pairs]
     for normal in set(info.normals):
-#        if info.genome_templates[info.reference]['organism'] == 'Human':
         info.pipe_name = 'haplotypecaller'
         info.cores = 4
         info.h_vmem = '32G'
@@ -340,35 +343,36 @@ def run_pipeline(info):
                                              prior_segements=prior_segements,
                                              sample=normal,
                                              pipeline_steps=pipeline_steps)
-        info.pipe_name = 'haplotypecaller_post'
-        info.cores = 6
-        info.h_vmem = '48G'
-        prior_run_steps = prior_segements + ['haplotypecaller']
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                          filenamer=haplotypecaller_post,
-                                          prior_segements=prior_run_steps,
-                                          sample=normal,
-                                          pipeline_steps=pipeline_steps)
-        info.pipe_name = 'annotate_hap'
-        info.cores = 2
-        info.h_vmem = '32G'
-        prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post', 'baf']
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_hap',
-                                           filenamer=annotate_hap,
-                                           prior_segements=prior_run_steps,
-                                           sample=normal,
-                                           pipeline_steps=pipeline_steps)
+        if info.genome_templates[info.reference]['organism'] == 'Human':
+            info.pipe_name = 'haplotypecaller_post'
+            info.cores = 6
+            info.h_vmem = '48G'
+            prior_run_steps = prior_segements + ['haplotypecaller']
+            pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                              filenamer=haplotypecaller_post,
+                                              prior_segements=prior_run_steps,
+                                              sample=normal,
+                                              pipeline_steps=pipeline_steps)
+            info.pipe_name = 'annotate_hap'
+            info.cores = 2
+            info.h_vmem = '32G'
+            prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post', 'baf']
+            pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_hap',
+                                               filenamer=annotate_hap,
+                                               prior_segements=prior_run_steps,
+                                               sample=normal,
+                                               pipeline_steps=pipeline_steps)
     for pair_name in set(info.pair_names):
-#        if info.genome_templates[info.reference]['organism'] == 'Human':
-        info.pipe_name = 'baf'
-        info.cores = 1
-        info.h_vmem = '24G'
-        prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post', 'annotate_hap']
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                             filenamer=baf,
-                                             prior_segements=prior_run_steps,
-                                             sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+        if info.genome_templates[info.reference]['organism'] == 'Human':
+            info.pipe_name = 'baf'
+            info.cores = 1
+            info.h_vmem = '24G'
+            prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post', 'annotate_hap']
+            pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                                 filenamer=baf,
+                                                 prior_segements=prior_run_steps,
+                                                 sample=pair_name,
+                                                 pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     return info
 
