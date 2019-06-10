@@ -20,8 +20,8 @@
         "ar_extended" : "/gpfs/commons/resources/vep_pipeline_custom/custom/reportable_genes/GRCh37/ar_extended.vcf.gz",
         "revel" : "/gpfs/commons/resources/vep_pipeline_custom/custom/revel/GRCh37/revel.20170621.vcf.gz",
         "ccrs" : "/gpfs/commons/resources/vep_pipeline_custom/custom/ccr/GRCh37/ccrs.v1.20171112.vcf.gz",
-        "mitimpact" : "/gpfs/commons/resources/vep_pipeline_custom/gpfs/commons/resources/mtDNA_pipeline/v1/MitImpact_db_2.9.vcf.gz",
-        "mtFuncLoc" : "/gpfs/commons/resources/vep_pipeline_custom/gpfs/commons/resources/mtDNA_pipeline/v1/func_loc.vcf.gz",
+        "mitimpact" : "/gpfs/commons/resources/mtDNA_pipeline/v1/MitImpact_db_2.9.vcf.gz",
+        "mtFuncLoc" : "/gpfs/commons/resources/mtDNA_pipeline/v1/func_loc.vcf.gz",
         "mitomapPolymorphisms" : "/gpfs/commons/resources/mtDNA_pipeline/v1/mitomap_polymorphisms.2018-09-08.vcf.gz",
         "mitomapDisease" : "/gpfs/commons/resources/mtDNA_pipeline/v1/mitomap_disease.2018-09-08.vcf.gz",
 
@@ -124,8 +124,8 @@
         "ar_extended" : "/gpfs/commons/resources/vep_pipeline_custom/custom/reportable_genes/GRCh37/ar_extended.vcf.gz",
         "revel" : "/gpfs/commons/resources/vep_pipeline_custom/custom/revel/GRCh37/revel.20170621.vcf.gz",
         "ccrs" : "/gpfs/commons/resources/vep_pipeline_custom/custom/ccr/GRCh37/ccrs.v1.20171112.vcf.gz",
-        "mitimpact" : "/gpfs/commons/resources/vep_pipeline_custom/gpfs/commons/resources/mtDNA_pipeline/v1/MitImpact_db_2.9.vcf.gz",
-        "mtFuncLoc" : "/gpfs/commons/resources/vep_pipeline_custom/gpfs/commons/resources/mtDNA_pipeline/v1/func_loc.vcf.gz",
+        "mitimpact" : "/gpfs/commons/resources/mtDNA_pipeline/v1/MitImpact_db_2.9.vcf.gz",
+        "mtFuncLoc" : "/gpfs/commons/resources/mtDNA_pipeline/v1/func_loc.vcf.gz",
         "mitomapPolymorphisms" : "/gpfs/commons/resources/mtDNA_pipeline/v1/mitomap_polymorphisms.2018-09-08.vcf.gz",
         "mitomapDisease" : "/gpfs/commons/resources/mtDNA_pipeline/v1/mitomap_disease.2018-09-08.vcf.gz",
         "hc_files" : {
@@ -696,8 +696,8 @@
         "ar_extended" : "/gpfs/commons/resources/vep_pipeline_custom/custom/reportable_genes/GRCh37/ar_extended.vcf.gz",
         "revel" : "/gpfs/commons/resources/vep_pipeline_custom/custom/revel/GRCh37/revel.20170621.vcf.gz",
         "ccrs" : "/gpfs/commons/resources/vep_pipeline_custom/custom/ccr/GRCh37/ccrs.v1.20171112.vcf.gz",
-        "mitimpact" : "/gpfs/commons/resources/vep_pipeline_custom/gpfs/commons/resources/mtDNA_pipeline/v1/MitImpact_db_2.9.vcf.gz",
-        "mtFuncLoc" : "/gpfs/commons/resources/vep_pipeline_custom/gpfs/commons/resources/mtDNA_pipeline/v1/func_loc.vcf.gz",
+        "mitimpact" : "/gpfs/commons/resources/mtDNA_pipeline/v1/MitImpact_db_2.9.vcf.gz",
+        "mtFuncLoc" : "/gpfs/commons/resources/mtDNA_pipeline/v1/func_loc.vcf.gz",
         "mitomapPolymorphisms" : "/gpfs/commons/resources/mtDNA_pipeline/v1/mitomap_polymorphisms.2018-09-08.vcf.gz",
         "mitomapDisease" : "/gpfs/commons/resources/mtDNA_pipeline/v1/mitomap_disease.2018-09-08.vcf.gz",
         "hc_files" : {
