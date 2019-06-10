@@ -460,7 +460,8 @@ def parse_args():
 
     parent_parser_target_info = argparse.ArgumentParser(add_help=False)
     parent_parser_target_info.add_argument('--interval-list',
-                                           help='File basename')
+                                           help='File basename',
+                                           help='Value will alter padding used by all callers except Lancet and Svaba. Svaba padding must be changed manually by pointing svaba to a different BED file. default(0)')
     parent_parser_target_info.add_argument('--padding')
     # ====================================
     # Quality control menu
@@ -1609,7 +1610,8 @@ def pipeline_command(args, about, genomes, pipelines):
                                         about.pipeline_name, ' is: ',
                                         str(about.padding),
                                         '\n Are you ok with that?'])
-                    answers = ['NO (I want to use a different value)',
+                    answers = ['NOTE: changes padding will not apply to svaba (see bed file for svaba padding)',
+                               'NO (I want to use a different value)',
                                'YES (I want to use the default ({0}) '
                                'value)'.format(str(about.padding))]
                     HAPPY_WITH_PADDING = multiple_choice(answers, question,

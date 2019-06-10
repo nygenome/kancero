@@ -926,7 +926,7 @@ def svaba(info, pipeline_steps, sample):
     else:
         tool_v = tool + '_' + svaba_version
     pipe.reference_fa = info.reference_fa
-    pipe.svaba_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed_50']]
+    pipe.svaba_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed']] # this sets padding to 0 (orginally it was set to 50)
     pipe.dbsnp = [info.genome_templates[info.reference]['svaba_dbsnp']]
     pipe.pair_name = pair_name
     pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam

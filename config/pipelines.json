@@ -32,6 +32,6 @@
                                 "Human_GRCh38_full_analysis_set_plus_decoy_hla",
                                 "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty",
                                 "Mouse_GRCm38_mm10"],
-        "padding" : "50"
+        "padding" : "0"
     }
 }
