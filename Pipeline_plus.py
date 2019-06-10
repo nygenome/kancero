@@ -77,10 +77,13 @@ def baf(info, pipeline_steps, sample):
     step_names.append('filter_for_het_snps')
     pipe.normal = normal
     pipe.het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.het.vcf']
-    # filter for known variants
-    step_names.append('filter_baf')
-    pipe.filter_baf = info.parent_dir + '/postprocess/filter_baf.py'
-    pipe.known_het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.known.het.vcf']
+    if info.library == 'WGS':
+        # filter for known variants
+        step_names.append('filter_baf')
+        pipe.filter_baf = info.parent_dir + '/postprocess/filter_baf.py'
+        pipe.known_het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.known.het.vcf']
+    else:
+        pipe.known_het_vcf = list(pipe.het_vcf)
     # allele_counts
     step_names.append('allele_counts')
     pipe.allele_counts = info.parent_dir + '/germ/parse_bam_generate_features_v3.py'
