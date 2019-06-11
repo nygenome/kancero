@@ -83,13 +83,17 @@ def get_rsID(csq_dicts):
 def filter_novel(record, csq_columns):
     '''
         Filter rows that do not include
-        variants found in dbSNP.
+        variants found in dbSNP or that do not
+        have a 'HIGH' or 'MODERATE' impact.
     '''
     csq_dicts = get_csqs(record, csq_columns)
     for i, alt in enumerate(record.alts):
         dbSNP_RSs = get_rsID(csq_dicts[i])
         if len(dbSNP_RSs) > 0:
             print(dbSNP_RSs)
+            return True
+        impact = csq_dicts[i]['IMPACT']
+        if impact in ['HIGH', 'MODERATE']:
             return True
     return False
 
