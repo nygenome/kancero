@@ -33,7 +33,7 @@ def read_interval_list(interval_list_file):
                 yield chrom, start, end, orientation, name
 
 
-def make_bed(interval_list_file):
+def make_bed(interval_list_file, main_chrom=False):
     '''
         Make BED file from the interval list
     '''
@@ -42,7 +42,11 @@ def make_bed(interval_list_file):
     log.info('#######################################')
     for chrom, start, end, orientation, name in read_interval_list(interval_list_file):
         start = str(int(start) - 1)
-        sys.stdout.write('\t'.join([chrom, start, end, name]) + '\n')
+        if main_chrom:
+            if chrom == main_chrom:
+                sys.stdout.write('\t'.join([chrom, start, end, name]) + '\n')
+        else:
+            sys.stdout.write('\t'.join([chrom, start, end, name]) + '\n')
     log.info('#######################################')
     log.info('# Done making bed.')
     log.info('#######################################')
@@ -54,7 +58,10 @@ def main():
     '''
     assert os.path.isfile(sys.argv[1]); 'Failed to open reference interval list file'
     interval_list_file = sys.argv[1]
-    make_bed(interval_list_file)
+    main_chrom = False
+    if len(sys.argv > 2):
+        main_chrom = sys.argv[2]
+    make_bed(interval_list_file, main_chrom)
 
 ##########################################################################
 #####       Execute main unless script is simply imported     ############
