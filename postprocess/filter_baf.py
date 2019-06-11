@@ -31,18 +31,22 @@ def read_vcf(vcf_file):
     return bcf_in
 
 
-def get_csq_columns(bcf_in):
+def get_csq_columns(bcf_in, source='CSQ'):
     '''
         get column names from the bar
         separated CSQ VEP annotation
         results. CSQ are Consequence
         annotations from Ensembl VEP.
     '''
-    csq_columns = bcf_in.header.info['CSQ'].description.split()[-1].split('|') # grab the definitions
+    if source == 'CSQ':
+        csq_columns = bcf_in.header.info[source].description.split()[-1].split('|') # grab the definitions
+    else:
+        csq_columns = bcf_in.header.info[source].description.split('Format:')[-1].split('|') # grab the definitions
+        csq_columns = [col.strip() for col in csq_columns]
     return csq_columns
 
 
-def get_csqs(record, csq_columns):
+def get_csqs(record, csq_columns, source='CSQ'):
     '''
         Get new INFO field results.
     '''
@@ -51,10 +55,10 @@ def get_csqs(record, csq_columns):
     csq_dicts = {}
     for i in range(alt_count):
         try:
-            csq_line = record.info['CSQ'][i]
+            csq_line = record.info[source][i]
         except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
             line = str(record)
-            csq_line = line.split('\t')[7].split('CSQ=')[1]
+            csq_line = line.split('\t')[7].split(source + '=')[1]
             csq_line = csq_line.split(';')[0]
         csq_line = csq_line.split(',')[i]
         csq_values = csq_line.split('|')
@@ -80,25 +84,50 @@ def get_rsID(csq_dicts):
     return dbSNP_RSs
 
 
-def filter_novel(record, csq_columns):
+def test_af(af, threshold=0.01):
+    '''
+    test that the AF is less than 1%
+    '''
+    if af == '':
+        return True
+    elif float(af) < threshold:
+        return True
+    return False
+
+
+def filter_novel(record, csq_columns, cgc_columns):
     '''
         Filter rows that do not include
-        variants found in dbSNP or that do not
-        have a 'HIGH' or 'MODERATE' impact.
+        variants found in dbSNP. Lines are
+        also kept if they have:
+            'HIGH' or 'MODERATE' impact and
+            AF_1000G < 1% and
+            AF_1000G < 1%  and
+            AF_1000G < 1% and
+            in CGC (either tier 1 or 2 is fine)
     '''
     csq_dicts = get_csqs(record, csq_columns)
+    cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus')
     for i, alt in enumerate(record.alts):
         dbSNP_RSs = get_rsID(csq_dicts[i])
         if len(dbSNP_RSs) > 0:
-            print(dbSNP_RSs)
+#            print(dbSNP_RSs)
             return True
         impact = csq_dicts[i]['IMPACT']
-        if impact in ['HIGH', 'MODERATE']:
+        AF_1000G = csq_dicts[i]['AF_1000G']
+        GnomadGenomes_AF = csq_dicts[i]['GnomadGenomes_AF']
+        GnomadExomes_AF = csq_dicts[i]['GnomadExomes_AF']
+        tier = cgc_dicts[i]['Tier']
+        if impact in ['HIGH', 'MODERATE'] and \
+                test_af(AF_1000G) and \
+                test_af(GnomadGenomes_AF) and \
+                test_af(GnomadExomes_AF) and \
+                tier in ['1', '2']:
             return True
     return False
 
 
-def write_file(bcf_in, vcf_out_file, csq_columns):
+def write_file(bcf_in, vcf_out_file, csq_columns, cgc_columns):
     '''
         Write out the header
         '''
@@ -107,7 +136,7 @@ def write_file(bcf_in, vcf_out_file, csq_columns):
     #  =====================
     bcf_out = pysam.VariantFile(vcf_out_file, 'w', header=bcf_in.header)
     for record in bcf_in.fetch():
-        if filter_novel(record, csq_columns):
+        if filter_novel(record, csq_columns, cgc_columns):
             exit_status = bcf_out.write(record)
             if exit_status != 0:
                 print(exit_status)
@@ -130,7 +159,8 @@ def main():
     #  ==========================
     bcf_in = read_vcf(vcf_file)
     csq_columns = get_csq_columns(bcf_in)
-    write_file(bcf_in, vcf_out_file, csq_columns)
+    cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
+    write_file(bcf_in, vcf_out_file, csq_columns, cgc_columns)
 
 
 
