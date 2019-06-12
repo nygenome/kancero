@@ -21,7 +21,7 @@ def read_counts(file):
         Read in Allele counts text file
     '''
     data = pd.read_csv(file, sep='\t', dtype={'#Chr' : str})
-    print(data.head())
+#    print(data.head())
     data = data[(data.N_dp >= 20)]
     baf_data = data[['#Chr', 'Pos', 'T_ref_cnt', 'T_alt_cnt']].copy()
     baf_data['baf'] = baf_data.apply(lambda row: calc_baf(row), axis=1)
