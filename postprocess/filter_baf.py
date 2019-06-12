@@ -101,9 +101,6 @@ def filter_novel(record, csq_columns, cgc_columns):
         variants found in dbSNP. Lines are
         also kept if they have:
             'HIGH' or 'MODERATE' impact and
-            AF_1000G < 1% and
-            AF_1000G < 1%  and
-            AF_1000G < 1% and
             in CGC (either tier 1 or 2 is fine)
     '''
     csq_dicts = get_csqs(record, csq_columns)
@@ -119,9 +116,6 @@ def filter_novel(record, csq_columns, cgc_columns):
         GnomadExomes_AF = csq_dicts[i]['GnomadExomes_AF']
         tier = cgc_dicts[i]['Tier']
         if impact in ['HIGH', 'MODERATE'] and \
-                test_af(AF_1000G) and \
-                test_af(GnomadGenomes_AF) and \
-                test_af(GnomadExomes_AF) and \
                 tier in ['1', '2']:
             return True
     return False
