@@ -249,12 +249,13 @@ def make_manifest(info, pair_name):
     if normal in ['NA12878']:
         baf_txt = info.reference_fa[0] # placeholder file for tumor-only projects
     else:
-        baf_txt = haplotypecaller_dir[0] + '/' + normal + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt'
-        if info.resolve_baf:
-            baf_txt = resolve(baf_txt, info)
-            if baf_txt == 'NA':
-                baf_txt = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt' # old BAF file
-                baf_txt = resolve(baf_txt, info) # resolve old files
+        tool_v = 'baf'
+#        baf_txt = haplotypecaller_dir[0] + '/' + normal + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt'
+#        if info.resolve_baf:
+#            baf_txt = resolve(baf_txt, info)
+#            if baf_txt == 'NA':
+        baf_txt = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt' # BAF file
+        baf_txt = resolve(baf_txt, info) # resolve old files
     report_info['baf_file'] = [baf_txt]
     if info.library == 'WGS':
         sv_bedpe = [pipe.sample_dir[0] + '/SVAnnotation/' +
