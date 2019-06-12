@@ -32,6 +32,7 @@ class Prep(object):
         self.chroms = info['chroms']
         self.organism = info['organism']
         self.VEP_version = info['VEP_version']
+        self.baf_vcf = info['baf_vcf']
         self.resource_versions = prep.get_metadata(info['union_annotated_vaf'][0],
                                                   info['pipeline_version'],
                                                   info['platform'],
@@ -115,6 +116,8 @@ class Prep(object):
             self.baf_data = prep.prep_baf_by_position(self.baf_data,
                                                       self.chroms,
                                                       self.running_lengths)
+            self.cgc_baf_data = prep.read_cgc_baf(self.baf_data, self.baf_vcf,
+                                             self.chroms, self.running_lengths)
 
         if self.library == 'WGS':
             log.info('DATA PREP: SV')
@@ -152,16 +155,19 @@ class Prep(object):
         plot_colors = plot.Colors()
 #        call_types = ['SNV', 'MNV']
         call_types = ['SNV', 'MNV']
-        # all calls
+        #  =======================
+        #  all calls
+        #  =======================
+        snv_bad_callers = ['manta', 'strelka2_SNVs', 'svaba']
         self.data_small_var = self.data[(self.data.call_type.isin(call_types))].copy()
         self.upset_data = prep.get_upset(self.data_small_var,
-                                         bad_callers=['manta', 'strelka2_SNVs', 'svaba'])
+                                         bad_callers=snv_bad_callers)
         self.side_data = prep.get_side_data(self.upset_data)
         # add call quality counts
         self.upset_data = prep.refine_upset(self.upset_data, self.data_small_var,
-                                       bad_callers=['manta', 'strelka2_SNVs', 'svaba'])
+                                       bad_callers=snv_bad_callers)
         self.side_data = prep.refine_side_data(self.side_data, self.data_small_var,
-                                          bad_callers=['manta', 'strelka2_SNVs', 'svaba'])
+                                          bad_callers=snv_bad_callers)
         self.upset_data_small = self.upset_data.copy()
         self.side_data_small = self.side_data.copy()
         # make plot object
@@ -177,18 +183,21 @@ class Prep(object):
                                                 table_top=self.p_upset_small_table,
                                                 table_bottom=None, library=self.library,
                                                 title='SNVs and MNVs')
-        # large variants
+        #  =======================
+        #  large variants
+        #  =======================
         call_types = ['DEL', 'INS', 'COMPLEX']
+        indel_bad_callers = ['manta', 'strelka2_SNVs']
         # all calls
         self.data_large_var = self.data[(self.data.call_type.isin(call_types))].copy()
         self.upset_data = prep.get_upset(self.data_large_var,
-                                    bad_callers=['manta', 'strelka2_SNVs'])
+                                    bad_callers=indel_bad_callers)
         self.side_data = prep.get_side_data(self.upset_data)
         # add call quality counts
         self.upset_data = prep.refine_upset(self.upset_data, self.data_large_var,
-                                       bad_callers=['manta', 'strelka2_SNVs', 'strelka2'])
+                                       bad_callers=indel_bad_callers)
         self.side_data = prep.refine_side_data(self.side_data, self.data_large_var,
-                                         bad_callers=['manta', 'strelka2_SNVs', 'strelka2'])
+                                         bad_callers=indel_bad_callers)
         self.upset_data_large = self.upset_data.copy()
         self.side_data_large = self.side_data.copy()
         # make plot object
@@ -212,7 +221,9 @@ class Prep(object):
 #                                                 headers=['Variant type', 'counts'],
 #                                                 width=False, height=False)
         if self.library == 'WGS':
-            # SVs
+            #  =======================
+            #  SVs
+            #  =======================
             self.sv_data = prep.read_sv(self.sv_bedpe)
             self.sv_data_high = prep.read_sv(self.sv_bedpe_high)
             self.upset_data = prep.get_upset(self.sv_data,
@@ -236,22 +247,64 @@ class Prep(object):
                                                  table_bottom=self.p_upset_cnv_table,
                                                  library=self.library,
                                                  title='SV')
-        # add CNV tables
+        #  ==============================
+        #  HIGH and MODERATE BAF data
+        #  ==============================
+        self.high_cgc_baf_data = prep.clean_var_table(self.cgc_baf_data, impact='HIGH', germ=True)
+        self.mod_cgc_baf_data = prep.clean_var_table(self.cgc_baf_data, impact='MODERATE', germ=True)
+        link = {'CosmicID' : 'link',
+                'Gene' : 'gene_link'}
+        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link']
+        self.p_high_cgc_baf_table = plot.make_table(self.high_cgc_baf_data, link=link,
+                                                column_widths=[80,100,100,180,140,70,50,0,0])
+        self.p_high_cgc_baf_button = plot.get_download_button(table_data=self.high_cgc_baf_data,
+                                                                label='Download high impact germline het SNVs',
+                                                                filename='snv_baf_high.csv')
+        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link','polyphen','fathmm_somatic','sift']
+        self.p_mod_cgc_baf_table = plot.make_table(self.mod_cgc_baf_data, link=link,
+                                               column_widths=[80,90,90,120,100,70,0,0,50,100,150,150])
+        self.p_mod_cgc_baf_button = plot.get_download_button(table_data=self.mod_cgc_baf_data,
+                                                          label='Download moderate impact germline het SNVs',
+                                                          filename='snv_baf_mod.csv')
+                                                          
+                                                          
+        #  ==============================
+        #  add CNV tables
+        #  ==============================
         self.cnv_data_amp = prep.clean_cnv_table(self.cnv_data, kind='Amplification')
         self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
-        self.p_cnv_amp_table = plot.make_table(self.cnv_data_amp, column_widths=[40,5,5,100,100,20])
+        self.p_cnv_amp_table = plot.make_table(self.cnv_data_amp,
+                                               column_widths=[40,5,5,100,100,20])
+        self.p_cnv_amp_button = plot.get_download_button(table_data=self.cnv_data_amp,
+                                                         label='Download amplifications',
+                                                         filename='cnv_data_amp.csv')
         self.p_cnv_del_table  = plot.make_table(self.cnv_data_del, column_widths=[40,5,5,100,100,20])
+        self.p_cnv_del_button = plot.get_download_button(table_data=self.cnv_data_amp,
+                                                         label='Download deletions',
+                                                         filename='cnv_data_del.csv')
         self.tool_version_table = plot.make_table(self.tool_versions, width=300, height=375)
         self.resource_version_table = plot.make_table(self.resource_versions, width=300, height=375)
+        self.resource_version_button = plot.get_download_button(table_data=self.resource_versions,
+                                                         label='Download tool and reference versions',
+                                                         filename='cnv_data_del.csv')
         # add 'clin_sig' after checking
+        #  ==================================
+        #  HIGH and MODERATE SNPs and INDELs
+        #  ==================================
         self.high_cgc_data = prep.clean_var_table(self.data_cgc, impact='HIGH')
         self.mod_cgc_data = prep.clean_var_table(self.data_cgc, impact='MODERATE')
         link = {'CosmicID' : 'link',
                 'Gene' : 'gene_link'}
         #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link']
         self.p_high_cgc_table = plot.make_table(self.high_cgc_data, link=link, column_widths=[80,100,100,180,140,70,50,0,0])
+        self.p_high_cgc_button = plot.get_download_button(table_data=self.high_cgc_data,
+                                                                label='Download high impact SNVs/INDELs',
+                                                                filename='snv_indel_data_high.csv')
         #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link','polyphen','fathmm_somatic','sift']
         self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data, link=link, column_widths=[80,90,90,120,100,70,0,0,50,100,150,150])
+        self.p_mod_cgc_button = plot.get_download_button(table_data=self.mod_cgc_data,
+                                                          label='Download moderate impact SNVs/INDELs',
+                                                          filename='snv_indel_data_mod.csv')
         # severe
         self.severe_data = prep.clean_var_table(self.data_severe, impact=False)
         shared = [index for index in self.severe_data.index if index in self.high_cgc_data.index]
@@ -263,6 +316,9 @@ class Prep(object):
         # HLA
         self.hla_data_table  = prep.prep_hla(self.hla_file)
         self.hla_table  = plot.make_table(self.hla_data_table, width=600)
+        self.hla_button = plot.get_download_button(table_data=self.hla_data_table,
+                                                         label='Download HLA allele calls',
+                                                         filename='hla.csv')
         # Mantis
         self.mantis_data  = prep.prep_mantis(self.mantis, self.normal)
         self.mantis_table  = plot.make_table(self.mantis_data, width=600)
@@ -288,6 +344,9 @@ class Prep(object):
                                        reconstructed_data=self.reconstructed_data,
                                        mp_v_reconstructed_mp=self.mp_v_reconstructed_mp,
                                        sizing_mode=self.sizing_mode)
+        self.mut_sigs_button = plot.get_download_button(table_data=self.signatures_data,
+                                                  label='Download mutational signatures table',
+                                                  filename='mutational_signatures.csv')
 
 
     def plot_vaf_baf(self, linked=False, internal=True):
@@ -317,6 +376,7 @@ class Prep(object):
             shared_x = False
         if not self.tumor_only:
             p_baf, baf_widgetbox = plot.plot_baf_by_position(self.baf_data,
+                                                             self.cgc_baf_data,
                                                              self.running_lengths,
                                                              self.plot_chroms,
                                                              shared_x_range=shared_x,

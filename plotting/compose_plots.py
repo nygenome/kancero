@@ -321,31 +321,48 @@ def make_files(results, appendix=False):
                               dir=results.out_dir,
                               title='All Upset Plots')
     log.info('PLOTTING: CNV tables') # fixed size
-    cnv_amp_table = Plot_bokeh(gridplot([[results.p_cnv_amp_table]],
+    cnv_amp_table = Plot_bokeh(gridplot([[results.p_cnv_amp_table],
+                                         [results.p_cnv_amp_button]],
                                         sizing_mode="stretch_width"),
                                name='cnv_amp_table',
                                dir=results.out_dir)
-    cnv_del_table = Plot_bokeh(gridplot([[results.p_cnv_del_table]],
+    cnv_del_table = Plot_bokeh(gridplot([[results.p_cnv_del_table],
+                                         [results.p_cnv_del_button]],
                                         sizing_mode="stretch_width"),
                                name='cnv_del_table',
                                dir=results.out_dir)
     log.info('PLOTTING: SNV INDEL tables') # fixed size
-    high_cgc_table = Plot_bokeh(gridplot([[results.p_high_cgc_table]],
+    high_cgc_table = Plot_bokeh(gridplot([[results.p_high_cgc_table],
+                                          [results.p_high_cgc_button]],
                                         sizing_mode="stretch_width"),
                                name='high_cgc_table',
                                dir=results.out_dir)
-    mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_table]],
+    mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_table],
+                                         [results.p_mod_cgc_button]],
                                         sizing_mode="stretch_width"),
                                name='mod_cgc_table',
+                               dir=results.out_dir)
+    log.info('PLOTTING: BAF het SNV tables') # fixed size
+    high_cgc_baf_table = Plot_bokeh(gridplot([[results.p_high_cgc_baf_table],
+                                          [results.p_high_cgc_baf_button]],
+                                        sizing_mode="stretch_width"),
+                               name='high_cgc_baf_table',
+                               dir=results.out_dir)
+    mod_cgc_baf_table = Plot_bokeh(gridplot([[results.p_mod_cgc_baf_table],
+                                         [results.p_mod_cgc_baf_button]],
+                                        sizing_mode="stretch_width"),
+                               name='mod_cgc_baf_table',
                                dir=results.out_dir)
     mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs]],
                                    sizing_mode=sizing_mode),
                           name='mut_profile',
                           dir=results.out_dir)
-    mut_sigs_table = Plot_bokeh(gridplot([[results.signatures_table]]),
+    mut_sigs_table = Plot_bokeh(gridplot([[results.signatures_table],
+                                        [results.mut_sigs_button]]),
                           name='mut_table',
                           dir=results.out_dir)
-    hla_table = Plot_bokeh(gridplot([[results.hla_table]]),
+    hla_table = Plot_bokeh(gridplot([[results.hla_table],
+                                     [results.hla_button]]),
                     name='hla_table',
                     dir=results.out_dir)
     mantis_table = Plot_bokeh(gridplot([[results.mantis_table]]),
@@ -482,7 +499,7 @@ def make_files(results, appendix=False):
             #  =======================
             #  Circos diagram
             #  =======================
-            section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 4 and < -4 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) plot\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
+            section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 4 and < -4 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) from germline variants. Includes HIGH or MODERATE impact heterozygous SNVs in Tier 1 Cancer Census Genes. Calls with AF < 1% in 1000G and gnomAD were excluded.\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
             md_content.update_doc(section_header='Circos plot',
                                   section_content=section_content,
                                   figures=[(results.circos_script, results.circos_div)],
@@ -491,27 +508,41 @@ def make_files(results, appendix=False):
         #  HIGH CGC Tables
         #  =======================
         section_content = '''HIGH impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes. The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay.\n'''
-        md_content.update_doc(section_header='HIGH impact SNVs/INDELs',
+        md_content.update_doc(section_header='Somatic: HIGH SNVs/INDELs',
                                       section_content=section_content,
                                       figures=[(high_cgc_table.script, high_cgc_table.div)])
         #  =======================
         #  MODERATE CGC Tables
         #  =======================
-        section_content = '''MODERATE impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes. MODERATE variants are non-disruptive variants that might change protein effectiveness.\n'''
-        md_content.update_doc(section_header='MODERATE impact SNVs/INDELs',
+        section_content = '''MODERATE impact heterozygous SNVs in Tier 1 Cancer Census Genes. Calls with AF < 1% in 1000G and gnomAD were excluded. MODERATE variants are non-disruptive variants that might change protein effectiveness.\n'''
+        md_content.update_doc(section_header='Somatic: MODERATE SNVs/INDELs',
                                     section_content=section_content,
                                     figures=[(mod_cgc_table.script, mod_cgc_table.div)])
         #  =======================
+        #  BAF: HIGH CGC Tables
+        #  =======================
+        section_content = '''HIGH impact heterozygous SNVs in Tier 1 Cancer Census Genes. Calls with AF < 1% in 1000G and gnomAD were excluded. The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay.\n'''
+        md_content.update_doc(section_header='Germline: HIGH het SNVs',
+                                      section_content=section_content,
+                                      figures=[(high_cgc_baf_table.script, high_cgc_baf_table.div)])
+        #  =======================
+        #  BAF: MODERATE CGC Tables
+        #  =======================
+        section_content = '''MODERATE impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes. MODERATE variants are non-disruptive variants that might change protein effectiveness.\n'''
+        md_content.update_doc(section_header='Germline: MODERATE het SNVs',
+                                    section_content=section_content,
+                                    figures=[(mod_cgc_baf_table.script, mod_cgc_baf_table.div)])
+        #  =======================
         #  AMP CGC Tables
         #  =======================
-        section_content = '''CNV amplifications overlapping Tier 1 or Tier 2 Cancer Census Genes.\n'''
+        section_content = '''Tier 1 and Tier 2 genes from CNV amplifications overlapping at least one Tier 1 Cancer Census Genes.\n'''
         md_content.update_doc(section_header='Amplifications',
                               section_content=section_content,
                               figures=[(cnv_amp_table.script, cnv_amp_table.div)])
         #  =======================
         #  DEL CGC Tables
         #  =======================
-        section_content = '''CNV deletions overlapping Tier 1 or Tier 2 Cancer Census Genes.\n'''
+        section_content = '''Tier 1 and Tier 2 genes from CNV deletions overlapping at least one Tier 1 Cancer Census Genes.\n'''
         md_content.update_doc(section_header='Deletions',
                             section_content=section_content,
                             figures=[(cnv_del_table.script, cnv_del_table.div)])

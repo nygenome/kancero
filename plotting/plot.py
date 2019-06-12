@@ -7,6 +7,8 @@ from bokeh.plotting import figure, show
 from bokeh.layouts import gridplot
 # tools and view
 from bokeh.models import ColumnDataSource, FixedTicker, PrintfTickFormatter, HoverTool, BoxZoomTool, ResetTool, TapTool, FuncTickFormatter
+from bokeh.models.widgets import Button
+
 from bokeh.models import CDSView, BooleanFilter
 # color
 from bokeh.palettes import Spectral6, Spectral7, Set2
@@ -26,7 +28,7 @@ from bokeh.models.glyphs import Ellipse
 # VAF and joint call plots
 from scipy.stats import gaussian_kde
 from bokeh.models import LinearAxis, Range1d
-from bokeh.models import Band, ColumnDataSource
+from bokeh.models import Band
 from bokeh.models import Legend
 # venn
 #from matplotlib_venn import venn2, venn2_circles , venn3_circles, venn3
@@ -326,6 +328,58 @@ def get_col_widths(table_data):
     col_mid = [col - (columns[i] - columns[i-1])/2.0 for i, col in enumerate(columns)]
     columns = np.insert(columns, 0, 0)
     return columns[:-1], col_mid[:-1]
+
+
+def get_download_button(table_data,
+                        label='Download',
+                        filename='data.csv'):
+    '''
+        Make a button to download table data.
+    '''
+    source = ColumnDataSource(table_data)
+    button = Button(label=label, button_type="primary",
+                    sizing_mode='scale_width', width=200)
+
+    javaScript = '''
+        function table_to_csv(source) {
+        const columns = Object.keys(source.data)
+        const nrows = source.get_length()
+        const lines = [columns.join(',')]
+        
+        for (let i = 0; i < nrows; i++) {
+        let row = [];
+        for (let j = 0; j < columns.length; j++) {
+        const column = columns[j]
+        row.push(source.data[column][i].toString())
+        }
+        lines.push(row.join(','))
+        }
+        return lines.join('\\n').concat('\\n')
+        }
+        
+        
+        const filename = \''''
+
+    javaScript += filename
+    javaScript += '''\'
+        filetext = table_to_csv(source)
+        const blob = new Blob([filetext], { type: 'text/csv;charset=utf-8;' })
+        
+        //addresses IE
+        if (navigator.msSaveBlob) {
+        navigator.msSaveBlob(blob, filename)
+        } else {
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(blob)
+        link.download = filename
+        link.target = '_blank'
+        link.style.visibility = 'hidden'
+        link.dispatchEvent(new MouseEvent('click'))
+        }
+        '''
+
+    button.callback = CustomJS(args=dict(source=source),code=javaScript)
+    return button
 
 
 def bold(string):
@@ -1017,26 +1071,27 @@ def baf_position_sliders(running_lengths, p):
     return p_widgetbox
 
 
-def plot_baf_by_position(data, running_lengths, chroms,
+def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
                          shared_x_range, lengths,
                          library='WGS', internal=True):
     '''
     Plot B-Allele frequency relative to the original B-allele frequency
     'chrom', 'start', 'RefBase', 'RefCount', 'NRefBase', 'NRefCount'
     '''
-    baf_data = data.sample(frac=0.005) # from 0.05
+#    baf_data = baf_data.sample(frac=0.005) # from 0.05
     source = ColumnDataSource(baf_data)
     tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     if library == 'WGS':
-        point_size = 3
+        point_size = 4
+        alpha = 0.2
     else:
-        point_size = 3
-#        point_size = 7
-    # Change once you have new BAF for GRCh38!!!
+        point_size = 4
+        alpha = 0.2
     if not shared_x_range:
         x_range = Range1d(0, running_lengths[-1], bounds='auto')
     else:
         x_range = shared_x_range.x_range
+    legend_items = []
     p = figure(x_range=x_range,
                y_range=(-2, 102),
                plot_width=1200,
@@ -1045,14 +1100,36 @@ def plot_baf_by_position(data, running_lengths, chroms,
                tools=tools,
                toolbar_location="above",
                title="")
-    p.circle(x='cumulative_position',
+    leg_i = p.circle(x='cumulative_position',
              y='proportion',
              size=point_size,
              line_alpha=0,
-             legend=None,
-             alpha=0.3,
+             alpha=alpha,
              color=plot_colors.germline,
              source=source)
+    legend_items.append(("Het SNVs", [leg_i]))
+    source = ColumnDataSource(cgc_baf_data)
+    leg_i = p.circle(x='cumulative_position',
+                     y='baf',
+                     size=5,
+                     alpha=1.0,
+                     line_alpha=0,
+                     fill_color=plot_colors.cancer_gene_census,
+                     source=source,
+                     name='cgc')
+    legend_items.append(("CGC", [leg_i]))
+    TOOL_TIPS = [('gene', '@gene'),
+                 ('HGVSp','@HGVSp'),
+                 ('impact', '@impact'),
+                 ('variant_classification', '@variant_effect'),
+                 ('coordinates', '@coordinates'),
+                 ('BAF', '@baf')]
+    hover = HoverTool(tooltips=TOOL_TIPS, names=['cgc'])
+    p.add_tools(hover)
+    legend = Legend(items=legend_items,
+                    location='center')
+    p.add_layout(legend, 'right')
+    p.legend.click_policy = "hide"
     if internal:
         p_widgetbox = baf_position_sliders(running_lengths, p)
     else:
@@ -1195,8 +1272,10 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     call_types = ['SNV']
     if library == 'WGS':
         point_size = 4
+        alpha = 0.4
     else:
         point_size = 4
+        alpha = 0.8
 #        point_size = 7
     booleans = data.apply(lambda row: row.uniq_call and (row.call_type in call_types), axis=1)
     data_snv = data[booleans].copy()
@@ -1221,7 +1300,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
         leg_i = p.circle(x='cumulative_position',
                  y='vaf',
                  size=point_size,
-                 alpha=0.4,
+                 alpha=alpha,
                  line_alpha=0,
                  fill_color=call_colors[call_type],
                  hover_color='olive', hover_alpha=1.0,
@@ -1242,7 +1321,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     source = ColumnDataSource(tool_data_cgc)
     leg_i = p.circle(x='cumulative_position',
              y='vaf',
-             size=point_size,
+             size=5,
              alpha=1.0,
              line_alpha=0,
              fill_color=plot_colors.cancer_gene_census,
@@ -1701,6 +1780,7 @@ def arrange_upset(upset_data, side_data, title,
 # plot bars
 def plot_uptop(upset_data, dots,
                color='red'):
+    pd.set_option('display.max_columns', None)
     source = ColumnDataSource(upset_data)
     p = figure(x_range=dots.x_range,
                tools=[],
@@ -1708,42 +1788,38 @@ def plot_uptop(upset_data, dots,
                plot_width=600)
     if 'counts_pass_filter' in upset_data.columns:
         upset_data['callQ'] = 'High Confidence'
-        upset_data['counts'] = abs(upset_data['counts_high_confidence']-upset_data['counts_bottom'])
+        upset_data['hover_counts'] = upset_data['counts_high_confidence']-upset_data['counts_bottom']
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
                top='counts_high_confidence', bottom='counts_bottom',
                alpha=1, color=color)
         upset_data['callQ'] = 'Low Confidence'
-        upset_data['counts'] = abs(upset_data['counts_all_somatic']-upset_data['counts_all_somatic_bottom'])
+        upset_data['hover_counts'] = upset_data['counts_all_somatic']-upset_data['counts_all_somatic_bottom']
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_all_somatic', bottom='counts_all_somatic_bottom',
               alpha=0.5, color=color)
         upset_data['callQ'] = 'NYGC rejected'
-        upset_data['counts'] = abs(upset_data['counts_pass_filter']-upset_data['counts_all_somatic'])
+        upset_data['hover_counts'] = upset_data['counts_pass_filter']-upset_data['counts_all_somatic']
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_pass_filter', bottom='counts_all_somatic',
               alpha=0.20, color=color)
     else:
         upset_data['callQ'] = 'High Confidence'
-        upset_data['counts'] = abs(upset_data['counts_high_confidence']-upset_data['counts_high_confidence_bottom'])
+        upset_data['hover_counts'] = upset_data['counts_high_confidence']-upset_data['counts_high_confidence_bottom']
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
                top='counts_high_confidence', bottom='counts_high_confidence_bottom',
                alpha=1, color=color)
         upset_data['callQ'] = 'Low Confidence'
-        upset_data['counts'] = abs(upset_data['counts_all_somatic']-upset_data['counts_all_somatic_bottom'])
+        upset_data['hover_counts'] = upset_data['counts_all_somatic']-upset_data['counts_all_somatic_bottom']
         source = ColumnDataSource(upset_data)
         p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_all_somatic', bottom='counts_all_somatic_bottom',
               alpha=0.5, color=color)
-#    if isinstance(support_upset_data, pd.DataFrame):
-#        p.vbar(x='caller_description', width=0.5, source=source,
-#               top='supported_counts_top', bottom='supported_counts_bottom',
-#               alpha=0.5, color=color)
     TOOL_TIPS = [('CallQ', '@callQ'),
-                 ('Counts', '@counts')]
+                 ('Counts', '@hover_counts')]
     hover = HoverTool(tooltips=TOOL_TIPS)
     p.add_tools(hover)
     p.xgrid.grid_line_color = None
@@ -1929,7 +2005,6 @@ def plot_dot(upset_data, side_data, color='red', library='WGS'):
 #        side_data['supported_counts_bottom'] = side_data.counts.copy()
 #        side_data['supported_counts_top'] = side_data.supported_counts + side_data.counts
 #        side_data = side_data.fillna(0).copy()
-#    print(side_data)
 #    source = ColumnDataSource(side_data)
 #    p = figure(y_range=dots.y_range,
 #               tools=[],
