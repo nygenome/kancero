@@ -41,7 +41,9 @@ def get_csq_columns(bcf_in, source='CSQ'):
     if source == 'CSQ':
         csq_columns = bcf_in.header.info[source].description.split()[-1].split('|') # grab the definitions
     else:
-        csq_columns = bcf_in.header.info[source].description.split('Format: ')[-1].split('|') # grab the definitions
+        csq_columns = bcf_in.header.info[source].description.split('Format:')[-1].split('|') # grab the definitions
+        csq_columns = [col.strip() for col in csq_columns]
+#        csq_columns = bcf_in.header.info[source].description.split('Format: ')[-1].split('|') # grab the definitions
     return csq_columns
 
 
@@ -101,7 +103,7 @@ def main():
 #    source = 'CancerGeneCensus'
     bcf_in = read_vcf(vcf_file)
     csq_columns = get_csq_columns(bcf_in, source=source)
-    print(csq_columns )
+    print(csq_columns)
     result = check_file(bcf_in, csq_columns, check=check, source=source)
 #    result = check_file(bcf_in, csq_columns, check='FATHMM_SOMATIC', source=source)
 #    result = check_file(bcf_in, csq_columns, check='Tier', source=source)
