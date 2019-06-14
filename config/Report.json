@@ -194,7 +194,7 @@
             ["'-t'", "'html5'"],
             ["'--include-in-header'", "header_file[0]"],
             ["'--template=toc-sidebarL.html'"],
-            ["'-B'", "'nav'"],
+            ["'-B'", "nav"],
             ["report_md[0]"],
             ["'>'", "report_html[0]"]],
         "output": [["report_html", "txt"]]
