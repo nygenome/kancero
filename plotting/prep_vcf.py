@@ -32,7 +32,9 @@ class Prep(object):
         self.chroms = info['chroms']
         self.organism = info['organism']
         self.VEP_version = info['VEP_version']
-        self.baf_vcf = info['baf_vcf']
+        self.hc_vcf = info['hc_vcf'][0]
+        self.exome_cov_n = info['exome_cov_n'][0]
+        self.exome_cov_t = info['exome_cov_t'][0]
         self.resource_versions = prep.get_metadata(info['union_annotated_vaf'][0],
                                                   info['pipeline_version'],
                                                   info['platform'],
@@ -75,6 +77,13 @@ class Prep(object):
         if self.library == 'WGS':
             self.sv_bedpe = info['sv_bedpe'][0]
             self.sv_bedpe_high = info['sv_bedpe_high'][0]
+            self.cov_by_chrom_n = prep.prep_cov_by_chrom_wgs(self.wgs_cov_n)
+            self.cov_by_chrom_t = prep.prep_cov_by_chrom_wgs(self.wgs_cov_t)
+        elif self.library == 'Exome':
+            self.cov_by_chrom_n = prep.prep_cov_by_chrom_exome(self.exome_cov_n)
+            self.cov_by_chrom_t = prep.prep_cov_by_chrom_exome(self.exome_cov_t)
+        self.density_datasets_n, self.max_density_n = plot.compile_density(self.cov_by_chrom_n, self.chroms)
+        self.density_datasets_t, self.max_density_t = plot.compile_density(self.cov_by_chrom_t, self.chroms)
         self.cnv_file = info['cnv_file'][0] # file is like biqsec2 but with annotations
 #        self.knownGene_intervals_bed = '/Users/jshelton/pipelines/somatic/data/interval_lists/knownGene_hg19_exons_padding_5_union.bed'
         log.info('DATA PREP: genome features')
@@ -116,8 +125,8 @@ class Prep(object):
             self.baf_data = prep.prep_baf_by_position(self.baf_data,
                                                       self.chroms,
                                                       self.running_lengths)
-            self.cgc_baf_data = prep.read_cgc_baf(self.baf_data, self.baf_vcf,
-                                             self.chroms, self.running_lengths)
+            self.cgc_baf_data = prep.read_cgc_baf(self.baf_data, self.hc_vcf,
+                                                  self.chroms, self.running_lengths)
 
         if self.library == 'WGS':
             log.info('DATA PREP: SV')
@@ -254,17 +263,21 @@ class Prep(object):
         self.mod_cgc_baf_data = prep.clean_var_table(self.cgc_baf_data, impact='MODERATE', germ=True)
         link = {'CosmicID' : 'link',
                 'Gene' : 'gene_link'}
-        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link']
+        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link']
         self.p_high_cgc_baf_table = plot.make_table(self.high_cgc_baf_data, link=link,
-                                                column_widths=[80,100,100,180,140,70,50,0,0])
+                                                    column_widths=[80,100,100,180,140,70,50,50,0,0],
+                                                    to_round=['Tumor_VAF', 'Normal_VAF'])
         self.p_high_cgc_baf_button = plot.get_download_button(table_data=self.high_cgc_baf_data,
-                                                                label='Download high impact germline het SNVs',
+                                                                label='Download high impact germline SNVs/INDELs',
                                                                 filename='snv_baf_high.csv')
-        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link','polyphen','fathmm_somatic','sift']
+        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link','polyphen','fathmm_somatic','sift']
         self.p_mod_cgc_baf_table = plot.make_table(self.mod_cgc_baf_data, link=link,
-                                               column_widths=[80,90,90,120,100,70,0,0,50,100,150,150])
+                                                   column_widths=[80,90,90,120,100,
+                                                                  70,70,70,0,0,
+                                                                  100,150,150],
+                                                   to_round=['Tumor_VAF', 'Normal_VAF'])
         self.p_mod_cgc_baf_button = plot.get_download_button(table_data=self.mod_cgc_baf_data,
-                                                          label='Download moderate impact germline het SNVs',
+                                                          label='Download moderate impact germline SNVs/INDELs',
                                                           filename='snv_baf_mod.csv')
                                                           
                                                           
@@ -296,12 +309,16 @@ class Prep(object):
         link = {'CosmicID' : 'link',
                 'Gene' : 'gene_link'}
         #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link']
-        self.p_high_cgc_table = plot.make_table(self.high_cgc_data, link=link, column_widths=[80,100,100,180,140,70,50,0,0])
+        self.p_high_cgc_table = plot.make_table(self.high_cgc_data, link=link,
+                                                column_widths=[80,100,100,180,140,70,50,0,0],
+                                                to_round=['VAF'])
         self.p_high_cgc_button = plot.get_download_button(table_data=self.high_cgc_data,
                                                                 label='Download high impact SNVs/INDELs',
                                                                 filename='snv_indel_data_high.csv')
-        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link','polyphen','fathmm_somatic','sift']
-        self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data, link=link, column_widths=[80,90,90,120,100,70,0,0,50,100,150,150])
+    #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link','polyphen','fathmm_somatic','sift']
+        self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data, link=link,
+                                               column_widths=[80,90,90,120,100,70,0,0,50,100,150,150],
+                                               to_round=['VAF'])
         self.p_mod_cgc_button = plot.get_download_button(table_data=self.mod_cgc_data,
                                                           label='Download moderate impact SNVs/INDELs',
                                                           filename='snv_indel_data_mod.csv')
@@ -324,6 +341,17 @@ class Prep(object):
         self.mantis_table  = plot.make_table(self.mantis_data, width=600)
 
 
+    def plot_cov_by_chrom(self):
+        '''
+            Plot coverage by chromosome plot.
+        '''
+        self.cov_by_chrom_plot = plot.plot_cov_by_chrom(self.density_datasets_n,
+                                                        self.density_datasets_t,
+                                                        self.max_density_n,
+                                                        self.max_density_t,
+                                                        self.chroms)
+    
+    
     def plot_venn(self):
         '''
             PLOT VENN DIAGRAM OF all call types.
@@ -558,11 +586,10 @@ def __main__():
     log.info('PARSING: genome features')
     results = Prep(project_info=project_info,
                    internal=internal)
-#    if not appendix:
     log.info('COMPOSING PLOT: make plot objects')
     results.plot_legend()
     log.info('PLOTTING: upset diagrams')
-#    results.plot_venn()
+    results.plot_cov_by_chrom()
     results.plot_upset()
     log.info('COMPOSING PLOT: make more plot objects')
     results.plot_vaf_baf(linked=True, internal=internal)

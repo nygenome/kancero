@@ -377,7 +377,7 @@ def prep_sig(tri_nuc_file, reconstructed, diff_txt):
 def test_af(af, threshold=0.01):
     '''
         test that the AF is less than 1%
-        '''
+    '''
     if af == '':
         return True
     elif float(af) < threshold:
@@ -393,7 +393,7 @@ def filter_baf_for_cgc(record, csq_columns, cgc_columns, vcf_backup):
         GnomadGenomes < 1%  and
         GnomadExomes < 1% and
         in CGC (tier 1)
-        '''
+    '''
     csq_dicts = get_csqs(record, csq_columns, vcf_backup=vcf_backup)
     cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus', vcf_backup=vcf_backup)
     for i, alt in enumerate(record.alts):
@@ -417,15 +417,17 @@ def get_baf(baf_data, chrom, pos):
     '''
     baf_sub = baf_data[((baf_data.CHR == chrom)
                         & (baf_data.POS == pos))].copy()
-    return baf_sub.BAF.values[0]
+    if baf_sub.empty:
+        return 'MISSING'
+    return baf_sub.BAF.values.tolist()[0]
 
 
-def read_cgc_baf(baf_data, baf_vcf, chroms, running_lengths):
+def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths):
     '''
         Find the BAF for variants that are rare.
     '''
-    bcf_in = read_vcf(baf_vcf)
-    vcf_backup = load_utf_backup(baf_vcf)
+    bcf_in = read_vcf(hc_vcf)
+    vcf_backup = load_utf_backup(hc_vcf)
     csq_columns = get_csq_columns(bcf_in)
     cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
     # make some lists...
@@ -433,19 +435,21 @@ def read_cgc_baf(baf_data, baf_vcf, chroms, running_lengths):
     positions, vcf_chroms, gene_links, bafs = ([] for i in range(4))
     cosmics, cosmic_counts, links, sifts = ([] for i in range(4))
     fathmm_somatics, fathmm_classs, fathmm_preds, polyphens = ([] for i in range(4))
+    normal_vafs, call_types = ([] for i in range(2))
     color_substitutions, substitutions, fathmms = ([] for i in range(3))
     for record in bcf_in.fetch():
         csq_dicts = get_csqs(record, csq_columns, vcf_backup=vcf_backup)
         cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus', vcf_backup=vcf_backup)
+        normal_vaf = get_normal_vaf(record)
         for i, alt in enumerate(record.alts):
             if filter_baf_for_cgc(record, csq_columns, cgc_columns, vcf_backup=vcf_backup):
+                call_type = get_type(record)
                 na_substitution = complement_sub(str(record.ref) + '>' + str(alt))
                 color_substitution = color_sub(na_substitution)
                 gene = csq_dicts[i]['SYMBOL']
                 HGVSp = csq_dicts[i]['HGVSp']
                 impact = csq_dicts[i]['IMPACT']
                 effect = csq_dicts[i]['Consequence']
-                
                 cosmic = csq_dicts[i]['CosmicCoding']
                 if gene != '':
                     gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
@@ -467,14 +471,16 @@ def read_cgc_baf(baf_data, baf_vcf, chroms, running_lengths):
                     fathmm_pred = 1000
                 sift = csq_dicts[i]['SIFT']
                 # appending...
+                normal_vafs.append(normal_vaf)
                 genes.append(gene)
-                HGVSps.append(HGVSp)
+                call_types.append(call_type)
+                HGVSps.append(HGVSp.split(':')[-1])
                 impacts.append(impact)
                 variant_effects.append(effect)
                 positions.append(record.pos)
                 vcf_chroms.append(record.chrom)
                 gene_links.append(gene_link)
-                bafs.append(baf * 100)
+                bafs.append(baf)
                 cosmics.append(cosmic)
                 cosmic_counts.append(cosmic_count)
                 links.append(link)
@@ -487,11 +493,13 @@ def read_cgc_baf(baf_data, baf_vcf, chroms, running_lengths):
                 substitutions.append(na_substitution)
                 color_substitutions.append(color_substitution)
     data = pd.DataFrame({'baf' : bafs,
+                'normal_vaf' : normal_vafs,
                 'variant_effect' : variant_effects,
                 'chrom' : vcf_chroms,
                 'vcf_chrom' : vcf_chroms,
                 'position' : positions,
                 'gene' : genes,
+                'call_type' : call_types,
                 'gene_link' : gene_links,
                 'link' : links,
                 'impact' : impacts,
@@ -508,12 +516,24 @@ def read_cgc_baf(baf_data, baf_vcf, chroms, running_lengths):
                 'color_substitution' : color_substitutions})
     data['coordinates'] = data.apply(lambda row: '{}:{}'.format(row.chrom,
                                                                 row.position), axis=1)
-    data['call_type'] = 'SNV'
     earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
     data['cumulative_position'] = data.apply(lambda row: row.position + earlier_bases[str(row.chrom)], axis=1)
     return data
 
 
+
+def get_normal_vaf(record):
+    '''
+        Calculate VAF from the AD and DP
+    '''
+    samples = record.samples.keys()
+    assert len(samples) == 1, 'ERROR: Haplotypecaller VCF must have only one normal sample for the tumor normal somatic pipeline.'
+    sample_name = samples[0]
+    alt_ad = record.samples[sample_name]['AD'][1]
+    dp = record.samples[sample_name]['DP']
+    if dp == 0:
+        return 0
+    return alt_ad/dp * 100
 
 
 def read_baf(baf_file):
@@ -527,17 +547,15 @@ def read_baf(baf_file):
     return baf_data
 
 
-def get_proportion_baf(row):
+def get_titan_baf(row):
     '''
-    Calculate B-Allele frequency relative to the original B-allele frequency.
-    Why use proportion? is BAF count normalized? don't we need to account for depth?
+    Calculate B-Allele frequency from the origina Titan files. Where
+    non-reference (Nref) allele is sum of other bases that is not matching the ref.
     '''
-    proportion = row.BAF * 100
-    return proportion
-#    if (row.NRefCount + row.RefCount) > 0:
-#        proportion = row.NRefCount / (row.NRefCount + row.RefCount) * 100
-#        return proportion
-#    return 0
+    if (row.NRefCount + row.RefCount) > 0:
+        baf = row.NRefCount / (row.NRefCount + row.RefCount) * 100
+        return baf
+    return 0
 
 
 def prep_baf_by_position(baf_data, chroms, running_lengths):
@@ -547,7 +565,7 @@ def prep_baf_by_position(baf_data, chroms, running_lengths):
     '''
     baf_data = baf_data[(baf_data.CHR.isin(chroms))].copy() # remove non-canonical chroms
     baf_data = baf_data[(~baf_data.CHR.isin(['Y', 'chrY']))].copy() # remove y to match other plots
-    baf_data['proportion'] = baf_data.apply(lambda row: get_proportion_baf(row), axis=1)
+    baf_data['BAF'] = baf_data.apply(lambda row: row.BAF * 100, axis=1)
     earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
     baf_data['cumulative_position'] = baf_data.apply(lambda row: row.POS + earlier_bases[str(row.CHR)], axis=1)
     return baf_data
@@ -588,13 +606,14 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths):
                 header = line.rstrip().replace('#', '')
     names = header.split('\t')
     cnv_data = pd.read_csv(cnv_file, sep='\t', comment='#',
-                           names=names, dtype={'chr' : str})
+                       names=names, dtype={'chr' : str})
     cnv_data = cnv_data[(~cnv_data.chr.isin(['Y', 'chrY', 'M', 'chrM']))].copy() # remove y to match other plots
     cnv_data['ys'] = [[log2, log2] for log2 in cnv_data['log2']]
     earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
     if cnv_data.empty:
-        cnv_data = cnv_data.assign(cumulative_start_pos=None, cumulative_end_pos=None, xs=None,
-                                   kind=None, Cancer_census=None, DisruptL=None, DisruptR=None)
+        cnv_data = cnv_data.assign(cumulative_start_pos=None, cumulative_end_pos=None,
+                                   xs=None, kind=None, Cancer_census=None,
+                                   DisruptL=None, DisruptR=None)
     else:
         cnv_data['cumulative_start_pos'] = cnv_data.apply(lambda row: row.start + earlier_bases[str(row.chr)], axis=1)
         cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
@@ -824,7 +843,7 @@ def get_csqs(record, csq_columns, source='CSQ', vcf_backup=False):
                                    & (vcf_backup.pos == record.pos)
                                    & (vcf_backup.ref == record.ref)
                                    & (vcf_backup.alt == ','.join(record.alts))]
-            csq_line = line_data.INFO.values[0].split(source + '=')[1]
+            csq_line = line_data.INFO.values.tolist()[0].split(source + '=')[1]
             csq_line = csq_line.split(';')[0]
         csq_line = csq_line.split(',')[i]
         csq_values = csq_line.split('|')
@@ -873,6 +892,26 @@ def load_utf_backup(vcf_file, germ=False):
         data = pd.read_csv(vcf_file, skiprows=last, sep='\t',
                            names=header, encoding = 'latin-1', dtype = {'chrom' : str})
     return data
+
+
+def get_type(record):
+    '''
+        Fill in the type field.
+    '''
+    if len(record.ref) == 1 and len(record.alts[0]) == 1:
+        type = 'SNV'
+    elif len(record.alts) > 1:
+        type = 'MULTI'
+    elif len(record.ref) == 1 and len(record.alts[0]) > 1 and record.ref[0] == record.alts[0][0]:
+        type = 'INS'
+    elif len(record.ref) > 1 and len(record.alts[0]) == 1 and record.ref[0] == record.alts[0][0]:
+        type = 'DEL'
+    elif len(record.ref) > 1 \
+        and len(record.ref) == len(record.alts[0]):
+        type = 'MNV'
+    else:
+        type = 'COMPLEX'
+    return type
 
 
 def read_vcf(vcf_file):
@@ -1235,9 +1274,12 @@ def get_upset(data, bad_callers=['manta', 'strelka2_SNVs', 'svaba'],
         upset_data = pd.DataFrame(data_uniq.relevant_callers.value_counts())
     upset_data['counts'] = upset_data.relevant_callers.copy()
     upset_data['relevant_callers'] = upset_data.index
-    upset_data['caller_description'] = upset_data.apply(lambda row: ','.join(row.relevant_callers), axis=1)
-    upset_data['agree_count'] = upset_data.apply(lambda row: len(row.relevant_callers), axis=1)
-    upset_data = upset_data.sort_values(by=['agree_count', 'counts'], ascending=[False, False]).copy()
+    if not upset_data.empty:
+        upset_data['caller_description'] = upset_data.apply(lambda row: ','.join(row.relevant_callers), axis=1)
+        upset_data['agree_count'] = upset_data.apply(lambda row: len(row.relevant_callers), axis=1)
+        upset_data = upset_data.sort_values(by=['agree_count', 'counts'], ascending=[False, False]).copy()
+    else:
+        upset_data = upset_data.assign(caller_description=None, agree_count=None)
     return upset_data
 
 
@@ -1352,26 +1394,33 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
     '''
         Filter for Tier1 in one GCG gene.
     '''
-    cnv_data = cnv_data[(cnv_data.kind == kind)].copy()
-    cnv_data['log2_abs'] = cnv_data.apply(lambda row: abs(row.log2), axis=1)
-    cnv_data = cnv_data.sort_values(by=['log2_abs'], ascending=[False])
-    cnv_data['log2'] = cnv_data.apply(lambda row: round(row.log2, 2), axis=1)
-    #temp: only show rows with genes.
-    #cnv_data['genes_tier1'] = cnv_data.apply(lambda row: row.Cancer_census_tier1, axis=1)
-    #cnv_data['genes_tier2'] = cnv_data.apply(lambda row: row.Cancer_census_tier2, axis=1)
-    cnv_data['genes_tier1'] = cnv_data.apply(lambda row: row.Cancer_census_tier1, axis=1)
-    cnv_data['genes_tier2'] = cnv_data.apply(lambda row: row.Cancer_census_tier2, axis=1)
-    cnv_data['size_kb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000), 2), axis=1)
-    cnv_data['coordinates'] = cnv_data.apply(lambda row: '{}:{}-{}'.format(row.chr,
-                                                                           row.start,
-                                                                           row.end),
-                                             axis=1)
-    cnv_data = cnv_data[(cnv_data.astype(str).genes_tier1 != '')].copy()
+    if not cnv_data.empty:
+        cnv_data = cnv_data[(cnv_data.kind == kind)].copy()
+        if not cnv_data.empty:
+            cnv_data['log2_abs'] = cnv_data.apply(lambda row: abs(row['log2']), axis=1)
+            cnv_data = cnv_data.sort_values(by=['log2_abs'], ascending=[False])
+            cnv_data['log2'] = cnv_data.apply(lambda row: round(row.log2, 2), axis=1)
+            #temp: only show rows with genes.
+            #cnv_data['genes_tier1'] = cnv_data.apply(lambda row: row.Cancer_census_tier1, axis=1)
+            #cnv_data['genes_tier2'] = cnv_data.apply(lambda row: row.Cancer_census_tier2, axis=1)
+            cnv_data['genes_tier1'] = cnv_data.apply(lambda row: row.Cancer_census_tier1, axis=1)
+            cnv_data['genes_tier2'] = cnv_data.apply(lambda row: row.Cancer_census_tier2, axis=1)
+            cnv_data['size_kb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000), 2), axis=1)
+            cnv_data['coordinates'] = cnv_data.apply(lambda row: '{}:{}-{}'.format(row.chr,
+                                                                                   row.start,
+                                                                                   row.end),
+                                                     axis=1)
+            cnv_data = cnv_data[(cnv_data.astype(str).genes_tier1 != '')].copy()
+        else:
+            cnv_data = cnv_data.assign(genes_tier1=None, genes_tier2=None,
+                                       size_kb=None, coordinates=None)
+    else:
+        cnv_data = cnv_data.assign(genes_tier1=None, genes_tier2=None,
+                                   size_kb=None, coordinates=None)
     cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'genes_tier2', 'cytoband']
     #cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'cytoband']
     cnv_data = cnv_data[cols].copy()
     cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier1)', 'Genes(Tier2)', 'Cytoband']
-    #cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes', 'Cytoband']
     return cnv_data
 
 
@@ -1423,24 +1472,23 @@ def clean_var_table(data_cgc, impact='HIGH', germ=False):
                                                                            row.position), axis=1)
     data_cgc.loc[(data_cgc.fathmm_pred == 1000), 'fathmm_pred'] = '' # clean fake value used for sort
     if germ:
-        data_cgc['baf'] = data_cgc.apply(lambda row : round(row.baf, 1), axis=1).copy()
+        data_cgc.loc[(data_cgc.baf == 'MISSING'), 'baf'] = np.nan # leave baf blank for non het SNPs
         order = ['fathmm_rank', 'baf', 'cosmic_rank', 'sift_rank']
     else:
-        data_cgc['vaf'] = data_cgc.apply(lambda row : round(row.vaf, 1), axis=1).copy()
         order = ['fathmm_rank', 'vaf', 'cosmic_rank', 'sift_rank']
     if impact:
         data_cgc = data_cgc[(data_cgc.impact == impact)].copy()
     if impact == 'HIGH':
         if germ:
             cols = ['gene', 'HGVSp_short', 'coordinates', 'variant_effect',
-                    'cosmic', 'cosmic_count', 'baf', 'link', 'gene_link']
+                    'cosmic', 'cosmic_count', 'normal_vaf', 'baf', 'link', 'gene_link']
         else:
             cols = ['gene', 'HGVSp_short', 'coordinates', 'variant_effect',
                     'cosmic', 'cosmic_count', 'vaf', 'link', 'gene_link']
     else:
         if germ:
             cols = ['gene', 'HGVSp_short', 'coordinates', 'variant_effect',
-                    'cosmic', 'cosmic_count', 'baf', 'link',
+                    'cosmic', 'cosmic_count', 'normal_vaf', 'baf', 'link',
                     'gene_link', 'polyphen', 'fathmm_somatic',
                     'sift']
         else:
@@ -1453,18 +1501,17 @@ def clean_var_table(data_cgc, impact='HIGH', germ=False):
         i = 0 # lookup cosmic variant to find matching AA change
         data_cgc['cosmic'] = data_cgc.apply(lambda row : row.cosmic.split('&')[i], axis=1).copy()
         data_cgc['cosmic_count'] = data_cgc.apply(lambda row : row.cosmic_count.split('&')[i], axis=1).copy()
-        data_cgc['variant_effect'] = data_cgc.apply(lambda row : get_variant_classification(row.variant_effect,
-                                                                                            row.call_type,
-                                                                                            row.substitution.split('>')[0],
-                                                                                            row.substitution.split('>')[-1]),
-                                                    axis=1).copy()
-    #    data_cgc['variant_effect'] = data_cgc.apply(lambda row : convert_variant_effect(row.variant_effect), axis=1).copy()
+#        data_cgc['variant_effect'] = data_cgc.apply(lambda row : get_variant_classification(row.variant_effect,
+#                                                                                            row.call_type,
+#                                                                                            row.substitution.split('>')[0],
+#                                                                                            row.substitution.split('>')[-1]),
+#                                                    axis=1).copy()
         # Create the dictionary that defines the order for sorting
         data_cgc['cosmic_rank'] = data_cgc.apply(lambda row : get_rank(row.cosmic_count), axis=1).copy()
         sift_order = ['deleterious', 'deleterious_low_confidence', 'tolerated', 'tolerated_low_confidence']
         sort_index = dict(zip(sift_order, range(len(sift_order))))
         data_cgc['sift_rank'] = data_cgc['sift'].map(sort_index)
-        fathmm_order = ['CANCER', 'PASSANGER/OTHER']
+        fathmm_order = ['CANCER', 'PASSENGER/OTHER']
         fathmm_sort_index = dict(zip(fathmm_order, range(len(fathmm_order))))
         data_cgc['fathmm_rank'] = data_cgc['fathmm_class'].map(fathmm_sort_index)
         data_cgc = data_cgc.sort_values(by=order,
@@ -1479,12 +1526,12 @@ def clean_var_table(data_cgc, impact='HIGH', germ=False):
     data_cgc = data_cgc[cols].copy()
     if germ:
         final_names = ['Gene', 'Protein change', 'Coordinates', 'Variant classification',
-                       'CosmicID', 'Cosmic count', 'VAF', 'link',
+                       'CosmicID', 'Cosmic count', 'Normal_VAF', 'Tumor_VAF', 'link',
                        'gene_link', 'PolyPhen', 'FATHMM SOMATIC',
                        'SIFT']
     else:
         final_names = ['Gene', 'Protein change', 'Coordinates', 'Variant classification',
-                       'CosmicID', 'Cosmic count', 'BAF', 'link',
+                       'CosmicID', 'Cosmic count', 'VAF', 'link',
                        'gene_link', 'PolyPhen', 'FATHMM SOMATIC',
                        'SIFT']
     data_cgc.columns = final_names[0:len(data_cgc.columns)]
@@ -1540,6 +1587,25 @@ def summarize_calling(data, sv=False, sv_high=False):
     table_all = pd.concat([table_data, high_conf_table_data])
     return table_all
 
+
+def prep_cov_by_chrom_exome(exome_cov):
+    '''
+        Calc normalized coverage for Exome projects.
+    '''
+    data = pd.read_csv(exome_cov, sep='\t')
+    data['chrom'] = data.apply(lambda row: row.Target.split(':')[0], axis=1)
+    average_coverage = data.average_coverage.mean()
+    data['normalized_coverage'] = data.apply(lambda row: row.average_coverage / average_coverage, axis=1)
+    return data
+
+
+def prep_cov_by_chrom_wgs(wgs_cov):
+    '''
+        Load normalized coverage for WGS projects from Binest output.
+    '''
+    data = pd.read_csv(wgs_cov, sep='\t')
+    data.rename(columns={'NORMALIZED_SIZE' : 'normalized_coverage', 'CHROM' : 'chrom'}, inplace=True)
+    return data
 
 
 def get_joint_call_percent(data, tools_list):
