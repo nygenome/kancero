@@ -411,6 +411,9 @@ def make_files(results, appendix=False):
     evidence_in_normal_pass = Plot_bokeh(results.vaf_vaf_plots_pass,
                                          name='evidence_in_normal_high',
                                          dir=results.out_dir)
+    cov_by_chrom = Plot_bokeh(results.cov_by_chrom_plot,
+                              name='cov_by_chrom',
+                              dir=results.out_dir)
     # CNV
     cnv = Plot_bokeh(gridplot([[results.cnv]],
                               sizing_mode=sizing_mode),
@@ -499,7 +502,7 @@ def make_files(results, appendix=False):
             #  =======================
             #  Circos diagram
             #  =======================
-            section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 4 and < -4 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) from germline variants. Includes HIGH or MODERATE impact heterozygous SNVs in Tier 1 Cancer Census Genes. Calls with AF < 1% in 1000G and gnomAD were excluded.\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
+            section_content = '''Large and small variants by position.\n\nSV\n: Plot shows all High Confidence SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 4 and < -4 are plotted on the top or bottom of the y-axis.\n\nBAFs\n: B-Allele Frequency (BAF) from germline variants. Includes HIGH or MODERATE impact heterozygous SNVs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G and gnomAD were excluded.\n\nVAFs\n: Variant allele frequency (VAF) for High Confidence SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all High Confidence SNV calls\n\n'''
             md_content.update_doc(section_header='Circos plot',
                                   section_content=section_content,
                                   figures=[(results.circos_script, results.circos_div)],
@@ -507,31 +510,33 @@ def make_files(results, appendix=False):
         #  =======================
         #  HIGH CGC Tables
         #  =======================
-        section_content = '''HIGH impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes. The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay.\n'''
+        section_content = '''HIGH impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes. The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html).\n'''
         md_content.update_doc(section_header='Somatic: HIGH SNVs/INDELs',
                                       section_content=section_content,
                                       figures=[(high_cgc_table.script, high_cgc_table.div)])
         #  =======================
         #  MODERATE CGC Tables
         #  =======================
-        section_content = '''MODERATE impact heterozygous SNVs in Tier 1 Cancer Census Genes. Calls with AF < 1% in 1000G and gnomAD were excluded. MODERATE variants are non-disruptive variants that might change protein effectiveness.\n'''
+        section_content = '''MODERATE impact SNVs/INDELs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G or gnomAD were excluded. Tumor VAF is only reported for heterozygous SNV calls. MODERATE variants are non-disruptive variants that might change protein effectiveness. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html).\n'''
         md_content.update_doc(section_header='Somatic: MODERATE SNVs/INDELs',
                                     section_content=section_content,
                                     figures=[(mod_cgc_table.script, mod_cgc_table.div)])
         #  =======================
         #  BAF: HIGH CGC Tables
         #  =======================
-        section_content = '''HIGH impact heterozygous SNVs in Tier 1 Cancer Census Genes. Calls with AF < 1% in 1000G and gnomAD were excluded. The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay.\n'''
-        md_content.update_doc(section_header='Germline: HIGH het SNVs',
-                                      section_content=section_content,
-                                      figures=[(high_cgc_baf_table.script, high_cgc_baf_table.div)])
+        if results.internal:
+            section_content = '''HIGH impact SNVs/INDELs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G or gnomAD were excluded. Tumor VAF is only reported for heterozygous SNV calls. The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html).\n'''
+            md_content.update_doc(section_header='Germline: HIGH SNVs/INDELs',
+                                          section_content=section_content,
+                                          figures=[(high_cgc_baf_table.script, high_cgc_baf_table.div)])
         #  =======================
         #  BAF: MODERATE CGC Tables
         #  =======================
-        section_content = '''MODERATE impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes. MODERATE variants are non-disruptive variants that might change protein effectiveness.\n'''
-        md_content.update_doc(section_header='Germline: MODERATE het SNVs',
-                                    section_content=section_content,
-                                    figures=[(mod_cgc_baf_table.script, mod_cgc_baf_table.div)])
+        if results.internal:
+            section_content = '''MODERATE impact High Confidence SNVs/INDELs in Tier 1 Cancer Census Genes. MODERATE variants are non-disruptive variants that might change protein effectiveness. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html).\n'''
+            md_content.update_doc(section_header='Germline: MODERATE SNVs/INDELs',
+                                        section_content=section_content,
+                                        figures=[(mod_cgc_baf_table.script, mod_cgc_baf_table.div)])
         #  =======================
         #  AMP CGC Tables
         #  =======================
@@ -556,7 +561,7 @@ def make_files(results, appendix=False):
                                   section_content=section_content,
                                   figures=[(severe_table.script, severe_table.div)])
 #        #  =======================
-        #  HLA predictions
+        #  HLA predictions 
         #  =======================
         section_content = '''HLA allele predictions with 2 field allele designation [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) on MHC class I genes from OptiType run on normal sample\n'''
         md_content.update_doc(section_header='HLA-typing',
@@ -577,46 +582,16 @@ def make_files(results, appendix=False):
                               section_content=section_content,
                               figures=[(mut_sigs.script, mut_sigs.div),(mut_sigs_table.script, mut_sigs_table.div)])
         #  =======================
-#        #  Mutational Signatures
-#        #  =======================
-#        section_content = '''Mutational profiles from COSMIC for the tumor sample. Below are the Tumor mutational profile, the reconstructed profile and the SSE between the two as esitmated by deconstructSigs. The profiles are calculated from the High Confidence SNVs/INDELs. The profiles are shown as a fraction of the total calls\n'''
-#        md_content.update_doc(section_header='Mutational Signatures contribution',
-#                             section_content=section_content,
-#                             figures=[(mut_sigs_table.script, mut_sigs_table.div)])
-        
-        if appendix:
-            log.info('PLOTTING: make report supplemental')
-    #        out_md = results.out_dir + results.report_supplemental_name
-            section_content = '''The output below is from the [NYGC](https://www.nygenome.org) somatic pipeline workflow. The pipeline relies on [BWA-MEM](https://arxiv.org/abs/1303.3997) when aligning to the GRCh38 genome. Several callers are run on the resulting alignments.
-        
-                '''
-            md_content = Md(report=report,
-                            header='NYGC Annotated Somatic Supplemental Report',
-                            section_header='Overview',
-                            section_content=section_content,
-                            figures = None)
-            #  =======================
-            #  Section
-            #  =======================
-            section_content = 'Joined plots shared x-axis. Calls in genes listed in the CancerGeneCensus and/or calls classified as severe are shown if they are SNV or MNV calls made by the current tool. These CGC and severe calls are shown even if not in the HighConfidence or PASS categories...\n\n'
-            md_content = Md(report=report,
-                            header=None,
-    #                        default='hide',
-                            section_header='Appendix A: Joined plots',
-                            section_content=section_content,
-                            figures=[variants_all_plots.html_file])
-            #  =======================
-            #  Section
-            #  =======================   
-            #section_content = ''.join(['\n\n<b>VEP version: </b>' + results.metadata['VEP'] + '\n\n<b>COSMIC version: </b>' + results.metadata['COSMIC']])
-            section_content = '''Tool and resource versions for alignment, calling, and annotation'''
-            md_content.update_doc(section_header='Appendix B: Version info',
-                    section_content=section_content,
-                    figures=[(version_table.script, version_table.div)])
-            
+        #  Cov by chrom
         #  =======================
-        #  Write file
-        #  =======================
-#        for line in md_content.write():
-#            md_content.report.write(line)
+        if results.internal:
+            if results.library == 'Exome':
+                section_content = '''Density plots of normalized coverage for exome intervals on chromosomes.\n'''
+            else:
+                section_content = '''Density plots of normalized coverage for each chromosome.\n'''
+            md_content.update_doc(section_header='Coverage',
+                                 section_content=section_content,
+                                 figures=[(cov_by_chrom.script, cov_by_chrom.div)])
+
+
 
