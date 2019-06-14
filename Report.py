@@ -37,12 +37,12 @@ import getpass
 ##########################################################################
 
 
-def resolve(file, info, fast=True):
+def resolve(file, info, fast=True, override_resolve=False):
     '''
         Locate file if possible. Skip if this runs as part of an
         entire pipeline (then default filename should work)
     '''
-    if info.resolve:
+    if info.resolve or override_resolve:
         file = info.resolve_input_path([file], fast=fast)
         if not file:
             return 'NA'
@@ -182,10 +182,10 @@ def make_manifest(info, pair_name):
     tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' # from output dir work backwards
     tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/'
     if info.resolve_decon:
-        signatures = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt', info, fast=False)
-        tri_nuc_file = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt', info, fast=False)
-        reconstructed = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt', info, fast=False)
-        diff_txt = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt', info, fast=False)
+        signatures = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt', info, fast=False, override_resolve=True)
+        tri_nuc_file = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt', info, fast=False, override_resolve=True)
+        reconstructed = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt', info, fast=False, override_resolve=True)
+        diff_txt = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt', info, fast=False, override_resolve=True)
     else:
         signatures = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt'
         tri_nuc_file = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt'
@@ -238,10 +238,10 @@ def make_manifest(info, pair_name):
     if hla_file == 'NA':
         tool_v = 'optitype'
         hla_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
-        old_resolve = info.resolve
-        info.resolve = True
-        hla_file = resolve(hla_file, info)
-        info.resolve = old_resolve
+#        old_resolve = info.resolve
+#        info.resolve = True
+        hla_file = resolve(hla_file, info, override_resolve=True)
+#        info.resolve = old_resolve
     report_info['hla_file'] = [hla_file]
     tool = 'haplotypecaller'
     haplotypecaller_version = info.get_software_version('haplotypecaller')
@@ -255,8 +255,14 @@ def make_manifest(info, pair_name):
 #            baf_txt = resolve(baf_txt, info)
 #            if baf_txt == 'NA':
         baf_txt = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt' # BAF file
-        baf_txt = resolve(baf_txt, info) # resolve old files
+        if info.resolve_baf:
+            baf_txt = resolve(baf_txt, info, override_resolve=True) # resolve old files
     report_info['baf_file'] = [baf_txt]
+    hc_vcf = haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf'
+    print('hc_vcf', hc_vcf)
+    if info.resolve_hc:
+        hc_vcf = resolve(hc_vcf, info, override_resolve=True) # resolve old files
+    report_info['hc_vcf'] = [hc_vcf]
     if info.library == 'WGS':
         sv_bedpe = [pipe.sample_dir[0] + '/SVAnnotation/' +
                     pair_name + '.sv.annotated.v' + info.pipeline_version +
@@ -273,6 +279,12 @@ def make_manifest(info, pair_name):
                 '.supplemental.bed']
     cnv_file = resolve(cnv_file[0], info)
     report_info['cnv_file'] = [cnv_file]
+    exome_cov_n = info.sample_info[normal].sample_dir[0] + '/qc/' + normal + '.DepthOfCoverage.sample_interval_summary'
+    exome_cov_n = resolve(exome_cov_n, info, override_resolve=True) # resolve pre-existing QC files
+    report_info['exome_cov_n'] = [exome_cov_n]
+    exome_cov_t = info.sample_info[tumor].sample_dir[0] + '/qc/' + tumor + '.DepthOfCoverage.sample_interval_summary'
+    exome_cov_t = resolve(exome_cov_t, info, override_resolve=True) # resolve pre-existing QC files
+    report_info['exome_cov_t'] = [exome_cov_t]
     report_info['karyotype'] = [info.genome_templates[info.reference]['karyotype']]
     info.json_templates_file = original_json_templates_file
     return report_info
@@ -363,6 +375,10 @@ def create_reports(info, pipeline_steps, sample):
     pipe.legend = [reports_tmp_dir  + '/' + 'legend'  + '.html']
     # plot internal
     step_names.append('report_html')
+    if info.library == 'WGS':
+        pipe.nav = 'nav_wgs'
+    elif info.library == 'Exome':
+        pipe.nav = 'nav_exome'
     pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.report_header.txt']
     pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
     pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
@@ -388,6 +404,10 @@ def run_reports(info):
     '''
     pipeline_steps = info.pipeline_steps
     prior_run_segements = [pipeline_step.step_name for pipeline_step in pipeline_steps if pipeline_step.job_id != '']
+    if 'haplotypecaller_post' in prior_run_segements:
+        info.resolve_hc = False
+    else:
+        info.resolve_hc = True
     if 'annotate' in prior_run_segements:
         info.resolve = False
     else:
