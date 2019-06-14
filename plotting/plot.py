@@ -110,7 +110,158 @@ class Colors(object):
         self.agree_colors = {agree_type : palette[i] for i, agree_type in enumerate(agree_types)}
         return self.agree_colors
 
+    def make_circos_colors(self, chroms):
+        chrom_colors = ['rgb(153,102,0)',
+                        'rgb(102,102,0)',
+                        'rgb(153,153,30)',
+                        'rgb(204,0,0)',
+                        'rgb(255,0,0)',
+                        'rgb(255,0,204)',
+                        'rgb(255,204,204)',
+                        'rgb(255,153,0)',
+                        'rgb(255,204,0)',
+                        'rgb(255,255,0)',
+                        'rgb(204,255,0)',
+                        'rgb(0,255,0)',
+                        'rgb(53,128,0)',
+                        'rgb(0,0,204)',
+                        'rgb(102,153,255)',
+                        'rgb(153,204,255)',
+                        'rgb(0,255,255)',
+                        'rgb(204,255,255)',
+                        'rgb(153,0,204)',
+                        'rgb(204,51,255)',
+                        'rgb(204,153,255)',
+                        'rgb(102,102,102)',
+                        'rgb(153,153,153)',
+                        'rgb(153,153,153)',
+                        'rgb(204,204,204)',
+                        'rgb(204,204,204)',
+                        'rgb(204,204,153)',
+                        'rgb(204,204,153)',
+                        'rgb(121,204,61)',
+                        'rgb(255,255,255)']
+        chrom_color_dict = dict(zip(chroms, chrom_colors))
+        return chrom_color_dict
+
 plot_colors = Colors()
+
+
+def make_cov_density(density_data, chrom, x=400, color='red',
+                     max_density=False, last=False, title=False):
+    '''
+        Make a panel in the coverage by chrom plots.
+    '''
+    if title:
+        p = figure(x_range=(0, 2),
+                   y_range=(0, max_density),
+                   plot_width=600,
+                   plot_height=70,
+                   sizing_mode='scale_width',
+                   title=title)
+    else:
+        p = figure(x_range=(0, 2),
+                   y_range=(0, max_density),
+                   plot_width=600,
+                   plot_height=70,
+                   sizing_mode='scale_width')
+    source = ColumnDataSource(density_data)
+    leg_i = p.line('normalized_coverage', 'density',
+                   source=source,
+                   line_width=1,
+                   line_color=color)
+    band = Band(base='normalized_coverage',
+                lower='base', upper='density',
+                        source=source, level='underlay',
+                        fill_alpha=0.5, fill_color=color, line_width=0.5,
+                        line_color='black')
+    p.add_layout(band)
+    TOOL_TIPS = [('Normalized coverage', '@normalized_coverage{1.11}')]
+    hover = HoverTool(tooltips=TOOL_TIPS)
+    p.add_tools(hover)
+    p.yaxis.axis_label = chrom
+    p.axis.minor_tick_line_color = None
+    p.axis.major_tick_line_color = None
+    p.axis.axis_line_color = None
+    p.yaxis.major_label_text_font_size = '5pt'
+    p.yaxis.major_label_orientation = 2 * np.pi
+    if last:
+        p.xaxis.major_label_text_font_size = '5pt'
+        p.xaxis.axis_label = 'Normalized coverage'
+    else:
+        p.xaxis.major_label_text_font_size = '0pt' # turn off x-axis tick labels
+    p.ygrid.grid_line_color = None
+    p.xgrid.grid_line_color = None
+    p.yaxis.axis_label_text_font_size = "12pt"
+    return p
+
+
+def get_density(data, min_density=0, x=400):
+    '''
+        Make density values for plot.
+        '''
+    # convert to density
+    density = gaussian_kde(data.normalized_coverage)
+    xs = np.linspace(0, 2, x)
+    # make density dataframe
+    density_data = pd.DataFrame({'normalized_coverage' : xs, 'density' : density(xs)})
+    density_data['base'] = min_density
+    return density_data
+
+
+def compile_density(data, chroms):
+    '''
+        Get per chrom density plots.
+    '''
+    density_datasets = {}
+    max_density = 0
+    data.rename(columns={'NORMALIZED_SIZE' : 'normalized_coverage', 'CHROM' : 'chrom'}, inplace=True)
+    for chrom in chroms:
+        data_chrom = data[(data.chrom == chrom)].copy()
+        density_data = get_density(data=data_chrom,
+                                    min_density=0,
+                                    x=100)
+        if max_density < max(density_data.density):
+            max_density = max(density_data.density)
+        density_datasets[chrom] = density_data
+    return density_datasets, max_density
+
+
+def plot_cov_by_chrom(density_datasets_n,density_datasets_t,
+                      max_density_n, max_density_t, chroms):
+    '''
+        Make density plots of coverage by chromosome.
+    '''
+    chrom_plots = []
+    chrom_color_dict = plot_colors.make_circos_colors(chroms)
+    for chrom in chroms:
+        last = False
+        title = False
+        if chrom == chroms[-1]:
+            last = True
+        elif chrom == chroms[0]:
+            title = 'Normal'
+        p_n = make_cov_density(density_datasets_n[chrom], chrom=chrom,
+                               color=chrom_color_dict[chrom],
+                               max_density=max_density_n,
+                               last=last,
+                               title=title)
+        vline = Span(location=1, dimension='height', line_color='grey',
+                    line_width=0.5, line_dash='dashed')
+        p_n.renderers.extend([vline])
+        if chrom == chroms[0]:
+            title = 'Tumor'
+        p_t = make_cov_density(density_datasets_t[chrom], chrom=chrom,
+                               color=chrom_color_dict[chrom],
+                               max_density=max_density_t,
+                               last=last,
+                               title=title)
+        vline = Span(location=1, dimension='height', line_color='grey',
+                     line_width=0.5, line_dash='dashed')
+        p_n.renderers.extend([vline])
+        chrom_plots.append([p_n, p_t])
+    return gridplot(chrom_plots)
+
 
 def plot_mutation(data, plot, sample, last=False):
     '''
@@ -390,11 +541,21 @@ def bold(string):
 
 
 def make_table(table_data, column_widths=False, headers=False, link=False,
-               width=500, height=False):
+               width=500, height=False, to_round=False):
     '''
         Make tables from dataframes
     '''
     table_data = table_data.reset_index(drop=True)
+    if to_round:
+        for col in to_round:
+            if col in table_data.columns:
+                try:
+                    table_data[col] = table_data.apply(lambda row : round(row[col], 2), axis=1).copy()
+                except ValueError:
+                    if not table_data.empty:
+                        log.error('failed to round column :' + col)
+        else:
+            print(col, table_data.columns)
     if not width:
         width = len(table_data.columns) * 250
     if len(table_data.index) < 20:
@@ -772,10 +933,10 @@ def plot_vafs(data, tools_list, internal=True):
                     line_color='black')
         p.add_layout(band)
     if internal:
-        TOOL_TIPS = [('VAF', '@vaf'),
+        TOOL_TIPS = [('VAF', '@vaf{1.11}'),
                      ('caller', '@tool')]
     else:
-        TOOL_TIPS = [('VAF', '@vaf'),
+        TOOL_TIPS = [('VAF', '@vaf{1.11}'),
                      ('type', '@type')]
     hover = HoverTool(tooltips=TOOL_TIPS)
     p.add_tools(hover)
@@ -939,7 +1100,7 @@ def plot_distance_to_last(data, tools_list, source,
     p = x_for_chroms(p, chroms, lengths, running_lengths, full_x_axis=True)
     # set hover tools
     if internal:
-        TOOL_TIPS = [('VAF', '@vaf'),
+        TOOL_TIPS = [('VAF', '@vaf{1.11}'),
                      ('variant_effect', '@variant_effect'),
                      ('callers', '@callers'),
                      ('substitution', '@substitution'),
@@ -1078,7 +1239,7 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
     Plot B-Allele frequency relative to the original B-allele frequency
     'chrom', 'start', 'RefBase', 'RefCount', 'NRefBase', 'NRefCount'
     '''
-#    baf_data = baf_data.sample(frac=0.005) # from 0.05
+    #    baf_data = baf_data.sample(frac=0.005) # from 0.05
     source = ColumnDataSource(baf_data)
     tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     if library == 'WGS':
@@ -1101,14 +1262,15 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
                toolbar_location="above",
                title="")
     leg_i = p.circle(x='cumulative_position',
-             y='proportion',
+             y='BAF',
              size=point_size,
              line_alpha=0,
              alpha=alpha,
              color=plot_colors.germline,
              source=source)
     legend_items.append(("Het SNVs", [leg_i]))
-    source = ColumnDataSource(cgc_baf_data)
+    cgc_baf_data_clean = cgc_baf_data[(cgc_baf_data.baf != False)].copy()
+    source = ColumnDataSource(cgc_baf_data_clean)
     leg_i = p.circle(x='cumulative_position',
                      y='baf',
                      size=5,
@@ -1123,7 +1285,7 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
                  ('impact', '@impact'),
                  ('variant_classification', '@variant_effect'),
                  ('coordinates', '@coordinates'),
-                 ('BAF', '@baf')]
+                 ('BAF', '@baf{1.11}')]
     hover = HoverTool(tooltips=TOOL_TIPS, names=['cgc'])
     p.add_tools(hover)
     legend = Legend(items=legend_items,
@@ -1347,7 +1509,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
                  ('impact', '@impact'),
                  ('variant_classification', '@variant_effect'),
                  ('coordinates', '@coordinates'),
-                 ('VAF', '@vaf')]
+                 ('VAF', '@vaf{1.11}')]
     hover = HoverTool(tooltips=TOOL_TIPS, names=['severe'])
     p.add_tools(hover)
     if internal:
@@ -1460,7 +1622,7 @@ def plot_vaf_vaf(data, data_severe, data_cgc, tools_list,
             legend_items.append((kind, [leg_i]))
         # set hover
         if internal:
-            TOOL_TIPS = [('VAF', '@vaf'),
+            TOOL_TIPS = [('VAF', '@vaf{1.11}'),
                          ('variant_effect', '@variant_effect'),
                          ('callers', '@callers'),
                          ('substitution', '@substitution'),
@@ -1491,7 +1653,7 @@ def plot_vaf_vaf(data, data_severe, data_cgc, tools_list,
 #                         source=source,
 #                         name='severe')
 #        legend_items.append(('severe', [leg_i]))
-        TOOL_TIPS = [('VAF', '@vaf'),
+        TOOL_TIPS = [('VAF', '@vaf{1.11}'),
                      ('tier', '@tier'),
                      ('impact', '@impact'),
                      ('clinical sig', '@clin_sig'),
@@ -1569,7 +1731,7 @@ def plot_vaf_columns(data, tools_list, chroms, lengths, running_lengths, library
                   source=source,
                   name='tumor_vaf')
                   # set hover
-    TOOL_TIPS = [('VAF', '@vaf'),
+    TOOL_TIPS = [('VAF', '@vaf{1.11}'),
                ('variant_effect', '@variant_effect'),
                ('position', '@position'),
                ('chromosome', '@vcf_chrom'),
@@ -1606,7 +1768,7 @@ def plot_vaf_columns(data, tools_list, chroms, lengths, running_lengths, library
               view=view_uniq,
               name='vaf_effect')
     # set hover tool features
-    TOOL_TIPS = [('VAF', '@vaf'),
+    TOOL_TIPS = [('VAF', '@vaf{1.11}'),
                  ('variant_effect', '@variant_effect'),
                  ('callers', '@callers')]
     hover = HoverTool(tooltips=TOOL_TIPS, names=['vaf_effect'])
