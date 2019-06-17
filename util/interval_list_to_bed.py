@@ -59,7 +59,7 @@ def main():
     assert os.path.isfile(sys.argv[1]); 'Failed to open reference interval list file'
     interval_list_file = sys.argv[1]
     main_chrom = False
-    if len(sys.argv > 2):
+    if len(sys.argv) > 2:
         main_chrom = sys.argv[2]
     make_bed(interval_list_file, main_chrom)
 
