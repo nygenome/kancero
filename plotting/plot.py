@@ -967,6 +967,7 @@ def plot_cnv(cnv_data, source,
         plot CNV plot
     '''
     plot_colors = Colors()
+    cnv_data = cnv_data[['chr', 'log2', 'ys', 'xs', 'start', 'end']].copy() # 'chrom' after col name change
     cnv_data['color'] = 'black'
     # set plot color
     cnv_data.rename(columns={'chr' : 'chrom'}, inplace=True)
@@ -1063,6 +1064,10 @@ def plot_distance_to_last(data, tools_list, source,
     tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     # color by substitution
     data = data[(data.uniq_call == True)].copy()
+    if internal:
+        data = data[['vaf', 'callers', 'cumulative_position', 'distance_to_last', 'position', 'vcf_chrom', 'variant_effect', 'substitution']].copy()
+    else:
+        data = data[['cumulative_position', 'distance_to_last', 'substitution']].copy()
     if not shared_x_range:
         x_range = Range1d(0, running_lengths[-1], bounds='auto')
     else:
@@ -1075,7 +1080,6 @@ def plot_distance_to_last(data, tools_list, source,
                tools=tools,
                toolbar_location="above",
                title="")
-    data['callers_agree'] = data.callers_agree.astype(str)
     seen_substitutions = data.substitution.unique()
     substitutions = [substitution for substitution in plot_colors.substitutions if substitution in seen_substitutions]
     legend_items = []
@@ -1240,6 +1244,8 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
     'chrom', 'start', 'RefBase', 'RefCount', 'NRefBase', 'NRefCount'
     '''
     #    baf_data = baf_data.sample(frac=0.005) # from 0.05
+    baf_data = baf_data[['BAF', 'cumulative_position']].copy()
+    cgc_baf_data = cgc_baf_data[['baf', 'cumulative_position', 'gene', 'HGVSp', 'impact', 'variant_effect', 'coordinates']].copy()
     source = ColumnDataSource(baf_data)
     tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     if library == 'WGS':
@@ -1269,7 +1275,7 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
              color=plot_colors.germline,
              source=source)
     legend_items.append(("Het SNVs", [leg_i]))
-    cgc_baf_data_clean = cgc_baf_data[(cgc_baf_data.baf != False)].copy()
+    cgc_baf_data_clean = cgc_baf_data[(cgc_baf_data.baf != 'MISSING')].copy()
     source = ColumnDataSource(cgc_baf_data_clean)
     leg_i = p.circle(x='cumulative_position',
                      y='baf',
@@ -1430,7 +1436,6 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     '''
     # plot_height=250
     data = data[(data.uniq_call == True)].copy()
-    data['callers_agree'] = data.callers_agree.astype(str)
     call_types = ['SNV']
     if library == 'WGS':
         point_size = 4
@@ -1441,6 +1446,10 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
 #        point_size = 7
     booleans = data.apply(lambda row: row.uniq_call and (row.call_type in call_types), axis=1)
     data_snv = data[booleans].copy()
+    # shrink columns
+    data_snv = data_snv[['vaf', 'cumulative_position', 'call_type']].copy()
+    data_severe = data_severe[['vaf', 'cumulative_position', 'call_type', 'gene', 'HGVSp', 'impact', 'variant_effect', 'coordinates']].copy()
+    data_cgc = data_cgc[['vaf', 'cumulative_position', 'call_type', 'gene', 'HGVSp', 'impact', 'variant_effect', 'coordinates']].copy()
     palette = [plot_colors.mutation, plot_colors.mnv_mutation]
     call_colors = {call_type : palette[i] for i, call_type in enumerate(call_types)}
 #     view_snv = CDSView(source=source, filters=[BooleanFilter(booleans)])
