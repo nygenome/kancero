@@ -1274,7 +1274,7 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
              alpha=alpha,
              color=plot_colors.germline,
              source=source)
-    legend_items.append(("Het SNVs", [leg_i]))
+    legend_items.append(("SNV", [leg_i]))
     cgc_baf_data_clean = cgc_baf_data[(cgc_baf_data.baf != 'MISSING')].copy()
     source = ColumnDataSource(cgc_baf_data_clean)
     leg_i = p.circle(x='cumulative_position',
