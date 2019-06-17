@@ -168,14 +168,24 @@
         }
     },
     "Mouse_GRCm38_mm10" : {
-	"knownGene_intervals_bed" : {
-	    "interval_list" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/knownGene_mm10_exons_padding_5_union.nochr.sorted.mainchroms.sorted.interval_list",
-	    "bed" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/knownGene_mm10_exons_padding_5_union.nochr.sorted.mainchroms.sorted.bed",
-	    "bed_50" : "",
-	    "bed_split_prefix" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/Annotation/intervals/knownGene_mm10_exons_padding_5_union_bed_splits/knownGene_mm10_exons_padding_5_union."
-	},
-	"random_interval_list" : {
-	    "interval_list" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/Mus_musculus.GRCm38.70.dna.interval_list"
+        "knownGene_intervals_bed" : {
+            "interval_list" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/knownGene_mm10_exons_padding_5_union.nochr.sorted.mainchroms.sorted.interval_list",
+            "bed" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/knownGene_mm10_exons_padding_5_union.nochr.sorted.mainchroms.sorted.bed",
+            "bed_50" : "",
+            "bed_split_prefix" : "/gpfs/commons/groups/nygcfaculty/kancero/data/Annotation/exome_capture_intervals/sureselect/bed_splits/mus_musculus/SureSelect_Mouse_All_Exon_V1_GRCm38."
+        },
+        "SureSelect_Mouse_All_Exon_V1_GRCm38" : {
+            "interval_list" : "/gpfs/commons/groups/nygcfaculty/kancero/data/Annotation/exome_capture_intervals/sureselect/SureSelect_Mouse_All_Exon_V1_GRCm38.interval_list",
+            "bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/Annotation/exome_capture_intervals/sureselect/SureSelect_Mouse_All_Exon_V1_GRCm38.bed",
+            "bed_50" : "",
+            "excavator2_bed" : "",
+            "bed_split_prefix" : "",
+            "deconstructsigs" : {"fasta" : "",
+                "bed" : ""
+            },
+        "random_interval_list" : {
+            "interval_list" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/Mus_musculus.GRCm38.70.dna.interval_list"
+            }
         }
     },
     "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty" : {
