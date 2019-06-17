@@ -113,7 +113,7 @@ def haplotypecaller(info, pipeline_steps, sample):
     tmp_out_prefix = pipe.haplotypecaller_dir[0] + '/tmp'
     pipe.normal_final_bam = info.sample_info[normal].final_bam
     info.vcfs_to_merge[normal] = []
-    for chrom in info.chroms + [info.m]:
+    for chrom in list(info.chroms) + [info.m]:
         pipe.chrom = chrom
         #  =================
         #  HC step
@@ -124,6 +124,7 @@ def haplotypecaller(info, pipeline_steps, sample):
         info.vcfs_to_merge[normal].append(pipe.haplotypecaller_chrom_vcf[0])
         pipeline_steps += pipe.make_chain(step_names=step_names,
                                           sample=normal,
+                                          shell_id=chrom,
                                           info=info)
     return pipeline_steps, len(info.normals)
 
