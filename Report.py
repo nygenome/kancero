@@ -404,11 +404,14 @@ def run_reports(info):
     '''
     pipeline_steps = info.pipeline_steps
     prior_run_segements = [pipeline_step.step_name for pipeline_step in pipeline_steps if pipeline_step.job_id != '']
-    if 'annotate_hap' in prior_run_segements:
+    print('prior_run_segements', prior_run_segements)
+    if 'germ_vep' in prior_run_segements or \
+            'germ_vep_mouse' in prior_run_segements:
         info.resolve_hc = False
     else:
         info.resolve_hc = True
-    if 'annotate' in prior_run_segements:
+    if 'vep_mouse' in prior_run_segements or \
+            'vep' in prior_run_segements:
         info.resolve = False
     else:
         info.resolve = True
