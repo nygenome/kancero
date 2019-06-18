@@ -171,7 +171,7 @@ def haplotypecaller_post(info, pipeline_steps, sample):
     pipe.onekG = [info.genome_templates[info.reference]['hc_files']['onekG']]
     step_names.append('recal_vcfs_indel')
     pipe.mills = [info.genome_templates[info.reference]['hc_files']['mills']]
-    pipe.recal_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.recal']
+    pipe.recal_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.recal']
     pipe.tranches_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.tranches']
     pipe.recalibrate_plots_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL_plots.R']
     #  =================
