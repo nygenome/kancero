@@ -259,7 +259,6 @@ def make_manifest(info, pair_name):
             baf_txt = resolve(baf_txt, info, override_resolve=True) # resolve old files
     report_info['baf_file'] = [baf_txt]
     hc_vcf = haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf'
-    print('hc_vcf', hc_vcf)
     if info.resolve_hc:
         hc_vcf = resolve(hc_vcf, info, override_resolve=True) # resolve old files
     report_info['hc_vcf'] = [hc_vcf]
@@ -404,7 +403,6 @@ def run_reports(info):
     '''
     pipeline_steps = info.pipeline_steps
     prior_run_segements = [pipeline_step.step_name for pipeline_step in pipeline_steps if pipeline_step.job_id != '']
-    print('prior_run_segements', prior_run_segements)
     if 'germ_vep' in prior_run_segements or \
             'germ_vep_mouse' in prior_run_segements:
         info.resolve_hc = False

@@ -138,7 +138,6 @@ def make_filenames(info, sample):
     tmp_out_prefix = pipe.haplotypecaller_dir[0] + '/tmp'
     info.vcfs_to_merge[normal] = []
     for chrom in list(info.chroms) + [info.m]:
-        print('adding...')
         pipe.haplotypecaller_chrom_vcf = [tmp_out_prefix + '/' + normal + '.' + chrom + '.haplotypeCalls.er.raw.vcf']
         info.vcfs_to_merge[normal].append(pipe.haplotypecaller_chrom_vcf[0])
 
@@ -335,7 +334,6 @@ def annotate_hap(info, pipeline_steps, sample):
         step_names.append('rename_csq_vcf')
         pipe.rename_csq_vcf = parent_dir + '/postprocess/rename_csq_vcf.py'
         pipe.vcf_csq_renamed = list(pipe.vcf_annotated)
-    print(info.json_templates_file)
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=normal,
                                       info=info)
