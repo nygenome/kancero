@@ -404,7 +404,7 @@ def run_reports(info):
     '''
     pipeline_steps = info.pipeline_steps
     prior_run_segements = [pipeline_step.step_name for pipeline_step in pipeline_steps if pipeline_step.job_id != '']
-    if 'haplotypecaller_post' in prior_run_segements:
+    if 'annotate_hap' in prior_run_segements:
         info.resolve_hc = False
     else:
         info.resolve_hc = True

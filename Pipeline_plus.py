@@ -129,17 +129,34 @@ def haplotypecaller(info, pipeline_steps, sample):
     return pipeline_steps, len(info.normals)
 
 
+def make_filenames(info, sample):
+    '''
+        Make HC chrom filenames incase HC has been run and merge step needs to be run.
+    '''
+    normal = sample
+    pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/variants/']
+    tmp_out_prefix = pipe.haplotypecaller_dir[0] + '/tmp'
+    info.vcfs_to_merge[normal] = []
+    for chrom in list(info.chroms) + [info.m]:
+        print('adding...')
+        pipe.haplotypecaller_chrom_vcf = [tmp_out_prefix + '/' + normal + '.' + chrom + '.haplotypeCalls.er.raw.vcf']
+        info.vcfs_to_merge[normal].append(pipe.haplotypecaller_chrom_vcf[0])
+
+
 def haplotypecaller_post(info, pipeline_steps, sample):
     '''
         Make array jobs for running after haplotypecaller.
     '''
     normal = sample
+    pipe.reference_fa = info.reference_fa
     step_names = []
     tmp_out_prefix = info.sample_info[normal].sample_dir[0] + '/analysis/tmp'
     #  =================
     #  Merge VCFs
     #  =================
     step_names.append('vcf_concat')
+    if not normal in info.vcfs_to_merge:
+        make_filenames(info, normal)
     pipe.temp_chrom_vcfs = info.vcfs_to_merge[normal]
     pipe.temp_chrom_vcfs_list = ' '.join(info.vcfs_to_merge[normal])
     pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/analysis/']
@@ -148,6 +165,7 @@ def haplotypecaller_post(info, pipeline_steps, sample):
     #  =================
     #  Compress files
     #  =================
+    pipe.temp_dir = [tmp_out_prefix]
     step_names.append('compress_vcf')
     pipe.vcf = list(pipe.concat_vcf)
     pipe.vcf_compressed = [pipe.concat_vcf[0] + '.gz']
