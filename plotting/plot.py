@@ -193,6 +193,7 @@ def make_cov_density(density_data, chrom, x=400, color='red',
     p.ygrid.grid_line_color = None
     p.xgrid.grid_line_color = None
     p.yaxis.axis_label_text_font_size = "12pt"
+    p.toolbar.logo = None
     return p
 
 
@@ -311,6 +312,7 @@ def plot_sigs(sample, tri_nuc, reconstructed_data, mp_v_reconstructed_mp, sizing
                plot_height=200,
                plot_width=1200)
     p = plot_mutation(tri_nuc, p, sample=sample, last=True)
+    p.toolbar.logo = None
     return p
 #    p_recon = figure(x_range=list(reconstructed_data.columns),
 #               y_range=(0, 0.25),
@@ -409,8 +411,8 @@ def make_report_legend(plot_colors=Colors()):
     p.circle(xs, ys, color=circ_colors, size=30, alpha=0.9, line_alpha=0)
     p.yaxis.visible = False
     p.xaxis.visible = False
-    p.toolbar.logo = None
     p.toolbar_location = None
+    p.toolbar.logo = None
     return p
 
 
@@ -887,6 +889,7 @@ def plot_vafs_hist(data, tools_list, internal=True):
     p.yaxis.axis_label = "Density"
     if internal:
         p.legend.click_policy="hide"
+    p.toolbar.logo = None
     return p
 
 
@@ -952,6 +955,7 @@ def plot_vafs(data, tools_list, internal=True):
     p.axis.axis_line_color = None
     p.xaxis.axis_label = "Variant allele frequency"
     p.yaxis.axis_label = "Vaf Density"
+    p.toolbar.logo = None
     return p
 
 
@@ -1047,6 +1051,7 @@ def plot_cnv(cnv_data, source,
     legend = Legend(items=legend_items,
                     location='center')
     p.add_layout(legend, 'right')
+    p.toolbar.logo = None
     return p
 
 #  =======================
@@ -1151,6 +1156,7 @@ def plot_distance_to_last(data, tools_list, source,
       }
       return 10+newStr;
     """)
+    p.toolbar.logo = None
     return p, source
 
 
@@ -1306,6 +1312,7 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
     p = x_for_chroms(p, chroms, lengths, running_lengths, full_x_axis=False)
     # label plots
     p.yaxis.axis_label = "B-allele frequency"
+    p.toolbar.logo = None
     return p, p_widgetbox
 
 
@@ -1535,6 +1542,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     p.legend.click_policy = "hide"
     p.xaxis.minor_tick_line_color = None
     p.xaxis.major_tick_line_color = None
+    p.toolbar.logo = None
     return p, p_widgetbox, source
 
 
@@ -1685,6 +1693,7 @@ def plot_vaf_vaf(data, data_severe, data_cgc, tools_list,
         p.legend.click_policy = "hide"
         p.xaxis.axis_label = "Variant allele frequency in normal"
         p.yaxis.axis_label = "Variant allele frequency in tumor"
+        p.toolbar.logo = None
         plots.append(p)
     row_plots = make_plot_rows(plots, n=col_count)
     return gridplot(row_plots,
@@ -1787,6 +1796,9 @@ def plot_vaf_columns(data, tools_list, chroms, lengths, running_lengths, library
     # fix all axis labels
     p.xaxis.major_label_orientation = 'vertical'
     pe.xaxis.major_label_orientation = 'vertical'
+    p.toolbar.logo = None
+    p_tumor.toolbar.logo = None
+    pe.toolbar.logo = None
     return p, p_tumor, pe, source
 
 
@@ -1821,6 +1833,7 @@ def plot_gene_annotation(knownGene_intervals,
            name='known')
     p.ygrid.grid_line_color = None
     p.outline_line_color = None
+    p.toolbar.logo = None
     return p
 
 
@@ -1908,6 +1921,7 @@ def plot_fusion(fusion_data, fusion_type, fusion_color,
     p.yaxis.major_tick_line_color = None
     p.xaxis.minor_tick_line_color = None
     p.xaxis.major_tick_line_color = None
+    p.toolbar.logo = None
     return p
 
 #  =======================
@@ -1941,8 +1955,8 @@ def arrange_upset(upset_data, side_data, title,
                        dots=dots)
     top = plot_uptop(upset_data,
                      dots=dots, color=color)
-    legend = make_upset_legend(title, plot_colors=Colors())
-    p = gridplot([[legend, top, table_top], [side, dots, table_bottom]], toolbar_location=None,
+#    legend = make_upset_legend(title, plot_colors=Colors())
+    p = gridplot([[None, top, table_top], [side, dots, table_bottom]], toolbar_location=None,
               sizing_mode=sizing_mode)
     return p
 
@@ -1958,41 +1972,51 @@ def plot_uptop(upset_data, dots,
                plot_height=400,
                plot_width=600)
     if 'counts_pass_filter' in upset_data.columns:
-        upset_data['callQ'] = 'High Confidence'
+        upset_data['callQ'] = 'High confidence'
         upset_data['hover_counts'] = upset_data['counts_high_confidence']-upset_data['counts_bottom']
         source = ColumnDataSource(upset_data)
-        p.vbar(x='caller_description', width=0.5, source=source,
+        high_confidence = p.vbar(x='caller_description', width=0.5, source=source,
                top='counts_high_confidence', bottom='counts_bottom',
                alpha=1, color=color)
-        upset_data['callQ'] = 'Low Confidence'
+        upset_data['callQ'] = 'Low confidence'
         upset_data['hover_counts'] = upset_data['counts_all_somatic']-upset_data['counts_all_somatic_bottom']
         source = ColumnDataSource(upset_data)
-        p.vbar(x='caller_description', width=0.5, source=source,
+        low_confidence = p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_all_somatic', bottom='counts_all_somatic_bottom',
               alpha=0.5, color=color)
         upset_data['callQ'] = 'NYGC rejected'
         upset_data['hover_counts'] = upset_data['counts_pass_filter']-upset_data['counts_all_somatic']
         source = ColumnDataSource(upset_data)
-        p.vbar(x='caller_description', width=0.5, source=source,
+        nygc_rejected = p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_pass_filter', bottom='counts_all_somatic',
               alpha=0.20, color=color)
+        legend = Legend(items=[
+                             ('NYGC rejected',   [nygc_rejected]),
+                             ('Low confidence',   [low_confidence]),
+                             ('High confidence',   [high_confidence]),
+                             ], location=(0, 0))
     else:
-        upset_data['callQ'] = 'High Confidence'
+        upset_data['callQ'] = 'High confidence'
         upset_data['hover_counts'] = upset_data['counts_high_confidence']-upset_data['counts_high_confidence_bottom']
         source = ColumnDataSource(upset_data)
-        p.vbar(x='caller_description', width=0.5, source=source,
+        high_confidence = p.vbar(x='caller_description', width=0.5, source=source,
                top='counts_high_confidence', bottom='counts_high_confidence_bottom',
                alpha=1, color=color)
-        upset_data['callQ'] = 'Low Confidence'
+        upset_data['callQ'] = 'Low confidence'
         upset_data['hover_counts'] = upset_data['counts_all_somatic']-upset_data['counts_all_somatic_bottom']
         source = ColumnDataSource(upset_data)
-        p.vbar(x='caller_description', width=0.5, source=source,
+        low_confidence = p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_all_somatic', bottom='counts_all_somatic_bottom',
               alpha=0.5, color=color)
+        legend = Legend(items=[('Low confidence',   [low_confidence]),
+                             ('High confidence',   [high_confidence]),
+                             ], location=(0, 0))
     TOOL_TIPS = [('CallQ', '@callQ'),
                  ('Counts', '@hover_counts')]
     hover = HoverTool(tooltips=TOOL_TIPS)
     p.add_tools(hover)
+    p.add_layout(legend, 'above')
+    p.legend.orientation = 'horizontal'
     p.xgrid.grid_line_color = None
     p.ygrid.grid_line_color = None
     p.xaxis.major_label_text_font_size = '0pt'  # turn off x-axis tick labels
@@ -2000,6 +2024,7 @@ def plot_uptop(upset_data, dots,
     p.xaxis.minor_tick_line_color = None  # turn off x-axis minor ticks
     p.toolbar.logo = None
     p.toolbar_location = None
+    p.toolbar.logo = None
     return p
 
 
@@ -2039,8 +2064,8 @@ def make_upset_legend(title, plot_colors=Colors()):
                            0.5,
                            1],
         'Confidence' : ['NYGC rejected',
-                        'Low Confidence',
-                        'High Confidence']}
+                        'Low confidence',
+                        'High confidence']}
     table_data = pd.DataFrame(figure_table)
     rows = 4
     columns = 2
