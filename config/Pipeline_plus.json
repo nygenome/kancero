@@ -273,7 +273,7 @@
             ["'-EV'", "'CompOverlap'"],
             ["'-EV'", "'CountVariants'"],
             ["'-EV'", "'IndelSummary'"],
-            ["'-EV'", "'NTiTvVariantEvaluator'"],
+            ["'-EV'", "'TiTvVariantEvaluator'"],
             ["'-noEV'"],
             ["'-noST'"],
             ["'-R'", "reference_fa[0]"],
