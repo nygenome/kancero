@@ -234,7 +234,7 @@ def haplotypecaller_post(info, pipeline_steps, sample):
                                       info=info)
     step_names = ['index_vcf']
     pipe.vcf_compressed = list(pipe.haplotypecaller_norm_vcf)
-    pipe.vcf_compressed_index = [pipe.haplotypecaller_norm_vcf[0] + '.gz.tbi']
+    pipe.vcf_compressed_index = [pipe.haplotypecaller_norm_vcf[0] + '.tbi']
     step_names.append('var_eval')
     pipe.var_report = [pipe.haplotypecaller_dir[0] + '/' + normal + '.VariantEval.report.jg.txt']
     step_names.append('var_sum')
