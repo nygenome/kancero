@@ -69,6 +69,7 @@ fi
 
 # WARNING: for v5B and down all VCF files will fail vcf_validator format testing!!!!!!!
 # WARNING: only returns true for the header with no variants (because the format is not standard)!!!!!!!
+# GATK renames MQ=NaN as MQ=nan (because this is the default from java) this is not the spelling used in on VCF spec although it is not entirely clear this is an error. This is adding in a filtering step to the HC vcf (not by HC)
 
 # ==========================
 #   Downstream Mutect2 and Excavator2
@@ -77,6 +78,7 @@ success=$(grep "Line" <<< "${output}" \
         | grep -v "Format is not a colon-separated list of alphanumeric strings" \
         | grep -v "Lines" \
         | grep -v "Info field value is not a comma-separated list" \
+        | grep -v "Info MQ value is not a number" \
         | grep -v "Error in FILTER metadata" \
         | grep -v "Error in meta-data section" \
         | grep -v "Metadata ID contains a character different from alphanumeric, dot, underscore and dash" \
