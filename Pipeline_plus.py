@@ -375,7 +375,10 @@ def run_pipeline(info):
                                           pipeline_steps=pipeline_steps)
         info.pipe_name = 'annotate_hap'
         info.cores = 2
-        info.h_vmem = '32G'
+        if info.library == 'WGS':
+            info.h_vmem = '48G' # 32 failed on many cell line WGS projects
+        else:
+            info.h_vmem = '32G'
         prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post', 'baf']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_hap',
                                            filenamer=annotate_hap,
