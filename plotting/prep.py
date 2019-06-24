@@ -1420,7 +1420,7 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
     cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'genes_tier2', 'cytoband']
     #cols = ['coordinates', 'size_kb', 'log2', 'genes_tier1', 'cytoband']
     cnv_data = cnv_data[cols].copy()
-    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Genes(Tier1)', 'Genes(Tier2)', 'Cytoband']
+    cnv_data.columns = ['Coordinates', 'Size (Kb)', 'Log2', 'Tier1 CGC', 'Tier2 CGC', 'Cytoband']
     return cnv_data
 
 
