@@ -154,16 +154,16 @@ def make_manifest(info, pair_name):
     original_json_templates_file = info.json_templates_file
     sample_dir_in = get_dir(info, pair_name)
     info.json_templates_file = 'config/Pipeline_plus.json'
-    pipe.sample_dir = list(sample_dir_in)
+    pipe.sample_dir_in = list(sample_dir_in)
     report_info['reports_out_dir'] = info.out_dir + '/compbio/Reports'
     report_info['chroms'] = info.chroms
     report_info['out_dir'] = info.out_dir + '/compbio/Reports/tmp/' + pair_name + '/'
-    union_annotated_vaf = [pipe.sample_dir[0] + '/' +
+    union_annotated_vaf = [pipe.sample_dir_in[0] + '/' +
                            pair_name + '.snv.indel.supplemental.v' +
                            info.pipeline_version + '.annotated.vcf']
     union_annotated_vaf = resolve(union_annotated_vaf[0], info)
     if union_annotated_vaf == 'NA':
-        union_annotated_vaf = [pipe.sample_dir[0] + '/annotated/' +
+        union_annotated_vaf = [pipe.sample_dir_in[0] + '/annotated/' +
                                pair_name + '.snv.indel.supplemental.v' +
                                info.pipeline_version + '.annotated.vcf']
         union_annotated_vaf = resolve(union_annotated_vaf[0], info)
@@ -179,8 +179,8 @@ def make_manifest(info, pair_name):
     else:
         tool_v = 'deconstructsig_' + deconstructsig_version
     # Switch this section to handle non-prexisting deconstructsig
-    tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/' # from output dir work backwards
-    tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/'
+    tool_dir = info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v + '/' # from output dir work backwards
+    tool_dir = info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v + '/'
     if info.resolve_decon:
         signatures = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt', info, fast=False, override_resolve=True)
         tri_nuc_file = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt', info, fast=False, override_resolve=True)
@@ -208,18 +208,18 @@ def make_manifest(info, pair_name):
         library = info.library
     elif info.library == 'Exome':
         library = 'WXS'
-    mantis_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '.txt.status'
+    mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '.txt.status'
     mantis_file = resolve(mantis_file, info)
     # try without tool version (for mixed ER and kancero output)
     if mantis_file == 'NA':
         tool_v = 'mantis'
-        mantis_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '.txt.status'
+        mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '.txt.status'
         old_resolve = info.resolve
         info.resolve = True
         mantis_file = resolve(mantis_file, info)
         if mantis_file == 'NA': # original benchmarking name
             tool_v = 'mantis_' + mantis_version
-            mantis_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '-targeted.txt.status'
+            mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '-targeted.txt.status'
             old_resolve = info.resolve
             info.resolve = True
             mantis_file = resolve(mantis_file, info)
@@ -232,12 +232,12 @@ def make_manifest(info, pair_name):
         tool_v = 'optitype'
     else:
         tool_v = 'optitype_' + optitype_version
-    hla_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
+    hla_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
     hla_file = resolve(hla_file, info)
     # try without tool version (for mixed ER and kancero output)
     if hla_file == 'NA':
         tool_v = 'optitype'
-        hla_file = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
+        hla_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
 #        old_resolve = info.resolve
 #        info.resolve = True
         hla_file = resolve(hla_file, info, override_resolve=True)
@@ -245,7 +245,7 @@ def make_manifest(info, pair_name):
     report_info['hla_file'] = [hla_file]
     tool = 'haplotypecaller'
     haplotypecaller_version = info.get_software_version('haplotypecaller')
-    haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/variants/']
+    haplotypecaller_dir = [info.sample_info[normal].sample_dir_in[0] + '/variants/']
     if normal in ['NA12878']:
         baf_txt = info.reference_fa[0] # placeholder file for tumor-only projects
     else:
@@ -254,7 +254,7 @@ def make_manifest(info, pair_name):
 #        if info.resolve_baf:
 #            baf_txt = resolve(baf_txt, info)
 #            if baf_txt == 'NA':
-        baf_txt = pipe.sample_dir[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt' # BAF file
+        baf_txt = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt' # BAF file
         if info.resolve_baf:
             baf_txt = resolve(baf_txt, info, override_resolve=True) # resolve old files
     report_info['baf_file'] = [baf_txt]
@@ -263,25 +263,25 @@ def make_manifest(info, pair_name):
         hc_vcf = resolve(hc_vcf, info, override_resolve=True) # resolve old files
     report_info['hc_vcf'] = [hc_vcf]
     if info.library == 'WGS':
-        sv_bedpe = [pipe.sample_dir[0] + '/SVAnnotation/' +
+        sv_bedpe = [pipe.sample_dir_in[0] + '/SVAnnotation/' +
                     pair_name + '.sv.annotated.v' + info.pipeline_version +
                     '.somatic.supplemental.bedpe']
         sv_bedpe = resolve(sv_bedpe[0], info)
         report_info['sv_bedpe'] = [sv_bedpe]
-        sv_bedpe_high = [pipe.sample_dir[0] + '/SVAnnotation/' +
+        sv_bedpe_high = [pipe.sample_dir_in[0] + '/SVAnnotation/' +
                          pair_name + '.sv.annotated.v' + info.pipeline_version +
                          '.somatic.high_confidence.supplemental.bedpe']
         sv_bedpe_high = resolve(sv_bedpe_high[0], info)
         report_info['sv_bedpe_high'] = [sv_bedpe_high]
-    cnv_file = [pipe.sample_dir[0] + '/SVAnnotation/CNV/' +
+    cnv_file = [pipe.sample_dir_in[0] + '/SVAnnotation/CNV/' +
                 pair_name + '.cnv.annotated.v' + info.pipeline_version +
                 '.supplemental.bed']
     cnv_file = resolve(cnv_file[0], info)
     report_info['cnv_file'] = [cnv_file]
-    exome_cov_n = info.sample_info[normal].sample_dir[0] + '/qc/' + normal + '.DepthOfCoverage.sample_interval_summary'
+    exome_cov_n = info.sample_info[normal].sample_dir_in[0] + '/qc/' + normal + '.DepthOfCoverage.sample_interval_summary'
     exome_cov_n = resolve(exome_cov_n, info, override_resolve=True) # resolve pre-existing QC files
     report_info['exome_cov_n'] = [exome_cov_n]
-    exome_cov_t = info.sample_info[tumor].sample_dir[0] + '/qc/' + tumor + '.DepthOfCoverage.sample_interval_summary'
+    exome_cov_t = info.sample_info[tumor].sample_dir_in[0] + '/qc/' + tumor + '.DepthOfCoverage.sample_interval_summary'
     exome_cov_t = resolve(exome_cov_t, info, override_resolve=True) # resolve pre-existing QC files
     report_info['exome_cov_t'] = [exome_cov_t]
     report_info['karyotype'] = [info.genome_templates[info.reference]['karyotype']]
