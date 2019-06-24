@@ -531,7 +531,7 @@ def get_download_button(table_data,
         }
         '''
 
-    button.callback = CustomJS(args=dict(source=source),code=javaScript)
+    button.callback = CustomJS(args=dict(source=source), code=javaScript)
     return button
 
 
@@ -539,7 +539,8 @@ def bold(string):
     '''
         Bold text
     '''
-    return '<b>' + string + '</b>'
+#    return '<b>' + string + '</b>'
+    return string
 
 
 def make_table(table_data, column_widths=False, headers=False, link=False,
@@ -1956,8 +1957,10 @@ def arrange_upset(upset_data, side_data, title,
     top = plot_uptop(upset_data,
                      dots=dots, color=color)
 #    legend = make_upset_legend(title, plot_colors=Colors())
-    p = gridplot([[None, top, table_top], [side, dots, table_bottom]], toolbar_location=None,
-              sizing_mode=sizing_mode)
+    p = gridplot([[None, top, table_top], [side, dots, table_bottom]],
+                 toolbar_location=None,
+                 sizing_mode=sizing_mode)
+#                 plot_width=300, plot_height=250)
     return p
 
 
@@ -1970,7 +1973,7 @@ def plot_uptop(upset_data, dots,
     p = figure(x_range=dots.x_range,
                tools=[],
                plot_height=400,
-               plot_width=600)
+               plot_width=400)
     if 'counts_pass_filter' in upset_data.columns:
         upset_data['callQ'] = 'High confidence'
         upset_data['hover_counts'] = upset_data['counts_high_confidence']-upset_data['counts_bottom']
@@ -2017,6 +2020,7 @@ def plot_uptop(upset_data, dots,
     p.add_tools(hover)
     p.add_layout(legend, 'above')
     p.legend.orientation = 'horizontal'
+    p.legend.label_text_font_size = "7pt"
     p.xgrid.grid_line_color = None
     p.ygrid.grid_line_color = None
     p.xaxis.major_label_text_font_size = '0pt'  # turn off x-axis tick labels
@@ -2034,7 +2038,7 @@ def plot_upside(side_data, dots,
     source = ColumnDataSource(side_data)
     p = figure(y_range=dots.y_range,
                tools=[],
-               plot_width=600,
+               plot_width=400,
                plot_height=200)
     p.hbar(y='tool', height=0.5, source=source, left='counts',
            alpha=1, right='counts_bottom', color='#464E51')
@@ -2157,7 +2161,7 @@ def plot_dot(upset_data, side_data, color='red', library='WGS'):
             xs.append(','.join(named_callers))
     p = figure(y_range=sort_side_data.tool,
                x_range=upset_data.caller_description,
-               plot_width=600,
+               plot_width=400,
                plot_height=200,
                tools=[],
                toolbar_location=None)
