@@ -178,15 +178,20 @@ def haplotypecaller_post(info, pipeline_steps, sample):
     #  =================
     #  Recalibration
     #  =================
-    step_names.append('recal_vcfs_snp')
     pipe.recal_snp = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.recal']
     pipe.tranches_snp = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.tranches']
     pipe.recalibrate_plots = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP_plots.R']
-    pipe.dbsnp = [info.genome_templates[info.reference]['hc_files']['dbsnp']]
-    pipe.omni = [info.genome_templates[info.reference]['hc_files']['omni']]
-    pipe.hapmap = [info.genome_templates[info.reference]['hc_files']['hapmap']]
-    pipe.onekG = [info.genome_templates[info.reference]['hc_files']['onekG']]
-    step_names.append('recal_vcfs_indel')
+    if info.genome_templates[info.reference]['organism'] == 'Human':
+        step_names.append('recal_vcfs_snp')
+        pipe.dbsnp = [info.genome_templates[info.reference]['hc_files']['dbsnp']]
+        pipe.omni = [info.genome_templates[info.reference]['hc_files']['omni']]
+        pipe.hapmap = [info.genome_templates[info.reference]['hc_files']['hapmap']]
+        pipe.onekG = [info.genome_templates[info.reference]['hc_files']['onekG']]
+        step_names.append('recal_vcfs_indel')
+    else:
+        step_names.append('recal_vcfs_snp_mouse')
+        pipe.dbsnp = [info.genome_templates[info.reference]['dbsnp']]
+        step_names.append('recal_vcfs_indel_mouse')
     pipe.mills = [info.genome_templates[info.reference]['hc_files']['mills']]
     pipe.recal_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.recal']
     pipe.tranches_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.tranches']

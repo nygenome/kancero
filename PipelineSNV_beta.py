@@ -289,7 +289,7 @@ def excavator2(info, pipeline_steps, sample):
     '''
     pipe.cores = str(info.cores)
     pair_name = sample
-    if info.library == 'Exome':
+    if info.library == 'Exome' and info.genome_templates[info.reference]['organism'] == 'Human':
         pipe.cores = str(info.cores)
         excavator2_version = info.get_software_version('excavator2')
         tool = 'excavator2'
