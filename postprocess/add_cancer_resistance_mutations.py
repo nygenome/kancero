@@ -244,7 +244,7 @@ def write_file(bcf_in, out, genome, csq_columns,
         record.info['CosmicResistanceMutation'] = cosmic_resistance_annotation
         exit_status = bcf_out.write(record)
         if exit_status != 0:
-            print(exit_status)
+            print('exit_status', exit_status)
 
 
 def main():
