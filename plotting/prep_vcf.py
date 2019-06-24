@@ -24,7 +24,7 @@ class Prep(object):
     def __init__(self, project_info, internal=True):
         self.project_info = project_info
         info = self.read_json(self.project_info)
-        self.sizing_mode = "scale_both"
+        self.sizing_mode = "scale_width"
         self.sample_id = info['sample_id']
         self.normal = info['normal']
         self.tumor = info['tumor']
@@ -184,9 +184,10 @@ class Prep(object):
         self.table_data_small = prep.summarize_calling_light(self.data_small_var_pass)
         self.p_upset_small_table = plot.make_key(self.table_data_small,
                                                    headers=['Variant type', 'counts'])
+        upset_width = 400
 #        self.p_upset_small_table = plot.make_table(self.table_data_small,
 #                                                   headers=['Variant type', 'counts'],
-#                                                   width=False, height=False)
+#                                                   width=upset_width, height=400)
         self.p_small_upset = plot.arrange_upset(self.upset_data, self.side_data,
                                                 color=plot_colors.overall,
                                                 table_top=self.p_upset_small_table,
@@ -214,6 +215,9 @@ class Prep(object):
         self.table_data_large = prep.summarize_calling_light(self.data_large_var_pass)
         self.p_upset_large_table = plot.make_key(self.table_data_large,
                                                    headers=['Variant type', 'counts'])
+#        self.p_upset_large_table = plot.make_table(self.table_data_large,
+#                                                 headers=['Variant type', 'counts'],
+#                                                 width=upset_width, height=400)
         self.p_large_upset = plot.arrange_upset(self.upset_data, self.side_data,
                                                 color=plot_colors.overall,
                                                 table_top=self.p_upset_large_table,
@@ -228,7 +232,7 @@ class Prep(object):
                                                  headers=['CNVs', 'Segment counts'])
 #        self.p_upset_cnv_table = plot.make_table(self.cnv_table_data,
 #                                                 headers=['Variant type', 'counts'],
-#                                                 width=False, height=False)
+#                                                 width=upset_width, height=400)
         if self.library == 'WGS':
             #  =======================
             #  SVs
@@ -249,7 +253,7 @@ class Prep(object):
                                                     headers=['Variant type', 'counts'])
 #            self.p_upset_sv_table = plot.make_table(self.table_data_sv,
 #                                                    headers=['Variant type', 'counts'],
-#                                                    width=False, height=False)
+#                                                    width=upset_width, height=200)
             self.p_sv_upset = plot.arrange_upset(self.upset_data,
                                                  self.side_data, color=plot_colors.overall,
                                                  table_top=self.p_upset_sv_table,
