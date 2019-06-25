@@ -1,0 +1,246 @@
+import os
+import sys
+import pandas as pd
+import numpy as np
+import pysam
+pd.set_option('display.max_columns', 500)
+
+
+def calc_vaf(record, bcf_in, tumor, normal):
+    '''
+        Calc VAF from a merged VCF file.
+    '''
+    if 'AD' in record.samples[bcf_in.header.samples[1]].keys() \
+                    and 'AD' in record.samples[bcf_in.header.samples[0]].keys():
+        t_alt_count = int(record.samples[tumor]['AD'][1])
+        t_ref_count = int(record.samples[tumor]['AD'][0])
+        n_alt_count = int(record.samples[normal]['AD'][1])
+        n_ref_count = int(record.samples[normal]['AD'][0])
+    else:
+        t_alt_count = False
+        t_ref_count = False
+        n_alt_count = False
+        n_ref_count = False
+    if t_alt_count:
+        vaf = 100 * (float(t_alt_count) /(t_alt_count + t_ref_count))
+        if (n_alt_count + n_ref_count) > 0:
+            normal_vaf = 100 * (float(n_alt_count) /(n_alt_count + n_ref_count))
+        else:
+            normal_vaf = 0
+    else:
+        vaf = np.nan
+        normal_vaf = np.nan
+    return vaf, normal_vaf
+
+
+def complement_sub(substitution):
+    '''
+    Return the reverse complement
+    '''
+    comp_sub = {'C>A': 'C>A',
+                'G>T' : 'C>A',
+                'C>G' : 'C>G',
+                'G>C' : 'C>G',
+                'C>T' : 'C>T',
+                'G>A' : 'C>T',
+                'T>A' : 'T>A',
+                'A>T' : 'T>A',
+                'T>C' : 'T>C',
+                'A>G' : 'T>C',
+                'T>G' : 'T>G',
+                'A>C' : 'T>G'}
+    if substitution in comp_sub:
+        return comp_sub[substitution]
+    else:
+        return substitution
+
+
+def color_sub(substitution):
+    '''
+    Return a color based on the kind of substitution
+    '''
+    col_sub = {'C>A': '#66c2a5',
+            'C>G' : '#fc8d62',
+            'C>T' : 'red',
+            'T>A' : '#e78ac3',
+            'T>C' : '#a6d854',
+            'T>G' : '#ffd92f'}
+    if substitution in col_sub:
+        return col_sub[substitution]
+    else:
+        return 'black'
+
+
+def prep_data(supplemental_vcf):
+    '''
+        Make dataframe to parse for all project-level report figures.
+    '''
+    tumor = supplemental_vcf.bcf_in.header.samples[1]
+    normal = supplemental_vcf.bcf_in.header.samples[0]
+    # make some lists...
+    genes, HGVSps, impacts, variant_effects = ([] for i in range(4))
+    positions, chroms, gene_links, bafs = ([] for i in range(4))
+    cosmics, cosmic_counts, links, sifts = ([] for i in range(4))
+    fathmm_somatics, fathmm_classes, fathmm_preds, polyphens = ([] for i in range(4))
+    tiers, cosmics, hallmarks, cosmic_counts = ([] for i in range(4))
+    callers, supporters, na_substitutions, color_substitutions = ([] for i in range(4))
+    normal_vafs, call_types, var_filters, uniq_calls = ([] for i in range(4))
+    color_substitutions, substitutions, fathmms, clin_sigs = ([] for i in range(4))
+    HighConfidences, vafs, normal_vafs, tools = ([] for i in range(4))
+    callers_aggree, supporters_aggree, confidences = ([] for i in range(3))
+    for record in supplemental_vcf.bcf_in.fetch():
+        var_filter = record.filter.keys()[0] # 'PASS', 'SUPPORT' are passing values
+        csq_dicts = supplemental_vcf.get_csqs(record,
+                                              supplemental_vcf.csq_columns,
+                                              vcf_backup=supplemental_vcf.vcf_backup)
+        cgc_dicts = supplemental_vcf.get_csqs(record,
+                                              supplemental_vcf.cgc_columns,
+                                              source='CancerGeneCensus',
+                                              vcf_backup=supplemental_vcf.vcf_backup)
+        for i, alt in enumerate(record.alts):
+            if 'called_by' in record.info:
+                current_tools = tuple(record.info['called_by'])
+            else:
+                current_tools = ()
+        HighConfidence = record.info['HighConfidence']
+        if HighConfidence:
+            confidence = 'HighConfidence'
+        elif var_filter == 'PASS':
+            confidence = 'LowConfidence'
+        else:
+            confidence = 'NYGCfiltered'
+        call_type = record.info['TYPE']
+        effect = csq_dicts[i]['Consequence']
+        gene = csq_dicts[i]['SYMBOL']
+        impact = csq_dicts[i]['IMPACT']
+        clin_sig = csq_dicts[i]['CLIN_SIG']
+        sift = csq_dicts[i]['SIFT']
+        HGVSp = csq_dicts[i]['HGVSp']
+        fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
+        fathmm_class = fathmm_somatic.split('(')[0]
+        try:
+            fathmm_pred = float(fathmm_somatic.split('(')[-1].split(')')[0])
+        except ValueError:
+            fathmm_pred = 1000
+        tier = cgc_dicts[i]['Tier']
+        polyphen = csq_dicts[i]['PolyPhen']
+        cosmic = csq_dicts[i]['CosmicCoding']
+        if gene != '':
+            gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
+        else:
+            gene_link = 'https://www.genecards.org'
+        if cosmic != '':
+            link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
+        else:
+            link = 'https://cancer.sanger.ac.uk/cosmic'
+        cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
+        hallmark = cgc_dicts[i]['Hallmark']
+        vaf, normal_vaf = calc_vaf(record, supplemental_vcf.bcf_in, tumor, normal)
+        count = len(current_tools)
+        support_count = 0
+        if 'supported_by' in record.info:
+            support_count = len(record.info['supported_by'])
+        na_substitution = complement_sub(str(record.ref) + '>' + str(alt))
+        color_substitution = color_sub(na_substitution)
+        for num, tool in enumerate(current_tools):
+            if num == 0:
+                uniq_calls.append(True)
+            else:
+                uniq_calls.append(False)
+            genes.append(gene)
+            tiers.append(tier)
+            polyphens.append(polyphen)
+            cosmics.append(cosmic)
+            links.append(link)
+            gene_links.append(gene_link)
+            cosmic_counts.append(cosmic_count)
+            hallmarks.append(hallmark)
+            impacts.append(impact)
+            clin_sigs.append(clin_sig)
+            sifts.append(sift)
+            HGVSps.append(HGVSp.split(':')[-1])
+            fathmm_somatics.append(fathmm_somatic)
+            fathmm_classes.append(fathmm_class)
+            fathmm_preds.append(fathmm_pred)
+            HighConfidences.append(HighConfidence)
+            callers.append(current_tools)
+            if 'supported_by' in record.info:
+                supporters.append(tuple(record.info['supported_by']))
+            else:
+                supporters.append(())
+            vafs.append(vaf)
+            normal_vafs.append(normal_vaf)
+            tools.append(tool)
+            callers_aggree.append(count)
+            supporters_aggree.append(support_count)
+            variant_effects.append(effect)
+            call_types.append(call_type)
+            positions.append(record.pos)
+            chroms.append(record.chrom)
+            substitutions.append(na_substitution)
+            color_substitutions.append(color_substitution)
+            var_filters.append(var_filter)
+            confidences.append(confidence)
+    data = pd.DataFrame({'tool' : tools,
+                        'vaf' : vafs,
+                        'normal_vaf' : normal_vafs,
+                        'callers_agree' : callers_aggree,
+                        'supporters_aggree' : supporters_aggree,
+                        'supporters' : supporters,
+                        'callers' : callers,
+                        'variant_effect' : variant_effects,
+                        'uniq_call' : uniq_calls,
+                        'chrom' : chroms,
+                        'position' : positions,
+                        'call_type' : call_types,
+                        'substitution' : substitutions,
+                        'color_substitution' : color_substitutions,
+                        'gene' : genes,
+                        'tier' : tiers,
+                        'polyphen' : polyphens,
+                        'cosmic' : cosmics,
+                        'link' : links,
+                        'gene_link' : gene_links,
+                        'cosmic_count' : cosmic_counts,
+                        'hallmark' : hallmarks,
+                        'impact' : impacts,
+                        'clin_sig' : clin_sigs,
+                        'sift' : sifts,
+                        'HGVSp' : HGVSps,
+                        'fathmm_somatic' : fathmm_somatics,
+                        'fathmm_class' : fathmm_classes,
+                        'fathmm_pred' : fathmm_preds,
+                        'HighConfidence' : HighConfidences,
+                        'var_filter' : var_filters,
+                        'confidence' : confidences})
+    return data
+
+
+def prep_toolplots(data, sample_id):
+    '''
+        Return a column for each patient. Each row should be a tool
+        (the count of calls for that tool).
+        '''
+    tool_data = data.tool.value_counts().to_frame(name=sample_id)
+    tool_data.index.name = 'tool'
+    return tool_data
+
+
+def prep_confidenceplots(data, sample_id,
+                         bad_callers=['manta', 'strelka2_SNVs', 'svaba']):
+    '''
+        Return a column for each patient. Each row should be
+        the count for all High Confidence, Low confidence and NYGC rejected
+    '''
+    call_types = ['SNV', 'MNV']
+    #  =======================
+    #  all calls
+    #  =======================
+    # exclude support callers to have similar counts to the sample reports
+    bad_callers = ['manta', 'strelka2_SNVs', 'svaba']
+    data = data[(~data.tool.isin(bad_callers))].copy()
+    data = data[(data.call_type.isin(call_types))].copy()
+    data_uniq = data[(data.uniq_call == True)].copy()
+    confidence_data = data_uniq.confidence.value_counts().to_frame(name=sample_id)
+    confidence_data.index.name = 'confidence'
+    return confidence_data
