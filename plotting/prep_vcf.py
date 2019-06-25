@@ -79,13 +79,13 @@ class Prep(object):
         if self.library == 'WGS':
             self.sv_bedpe = info['sv_bedpe'][0]
             self.sv_bedpe_high = info['sv_bedpe_high'][0]
-            self.cov_by_chrom_n = prep.prep_cov_by_chrom_wgs(self.wgs_cov_n)
-            self.cov_by_chrom_t = prep.prep_cov_by_chrom_wgs(self.wgs_cov_t)
+#            self.cov_by_chrom_n = prep.prep_cov_by_chrom_wgs(self.wgs_cov_n)
+#            self.cov_by_chrom_t = prep.prep_cov_by_chrom_wgs(self.wgs_cov_t)
         elif self.library == 'Exome':
             self.cov_by_chrom_n = prep.prep_cov_by_chrom_exome(self.exome_cov_n)
             self.cov_by_chrom_t = prep.prep_cov_by_chrom_exome(self.exome_cov_t)
-        self.density_datasets_n, self.max_density_n = plot.compile_density(self.cov_by_chrom_n, self.chroms)
-        self.density_datasets_t, self.max_density_t = plot.compile_density(self.cov_by_chrom_t, self.chroms)
+            self.density_datasets_n, self.max_density_n = plot.compile_density(self.cov_by_chrom_n, self.chroms)
+            self.density_datasets_t, self.max_density_t = plot.compile_density(self.cov_by_chrom_t, self.chroms)
         self.cnv_file = info['cnv_file'][0] # file is like biqsec2 but with annotations
 #        self.knownGene_intervals_bed = '/Users/jshelton/pipelines/somatic/data/interval_lists/knownGene_hg19_exons_padding_5_union.bed'
         log.info('DATA PREP: genome features')
@@ -287,6 +287,14 @@ class Prep(object):
                                                               label='Download moderate impact germline SNVs/INDELs',
                                                               filename='snv_baf_mod.csv')
         #  ==============================
+        #  add SV tables
+        #  ==============================
+        self.sv_table_data = prep.clean_sv_table(self.sv_data)
+        self.p_sv_button = plot.get_download_button(table_data=self.sv_table_data,
+                                                         label='Download SVs',
+                                                         filename='sv_data.csv')
+        self.p_sv_table = plot.make_table(self.sv_table_data, column_widths=[40,40,8,100,100])
+        #  ==============================
         #  add CNV tables
         #  ==============================
         self.cnv_data_amp = prep.clean_cnv_table(self.cnv_data, kind='Amplification')
@@ -351,11 +359,12 @@ class Prep(object):
         '''
             Plot coverage by chromosome plot.
         '''
-        self.cov_by_chrom_plot = plot.plot_cov_by_chrom(self.density_datasets_n,
-                                                        self.density_datasets_t,
-                                                        self.max_density_n,
-                                                        self.max_density_t,
-                                                        self.chroms)
+        if self.library == 'Exome':
+            self.cov_by_chrom_plot = plot.plot_cov_by_chrom(self.density_datasets_n,
+                                                            self.density_datasets_t,
+                                                            self.max_density_n,
+                                                            self.max_density_t,
+                                                            self.chroms)
     
     
     def plot_venn(self):

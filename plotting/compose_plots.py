@@ -352,6 +352,14 @@ def make_files(results, appendix=False):
         all_upset = Plot_bokeh(p=p, name='upset_all',
                               dir=results.out_dir,
                               title='All Upset Plots')
+    if results.library == 'WGS':
+        log.info('PLOTTING: SV tables') # fixed size
+        sv_table = Plot_bokeh(gridplot([[results.p_sv_button],
+                                        [results.p_sv_table]],
+                                       sizing_mode=sizing_mode,
+                                       toolbar_options={'logo': None}),
+                              name='sv_table',
+                              dir=results.out_dir)
     log.info('PLOTTING: CNV tables') # fixed size
     cnv_amp_table = Plot_bokeh(gridplot([[results.p_cnv_amp_button],
                                          [results.p_cnv_amp_table]],
@@ -451,9 +459,10 @@ def make_files(results, appendix=False):
     evidence_in_normal_pass = Plot_bokeh(results.vaf_vaf_plots_pass,
                                          name='evidence_in_normal_high',
                                          dir=results.out_dir)
-    cov_by_chrom = Plot_bokeh(results.cov_by_chrom_plot,
-                              name='cov_by_chrom',
-                              dir=results.out_dir)
+    if results.library == 'Exome':
+        cov_by_chrom = Plot_bokeh(results.cov_by_chrom_plot,
+                                  name='cov_by_chrom',
+                                  dir=results.out_dir)
     # CNV
     cnv = Plot_bokeh(gridplot([[results.cnv]],
                               sizing_mode=sizing_mode,
@@ -579,6 +588,13 @@ def make_files(results, appendix=False):
                                         section_content=section_content,
                                         figures=[(mod_cgc_baf_table.script, mod_cgc_baf_table.div)])
         #  =======================
+        #  SV CGC Tables
+        #  =======================
+        section_content = '''SVs with either the left or right disrupted section overlapping at least one Tier 1 CGC\n'''
+        md_content.update_doc(section_header='SVs',
+                              section_content=section_content,
+                              figures=[(sv_table.script, sv_table.div)])
+        #  =======================
         #  AMP CGC Tables
         #  =======================
         section_content = '''CNV amplifications overlapping at least one Tier 1 CGC\n'''
@@ -604,7 +620,7 @@ def make_files(results, appendix=False):
 #        #  =======================
         #  HLA predictions 
         #  =======================
-        section_content = '''HLA allele predictions with 2 field allele designation [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) on MHC class I genes from OptiType run on normal sample\n'''
+        section_content = '''HLA class I allele (see [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) prediction from OptiType run on normal samples.\n'''
         md_content.update_doc(section_header='HLA-typing',
                               section_content=section_content,
                               figures=[(hla_table.script, hla_table.div)])
@@ -619,7 +635,7 @@ def make_files(results, appendix=False):
         #  Mutational Signatures
         #  =======================
         section_content = '''Mutational profile and [COSMIC signatures v2](https://cancer.sanger.ac.uk/cosmic/signatures_v2) for the tumor sample as determined by deconstructSigs\n'''
-        md_content.update_doc(section_header='Mutational profile',
+        md_content.update_doc(section_header='Mutational signatures',
                               section_content=section_content,
                               figures=[(mut_sigs.script, mut_sigs.div),(mut_sigs_table.script, mut_sigs_table.div)])
         #  =======================
@@ -630,9 +646,10 @@ def make_files(results, appendix=False):
                 section_content = '''Density plots of normalized coverage for exome intervals on chromosomes\n'''
             else:
                 section_content = '''Density plots of normalized coverage for each chromosome\n'''
-            md_content.update_doc(section_header='Coverage',
-                                 section_content=section_content,
-                                 figures=[(cov_by_chrom.script, cov_by_chrom.div)])
+            if results.library == 'Exome':
+                md_content.update_doc(section_header='Coverage',
+                                     section_content=section_content,
+                                     figures=[(cov_by_chrom.script, cov_by_chrom.div)])
 
 
 
