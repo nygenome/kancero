@@ -45,6 +45,7 @@ from bokeh.models import CustomJS, Slider
 from bokeh.models.widgets import (DataTable, TableColumn,
                                   StringFormatter, NumberFormatter, HTMLTemplateFormatter,
                                   StringEditor, IntEditor, NumberEditor, SelectEditor)
+from bokeh.layouts import Spacer
 
 
 
@@ -261,7 +262,8 @@ def plot_cov_by_chrom(density_datasets_n,density_datasets_t,
                      line_width=0.5, line_dash='dashed')
         p_n.renderers.extend([vline])
         chrom_plots.append([p_n, p_t])
-    return gridplot(chrom_plots)
+    return gridplot(chrom_plots,
+                    toolbar_options={'logo': None})
 
 
 def plot_mutation(data, plot, sample, last=False):
@@ -485,14 +487,15 @@ def get_col_widths(table_data):
 
 def get_download_button(table_data,
                         label='Download',
-                        filename='data.csv'):
+                        sizing_mode='scale_width',
+                        filename='data.csv',
+                        count=4):
     '''
         Make a button to download table data.
     '''
     source = ColumnDataSource(table_data)
     button = Button(label=label, button_type="primary",
-                    sizing_mode='scale_width', width=200)
-
+                    sizing_mode=sizing_mode, width=200)
     javaScript = '''
         function table_to_csv(source) {
         const columns = Object.keys(source.data)
@@ -530,9 +533,12 @@ def get_download_button(table_data,
         link.dispatchEvent(new MouseEvent('click'))
         }
         '''
-
+    spacer_list = [Spacer(width=200)] * count
     button.callback = CustomJS(args=dict(source=source), code=javaScript)
-    return button
+    button_layout = gridplot([[button] + spacer_list],
+                             sizing_mode=sizing_mode,
+                             toolbar_options={'logo': None})
+    return  button_layout
 
 
 def bold(string):
@@ -1698,7 +1704,8 @@ def plot_vaf_vaf(data, data_severe, data_cgc, tools_list,
         plots.append(p)
     row_plots = make_plot_rows(plots, n=col_count)
     return gridplot(row_plots,
-                    sizing_mode=sizing_mode)
+                    sizing_mode=sizing_mode,
+                    toolbar_options={'logo': None})
 
 
 #  =======================
@@ -1957,9 +1964,10 @@ def arrange_upset(upset_data, side_data, title,
     top = plot_uptop(upset_data,
                      dots=dots, color=color)
 #    legend = make_upset_legend(title, plot_colors=Colors())
-    p = gridplot([[None, top, table_top], [side, dots, table_bottom]],
-                 toolbar_location=None,
-                 sizing_mode=sizing_mode)
+    p = gridplot([[None, top, table_top],
+                  [side, dots, table_bottom]],
+                 sizing_mode=sizing_mode,
+                 toolbar_options={'logo': None})
 #                 plot_width=300, plot_height=250)
     return p
 

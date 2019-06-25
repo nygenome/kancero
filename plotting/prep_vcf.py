@@ -74,6 +74,8 @@ class Prep(object):
         self.mantis = info['mantis'][0]
         if not self.tumor_only:
             self.baf_file = info['baf_file'][0]
+            if self.baf_file == 'NA':
+                self.baf_file = False
         if self.library == 'WGS':
             self.sv_bedpe = info['sv_bedpe'][0]
             self.sv_bedpe_high = info['sv_bedpe_high'][0]
@@ -119,7 +121,7 @@ class Prep(object):
                       self.diff_txt)
         log.info('DATA PREP: HLA table')
 
-        if not self.tumor_only:
+        if not self.tumor_only and self.baf_file:
             log.info('DATA PREP: BAF')
             self.baf_data = prep.read_baf(self.baf_file)
             self.baf_data = prep.prep_baf_by_position(self.baf_data,
@@ -263,28 +265,27 @@ class Prep(object):
         #  ==============================
         #  HIGH and MODERATE BAF data
         #  ==============================
-        self.high_cgc_baf_data = prep.clean_var_table(self.cgc_baf_data, impact='HIGH', germ=True)
-        self.mod_cgc_baf_data = prep.clean_var_table(self.cgc_baf_data, impact='MODERATE', germ=True)
-        link = {'CosmicID' : 'link',
-                'Gene' : 'gene_link'}
-        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link']
-        self.p_high_cgc_baf_table = plot.make_table(self.high_cgc_baf_data, link=link,
-                                                    column_widths=[80,100,100,180,140,70,50,50,0,0],
-                                                    to_round=['Tumor_VAF', 'Normal_VAF'])
-        self.p_high_cgc_baf_button = plot.get_download_button(table_data=self.high_cgc_baf_data,
-                                                                label='Download high impact germline SNVs/INDELs',
-                                                                filename='snv_baf_high.csv')
-        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link','polyphen','fathmm_somatic','sift']
-        self.p_mod_cgc_baf_table = plot.make_table(self.mod_cgc_baf_data, link=link,
-                                                   column_widths=[80,90,90,120,100,
-                                                                  70,70,70,0,0,
-                                                                  100,150,150],
-                                                   to_round=['Tumor_VAF', 'Normal_VAF'])
-        self.p_mod_cgc_baf_button = plot.get_download_button(table_data=self.mod_cgc_baf_data,
-                                                          label='Download moderate impact germline SNVs/INDELs',
-                                                          filename='snv_baf_mod.csv')
-                                                          
-                                                          
+        if self.baf_file:
+            self.high_cgc_baf_data = prep.clean_var_table(self.cgc_baf_data, impact='HIGH', germ=True)
+            self.mod_cgc_baf_data = prep.clean_var_table(self.cgc_baf_data, impact='MODERATE', germ=True)
+            link = {'CosmicID' : 'link',
+                    'Gene' : 'gene_link'}
+            #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link']
+            self.p_high_cgc_baf_table = plot.make_table(self.high_cgc_baf_data, link=link,
+                                                        column_widths=[80,100,100,180,140,70,50,50,0,0],
+                                                        to_round=['Tumor_VAF', 'Normal_VAF'])
+            self.p_high_cgc_baf_button = plot.get_download_button(table_data=self.high_cgc_baf_data,
+                                                                    label='Download high impact germline SNVs/INDELs',
+                                                                    filename='snv_baf_high.csv')
+            #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link','polyphen','fathmm_somatic','sift']
+            self.p_mod_cgc_baf_table = plot.make_table(self.mod_cgc_baf_data, link=link,
+                                                       column_widths=[80,90,90,120,100,
+                                                                      70,70,70,0,0,
+                                                                      100,150,150],
+                                                       to_round=['Tumor_VAF', 'Normal_VAF'])
+            self.p_mod_cgc_baf_button = plot.get_download_button(table_data=self.mod_cgc_baf_data,
+                                                              label='Download moderate impact germline SNVs/INDELs',
+                                                              filename='snv_baf_mod.csv')
         #  ==============================
         #  add CNV tables
         #  ==============================
@@ -338,8 +339,9 @@ class Prep(object):
         self.hla_data_table  = prep.prep_hla(self.hla_file)
         self.hla_table  = plot.make_table(self.hla_data_table, width=600)
         self.hla_button = plot.get_download_button(table_data=self.hla_data_table,
-                                                         label='Download HLA allele calls',
-                                                         filename='hla.csv')
+                                                   label='Download HLA allele calls',
+                                                   filename='hla.csv',
+                                                   count=2)
         # Mantis
         self.mantis_data  = prep.prep_mantis(self.mantis, self.normal)
         self.mantis_table  = plot.make_table(self.mantis_data, width=600)
@@ -406,7 +408,7 @@ class Prep(object):
             self.p_vaf = p_vaf
             self.p_widgetbox = p_widgetbox
             shared_x = False
-        if not self.tumor_only:
+        if not self.tumor_only and self.baf_file:
             p_baf, baf_widgetbox = plot.plot_baf_by_position(self.baf_data,
                                                              self.cgc_baf_data,
                                                              self.running_lengths,
