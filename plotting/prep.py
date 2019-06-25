@@ -1084,7 +1084,6 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
             else:
                 vaf = np.nan
                 normal_vaf = np.nan
-                tumor_vaf = np.nan
             count = len(current_tools)
             support_count = 0
             if 'supported_by' in record.info:
