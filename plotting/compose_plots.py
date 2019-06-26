@@ -60,7 +60,10 @@ class Md(object):
                                 '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-' + self.bokeh_version + '.min.js"></script>',
                                 '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-api-' + self.bokeh_version + '.min.js"></script>',
                                 '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-widgets-' + self.bokeh_version + '.min.js"></script>',
-                                '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-tables-' + self.bokeh_version + '.min.js"></script>']
+                                '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-tables-' + self.bokeh_version + '.min.js"></script>',
+                                '<script type="text/javascript" src="https://code.jquery.com/jquery-3.3.1.js"></script>',
+                                '<script type="text/javascript" src="https://cdn.datatables.net/1.10.19/js/jquery.dataTables.min.js"></script>',
+                                '<link rel="stylesheet" href="https://cdn.datatables.net/1.10.19/css/jquery.dataTables.min.css" type="text/css">']
         self.header_includes = new + list(self.header_includes)
 #            self.header += '![NYGC]("/Users/jshelton/Desktop/bokeh_report/draft/NYGC_Logo.png")\n'
         self.report = report
@@ -208,7 +211,6 @@ class Plot_bokeh(object):
                               source=static_source)
         static_plot.outline_line_alpha = 0
         self.p = static_plot
-
 
 def make_files(results, appendix=False):
     '''
@@ -647,10 +649,7 @@ def make_files(results, appendix=False):
                 section_content = '''Density plots of normalized coverage for exome intervals on chromosomes\n'''
             else:
                 section_content = '''Density plots of normalized coverage for each chromosome\n'''
-            if results.library == 'Exome':
-                md_content.update_doc(section_header='Coverage',
-                                     section_content=section_content,
-                                     figures=[(cov_by_chrom.script, cov_by_chrom.div)])
-
-
+            md_content.update_doc(section_header='Coverage',
+                                 section_content=section_content,
+                                 figures=[(cov_by_chrom.script, cov_by_chrom.div)])
 
