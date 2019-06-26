@@ -385,6 +385,16 @@ def test_af(af, threshold=0.01):
     return False
 
 
+def get_af(af):
+    '''
+        return the greatest value recorded for AF.
+    '''
+    if af == '':
+        return ''
+    afs = af.split('&')
+    return max([float(af) for af in afs])
+
+
 def filter_baf_for_cgc(record, csq_columns, cgc_columns, vcf_backup):
     '''
         Returns true if they have:
@@ -398,9 +408,9 @@ def filter_baf_for_cgc(record, csq_columns, cgc_columns, vcf_backup):
     cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus', vcf_backup=vcf_backup)
     for i, alt in enumerate(record.alts):
         impact = csq_dicts[i]['IMPACT']
-        AF_1000G = csq_dicts[i]['AF_1000G']
-        GnomadGenomes_AF = csq_dicts[i]['GnomadGenomes_AF']
-        GnomadExomes_AF = csq_dicts[i]['GnomadExomes_AF']
+        AF_1000G = get_af(csq_dicts[i]['AF_1000G'])
+        GnomadGenomes_AF = get_af(csq_dicts[i]['GnomadGenomes_AF'])
+        GnomadExomes_AF = get_af(csq_dicts[i]['GnomadExomes_AF'])
         tier = cgc_dicts[i]['Tier']
         if impact in ['HIGH', 'MODERATE'] and \
             test_af(AF_1000G) and \
