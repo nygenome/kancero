@@ -1373,21 +1373,51 @@ def wrap_row(values, n=3):
     return wrapped
 
 
-#def get_cnv_cgc(row):
-#    '''
-#        Grab rows with CGC genes that are Tier1 (for old BED files any GCG
-#        gene will be accepted). Only take if CGC in disrupted.
-#    '''
-#    disrupted = row.DisruptL + row.DisruptR
-#    if any(['|' in possible for possible in row.Cancer_census]):
-#        if any(['Tier1' in possible for possible in row.Cancer_census]):
-#            genes = [hit.split('|')[0] for hit in row.Cancer_census]
-#            if bool(set(genes) & set(disrupted)):
-#                return ','.join([hit.split('|')[0] + '(' + hit.split('|')[1] + ')' for hit in row.Cancer_census])
-#    else:
-#        if bool(set(row.Cancer_census) & set(disrupted)):
-#            return ','.join([hit for hit in row.Cancer_census])
-#    return False
+def get_sv_cgc(row):
+    '''
+        Grab rows with CGC genes that are Tier1 (for old BED files any GCG
+        gene will be accepted). Only take if CGC in disrupted.
+    '''
+    try:
+        if 'DisruptL' in row:
+            disrupted = row.DisruptL + row.DisruptR
+            if any(['|' in possible for possible in row.Cancer_census]):
+                if any(['Tier1' in possible for possible in row.Cancer_census]):
+                    genes = [hit.split('|')[0] for hit in row.Cancer_census if hit.split('|')[1] == 'Tier1']
+                    if bool(set(genes) & set(disrupted)):
+                        return True
+    except AttributeError:
+        pass
+    return False
+
+
+def clean_sv_table(sv_data):
+    '''
+        Filter for Tier1 in one GCG gene if DisruptL or DisruptR cross a tier1 gene
+    '''
+    if not sv_data.empty:
+        sv_data['Cancer_census'] = sv_data.apply(lambda row: get_genes(row), axis=1)
+        sv_data['DisruptL'] = sv_data.apply(lambda row: get_genes(row, field='DisruptL'), axis=1)
+        sv_data['DisruptR'] = sv_data.apply(lambda row: get_genes(row, field='DisruptR'), axis=1)
+        sv_data['qualify'] = sv_data.apply(lambda row: get_sv_cgc(row), axis=1)
+        sv_data = sv_data[(sv_data.qualify)].copy()
+        if not sv_data.empty:
+            sv_data['pos1'] = sv_data.apply(lambda row: '{}:{}-{}'.format(row.chr1,
+                                                                                  row.start1,
+                                                                                  row.end1), axis=1)
+            sv_data['pos2'] = sv_data.apply(lambda row: '{}:{}-{}'.format(row.chr2,
+                                                                                    row.start2,
+                                                                                    row.end2), axis=1)
+        else:
+            sv_data = sv_data.assign(pos1=None, pos2=None,
+                                     type=None, DisruptL=None, DisruptR=None)
+    else:
+        sv_data = sv_data.assign(pos1=None, pos2=None,
+                                 type=None, DisruptL=None, DisruptR=None)
+    sv_table_data = sv_data[['pos1', 'pos2', 'type', 'DisruptL', 'DisruptR']].copy()
+    sv_table_data.columns = ['Coordinates1', 'Coordinates2', 'Type', 'DisruptL', 'DisruptR']
+    return sv_table_data
+
 
 def clean_cnv_table(cnv_data, kind='Amplification'):
     '''

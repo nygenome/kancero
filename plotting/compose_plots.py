@@ -225,7 +225,7 @@ def make_files(results, appendix=False):
     #  ===============================
     #  make general plots
     #  ===============================
-    if results.tumor_only:
+    if results.tumor_only or not results.baf_file:
         if results.library == 'WGS':
             if results.internal:
                 p = layout([[results.link_p_translocation],
@@ -235,7 +235,9 @@ def make_files(results, appendix=False):
                             [results.link_cnv],
                             [results.link_p_widgetbox],
                             [results.link_p_vaf],
-                            [results.link_p_dist]], sizing_mode=sizing_mode)
+                            [results.link_p_dist]],
+                           sizing_mode=sizing_mode,
+                           toolbar_options={'logo': None})
             else:
                 p = gridplot([[results.link_p_translocation],
                               [results.link_p_head_to_head],
@@ -243,18 +245,37 @@ def make_files(results, appendix=False):
                               [results.link_p_deletion],
                               [results.link_cnv],
                               [results.link_p_vaf],
-                              [results.link_p_dist]], sizing_mode=sizing_mode)
+                              [results.link_p_dist]],
+                             sizing_mode=sizing_mode,
+                             toolbar_options={'logo': None})
         else:
             if results.internal:
                 p = gridplot([[results.link_cnv],
                               [results.link_p_widgetbox],
                               [results.link_p_vaf],
-                              [results.link_p_dist]], sizing_mode=sizing_mode)
+                              [results.link_p_dist]],
+                             sizing_mode=sizing_mode,
+                             toolbar_options={'logo': None})
             else:
                 p = gridplot([[results.link_cnv],
                               [results.link_p_vaf],
-                              [results.link_p_dist]], sizing_mode=sizing_mode)
+                              [results.link_p_dist]],
+                             sizing_mode=sizing_mode,
+                             toolbar_options={'logo': None})
     else:
+        log.info('PLOTTING: BAF het SNV tables') # fixed size
+        high_cgc_baf_table = Plot_bokeh(gridplot([[results.p_high_cgc_baf_table],
+                                                  [results.p_high_cgc_baf_button]],
+                                                 sizing_mode=sizing_mode,
+                                                 toolbar_options={'logo': None}),
+                                        name='high_cgc_baf_table',
+                                        dir=results.out_dir,)
+        mod_cgc_baf_table = Plot_bokeh(gridplot([[results.p_mod_cgc_baf_table],
+                                                 [results.p_mod_cgc_baf_button]],
+                                                sizing_mode=sizing_mode,
+                                                toolbar_options={'logo': None}),
+                                       name='mod_cgc_baf_table',
+                                       dir=results.out_dir)
         if results.library == 'WGS':
             if results.internal:
                 p = gridplot([[results.link_p_translocation],
@@ -266,7 +287,9 @@ def make_files(results, appendix=False):
                               [results.link_p_baf],
                               [results.link_p_widgetbox],
                               [results.link_p_vaf],
-                              [results.link_p_dist]], sizing_mode=sizing_mode)
+                              [results.link_p_dist]],
+                             sizing_mode=sizing_mode,
+                             toolbar_options={'logo': None})
             else:
                 p = gridplot([[results.link_p_translocation],
                               [results.link_p_head_to_head],
@@ -275,7 +298,9 @@ def make_files(results, appendix=False):
                               [results.link_cnv],
                               [results.link_p_baf],
                               [results.link_p_vaf],
-                              [results.link_p_dist]], sizing_mode=sizing_mode)
+                              [results.link_p_dist]],
+                             sizing_mode=sizing_mode,
+                             toolbar_options={'logo': None})
         else:
             if results.internal:
                 p = gridplot([[results.link_cnv],
@@ -283,12 +308,16 @@ def make_files(results, appendix=False):
                               [results.link_p_baf],
                               [results.link_p_widgetbox],
                               [results.link_p_vaf],
-                              [results.link_p_dist]], sizing_mode=sizing_mode)
+                              [results.link_p_dist]],
+                             sizing_mode=sizing_mode,
+                             toolbar_options={'logo': None})
             else:
                 p = gridplot([[results.link_cnv],
                               [results.link_p_baf],
                               [results.link_p_vaf],
-                              [results.link_p_dist]], sizing_mode=sizing_mode)
+                              [results.link_p_dist]],
+                             sizing_mode=sizing_mode,
+                             toolbar_options={'logo': None})
     variants_all_plots = Plot_bokeh(p, name='variants_all_plots',
                                   dir=results.out_dir)
     results.plot_vaf_baf(linked=False, internal=True)
@@ -303,8 +332,9 @@ def make_files(results, appendix=False):
         p = gridplot([[results.p_small_upset],
                       [results.p_large_upset],
                       [results.p_sv_upset]],
+                     plot_width=300, plot_height=750,
                      sizing_mode=sizing_mode,
-                     plot_width=300, plot_height=750)
+                     toolbar_options={'logo': None})
         all_upset = Plot_bokeh(p=p, name='upset_all',
                                dir=results.out_dir,
                                title='All Upset Plots')
@@ -313,7 +343,8 @@ def make_files(results, appendix=False):
                       [results.p_head_to_head],
                       [results.p_tandem_dup],
                       [results.p_deletion]],
-                     sizing_mode=sizing_mode)
+                     sizing_mode=sizing_mode,
+                     toolbar_options={'logo': None})
         sv_position = Plot_bokeh(p, name='sv_position',
                                  dir=results.out_dir)
     else:
@@ -323,72 +354,85 @@ def make_files(results, appendix=False):
         all_upset = Plot_bokeh(p=p, name='upset_all',
                               dir=results.out_dir,
                               title='All Upset Plots')
+    if results.library == 'WGS':
+        log.info('PLOTTING: SV tables') # fixed size
+        sv_table = Plot_bokeh(gridplot([[results.p_sv_button],
+                                        [results.p_sv_table]],
+                                       sizing_mode=sizing_mode,
+                                       toolbar_options={'logo': None}),
+                              name='sv_table',
+                              dir=results.out_dir)
     log.info('PLOTTING: CNV tables') # fixed size
-    cnv_amp_table = Plot_bokeh(gridplot([[results.p_cnv_amp_table],
-                                         [results.p_cnv_amp_button]],
-                                        sizing_mode="stretch_width"),
+    cnv_amp_table = Plot_bokeh(gridplot([[results.p_cnv_amp_button],
+                                         [results.p_cnv_amp_table]],
+                                        sizing_mode=sizing_mode,
+                                        toolbar_options={'logo': None}),
                                name='cnv_amp_table',
                                dir=results.out_dir)
-    cnv_del_table = Plot_bokeh(gridplot([[results.p_cnv_del_table],
-                                         [results.p_cnv_del_button]],
-                                        sizing_mode="stretch_width"),
+    cnv_del_table = Plot_bokeh(gridplot([[results.p_cnv_del_button],
+                                         [results.p_cnv_del_table]],
+                                        sizing_mode=sizing_mode,
+                                        toolbar_options={'logo': None}),
                                name='cnv_del_table',
                                dir=results.out_dir)
     log.info('PLOTTING: SNV INDEL tables') # fixed size
-    high_cgc_table = Plot_bokeh(gridplot([[results.p_high_cgc_table],
-                                          [results.p_high_cgc_button]],
-                                        sizing_mode="stretch_width"),
+    high_cgc_table = Plot_bokeh(gridplot([[results.p_high_cgc_button],
+                                          [results.p_high_cgc_table]],
+                                         sizing_mode=sizing_mode,
+                                         toolbar_options={'logo': None}),
                                name='high_cgc_table',
                                dir=results.out_dir)
-    mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_table],
-                                         [results.p_mod_cgc_button]],
-                                        sizing_mode="stretch_width"),
+    mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_button],
+                                         [results.p_mod_cgc_table]],
+                                        sizing_mode=sizing_mode,
+                                        toolbar_options={'logo': None}),
                                name='mod_cgc_table',
                                dir=results.out_dir)
-    log.info('PLOTTING: BAF het SNV tables') # fixed size
-    high_cgc_baf_table = Plot_bokeh(gridplot([[results.p_high_cgc_baf_table],
-                                          [results.p_high_cgc_baf_button]],
-                                        sizing_mode="stretch_width"),
-                               name='high_cgc_baf_table',
-                               dir=results.out_dir)
-    mod_cgc_baf_table = Plot_bokeh(gridplot([[results.p_mod_cgc_baf_table],
-                                         [results.p_mod_cgc_baf_button]],
-                                        sizing_mode="stretch_width"),
-                               name='mod_cgc_baf_table',
-                               dir=results.out_dir)
     mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs]],
-                                   sizing_mode=sizing_mode),
-                          name='mut_profile',
-                          dir=results.out_dir)
-    mut_sigs_table = Plot_bokeh(gridplot([[results.signatures_table],
-                                        [results.mut_sigs_button]]),
+                                   sizing_mode=sizing_mode,
+                                   toolbar_options={'logo': None}),
+                              name='mut_profile',
+                              dir=results.out_dir)
+    mut_sigs_table = Plot_bokeh(gridplot([[results.mut_sigs_button],
+                                          [results.signatures_table]],
+                                         toolbar_options={'logo': None}),
                           name='mut_table',
                           dir=results.out_dir)
-    hla_table = Plot_bokeh(gridplot([[results.hla_table],
-                                     [results.hla_button]]),
+    # fixed width
+    hla_table = Plot_bokeh(gridplot([[results.hla_button],
+                                     [results.hla_table]],
+                                    toolbar_options={'logo': None}),
                     name='hla_table',
                     dir=results.out_dir)
-    mantis_table = Plot_bokeh(gridplot([[results.mantis_table]]),
-                           name='mantis_table',
-                           dir=results.out_dir)
+    mantis_table = Plot_bokeh(gridplot([[results.mantis_table]],
+                                       toolbar_options={'logo': None}),
+                               name='mantis_table',
+                               dir=results.out_dir)
     if results.severe: # fixed size
-        severe_table = Plot_bokeh(gridplot([[results.p_severe_table]]),
+        severe_table = Plot_bokeh(gridplot([[results.p_severe_table]],
+                                           sizing_mode=sizing_mode,
+                                           toolbar_options={'logo': None}),
                                   name='severe_table',
                                   dir=results.out_dir)
     log.info('PLOTTING: Appendix version tables')
     #gridplot to add resource table as well
-    version_table = Plot_bokeh(gridplot([[results.tool_version_table,results.resource_version_table]]),
+    version_table = Plot_bokeh(gridplot([[results.tool_version_table,
+                                          results.resource_version_table]],
+                                        sizing_mode=sizing_mode,
+                                        toolbar_options={'logo': None}),
                                 name='version_table',
                                 dir=results.out_dir)
     # BAF
-    if not results.tumor_only:
+    if not results.tumor_only and results.baf_file:
         if results.internal:
             p = gridplot([[results.baf_widgetbox],
                           [results.p_baf]],
-                         sizing_mode=sizing_mode)
+                         sizing_mode=sizing_mode,
+                         toolbar_options={'logo': None})
         else:
             p = gridplot([[results.p_baf]],
-                         sizing_mode=sizing_mode)
+                         sizing_mode=sizing_mode,
+                         toolbar_options={'logo': None})
         baf_position = Plot_bokeh(p, name='baf_position',
                                 dir=results.out_dir)
     # Distance to last
@@ -398,15 +442,18 @@ def make_files(results, appendix=False):
     if results.internal:
         p = gridplot([[results.p_widgetbox],
                       [results.p_vaf]],
-                     sizing_mode=sizing_mode)
+                     sizing_mode=sizing_mode,
+                     toolbar_options={'logo': None})
     else:
         p = gridplot([[results.p_vaf]],
-                     sizing_mode=sizing_mode)
+                     sizing_mode=sizing_mode,
+                     toolbar_options={'logo': None})
     # Var by position
     vaf_position = Plot_bokeh(p, name='vaf_position',
                              dir=results.out_dir)
     p2 = gridplot([[results.p_vafs_by_tool]],
-                  sizing_mode=sizing_mode)
+                  sizing_mode=sizing_mode,
+                  toolbar_options={'logo': None})
     caller_agreement = Plot_bokeh(p2, name='caller_agreement',
                                   dir=results.out_dir)
     evidence_in_normal = Plot_bokeh(results.vaf_vaf_plots, name='evidence_in_normal',
@@ -414,12 +461,14 @@ def make_files(results, appendix=False):
     evidence_in_normal_pass = Plot_bokeh(results.vaf_vaf_plots_pass,
                                          name='evidence_in_normal_high',
                                          dir=results.out_dir)
-    cov_by_chrom = Plot_bokeh(results.cov_by_chrom_plot,
-                              name='cov_by_chrom',
-                              dir=results.out_dir)
+    if results.library == 'Exome':
+        cov_by_chrom = Plot_bokeh(results.cov_by_chrom_plot,
+                                  name='cov_by_chrom',
+                                  dir=results.out_dir)
     # CNV
     cnv = Plot_bokeh(gridplot([[results.cnv]],
-                              sizing_mode=sizing_mode),
+                              sizing_mode=sizing_mode,
+                              toolbar_options={'logo': None}),
                       name='cnv',
                       dir=results.out_dir)
     with open(results.out_md, 'w') as report:
@@ -458,7 +507,7 @@ def make_files(results, appendix=False):
         #  =======================
 
         if results.library == 'WGS':
-            section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n:All PASS-filtered calls by the NYGC pipeline\n\n<i>High confidence</i>\n:\n\n* SNVS/Indels: <i>All somatic</i> calls that were called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs:  <i>All somatic</i> calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus (CGC)\n: indicates a variant is <i>High confidence</i> and is on a gene listed in the CancerGeneCensus. Must also be Tier 1 and a variant with High or Moderate impact. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded. \n\n* NOTE: Report excludes variants <500bp for SVs\n\n'
+            section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n<i>High confidence</i>\n: \n\n* SNVS/Indels: <i>All somatic</i> calls that were called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs: <i>All somatic</i> calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus (CGC)\n: indicates a variant is <i>High confidence</i> and is on a gene listed in the CancerGeneCensus. Must also be Tier 1 and a variant with High or Moderate impact. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded. \n\n* NOTE: Report excludes variants <500bp for SVs\n\n'
 
         else:
             section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n<i>Low confidence</i>\n: <i>All somatic</i> calls that were only called by one caller\n\n<i>High confidence</i>\n: <i>All somatic</i> calls that were called by two or more callers\n\nCancerGeneCensus (CGC)\n: <i>High confidence</i> variants that overlap genes listed in the Tier 1 Cancer Gene Census list from COSMIC. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded\n\n'
@@ -541,6 +590,14 @@ def make_files(results, appendix=False):
                                         section_content=section_content,
                                         figures=[(mod_cgc_baf_table.script, mod_cgc_baf_table.div)])
         #  =======================
+        #  SV CGC Tables
+        #  =======================
+        if results.library == 'WGS':
+            section_content = '''SVs with either the left or right disrupted section overlapping at least one Tier 1 CGC\n'''
+            md_content.update_doc(section_header='SVs',
+                                  section_content=section_content,
+                                  figures=[(sv_table.script, sv_table.div)])
+        #  =======================
         #  AMP CGC Tables
         #  =======================
         section_content = '''CNV amplifications overlapping at least one Tier 1 CGC\n'''
@@ -566,7 +623,7 @@ def make_files(results, appendix=False):
 #        #  =======================
         #  HLA predictions 
         #  =======================
-        section_content = '''HLA allele predictions with 2 field allele designation [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) on MHC class I genes from OptiType run on normal sample\n'''
+        section_content = '''HLA class I allele (see [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) prediction from OptiType run on normal samples.\n'''
         md_content.update_doc(section_header='HLA-typing',
                               section_content=section_content,
                               figures=[(hla_table.script, hla_table.div)])
@@ -581,7 +638,7 @@ def make_files(results, appendix=False):
         #  Mutational Signatures
         #  =======================
         section_content = '''Mutational profile and [COSMIC signatures v2](https://cancer.sanger.ac.uk/cosmic/signatures_v2) for the tumor sample as determined by deconstructSigs\n'''
-        md_content.update_doc(section_header='Mutational profile',
+        md_content.update_doc(section_header='Mutational signatures',
                               section_content=section_content,
                               figures=[(mut_sigs.script, mut_sigs.div),(mut_sigs_table.script, mut_sigs_table.div)])
         #  =======================
@@ -595,3 +652,4 @@ def make_files(results, appendix=False):
             md_content.update_doc(section_header='Coverage',
                                  section_content=section_content,
                                  figures=[(cov_by_chrom.script, cov_by_chrom.div)])
+
