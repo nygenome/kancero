@@ -389,7 +389,7 @@ def get_af(af):
     '''
         return the greatest value recorded for AF.
     '''
-    if af == '':
+    if af == '' or '.':
         return ''
     afs = af.split('&')
     return max([float(af) for af in afs])
@@ -540,10 +540,13 @@ def get_normal_vaf(record):
     assert len(samples) == 1, 'ERROR: Haplotypecaller VCF must have only one normal sample for the tumor normal somatic pipeline.'
     sample_name = samples[0]
     alt_ad = record.samples[sample_name]['AD'][1]
-    dp = record.samples[sample_name]['DP']
-    if dp == 0:
-        return 0
-    return alt_ad/dp * 100
+    if 'DP' in record.samples[sample_name].keys():
+        dp = record.samples[sample_name]['DP']
+        if dp == 0:
+            return 0
+        return alt_ad/dp * 100
+    else:
+        return np.nan
 
 
 def read_baf(baf_file):
