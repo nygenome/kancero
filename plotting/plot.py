@@ -495,7 +495,8 @@ def get_download_button(table_data,
     '''
     source = ColumnDataSource(table_data)
     button = Button(label=label, button_type="primary",
-                    sizing_mode=sizing_mode, width=200)
+                    sizing_mode=sizing_mode, width=200,
+                    height=30)
     javaScript = '''
         function table_to_csv(source) {
         const columns = Object.keys(source.data)
@@ -533,7 +534,7 @@ def get_download_button(table_data,
         link.dispatchEvent(new MouseEvent('click'))
         }
         '''
-    spacer_list = [Spacer(width=200)] * count
+    spacer_list = [Spacer(width=200, height=30)] * count
     button.callback = CustomJS(args=dict(source=source), code=javaScript)
     button_layout = gridplot([[button] + spacer_list],
                              sizing_mode=sizing_mode,
@@ -1980,7 +1981,7 @@ def plot_uptop(upset_data, dots,
     source = ColumnDataSource(upset_data)
     p = figure(x_range=dots.x_range,
                tools=[],
-               plot_height=400,
+               plot_height=300,
                plot_width=400)
     if 'counts_pass_filter' in upset_data.columns:
         upset_data['callQ'] = 'High confidence'

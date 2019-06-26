@@ -505,7 +505,7 @@ def make_files(results, appendix=False):
         #  =======================
 
         if results.library == 'WGS':
-            section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n:All PASS-filtered calls by the NYGC pipeline\n\n<i>High confidence</i>\n:\n\n* SNVS/Indels: <i>All somatic</i> calls that were called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs:  <i>All somatic</i> calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus (CGC)\n: indicates a variant is <i>High confidence</i> and is on a gene listed in the CancerGeneCensus. Must also be Tier 1 and a variant with High or Moderate impact. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded. \n\n* NOTE: Report excludes variants <500bp for SVs\n\n'
+            section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n<i>High confidence</i>\n: \n\n* SNVS/Indels: <i>All somatic</i> calls that were called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs: <i>All somatic</i> calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus (CGC)\n: indicates a variant is <i>High confidence</i> and is on a gene listed in the CancerGeneCensus. Must also be Tier 1 and a variant with High or Moderate impact. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded. \n\n* NOTE: Report excludes variants <500bp for SVs\n\n'
 
         else:
             section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n<i>Low confidence</i>\n: <i>All somatic</i> calls that were only called by one caller\n\n<i>High confidence</i>\n: <i>All somatic</i> calls that were called by two or more callers\n\nCancerGeneCensus (CGC)\n: <i>High confidence</i> variants that overlap genes listed in the Tier 1 Cancer Gene Census list from COSMIC. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded\n\n'
@@ -590,10 +590,11 @@ def make_files(results, appendix=False):
         #  =======================
         #  SV CGC Tables
         #  =======================
-        section_content = '''SVs with either the left or right disrupted section overlapping at least one Tier 1 CGC\n'''
-        md_content.update_doc(section_header='SVs',
-                              section_content=section_content,
-                              figures=[(sv_table.script, sv_table.div)])
+        if results.library == 'WGS':
+            section_content = '''SVs with either the left or right disrupted section overlapping at least one Tier 1 CGC\n'''
+            md_content.update_doc(section_header='SVs',
+                                  section_content=section_content,
+                                  figures=[(sv_table.script, sv_table.div)])
         #  =======================
         #  AMP CGC Tables
         #  =======================

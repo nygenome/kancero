@@ -289,11 +289,12 @@ class Prep(object):
         #  ==============================
         #  add SV tables
         #  ==============================
-        self.sv_table_data = prep.clean_sv_table(self.sv_data)
-        self.p_sv_button = plot.get_download_button(table_data=self.sv_table_data,
-                                                         label='Download SVs',
-                                                         filename='sv_data.csv')
-        self.p_sv_table = plot.make_table(self.sv_table_data, column_widths=[40,40,8,100,100])
+        if self.library == 'WGS':
+            self.sv_table_data = prep.clean_sv_table(self.sv_data)
+            self.p_sv_button = plot.get_download_button(table_data=self.sv_table_data,
+                                                             label='Download SVs',
+                                                             filename='sv_data.csv')
+            self.p_sv_table = plot.make_table(self.sv_table_data, column_widths=[40,40,8,100,100])
         #  ==============================
         #  add CNV tables
         #  ==============================
