@@ -40,7 +40,7 @@ class Md(object):
                  header='NYGC Annotated Somatic Variant Report',
                  default='show',
                  section_header='Overview',
-                 section_content='''CancerGeneCensus (CGC):  indicates a variant is on a tier 1 gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions)
+                 section_content='''<i>CancerGeneCensus (CGC)</i>:  indicates a variant is on a tier 1 gene listed in the CancerGeneCensus. Variant may be anywhere in the gene (e.g. coding or intronic regions)
                      ''',
                  figures = None,
                  plotly=False,
@@ -507,10 +507,10 @@ def make_files(results, appendix=False):
         #  =======================
 
         if results.library == 'WGS':
-            section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n<i>High confidence</i>\n: \n\n* SNVS/Indels: <i>All somatic</i> calls that were called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs: <i>All somatic</i> calls called by two or more callers, or called by Manta or Lumpy with either additional support from nearby CNV changepoint or split-read support from SplazerS\n\nCancerGeneCensus (CGC)\n: indicates a variant is <i>High confidence</i> and is on a gene listed in the CancerGeneCensus. Must also be Tier 1 and a variant with High or Moderate impact. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded. \n\n* NOTE: Report excludes variants <500bp for SVs\n\n'
+            section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n<i>High confidence</i>\n: \n\n* SNVS/Indels: <i>All somatic</i> calls that were called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs: <i>All somatic</i> called by two or more callers, or called by one caller with either additional support from nearby CNV changepoints or split-read support from SplazerS\n\n<i>CancerGeneCensus (CGC)</i>\n: indicates a variant is <i>High confidence</i> and is on a gene listed in the CancerGeneCensus. Must also be Tier 1 and a variant with High or Moderate impact. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded.\n\n \* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller\n\n'
 
         else:
-            section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n<i>Low confidence</i>\n: <i>All somatic</i> calls that were only called by one caller\n\n<i>High confidence</i>\n: <i>All somatic</i> calls that were called by two or more callers\n\nCancerGeneCensus (CGC)\n: <i>High confidence</i> variants that overlap genes listed in the Tier 1 Cancer Gene Census list from COSMIC. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded\n\n'
+            section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n<i>Low confidence</i>\n: <i>All somatic</i> calls that were only called by one caller\n\n<i>High confidence</i>\n: <i>All somatic</i> calls that were called by two or more callers\n\n<i>CancerGeneCensus (CGC)</i>\n: <i>High confidence</i> variants that overlap genes listed in the Tier 1 Cancer Gene Census list from COSMIC. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded\n\n'
         md_content.update_doc(section_header='Key terms',
                               section_content=section_content,
                               figures=None)
@@ -554,7 +554,14 @@ def make_files(results, appendix=False):
             #  =======================
             #  Circos diagram
             #  =======================
-            section_content = '''Large and small variants by position\n\nSV\n: Plot shows all <i>High confidence</i> SV calls\n\nCNV\n: Amplification is with a log2 FC greater than 0.2. A deletion is any call with a log2 FC less than -0.235. Amplifications and deletions that are > 4 and < -4 are plotted on the top or bottom of the y-axis\n\nBAFs\n: B-Allele Frequency (BAF) from germline variants. Includes High or Moderate impact heterozygous SNVs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G and gnomAD were excluded\n\nVAFs\n: Variant allele frequency (VAF) for <i>High confidence</i> SNVs and CGC calls\n\nDistance between SNVs\n: Distance to previous variant. Plot shows all <i>High confidence</i> SNV calls\n\n'''
+            section_content = '''Circos plot from inner to outer.\n\n
+                * Translocations breakpoint postions\n\n
+                * Karyotype\n: cytogenic bands\n\n
+                * Deletion breakpoints\n\n
+                * Amplification breakpoints\n\n
+                * SNP and small INDEL positions\n\n
+                * Deletion detected as copy number variants\n\n
+                * Amplification detected as copy number variants\n\n'''
             md_content.update_doc(section_header='Circos plot',
                                   section_content=section_content,
                                   figures=[(results.circos_script, results.circos_div)],
