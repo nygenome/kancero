@@ -70,6 +70,7 @@ class Colors(object):
         self.mutation = '#458B00' # mint #39FF14 # (neon)
         self.germline = '#0080ff'
         self.overall = '#0080ff' # bright blue
+        self.circos_bg = '#DCDCDC' # grey
         self.high_impact_mutation = '#39FF14' # (neon) https://www.google.com/search?q=hex+colors+palettes&tbm=isch&source=univ&sa=X&ved=2ahUKEwiNp-jrrvrgAhWDY98KHciaBHsQsAR6BAgDEAE&biw=818&bih=753#imgrc=e7Sj--EtDeU1hM:
 #        self.cancer_gene_census = '#00ffff' # teal
 #        self.cancer_gene_census = 'black' # teal
