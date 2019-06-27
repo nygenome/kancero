@@ -26,6 +26,7 @@ if [[ -s ${validator} ]]; then
         -v 'HLA' \
         | grep \
         -v 'SAMPLE=<ID=' \
+        | grep -v "Reference is not a string of bases" \
         | \
         ${validator} \
         --level error )
@@ -40,6 +41,7 @@ if [[ -s ${validator} ]]; then
         -v 'HLA' \
         | grep \
         -v 'SAMPLE=<ID=' \
+        | grep -v "Reference is not a string of bases" \
         | \
         ${validator} \
         --level error )
