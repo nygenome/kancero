@@ -86,19 +86,29 @@ def get_rsID(csq_dicts):
 
 def test_af(af, threshold=0.01):
     '''
-    test that the AF is less than 1%
+    test that the AF is greater than X%
     '''
     if af == '':
-        return True
-    elif float(af) < threshold:
+        return False
+    elif float(af) > threshold:
         return True
     return False
+
+
+def get_af(af):
+    '''
+        return the greatest value recorded for AF.
+    '''
+    if af == '' or '.':
+        return ''
+    afs = af.split('&')
+    return max([float(af) for af in afs])
 
 
 def filter_novel(record, csq_columns, cgc_columns):
     '''
         Filter rows that do not include
-        variants found in dbSNP. Lines are
+        variants found in Gnomad with a AF > 1%. Lines are
         also kept if they have:
             'HIGH' or 'MODERATE' impact and
             in CGC (either tier 1 or 2 is fine)
@@ -106,14 +116,12 @@ def filter_novel(record, csq_columns, cgc_columns):
     csq_dicts = get_csqs(record, csq_columns)
     cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus')
     for i, alt in enumerate(record.alts):
-        dbSNP_RSs = get_rsID(csq_dicts[i])
-        if len(dbSNP_RSs) > 0:
-#            print(dbSNP_RSs)
+#        dbSNP_RSs = get_rsID(csq_dicts[i])
+        GnomadGenomes_AF = get_af(csq_dicts[i]['GnomadGenomes_AF'])
+        GnomadExomes_AF = get_af(csq_dicts[i]['GnomadExomes_AF'])
+        if test_af(GnomadGenomes_AF) or test_af(GnomadExomes_AF):
             return True
         impact = csq_dicts[i]['IMPACT']
-        AF_1000G = csq_dicts[i]['AF_1000G']
-        GnomadGenomes_AF = csq_dicts[i]['GnomadGenomes_AF']
-        GnomadExomes_AF = csq_dicts[i]['GnomadExomes_AF']
         tier = cgc_dicts[i]['Tier']
         if impact in ['HIGH', 'MODERATE'] and \
                 tier in ['1', '2']:
