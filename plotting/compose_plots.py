@@ -62,8 +62,27 @@ class Md(object):
                                 '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-widgets-' + self.bokeh_version + '.min.js"></script>',
                                 '<script type="text/javascript" src="https://cdn.pydata.org/bokeh/release/bokeh-tables-' + self.bokeh_version + '.min.js"></script>',
                                 '<script type="text/javascript" src="https://code.jquery.com/jquery-3.3.1.js"></script>',
-                                '<script type="text/javascript" src="https://cdn.datatables.net/1.10.19/js/jquery.dataTables.min.js"></script>',
-                                '<link rel="stylesheet" href="https://cdn.datatables.net/1.10.19/css/jquery.dataTables.min.css" type="text/css">']
+                                '<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/v/bs/dt-1.10.18/b-1.5.6/b-html5-1.5.6/datatables.min.css"/>',
+                                '<script type="text/javascript" src="https://cdn.datatables.net/v/bs/dt-1.10.18/b-1.5.6/b-html5-1.5.6/datatables.min.js"></script>',
+                                '''<style type="text/css">
+                                    table {
+                                        font-size:11px;
+                                    }
+                                    thead {
+                                        color: white;
+                                        background: dodgerblue;
+                                    }
+                                    #hla_table {
+                                        width: 40%;
+                                    }
+                                    #mantis_table {
+                                        width: 40%;
+                                    }
+                                    #mut_sigs_table {
+                                        width: 40%;
+                                    }
+                                </style>'''
+                               ]
         self.header_includes = new + list(self.header_includes)
 #            self.header += '![NYGC]("/Users/jshelton/Desktop/bokeh_report/draft/NYGC_Logo.png")\n'
         self.report = report
@@ -264,18 +283,20 @@ def make_files(results, appendix=False):
                              toolbar_options={'logo': None})
     else:
         log.info('PLOTTING: BAF het SNV tables') # fixed size
-        high_cgc_baf_table = Plot_bokeh(gridplot([[results.p_high_cgc_baf_table],
-                                                  [results.p_high_cgc_baf_button]],
-                                                 sizing_mode=sizing_mode,
-                                                 toolbar_options={'logo': None}),
-                                        name='high_cgc_baf_table',
-                                        dir=results.out_dir,)
-        mod_cgc_baf_table = Plot_bokeh(gridplot([[results.p_mod_cgc_baf_table],
-                                                 [results.p_mod_cgc_baf_button]],
-                                                sizing_mode=sizing_mode,
-                                                toolbar_options={'logo': None}),
-                                       name='mod_cgc_baf_table',
-                                       dir=results.out_dir)
+        #high_cgc_baf_table = Plot_bokeh(gridplot([[results.p_high_cgc_baf_table],
+        #                                          [results.p_high_cgc_baf_button]],
+        #                                         sizing_mode=sizing_mode,
+        #                                         toolbar_options={'logo': None}),
+        #                                name='high_cgc_baf_table',
+        #                                dir=results.out_dir,)
+        high_cgc_baf_table = results.p_high_cgc_baf_table
+        #mod_cgc_baf_table = Plot_bokeh(gridplot([[results.p_mod_cgc_baf_table],
+        #                                         [results.p_mod_cgc_baf_button]],
+        #                                        sizing_mode=sizing_mode,
+        #                                        toolbar_options={'logo': None}),
+        #                               name='mod_cgc_baf_table',
+        #                               dir=results.out_dir)
+        mod_cgc_baf_table = results.p_mod_cgc_baf_table
         if results.library == 'WGS':
             if results.internal:
                 p = gridplot([[results.link_p_translocation],
@@ -363,51 +384,22 @@ def make_files(results, appendix=False):
                               name='sv_table',
                               dir=results.out_dir)
     log.info('PLOTTING: CNV tables') # fixed size
-    cnv_amp_table = Plot_bokeh(gridplot([[results.p_cnv_amp_button],
-                                         [results.p_cnv_amp_table]],
-                                        sizing_mode=sizing_mode,
-                                        toolbar_options={'logo': None}),
-                               name='cnv_amp_table',
-                               dir=results.out_dir)
-    cnv_del_table = Plot_bokeh(gridplot([[results.p_cnv_del_button],
-                                         [results.p_cnv_del_table]],
-                                        sizing_mode=sizing_mode,
-                                        toolbar_options={'logo': None}),
-                               name='cnv_del_table',
-                               dir=results.out_dir)
+    cnv_amp_table = results.p_cnv_amp_table
+    cnv_del_table = results.p_cnv_del_table
+    
     log.info('PLOTTING: SNV INDEL tables') # fixed size
-    high_cgc_table = Plot_bokeh(gridplot([[results.p_high_cgc_button],
-                                          [results.p_high_cgc_table]],
-                                         sizing_mode=sizing_mode,
-                                         toolbar_options={'logo': None}),
-                               name='high_cgc_table',
-                               dir=results.out_dir)
-    mod_cgc_table = Plot_bokeh(gridplot([[results.p_mod_cgc_button],
-                                         [results.p_mod_cgc_table]],
-                                        sizing_mode=sizing_mode,
-                                        toolbar_options={'logo': None}),
-                               name='mod_cgc_table',
-                               dir=results.out_dir)
+    high_cgc_table = results.p_high_cgc_table
+    mod_cgc_table = results.p_mod_cgc_table
+    
     mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs]],
                                    sizing_mode=sizing_mode,
                                    toolbar_options={'logo': None}),
                               name='mut_profile',
                               dir=results.out_dir)
-    mut_sigs_table = Plot_bokeh(gridplot([[results.mut_sigs_button],
-                                          [results.signatures_table]],
-                                         toolbar_options={'logo': None}),
-                          name='mut_table',
-                          dir=results.out_dir)
-    # fixed width
-    hla_table = Plot_bokeh(gridplot([[results.hla_button],
-                                     [results.hla_table]],
-                                    toolbar_options={'logo': None}),
-                    name='hla_table',
-                    dir=results.out_dir)
-    mantis_table = Plot_bokeh(gridplot([[results.mantis_table]],
-                                       toolbar_options={'logo': None}),
-                               name='mantis_table',
-                               dir=results.out_dir)
+    mut_sigs_table = results.signatures_table
+    hla_table = results.hla_table
+    mantis_table = results.mantis_table
+    
     if results.severe: # fixed size
         severe_table = Plot_bokeh(gridplot([[results.p_severe_table]],
                                            sizing_mode=sizing_mode,

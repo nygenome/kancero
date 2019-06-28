@@ -549,6 +549,52 @@ def bold(string):
 #    return '<b>' + string + '</b>'
     return string
 
+def make_html_table(table_data, name, col_widths, links=False):
+    pd.set_option('display.max_colwidth', -1)
+    class html_table:
+        width_string = ''
+        for i, width in enumerate(col_widths):
+            if links and i == 0:
+                width_string = width_string + '{"width": "'+ width +'''", 
+                     "data": '',
+                     "render": function(data, type, row, meta){
+                        if(type === 'display'){
+                            data = '<a target="_blank" href="https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + data + '">' + data + '</a>';
+                        }
+                        return data;
+                    }
+                },'''
+            elif links and i == 4:
+                 width_string = width_string + '{"width": "'+ width +'''", 
+                     "data": '',
+                     "render": function(data, type, row, meta){
+                        if(type === 'display'){
+                            data = '<a target="_blank" href="https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + data.replace('COSM','') + '">' + data + '</a>';
+                        }
+                        return data;
+                    }
+                },'''
+            else:
+                width_string = width_string + '{"width": "'+ width +'"},'
+        
+        script = '''<script>
+            $(document).ready(function() {
+                $("#''' + name + '''").DataTable({
+                    dom: 'Bfrtip',
+                    "columns": [''' + width_string + '''],
+                    "paging": false,
+                    "searching": false,
+                    "info": false,
+                    "autoWidth": false,
+                    buttons: [
+                        'copy','csv'
+                    ]
+                });
+            } );
+        </script>'''
+        div = table_data.to_html(table_id=name, index=False, classes=['display '])
+    
+    return html_table
 
 def make_table(table_data, column_widths=False, headers=False, link=False,
                width=500, height=False, to_round=False):
