@@ -556,7 +556,6 @@ def make_html_table(table_data, name, col_widths, links=False):
         for i, width in enumerate(col_widths):
             if links and i == 0:
                 width_string = width_string + '{"width": "'+ width +'''", 
-                     "data": '',
                      "render": function(data, type, row, meta){
                         if(type === 'display'){
                             data = '<a target="_blank" href="https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + data + '">' + data + '</a>';
@@ -566,7 +565,6 @@ def make_html_table(table_data, name, col_widths, links=False):
                 },'''
             elif links and i == 4:
                  width_string = width_string + '{"width": "'+ width +'''", 
-                     "data": '',
                      "render": function(data, type, row, meta){
                         if(type === 'display'){
                             data = '<a target="_blank" href="https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + data.replace('COSM','') + '">' + data + '</a>';
