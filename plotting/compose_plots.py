@@ -281,21 +281,6 @@ def make_files(results, appendix=False):
                              sizing_mode=sizing_mode,
                              toolbar_options={'logo': None})
     else:
-        log.info('PLOTTING: BAF het SNV tables') # fixed size
-        #high_cgc_baf_table = Plot_bokeh(gridplot([[results.p_high_cgc_baf_table],
-        #                                          [results.p_high_cgc_baf_button]],
-        #                                         sizing_mode=sizing_mode,
-        #                                         toolbar_options={'logo': None}),
-        #                                name='high_cgc_baf_table',
-        #                                dir=results.out_dir,)
-        high_cgc_baf_table = results.p_high_cgc_baf_table
-        #mod_cgc_baf_table = Plot_bokeh(gridplot([[results.p_mod_cgc_baf_table],
-        #                                         [results.p_mod_cgc_baf_button]],
-        #                                        sizing_mode=sizing_mode,
-        #                                        toolbar_options={'logo': None}),
-        #                               name='mod_cgc_baf_table',
-        #                               dir=results.out_dir)
-        mod_cgc_baf_table = results.p_mod_cgc_baf_table
         if results.library == 'WGS':
             if results.internal:
                 p = gridplot([[results.link_p_translocation],
@@ -374,46 +359,11 @@ def make_files(results, appendix=False):
         all_upset = Plot_bokeh(p=p, name='upset_all',
                               dir=results.out_dir,
                               title='All Upset Plots')
-    if results.library == 'WGS':
-        log.info('PLOTTING: SV tables') # fixed size
-        sv_table = Plot_bokeh(gridplot([[results.p_sv_button],
-                                        [results.p_sv_table]],
-                                       sizing_mode=sizing_mode,
-                                       toolbar_options={'logo': None}),
-                              name='sv_table',
-                              dir=results.out_dir)
-    log.info('PLOTTING: CNV tables') # fixed size
-    cnv_amp_table = results.p_cnv_amp_table
-    cnv_del_table = results.p_cnv_del_table
-    
-    log.info('PLOTTING: SNV INDEL tables') # fixed size
-    high_cgc_table = results.p_high_cgc_table
-    mod_cgc_table = results.p_mod_cgc_table
-    
     mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs]],
                                    sizing_mode=sizing_mode,
                                    toolbar_options={'logo': None}),
                               name='mut_profile',
                               dir=results.out_dir)
-    mut_sigs_table = results.signatures_table
-    hla_table = results.hla_table
-    mantis_table = results.mantis_table
-    if results.kourami_file:
-        kourami_table = results.kourami_table
-    if results.severe: # fixed size
-        severe_table = Plot_bokeh(gridplot([[results.p_severe_table]],
-                                           sizing_mode=sizing_mode,
-                                           toolbar_options={'logo': None}),
-                                  name='severe_table',
-                                  dir=results.out_dir)
-    log.info('PLOTTING: Appendix version tables')
-    #gridplot to add resource table as well
-    version_table = Plot_bokeh(gridplot([[results.tool_version_table,
-                                          results.resource_version_table]],
-                                        sizing_mode=sizing_mode,
-                                        toolbar_options={'logo': None}),
-                                name='version_table',
-                                dir=results.out_dir)
     # BAF
     if not results.tumor_only and results.baf_file:
         if results.internal:
@@ -563,14 +513,16 @@ def make_files(results, appendix=False):
         section_content = '''High impact, <i>High confidence</i>, SNVs/INDELs in Tier 1 Cancer Census Genes. The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html)\n'''
         md_content.update_doc(section_header='High impact SNVs/INDELs',
                                       section_content=section_content,
-                                      figures=[(high_cgc_table.script, high_cgc_table.div)])
+                                      figures=[(results.p_high_cgc_table.script,
+                                                results.p_high_cgc_table.div)])
         #  =======================
         #  Moderate CGC Tables
         #  =======================
         section_content = '''Moderate impact, <i>High confidence</i>, SNVs/INDELs in Tier 1 Cancer Census Genes. Moderate variants are non-disruptive variants that might change protein effectiveness. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html)\n'''
         md_content.update_doc(section_header='Moderate impact SNVs/INDELs',
                                     section_content=section_content,
-                                    figures=[(mod_cgc_table.script, mod_cgc_table.div)])
+                                    figures=[(results.p_mod_cgc_table.script,
+                                              results.p_mod_cgc_table.div)])
         #  =======================
         #  BAF: High CGC Tables
         #  =======================
@@ -578,7 +530,8 @@ def make_files(results, appendix=False):
             section_content = '''High impact germline SNVs/INDELs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G or gnomAD are excluded. Tumor VAF is only reported for heterozygous SNV calls. The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html).\n'''
             md_content.update_doc(section_header='Germline: High impact SNVs/INDELs',
                                           section_content=section_content,
-                                          figures=[(high_cgc_baf_table.script, high_cgc_baf_table.div)])
+                                          figures=[(results.p_high_cgc_baf_table.script,
+                                                    results.p_high_cgc_baf_table.div)])
         #  =======================
         #  BAF: Moderate CGC Tables
         #  =======================
@@ -586,7 +539,8 @@ def make_files(results, appendix=False):
             section_content = '''Moderate impact germline SNVs/INDELs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G or gnomAD are excluded. Tumor VAF is only reported for heterozygous SNV calls. Moderate variants are non-disruptive variants that might change protein effectiveness. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html)\n'''
             md_content.update_doc(section_header='Germline: Moderate impact SNVs/INDELs',
                                         section_content=section_content,
-                                        figures=[(mod_cgc_baf_table.script, mod_cgc_baf_table.div)])
+                                        figures=[(results.p_mod_cgc_baf_table.script,
+                                                  results.p_mod_cgc_baf_table.div)])
         #  =======================
         #  SV CGC Tables
         #  =======================
@@ -594,21 +548,24 @@ def make_files(results, appendix=False):
             section_content = '''SVs with either the left or right disrupted section overlapping at least one Tier 1 CGC\n'''
             md_content.update_doc(section_header='SVs',
                                   section_content=section_content,
-                                  figures=[(sv_table.script, sv_table.div)])
+                                  figures=[(results.p_sv_table.script,
+                                            results.p_sv_table.div)])
         #  =======================
         #  AMP CGC Tables
         #  =======================
         section_content = '''CNV amplifications overlapping at least one Tier 1 CGC\n'''
         md_content.update_doc(section_header='CNV amplifications',
                               section_content=section_content,
-                              figures=[(cnv_amp_table.script, cnv_amp_table.div)])
+                              figures=[(results.p_cnv_amp_table.script,
+                                        results.p_cnv_amp_table.div)])
         #  =======================
         #  DEL CGC Tables
         #  =======================
         section_content = '''CNV amplifications overlapping at least one Tier 1 CGC\n'''
         md_content.update_doc(section_header='CNV deletions',
                             section_content=section_content,
-                            figures=[(cnv_del_table.script, cnv_del_table.div)])
+                            figures=[(results.p_cnv_del_table.script,
+                                      results.p_cnv_del_table.div)])
         #  =======================
         #  Severe Tables
         #  =======================
@@ -617,7 +574,8 @@ def make_files(results, appendix=False):
                 significant in cancer\n'''
             md_content.update_doc(section_header='Relevant annotations table',
                                   section_content=section_content,
-                                  figures=[(severe_table.script, severe_table.div)])
+                                  figures=[(self.p_severe_table.script,
+                                            self.p_severe_table.div)])
         if not results.tumor_only:
             #  =======================
             #  HLA predictions
@@ -625,7 +583,8 @@ def make_files(results, appendix=False):
             section_content = '''HLA class I allele (see [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) prediction from OptiType run on normal samples.\n'''
             md_content.update_doc(section_header='HLA-typing : OptiType',
                                   section_content=section_content,
-                                  figures=[(hla_table.script, hla_table.div)])
+                                  figures=[(results.hla_table.script,
+                                            results.hla_table.div)])
             #  =======================
             #  HLA predictions
             #  =======================
@@ -633,21 +592,25 @@ def make_files(results, appendix=False):
                 section_content = '''HLA class I and HLA class II alleles prediction from Kourami, run on normal samples. Kourami provides the output in ["G" resolution](http://hla.alleles.org/alleles/g_groups.html) whenever "G" grouping information is available\n'''
                 md_content.update_doc(section_header='HLA-typing: Kourami',
                                       section_content=section_content,
-                                      figures=[(kourami_table.script, kourami_table.div)])
+                                      figures=[(results.kourami_table.script,
+                                                results.kourami_table.div)])
         #  =======================
         #  Mantis
         #  =======================
         section_content = '''MSI status derived using Step-Wise Difference metrics from MANTIS\n'''
         md_content.update_doc(section_header='MSI status',
                             section_content=section_content,
-                            figures=[(mantis_table.script, mantis_table.div)])
+                            figures=[(results.mantis_table.script,
+                                      results.mantis_table.div)])
         #  =======================
         #  Mutational Signatures
         #  =======================
         section_content = '''Mutational profile and [COSMIC signatures v2](https://cancer.sanger.ac.uk/cosmic/signatures_v2) for the tumor sample as determined by deconstructSigs\n'''
         md_content.update_doc(section_header='Mutational signatures',
                               section_content=section_content,
-                              figures=[(mut_sigs.script, mut_sigs.div),(mut_sigs_table.script, mut_sigs_table.div)])
+                              figures=[(mut_sigs.script, mut_sigs.div),
+                                       (results.signatures_table.script,
+                                        results.signatures_table.div)])
         #  =======================
         #  Cov by chrom
         #  =======================
