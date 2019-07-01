@@ -377,6 +377,7 @@ def prep_signatures(signatures):
     signatures_data = signatures_data.round(2).transpose()
     signatures_data = signatures_data.reset_index()
     signatures_data['index'] = signatures_data['index'].str.replace('Signature.','')
+    signatures_data.columns = ['Signature','Contribution']
     
     return signatures_data.sort_values(by=signatures_data.columns[1], ascending=False)
 
@@ -467,8 +468,8 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths):
     cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
     # make some lists...
     genes, HGVSps, impacts, variant_effects = ([] for i in range(4))
-    positions, vcf_chroms, gene_links, bafs = ([] for i in range(4))
-    cosmics, cosmic_counts, links, sifts = ([] for i in range(4))
+    positions, vcf_chroms, bafs = ([] for i in range(3))
+    cosmics, cosmic_counts, sifts = ([] for i in range(3))
     fathmm_somatics, fathmm_classs, fathmm_preds, polyphens = ([] for i in range(4))
     normal_vafs, call_types = ([] for i in range(2))
     color_substitutions, substitutions, fathmms = ([] for i in range(3))
@@ -487,14 +488,14 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths):
                 impact = csq_dicts[i]['IMPACT']
                 effect = csq_dicts[i]['Consequence']
                 cosmic = csq_dicts[i]['CosmicCoding']
-                if gene != '':
-                    gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
-                else:
-                    gene_link = 'https://www.genecards.org'
-                if cosmic != '':
-                    link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
-                else:
-                    link = 'https://cancer.sanger.ac.uk/cosmic'
+                #if gene != '':
+                #    gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
+                #else:
+                #    gene_link = 'https://www.genecards.org'
+                #if cosmic != '':
+                #    link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
+                #else:
+                #    link = 'https://cancer.sanger.ac.uk/cosmic'
                 cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
                 baf = get_baf(baf_data, record.chrom, record.pos)
                 polyphen = csq_dicts[i]['PolyPhen']
@@ -515,11 +516,11 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths):
                 variant_effects.append(effect)
                 positions.append(record.pos)
                 vcf_chroms.append(record.chrom)
-                gene_links.append(gene_link)
+                #gene_links.append(gene_link)
                 bafs.append(baf)
                 cosmics.append(cosmic)
                 cosmic_counts.append(cosmic_count)
-                links.append(link)
+                #links.append(link)
                 sifts.append(sift)
                 fathmm_somatics.append(fathmm_somatic)
                 fathmms.append(fathmm)
@@ -536,8 +537,8 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths):
                 'position' : positions,
                 'gene' : genes,
                 'call_type' : call_types,
-                'gene_link' : gene_links,
-                'link' : links,
+                #'gene_link' : gene_links,
+                #'link' : links,
                 'impact' : impacts,
                 'cosmic_count' : cosmic_counts,
                 'cosmic' : cosmics,
@@ -630,7 +631,7 @@ def get_tier(row, field, tier):
             for hit in row.Cancer_census:
                 tier_dict[hit.split('|')[1]].append(hit.split('|')[0])
             if tier in tier_dict:
-                return ';'.join(tier_dict[tier])
+                return ' '.join(tier_dict[tier])
         #return row.Cancer_census # temp return all genes for bith cols while testing
     return ''
 
@@ -1028,8 +1029,8 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
     tiers = []
     polyphens = []
     cosmics = []
-    gene_links = []
-    links = []
+    #gene_links = []
+    #links = []
     cosmic_counts = []
     hallmarks = []
     max_GnomadEx_afs = []
@@ -1081,14 +1082,14 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
             tier = cgc_dicts[i]['Tier']
             polyphen = csq_dicts[i]['PolyPhen']
             cosmic = csq_dicts[i]['CosmicCoding']
-            if gene != '':
-                gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
-            else:
-                gene_link = 'https://www.genecards.org'
-            if cosmic != '':
-                link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
-            else:
-                link = 'https://cancer.sanger.ac.uk/cosmic'
+            #if gene != '':
+            #    gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
+            #else:
+            #    gene_link = 'https://www.genecards.org'
+            #if cosmic != '':
+            #    link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
+            #else:
+            #    link = 'https://cancer.sanger.ac.uk/cosmic'
             cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
             hallmark = cgc_dicts[i]['Hallmark']
             GnomadEx_afs = ['GnomadExomes_AF_AFR', 'GnomadExomes_AF_AMR',
@@ -1139,8 +1140,8 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                 tiers.append(tier)
                 polyphens.append(polyphen)
                 cosmics.append(cosmic)
-                links.append(link)
-                gene_links.append(gene_link)
+                #links.append(link)
+                #gene_links.append(gene_link)
                 cosmic_counts.append(cosmic_count)
                 hallmarks.append(hallmark)
                 impacts.append(impact)
@@ -1197,8 +1198,8 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                         'tier' : tiers,
                         'polyphen' : polyphens,
                         'cosmic' : cosmics,
-                        'link' : links,
-                        'gene_link' : gene_links,
+                        #'link' : links,
+                        #'gene_link' : gene_links,
                         'cosmic_count' : cosmic_counts,
                         'hallmark' : hallmarks,
                         'impact' : impacts,
@@ -1469,8 +1470,6 @@ def clean_cnv_table(cnv_data, kind='Amplification'):
             cnv_data = cnv_data.sort_values(by=['log2_abs'], ascending=[False])
             cnv_data['log2'] = cnv_data.apply(lambda row: round(row.log2, 2), axis=1)
             #temp: only show rows with genes.
-            #cnv_data['genes_tier1'] = cnv_data.apply(lambda row: row.Cancer_census_tier1, axis=1)
-            #cnv_data['genes_tier2'] = cnv_data.apply(lambda row: row.Cancer_census_tier2, axis=1)
             cnv_data['genes_tier1'] = cnv_data.apply(lambda row: row.Cancer_census_tier1, axis=1)
             cnv_data['genes_tier2'] = cnv_data.apply(lambda row: row.Cancer_census_tier2, axis=1)
             cnv_data['size_kb'] = cnv_data.apply(lambda row: round(((row.end - row.start) / 1000), 2), axis=1)
@@ -1549,20 +1548,18 @@ def clean_var_table(data_cgc, impact='HIGH', germ=False):
     if impact == 'HIGH':
         if germ:
             cols = ['gene', 'HGVSp_short', 'coordinates', 'variant_effect',
-                    'cosmic', 'cosmic_count', 'normal_vaf', 'baf', 'link', 'gene_link']
+                    'cosmic', 'cosmic_count', 'normal_vaf', 'baf']
         else:
             cols = ['gene', 'HGVSp_short', 'coordinates', 'variant_effect',
-                    'cosmic', 'cosmic_count', 'vaf', 'link', 'gene_link']
+                    'cosmic', 'cosmic_count', 'vaf']
     else:
         if germ:
             cols = ['gene', 'HGVSp_short', 'coordinates', 'variant_effect',
-                    'cosmic', 'cosmic_count', 'normal_vaf', 'baf', 'link',
-                    'gene_link', 'polyphen', 'fathmm_somatic',
+                    'cosmic', 'cosmic_count', 'normal_vaf', 'polyphen', 'fathmm_somatic',
                     'sift']
         else:
             cols = ['gene', 'HGVSp_short', 'coordinates', 'variant_effect',
-                    'cosmic', 'cosmic_count', 'vaf', 'link',
-                    'gene_link', 'polyphen', 'fathmm_somatic',
+                    'cosmic', 'cosmic_count', 'vaf', 'polyphen', 'fathmm_somatic',
                     'sift']
     if not data_cgc.empty:
         data_cgc['HGVSp_short'] = data_cgc.apply(lambda row : shorten_AA(row.HGVSp, clean=True), axis=1)
@@ -1594,13 +1591,11 @@ def clean_var_table(data_cgc, impact='HIGH', germ=False):
     data_cgc = data_cgc[cols].copy()
     if germ:
         final_names = ['Gene', 'Protein change', 'Coordinates', 'Variant classification',
-                       'CosmicID', 'Cosmic count', 'Normal_VAF', 'Tumor_VAF', 'link',
-                       'gene_link', 'PolyPhen', 'FATHMM SOMATIC',
+                       'CosmicID', 'Cosmic count', 'Normal_VAF', 'Tumor_VAF', 'PolyPhen', 'FATHMM SOMATIC',
                        'SIFT']
     else:
         final_names = ['Gene', 'Protein change', 'Coordinates', 'Variant classification',
-                       'CosmicID', 'Cosmic count', 'VAF', 'link',
-                       'gene_link', 'PolyPhen', 'FATHMM SOMATIC',
+                       'CosmicID', 'Cosmic count', 'VAF', 'PolyPhen', 'FATHMM SOMATIC',
                        'SIFT']
     data_cgc.columns = final_names[0:len(data_cgc.columns)]
     return data_cgc
