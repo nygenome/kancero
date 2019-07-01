@@ -632,7 +632,7 @@ def make_files(results, appendix=False):
             md_content.update_doc(section_header='Relevant annotations table',
                                   section_content=section_content,
                                   figures=[(severe_table.script, severe_table.div)])
-        if results.tumor_only:
+        if not results.tumor_only:
             #  =======================
             #  HLA predictions
             #  =======================
