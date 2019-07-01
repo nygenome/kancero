@@ -849,6 +849,7 @@ def plot_hist(kind, data, internal=True):
         kind_data = data[(data.tool == kind)].copy()
     else:
         kind_data = data[(data.call_type == kind)].copy()
+    kind_data = kind_data[kind_data.vaf.notnull()].copy()
     # make density dataframe
     hist, edges = np.histogram(kind_data.vaf, density=True, bins=100)
     return hist, edges, kind_data.vaf
@@ -1966,7 +1967,7 @@ def arrange_upset(upset_data, side_data, title,
                        dots=dots)
     top = plot_uptop(upset_data,
                      dots=dots, color=color)
-    left_top = title_plot(title)
+    left_top = title_plot(title, side, top)
     p = gridplot([[left_top, top, table_top],
                   [side, dots, table_bottom]],
                  sizing_mode=sizing_mode,
@@ -1983,7 +1984,7 @@ def plot_uptop(upset_data, dots,
     p = figure(x_range=dots.x_range,
                tools=[],
                plot_height=300,
-               plot_width=400)
+               plot_width=300)
     if 'counts_pass_filter' in upset_data.columns:
         upset_data['callQ'] = 'High confidence'
         upset_data['hover_counts'] = upset_data['counts_high_confidence']-upset_data['counts_bottom']
@@ -2042,16 +2043,16 @@ def plot_uptop(upset_data, dots,
     return p
 
 
-def title_plot(title):
+def title_plot(title, side_plot, top_plot):
     '''
         Create a blank plot to hold the bokeh title.
     '''
-    p = figure(x_range=(0, 1),
-               y_range=(0, 1),
+    p = figure(x_range=side_plot.x_range,
+               y_range=top_plot.y_range,
                plot_width=300,
                tools=[],
                title=title,
-               plot_height=400)
+               plot_height=300)
     p.yaxis.visible = False
     p.xaxis.visible = False
     p.toolbar.logo = None
@@ -2068,7 +2069,7 @@ def plot_upside(side_data, dots,
     source = ColumnDataSource(side_data)
     p = figure(y_range=dots.y_range,
                tools=[],
-               plot_width=400,
+               plot_width=300,
                plot_height=200)
     p.hbar(y='tool', height=0.5, source=source, left='counts',
            alpha=1, right='counts_bottom', color='#464E51')
@@ -2191,7 +2192,7 @@ def plot_dot(upset_data, side_data, color='red', library='WGS'):
             xs.append(','.join(named_callers))
     p = figure(y_range=sort_side_data.tool,
                x_range=upset_data.caller_description,
-               plot_width=400,
+               plot_width=300,
                plot_height=200,
                tools=[],
                toolbar_location=None)
