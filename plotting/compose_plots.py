@@ -52,8 +52,7 @@ class Md(object):
 #        self.header.append('<title>NYGC Report ' + '</title>')
         self.bokeh_version = bokeh.__version__
         # '<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.1/css/bootstrap.min.css">',
-        new = ['<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>',
-               '<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.1/css/bootstrap.min.css">']
+        new = ['<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>']
         self.header_includes = ['<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-' + self.bokeh_version + '.min.css" type="text/css" />',
                                 '<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-widgets-' + self.bokeh_version + '.min.css" type="text/css" />',
                                 '<link rel="stylesheet" href="https://cdn.pydata.org/bokeh/release/bokeh-tables-' + self.bokeh_version + '.min.css" type="text/css">',
