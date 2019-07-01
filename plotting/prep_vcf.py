@@ -316,7 +316,7 @@ class Prep(object):
         self.p_cnv_del_table  = plot.make_html_table(self.cnv_data_del, 
                                          name='cnv_del_table',
                                          col_widths=['13%','5%','3%','35%','35%','10%'])
-        self.tool_version_table = plot.make_html_table(self.tool_versions, width=300, height=375)
+#        self.tool_version_table = plot.make_table(self.tool_versions, width=300, height=375)
         self.resource_version_table = plot.make_html_table(self.resource_versions, width=300, height=375)
         self.resource_version_button = plot.get_download_button(table_data=self.resource_versions,
                                                          label='Download tool and reference versions',
@@ -343,11 +343,15 @@ class Prep(object):
         shared = [index for index in self.severe_data.index if index in self.mod_cgc_data.index]
         self.severe_data = self.severe_data.drop(shared).copy()
         if self.severe:
-                self.p_severe_table = plot.make_html_table(self.severe_data)
+                self.p_severe_table = plot.make_html_table(self.severe_data,
+                                                           name='severe_table',
+                                                           col_widths=['10%','10%','10%','15%','10%','5%','5%','10%','10%','10%'])
         # HLA
         if self.kourami_file:
             self.kourami_data_table = prep.prep_kourami(self.kourami_file)
-            self.kourami_table  = plot.make_html_table(self.kourami_data_table, width=800)
+            self.kourami_table  = plot.make_html_table(self.kourami_data_table,
+                                                       name='kourami_table',
+                                                       col_widths=['16%','14%','14%','14%','14%','14%','14%'])
             self.kourami_button = plot.get_download_button(table_data=self.kourami_data_table,
                                                            label='Download Kourami HLA allele calls',
                                                            filename='hla_kourami.csv',
