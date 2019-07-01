@@ -309,14 +309,38 @@ def get_x_cn(filename, chroms):
 
 def prep_hla(hla_file):
     '''
-        Pre tables for mutSig plot
-        '''
+        Pre tables for Optytype
+    '''
     hla_data = pd.read_csv(hla_file, sep='\t')
     As = hla_data[['A1', 'A2']].values.tolist()[0]
     Bs = hla_data[['B1', 'B2']].values.tolist()[0]
     Cs = hla_data[['C1', 'C2']].values.tolist()[0]
     hla_data_table = pd.DataFrame({'HLA-A': As, 'HLA-B': Bs, 'HLA-C': Cs})
     return hla_data_table
+
+
+def prep_kourami(kourami_file):
+    '''
+        Get Alleles for kourami table
+    '''
+    data = pd.read_csv(kourami_file,
+                       delim_whitespace=True, header=None,
+                       names=['allele', 'num_BasesMatched', 'identity',
+                              'assembled_allele_length', 'matched_allele_length',
+                              'bottleneck_weights_1', 'bottleneck_weights_2',
+                              'bottleneck_weights_3'])
+    As = ['I'] + data.allele[0:2].tolist()
+    Bs = ['I'] + data.allele[2:4].tolist()
+    Cs = ['I'] + data.allele[4:6].tolist()
+    dqas = ['II'] + data.allele[6:8].tolist()
+    dqbs = ['II'] + data.allele[8:10].tolist()
+    drbs = ['II'] + data.allele[10:12].tolist()
+    kourami_data_table = pd.DataFrame({'HLA-A': As, 'HLA-B': Bs, 'HLA-C': Cs,
+                                  'DQA1' : dqas, 'DQB1' : dqbs, 'DRB1' : drbs,
+                                  '' : ['MHC class', 'Allele1', 'Allele2']},
+                                  columns=['', 'HLA-A', 'HLA-B', 'HLA-C',
+                                           'DQA1', 'DQB1', 'DRB1'])
+    return kourami_data_table
 
 #  =======================
 #  Mantis table data

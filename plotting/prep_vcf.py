@@ -71,6 +71,9 @@ class Prep(object):
         self.signatures = info['signatures'][0]
         self.diff_txt = info['diff_txt'][0]
         self.hla_file = info['hla_file'][0]
+        self.kourami_file = info['kourami_file'][0]
+        if self.kourami_file == 'NA':
+            self.kourami_file = False
         self.mantis = info['mantis'][0]
         if not self.tumor_only:
             self.baf_file = info['baf_file'][0]
@@ -119,8 +122,6 @@ class Prep(object):
         self.tri_nuc, self.reconstructed_data, self.mp_v_reconstructed_mp = prep.prep_sig(self.tri_nuc_file,
                       self.reconstructed,
                       self.diff_txt)
-        log.info('DATA PREP: HLA table')
-
         if not self.tumor_only and self.baf_file:
             log.info('DATA PREP: BAF')
             self.baf_data = prep.read_baf(self.baf_file)
@@ -129,7 +130,8 @@ class Prep(object):
                                                       self.running_lengths)
             self.cgc_baf_data = prep.read_cgc_baf(self.baf_data, self.hc_vcf,
                                                   self.chroms, self.running_lengths)
-
+        else:
+            self.baf_file = False
         if self.library == 'WGS':
             log.info('DATA PREP: SV')
             self.fusions_found = prep.get_fusions(self.sv_bedpe_high,
@@ -345,11 +347,18 @@ class Prep(object):
         if self.severe:
                 self.p_severe_table = plot.make_table(self.severe_data)
         # HLA
+        if self.kourami_file:
+            self.kourami_data_table = prep.prep_kourami(self.kourami_file)
+            self.kourami_table  = plot.make_table(self.kourami_data_table, width=800)
+            self.kourami_button = plot.get_download_button(table_data=self.kourami_data_table,
+                                                           label='Download Kourami HLA allele calls',
+                                                           filename='hla_kourami.csv',
+                                                           count=2)
         self.hla_data_table  = prep.prep_hla(self.hla_file)
         self.hla_table  = plot.make_table(self.hla_data_table, width=600)
         self.hla_button = plot.get_download_button(table_data=self.hla_data_table,
-                                                   label='Download HLA allele calls',
-                                                   filename='hla.csv',
+                                                   label='Download Optitype HLA allele calls',
+                                                   filename='hla_optitype.csv',
                                                    count=2)
         # Mantis
         self.mantis_data  = prep.prep_mantis(self.mantis, self.normal)
