@@ -52,7 +52,6 @@ class Prep(object):
         log.info('DATA PREP: genome features')
         self.lengths, self.running_lengths = prep.describe_genome(self.union_annotated_vaf,
                                                                   self.chroms)
-        self.formatted_chroms = [chrom.replace('chr', '') for chrom in self.chroms]
         log.info('DATA PREP: small variants')
         self.data, self.tools_list = prep.get_vaf(self.union_annotated_vaf,
                                                   self.chroms,
@@ -68,6 +67,16 @@ class Prep(object):
         self.data_severe = prep.filter_for_severe(self.high_confidence_data)
         self.data_cgc = prep.filter_for_cgc(self.high_confidence_data)
         self.sv_data_high = prep.read_sv(self.sv_bedpe_high)
+        #  ================
+        #  Add key gap
+        #  ================
+        self.genome_length = self.running_lengths[-1]
+        self.key_gap = self.genome_length * 0.025
+        self.key_gap_on_circ = 2 * np.pi * 0.025
+        self.lengths += [self.key_gap]
+        self.running_lengths += [self.genome_length + self.key_gap]
+        self.chroms += ['Key']
+        self.formatted_chroms = [chrom.replace('chr', '') for chrom in self.chroms]
 
     
     def read_json(self, filename):
@@ -340,7 +349,7 @@ class Prep(object):
                                                     radius=arc_range[0],
                                                     width=0.25,
                                                     clockwise=self.clockwise)
-#        self.ideograms += self.ideo.plot_key()
+        self.ideograms += self.ideo.plot_key()
         self.ideograms += self.ideo.plot_chroms()
 
         log.info('adding Karyotype bands to chrom ideogram...')

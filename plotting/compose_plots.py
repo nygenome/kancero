@@ -560,13 +560,14 @@ def make_files(results, appendix=False):
             #  Circos diagram
             #  =======================
             section_content = '''Circos plot from inner to outer.\n
-* Translocations breakpoint postions\n
-* Karyotype\n: cytogenic bands\n
-* Deletion breakpoints\n
-* Amplification breakpoints\n
-* SNP and small INDEL positions\n
-* Deletion detected as copy number variants\n
-* Amplification detected as copy number variants\n'''
+* <b>A:</b> Translocations breakpoint postions\n
+* <b>B:</b> Karyotype cytogenic bands\n
+* <b>C:</b> Inversion breakpoints\n
+* <b>D:</b> Deletion breakpoints\n
+* <b>E:</b> Amplification breakpoints\n
+* <b>F:</b> SNP and small INDEL positions (y-axis indicates VAF)\n
+* <b>G:</b> Deletion detected as copy number variants (y-axis indicates log2)\n
+* <b>H:</b> Amplification detected as copy number variants (y-axis indicates log2)\n'''
             md_content.update_doc(section_header='Circos plot',
                                   section_content=section_content,
                                   figures=[(results.circos_script, results.circos_div)],
