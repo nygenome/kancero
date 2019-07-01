@@ -310,13 +310,13 @@ class Prep(object):
         self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
         self.p_cnv_amp_table = plot.make_html_table(self.cnv_data_amp, 
                                          name='cnv_amp_table', 
-                                         col_widths=['10%','5%','5%','35%','35%','10%'])
+                                         col_widths=['13%','5%','3%','35%','35%','10%'])
         #self.p_cnv_amp_button = plot.get_download_button(table_data=self.cnv_data_amp,
         #                                                 label='Download amplifications',
         #                                                 filename='cnv_data_amp.csv')
         self.p_cnv_del_table  = plot.make_html_table(self.cnv_data_del, 
                                          name='cnv_del_table',
-                                         col_widths=['10%','5%','5%','35%','35%','10%'])
+                                         col_widths=['13%','5%','3%','35%','35%','10%'])
         #self.p_cnv_del_button = plot.get_download_button(table_data=self.cnv_data_amp,
         #                                                 label='Download deletions',
         #                                                 filename='cnv_data_del.csv')
