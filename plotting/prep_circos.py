@@ -368,7 +368,7 @@ class Prep(object):
                                                           self.layout,
                                                           self.ideo.genome_length,
                                                           width=0.25,
-                                                          #                                width=0.025,
+                                                          karyotype=True,
                                                           arc_start=self.ideo.chrom_range[0],
                                                           arc_end=self.ideo.chrom_range[1],
                                                           hover=False,

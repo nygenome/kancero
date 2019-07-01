@@ -343,7 +343,7 @@ class Ideo_values(object):
         position = self.running_lengths[-1] - ((self.running_lengths[-1] - self.running_lengths[-2]) / 2.0)
         xs = []
         ys = []
-        ring_ranges = [ring_range[0] + 0.06 for ring_range in ring_ranges]
+        ring_ranges = [ring_range[0] + 0.08 for ring_range in ring_ranges]
         for radius in ring_ranges:
             z = map_loci(position, radius, self.genome_length, clockwise=self.clockwise)
             xs.append(z.real)
@@ -694,6 +694,7 @@ def make_ring(ideo_intervals, genome_colors,
               arc_start=1.0,
               arc_end=1.1,
               hover=True,
+              karyotype=False,
               clockwise=False):
     '''
     text = chroms[k]+'<br>'+'{}'.format(genome_colors[chroms[k]]),
@@ -703,17 +704,14 @@ def make_ring(ideo_intervals, genome_colors,
     ideograms=[]
     last = len(ideo_intervals)
     for k in range(len(ideo_intervals)):
-        if not chroms and k == (last - 1):
-            color = '#FFFFFF'
-        elif chroms:
+        if chroms:
             color = genome_colors[chroms[k]]
         else:
             color = genome_colors[k]
         if opacity:
-            if chroms:
-                color = alpha(color, opacity)
-            else:
-                color = alpha(color, opacity)
+            color = alpha(color, opacity)
+        if not karyotype and k == (last - 1):
+            color = '#FFFFFF'
         z = make_ideogram_arc(arc_end, ideo_intervals[k])
         zi = make_ideogram_arc(arc_start, ideo_intervals[k])
         m = len(z)
