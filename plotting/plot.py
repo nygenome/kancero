@@ -1966,12 +1966,11 @@ def arrange_upset(upset_data, side_data, title,
                        dots=dots)
     top = plot_uptop(upset_data,
                      dots=dots, color=color)
-#    legend = make_upset_legend(title, plot_colors=Colors())
-    p = gridplot([[None, top, table_top],
+    left_top = title_plot(title)
+    p = gridplot([[left_top, top, table_top],
                   [side, dots, table_bottom]],
                  sizing_mode=sizing_mode,
                  toolbar_options={'logo': None})
-#                 plot_width=300, plot_height=250)
     return p
 
 
@@ -2040,6 +2039,26 @@ def plot_uptop(upset_data, dots,
     p.toolbar.logo = None
     p.toolbar_location = None
     p.toolbar.logo = None
+    return p
+
+
+def title_plot(title):
+    '''
+        Create a blank plot to hold the bokeh title.
+    '''
+    p = figure(x_range=(0, 1),
+               y_range=(0, 1),
+               plot_width=300,
+               tools=[],
+               title=title,
+               plot_height=400)
+    p.yaxis.visible = False
+    p.xaxis.visible = False
+    p.toolbar.logo = None
+    p.toolbar_location = None
+    p.xgrid.grid_line_color = None
+    p.ygrid.grid_line_color = None
+    p.outline_line_color = None
     return p
 
 
