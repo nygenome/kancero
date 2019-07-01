@@ -359,7 +359,7 @@ class Ideo_values(object):
                                         mode='text',
                                         legendgroup='CHROMS',
                                         text=keys,
-                                        name=[key_names[i]],
+                                        name=key_names[i],
                                         hoverinfo='name',
                                         textposition='bottom center'
                                         ))
