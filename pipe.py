@@ -1174,6 +1174,8 @@ class Project(object):
             directories for the input filename. Takes the first match.
             If fast is True only the first quick searches will be run.
         '''
+        pattern = '(/Somatic_analysis/+?[^/]+/+?)([^/]+)(/+?)'
+        caller_pat = re.compile(pattern)
         if self.testing:
             return 'fake_path.txt'
         if isinstance(file, basestring):
@@ -1182,11 +1184,13 @@ class Project(object):
         basename = os.path.basename(file[0])
         # ER output
         likely_paths = glob.glob(os.path.dirname(file[0]).replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio') + '/' + basename)
+        likely_paths +=  glob.glob(caller_pat.sub(r"\1\2*\3", file[0])) # try allowing version number after tool directory
         # compbio output
         likely_paths += glob.glob(file[0])
         # delivery locations
             # delivery ER
-        delivery_paths = [glob.glob(re.sub(self.project, alt_project, file[0]).replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio')) for alt_project in self.alternate_project_dirs]
+        delivery_paths = [glob.glob(re.sub(self.project, alt_project, file[0]).replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio'))
+                          for alt_project in self.alternate_project_dirs]
         delivery_paths = list(itertools.chain.from_iterable(delivery_paths))
         likely_paths += delivery_paths
             # delivery compbio
