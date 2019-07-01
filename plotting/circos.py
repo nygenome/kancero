@@ -333,6 +333,8 @@ class Ideo_values(object):
         '''
             plot alphabet chracters for key.
         '''
+        key_names = ['Translocations', 'Karyotype band', 'Inversions', 'Deletions',
+                     'Amplifications', 'SNP/INDELs', 'CNV Deletions', 'CNV Amplifications']
         ideograms = []
         string.ascii_uppercase
         ring_ranges = [[self.chrom_range[0] - 0.1], self.chrom_range,
@@ -350,14 +352,17 @@ class Ideo_values(object):
             ys.append(z.imag)
         position = self.running_lengths[-1] - ((self.running_lengths[-1] - self.running_lengths[-2]) / 2.0)
         pos = loc_on_unit_circle(position, self.genome_length, clockwise=self.clockwise)
-        ideograms.append(go.Scatter(
-                                   x=xs,
-                                   y=ys,
-                                   mode='text',
-                                   legendgroup='CHROMS',
-                                   text=keys,
-                                   textposition='bottom center'
-                                   ))
+        for i, radius in enumerate(ring_ranges):
+            ideograms.append(go.Scatter(
+                                        x=[xs[i]],
+                                        y=[ys[i]],
+                                        mode='text',
+                                        legendgroup='CHROMS',
+                                        text=keys,
+                                        name=[key_names[i]],
+                                        hoverinfo='name',
+                                        textposition='bottom center'
+                                        ))
         return ideograms
     
     
