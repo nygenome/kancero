@@ -228,7 +228,7 @@ def make_files(results, appendix=False):
     if results.tumor_only or not results.baf_file:
         if results.library == 'WGS':
             if results.internal:
-                p = layout([[results.link_p_translocation],
+                p = gridplot([[results.link_p_translocation],
                             [results.link_p_head_to_head],
                             [results.link_p_tandem_dup],
                             [results.link_p_deletion],
@@ -405,11 +405,12 @@ def make_files(results, appendix=False):
                     name='hla_table',
                     dir=results.out_dir)
     # fixed width
-    kourami_table = Plot_bokeh(gridplot([[results.kourami_button],
-                                     [results.kourami_table]],
-                                    toolbar_options={'logo': None}),
-                           name='kourami_table',
-                           dir=results.out_dir)
+    if results.kourami_file:
+        kourami_table = Plot_bokeh(gridplot([[results.kourami_button],
+                                         [results.kourami_table]],
+                                        toolbar_options={'logo': None}),
+                               name='kourami_table',
+                               dir=results.out_dir)
     mantis_table = Plot_bokeh(gridplot([[results.mantis_table]],
                                        toolbar_options={'logo': None}),
                                name='mantis_table',
@@ -642,10 +643,11 @@ def make_files(results, appendix=False):
             #  =======================
             #  HLA predictions
             #  =======================
-            section_content = '''HLA class I and HLA class II alleles prediction from Kourami, run on normal samples. Kourami provides the output in ["G" resolution](http://hla.alleles.org/alleles/g_groups.html) whenever "G" grouping information is available\n'''
-            md_content.update_doc(section_header='HLA-typing: Kourami',
-                                  section_content=section_content,
-                                  figures=[(kourami_table.script, kourami_table.div)])
+            if results.kourami_file:
+                section_content = '''HLA class I and HLA class II alleles prediction from Kourami, run on normal samples. Kourami provides the output in ["G" resolution](http://hla.alleles.org/alleles/g_groups.html) whenever "G" grouping information is available\n'''
+                md_content.update_doc(section_header='HLA-typing: Kourami',
+                                      section_content=section_content,
+                                      figures=[(kourami_table.script, kourami_table.div)])
         #  =======================
         #  Mantis
         #  =======================
