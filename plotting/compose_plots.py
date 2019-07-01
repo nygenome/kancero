@@ -404,6 +404,12 @@ def make_files(results, appendix=False):
                                     toolbar_options={'logo': None}),
                     name='hla_table',
                     dir=results.out_dir)
+    # fixed width
+    kourami_table = Plot_bokeh(gridplot([[results.kourami_button],
+                                     [results.kourami_table]],
+                                    toolbar_options={'logo': None}),
+                           name='kourami_table',
+                           dir=results.out_dir)
     mantis_table = Plot_bokeh(gridplot([[results.mantis_table]],
                                        toolbar_options={'logo': None}),
                                name='mantis_table',
@@ -518,12 +524,10 @@ def make_files(results, appendix=False):
         #  Section
         #  =======================
         section_content = '''Upset plots showing agreement between callers\n\n'''
-        section_footer =''
         if results.library == 'WGS':
             section_footer = '\n\n* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller\n\n'
         md_content.update_doc(section_header='Caller agreement',
                               section_content=section_content,
-                              section_footer=section_footer,
                               figures=[(all_upset.script, all_upset.div)])
         #  =======================
         #  Section
@@ -554,14 +558,14 @@ def make_files(results, appendix=False):
             #  =======================
             #  Circos diagram
             #  =======================
-            section_content = '''Circos plot from inner to outer.\n\n
-                * Translocations breakpoint postions\n\n
-                * Karyotype\n: cytogenic bands\n\n
-                * Deletion breakpoints\n\n
-                * Amplification breakpoints\n\n
-                * SNP and small INDEL positions\n\n
-                * Deletion detected as copy number variants\n\n
-                * Amplification detected as copy number variants\n\n'''
+            section_content = '''Circos plot from inner to outer.\n
+* Translocations breakpoint postions\n
+* Karyotype\n: cytogenic bands\n
+* Deletion breakpoints\n
+* Amplification breakpoints\n
+* SNP and small INDEL positions\n
+* Deletion detected as copy number variants\n
+* Amplification detected as copy number variants\n'''
             md_content.update_doc(section_header='Circos plot',
                                   section_content=section_content,
                                   figures=[(results.circos_script, results.circos_div)],
@@ -627,13 +631,21 @@ def make_files(results, appendix=False):
             md_content.update_doc(section_header='Relevant annotations table',
                                   section_content=section_content,
                                   figures=[(severe_table.script, severe_table.div)])
-#        #  =======================
-        #  HLA predictions 
-        #  =======================
-        section_content = '''HLA class I allele (see [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) prediction from OptiType run on normal samples.\n'''
-        md_content.update_doc(section_header='HLA-typing',
-                              section_content=section_content,
-                              figures=[(hla_table.script, hla_table.div)])
+        if results.tumor_only:
+            #  =======================
+            #  HLA predictions
+            #  =======================
+            section_content = '''HLA class I allele (see [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) prediction from OptiType run on normal samples.\n'''
+            md_content.update_doc(section_header='HLA-typing : OptiType',
+                                  section_content=section_content,
+                                  figures=[(hla_table.script, hla_table.div)])
+            #  =======================
+            #  HLA predictions
+            #  =======================
+            section_content = '''HLA class I and HLA class II alleles prediction from Kourami, run on normal samples. Kourami provides the output in ["G" resolution](http://hla.alleles.org/alleles/g_groups.html) whenever "G" grouping information is available\n'''
+            md_content.update_doc(section_header='HLA-typing: Kourami',
+                                  section_content=section_content,
+                                  figures=[(kourami_table.script, kourami_table.div)])
         #  =======================
         #  Mantis
         #  =======================
