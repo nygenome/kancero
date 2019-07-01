@@ -174,12 +174,11 @@ def make_manifest(info, pair_name):
     tool = 'deconstructsig'
     deconstructsig_version = info.get_software_version('deconstructsig',
                                                        json_templates_file='config/Post_process.json')
-    if info.port:
+    if info.port or info.resolve:
         tool_v = 'deconstructsig'
     else:
         tool_v = 'deconstructsig_' + deconstructsig_version
     # Switch this section to handle non-prexisting deconstructsig
-    tool_dir = info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v + '/' # from output dir work backwards
     tool_dir = info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v + '/'
     if info.resolve_decon:
         signatures = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt', info, fast=False, override_resolve=True)
@@ -195,12 +194,11 @@ def make_manifest(info, pair_name):
     report_info['reconstructed'] = [reconstructed]
     report_info['diff_txt'] = [diff_txt]
     report_info['signatures'] = [signatures]
-
     # Mantis
     tool = 'mantis'
     mantis_version = info.get_software_version('mantis_wgs',
                                                json_templates_file='config/PipelineSNV_beta.json')
-    if info.port:
+    if info.port or info.resolve:
         tool_v = 'mantis'
     else:
         tool_v = 'mantis_' + mantis_version
@@ -210,44 +208,37 @@ def make_manifest(info, pair_name):
         library = 'WXS'
     mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '.txt.status'
     mantis_file = resolve(mantis_file, info)
-    # try without tool version (for mixed ER and kancero output)
+    # try old output name
     if mantis_file == 'NA':
-        tool_v = 'mantis'
-        mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '.txt.status'
-        old_resolve = info.resolve
-        info.resolve = True
+        mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '-targeted.txt.status'
         mantis_file = resolve(mantis_file, info)
-        if mantis_file == 'NA': # original benchmarking name
-            tool_v = 'mantis_' + mantis_version
-            mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '-targeted.txt.status'
-            old_resolve = info.resolve
-            info.resolve = True
-            mantis_file = resolve(mantis_file, info)
-        info.resolve = old_resolve
     report_info['mantis'] = [mantis_file]
     tool = 'optitype'
     optitype_version = info.get_software_version('optitype',
                                                  json_templates_file='config/PipelineSNV_beta.json')
-    if info.port:
+    if info.port or info.resolve:
         tool_v = 'optitype'
     else:
         tool_v = 'optitype_' + optitype_version
     hla_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
     hla_file = resolve(hla_file, info)
-    # try without tool version (for mixed ER and kancero output)
-    if hla_file == 'NA':
-        tool_v = 'optitype'
-        hla_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
-#        old_resolve = info.resolve
-#        info.resolve = True
-        hla_file = resolve(hla_file, info, override_resolve=True)
-#        info.resolve = old_resolve
     report_info['hla_file'] = [hla_file]
+    # kourami
+    tool = 'kourami'
+    kourami_version = info.get_software_version('kourami',
+                                                 json_templates_file='config/PipelineSNV_beta.json')
+    if info.port or info.resolve:
+        tool_v = tool
+    else:
+        tool_v = tool + '_' + kourami_version
+    kourami_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + normal + '.result'
+    kourami_file = resolve(kourami_file, info)
+    report_info['kourami_file'] = [kourami_file]
     tool = 'haplotypecaller'
     haplotypecaller_version = info.get_software_version('haplotypecaller')
     haplotypecaller_dir = [info.sample_info[normal].sample_dir_in[0] + '/variants/']
     if normal in ['NA12878']:
-        baf_txt = info.reference_fa[0] # placeholder file for tumor-only projects
+        baf_txt = 'NA' # placeholder file for tumor-only projects
     else:
         tool_v = 'baf'
 #        baf_txt = haplotypecaller_dir[0] + '/' + normal + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt'
