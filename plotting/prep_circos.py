@@ -118,7 +118,7 @@ class Prep(object):
                                                   self.mut_colors,
                                                   self.layout,
                                                   self.ideo.genome_length,
-                                                  opacity=0.2, width=0.25,
+                                                  opacity=0.6, width=0.25,
                                                   arc_start=self.ideo.mut_range[0],
                                                   arc_end=self.ideo.mut_range[1],
                                                   hover=False,
@@ -130,7 +130,7 @@ class Prep(object):
                                                   self.inv_colors,
                                                   self.layout,
                                                   self.ideo.genome_length,
-                                                  opacity=0.2, width=0.25,
+                                                  opacity=0.6, width=0.25,
                                                   arc_start=self.ideo.inv_bp_range[0],
                                                   arc_end=self.ideo.inv_bp_range[1],
                                                   hover=False,
@@ -142,7 +142,7 @@ class Prep(object):
                                                   self.del_colors,
                                                   self.layout,
                                                   self.ideo.genome_length,
-                                                  opacity=0.2, width=0.25,
+                                                  opacity=0.6, width=0.25,
                                                   arc_start=self.ideo.del_bp_range[0],
                                                   arc_end=self.ideo.del_bp_range[1],
                                                   hover=False,
@@ -153,7 +153,7 @@ class Prep(object):
                                                   self.del_colors,
                                                   self.layout,
                                                   self.ideo.genome_length,
-                                                  opacity=0.2, width=0.25,
+                                                  opacity=0.6, width=0.25,
                                                   arc_start=self.ideo.del_range[0],
                                                   arc_end=self.ideo.del_range[1],
                                                   hover=False,
@@ -166,7 +166,7 @@ class Prep(object):
                                                   self.layout,
                                                   self.ideo.genome_length,
                                                   width=0.25,
-                                                  opacity=0.2,
+                                                  opacity=0.6,
                                                   arc_start=self.ideo.amp_range[0],
                                                   arc_end=self.ideo.amp_range[1],
                                                   hover=False,
@@ -178,7 +178,7 @@ class Prep(object):
                                                   self.layout,
                                                   self.ideo.genome_length,
                                                   width=0.25,
-                                                  opacity=0.2,
+                                                  opacity=0.6,
                                                   arc_start=self.ideo.amp_bp_range[0],
                                                   arc_end=self.ideo.amp_bp_range[1],
                                                   hover=False,
@@ -190,7 +190,7 @@ class Prep(object):
         log.info('adding deletions...')
         for row in self.ideo.del_data.iterrows():
             arc_range = circos.pos_to_circos(row[1].plot_copyRatio,
-                                      log2copyRatio_range=[-0.2, -3.0],
+                                      log2copyRatio_range=[-0.235, -3.0],
                                       feat_range=self.ideo.del_range)
             start = row[1].start - (row[1].start * self.ideo.gap_percent)
             start = start + self.ideo.cumulative_pos_dict[row[1].chr]
@@ -313,6 +313,9 @@ class Prep(object):
         log.info('adding variants...')
         for row in self.data_cgc.iterrows():
             if row[1].impact in ['HIGH', 'MODERATE']:
+                arc_range = circos.pos_to_circos(row[1].vaf,
+                                                 log2copyRatio_range=[0, 100],
+                                                 feat_range=self.ideo.mut_range)
                 start = row[1].position - (row[1].position * self.ideo.gap_percent)
                 start = row[1].position + self.ideo.cumulative_pos_dict[row[1].vcf_chrom]
                 annotation = {'type' : row[1].call_type}
@@ -333,7 +336,9 @@ class Prep(object):
                                                     self.ideo.genome_length,
                                                     name,
                                                     plot_colors.mutation,
-                                                    text, radius=self.ideo.mut_range[0] + 0.04, width=0.25,
+                                                    text,
+                                                    radius=arc_range[0],
+                                                    width=0.25,
                                                     clockwise=self.clockwise)
 #        self.ideograms += self.ideo.plot_key()
         self.ideograms += self.ideo.plot_chroms()
