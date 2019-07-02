@@ -276,13 +276,15 @@ class Prep(object):
             high_cgc_baf_data = round_table(self.high_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
             self.p_high_cgc_baf_table = plot.make_html_table(high_cgc_baf_data,
                                                              name='high_cgc_baf_table',
-                                                             col_widths=['10%','10%','10%','20%','20%','10%','10%','10%'],
+                                                             col_widths=['10%','10%','10%','20%',
+                                                                         '20%','10%','10%','10%'],
                                                              links=True)
         #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link','polyphen','fathmm_somatic','sift']
             mod_cgc_baf_data = round_table(self.mod_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
             self.p_mod_cgc_baf_table = plot.make_html_table(mod_cgc_baf_data,
                                                             name='mod_cgc_baf_table',
-                                                            col_widths=['10%','10%','10%','10%','20%','10%','10%','10%','10%'],
+                                                            col_widths=['10%','10%','10%','10%',
+                                                                        '20%','10%','10%','10%','10%'],
                                                             links=True,
                                                             searching=True,
                                                             scroll=True)
@@ -294,7 +296,9 @@ class Prep(object):
             sv_table_data = round_table(self.sv_table_data, to_round=False)
             self.p_sv_table = plot.make_html_table(sv_table_data,
                                                    name='sv_table',
-                                                   col_widths=['25%','25%','10%','20%','20%'])
+                                                   col_widths=['25%','25%','10%','20%','20%'],
+                                                   searching=True,
+                                                   scroll=True)
         #  ==============================
         #  add CNV tables
         #  ==============================
