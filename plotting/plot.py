@@ -2029,7 +2029,7 @@ def rename_lancet(tool, library):
 def arrange_upset(upset_data, side_data, title,
                   color='red', sizing_mode='scale_width',
                   table_top=None, table_bottom=None,
-                  library='WGS'):
+                  library='WGS', internal=False):
     '''
         Make and organize panels in upset plot.
     '''
@@ -2040,7 +2040,8 @@ def arrange_upset(upset_data, side_data, title,
     side = plot_upside(side_data,
                        dots=dots)
     top = plot_uptop(upset_data,
-                     dots=dots, color=color)
+                     dots=dots, color=color,
+                     internal=internal)
     left_top = title_plot(title, side, top)
     p = gridplot([[left_top, top, table_top],
                   [side, dots, table_bottom]],
@@ -2052,7 +2053,7 @@ def arrange_upset(upset_data, side_data, title,
 
 # plot bars
 def plot_uptop(upset_data, dots,
-               color='red'):
+               color='red', internal=False):
     pd.set_option('display.max_columns', None)
     source = ColumnDataSource(upset_data)
     p = figure(x_range=dots.x_range,
@@ -2072,17 +2073,23 @@ def plot_uptop(upset_data, dots,
         low_confidence = p.vbar(x='caller_description', width=0.5, source=source,
               top='counts_all_somatic', bottom='counts_all_somatic_bottom',
               alpha=0.5, color=color)
-        upset_data['callQ'] = 'NYGC rejected'
-        upset_data['hover_counts'] = upset_data['counts_pass_filter']-upset_data['counts_all_somatic']
-        source = ColumnDataSource(upset_data)
-        nygc_rejected = p.vbar(x='caller_description', width=0.5, source=source,
-              top='counts_pass_filter', bottom='counts_all_somatic',
-              alpha=0.20, color=color)
-        legend = Legend(items=[
-                             ('NYGC rejected',   [nygc_rejected]),
-                             ('Low confidence',   [low_confidence]),
-                             ('High confidence',   [high_confidence]),
-                             ], location=(0, 0))
+        if internal:
+            upset_data['callQ'] = 'NYGC rejected'
+            upset_data['hover_counts'] = upset_data['counts_pass_filter']-upset_data['counts_all_somatic']
+            source = ColumnDataSource(upset_data)
+            nygc_rejected = p.vbar(x='caller_description', width=0.5, source=source,
+                  top='counts_pass_filter', bottom='counts_all_somatic',
+                  alpha=0.20, color=color)
+            legend = Legend(items=[
+                                 ('NYGC rejected',   [nygc_rejected]),
+                                 ('Low confidence',   [low_confidence]),
+                                 ('High confidence',   [high_confidence]),
+                                 ], location=(0, 0))
+        else:
+            legend = Legend(items=[
+                                   ('Low confidence',   [low_confidence]),
+                                   ('High confidence',   [high_confidence]),
+                                   ], location=(0, 0))
     else:
         upset_data['callQ'] = 'High confidence'
         upset_data['hover_counts'] = upset_data['counts_high_confidence']-upset_data['counts_high_confidence_bottom']
