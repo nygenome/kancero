@@ -276,14 +276,14 @@ class Prep(object):
             #link = {'CosmicID' : 'link',
             #        'Gene' : 'gene_link'}
             #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link']
-            high_cgc_baf_data = round_table(self.high_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
+            high_cgc_baf_data = plot.round_table(self.high_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
             self.p_high_cgc_baf_table = plot.make_html_table(high_cgc_baf_data,
                                                              name='high_cgc_baf_table',
                                                              col_widths=['10%','10%','10%','20%',
                                                                          '20%','10%','10%','10%'],
                                                              links=True)
         #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link','polyphen','fathmm_somatic','sift']
-            mod_cgc_baf_data = round_table(self.mod_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
+            mod_cgc_baf_data = plot.round_table(self.mod_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
             self.p_mod_cgc_baf_table = plot.make_html_table(mod_cgc_baf_data,
                                                             name='mod_cgc_baf_table',
                                                             col_widths=['10%','10%','10%','10%',
@@ -296,7 +296,7 @@ class Prep(object):
         #  ==============================
         if self.library == 'WGS':
             self.sv_table_data = prep.clean_sv_table(self.sv_data)
-            sv_table_data = round_table(self.sv_table_data, to_round=False)
+            sv_table_data = plot.round_table(self.sv_table_data, to_round=False)
             self.p_sv_table = plot.make_html_table(sv_table_data,
                                                    name='sv_table',
                                                    col_widths=['25%','25%','10%','20%','20%'],
@@ -307,13 +307,13 @@ class Prep(object):
         #  ==============================
         self.cnv_data_amp = prep.clean_cnv_table(self.cnv_data, kind='Amplification')
         self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
-        cnv_data_amp = round_table(self.cnv_data_amp, to_round=False)
+        cnv_data_amp = plot.round_table(self.cnv_data_amp, to_round=False)
         self.p_cnv_amp_table = plot.make_html_table(cnv_data_amp,
                                                     name='cnv_amp_table',
                                                     col_widths=['23%','5%','3%','28%','28%','14%'],
                                                     searching=True,
                                                     scroll=True)
-        cnv_data_del = round_table(self.cnv_data_del, to_round=False)
+        cnv_data_del = plot.round_table(self.cnv_data_del, to_round=False)
         self.p_cnv_del_table  = plot.make_html_table(cnv_data_del,
                                                      name='cnv_del_table',
                                                      col_widths=['23%','5%','3%','28%','28%','14%'],
@@ -330,7 +330,7 @@ class Prep(object):
         #  ==================================
         self.high_cgc_data = prep.clean_var_table(self.data_cgc, impact='HIGH')
         self.mod_cgc_data = prep.clean_var_table(self.data_cgc, impact='MODERATE')
-        high_cgc_data = round_table(self.high_cgc_data, to_round=['VAF'])
+        high_cgc_data = plot.round_table(self.high_cgc_data, to_round=['VAF'])
         self.p_high_cgc_table = plot.make_html_table(high_cgc_data,
                                                      name='high_cgc_table',
                                                      col_widths=['10%','10%','10%','20%','20%','10%','10%'],
@@ -338,7 +338,7 @@ class Prep(object):
                                                      searching=True,
                                                      scroll=True)
     #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link','polyphen','fathmm_somatic','sift']
-        mod_cgc_data = round_table(self.mod_cgc_data, to_round=['VAF'])
+        mod_cgc_data = plot.round_table(self.mod_cgc_data, to_round=['VAF'])
         self.p_mod_cgc_table = plot.make_html_table(mod_cgc_data,
                                                      name='mod_cgc_table',
                                                      col_widths=['10%','10%','10%','15%','10%',
@@ -360,7 +360,7 @@ class Prep(object):
         # HLA
         if self.kourami_file:
             self.kourami_data_table = prep.prep_kourami(self.kourami_file)
-            kourami_data_table = round_table(self.kourami_data_table, to_round=False)
+            kourami_data_table = plot.round_table(self.kourami_data_table, to_round=False)
             self.kourami_table  = plot.make_html_table(kourami_data_table,
                                                        name='kourami_table',
                                                        col_widths=['16%','14%','14%','14%','14%','14%','14%'])
@@ -369,7 +369,7 @@ class Prep(object):
 #                                                           filename='hla_kourami.csv',
 #                                                           count=2)
         self.hla_data_table  = prep.prep_hla(self.hla_file)
-        hla_data_table = round_table(self.hla_data_table, to_round=False)
+        hla_data_table = plot.round_table(self.hla_data_table, to_round=False)
         self.hla_table  = plot.make_html_table(hla_data_table,
                                          name='hla_table',
                                          col_widths=['20%','20%','20%'])
@@ -379,7 +379,7 @@ class Prep(object):
                                                    count=2)
         # Mantis
         self.mantis_data  = prep.prep_mantis(self.mantis, self.normal)
-        mantis_data = round_table(self.mantis_data, to_round=False)
+        mantis_data = plot.round_table(self.mantis_data, to_round=False)
         self.mantis_table  = plot.make_html_table(mantis_data,
                                          name='mantis_table',
                                          col_widths=['33%','33%','33%'])
@@ -411,7 +411,7 @@ class Prep(object):
             Plot mutational signatures.
         '''
         self.signatures_data = prep.prep_signatures(self.signatures)
-        signatures_data = round_table(self.signatures_data, to_round=False)
+        signatures_data = plot.round_table(self.signatures_data, to_round=False)
         self.signatures_table  = plot.make_html_table(signatures_data,
                                          name='mut_sigs_table',
                                          col_widths=['50%','50%'])
