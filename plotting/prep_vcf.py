@@ -277,7 +277,9 @@ class Prep(object):
             self.p_high_cgc_baf_table = plot.make_html_table(self.high_cgc_baf_data,
                                                              name='high_cgc_baf_table',
                                                              col_widths=['10%','10%','10%','20%','20%','10%','10%','10%'],
-                                                             links=True)
+                                                             links=True,
+                                                             searching=True,
+                                                             scroll=True)
             #self.p_high_cgc_baf_button = plot.get_download_button(table_data=self.high_cgc_baf_data,
             #                                                        label='Download high impact germline SNVs/INDELs',
             #                                                        filename='snv_baf_high.csv')
@@ -290,7 +292,9 @@ class Prep(object):
             self.p_mod_cgc_baf_table = plot.make_html_table(self.mod_cgc_baf_data,
                                                             name='mod_cgc_baf_table',
                                                             col_widths=['10%','10%','10%','10%','20%','10%','10%','10%','10%'],
-                                                            links=True)
+                                                            links=True,
+                                                            searching=True,
+                                                            scroll=True)
             #self.p_mod_cgc_baf_button = plot.get_download_button(table_data=self.mod_cgc_baf_data,
             #                                                  label='Download moderate impact germline SNVs/INDELs',
             #                                                  filename='snv_baf_mod.csv')
@@ -310,13 +314,17 @@ class Prep(object):
         self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
         self.p_cnv_amp_table = plot.make_html_table(self.cnv_data_amp, 
                                          name='cnv_amp_table', 
-                                         col_widths=['13%','5%','3%','35%','35%','10%'])
+                                         col_widths=['13%','5%','3%','35%','35%','10%'],
+                                         searching=True,
+                                         scroll=True)
         #self.p_cnv_amp_button = plot.get_download_button(table_data=self.cnv_data_amp,
         #                                                 label='Download amplifications',
         #                                                 filename='cnv_data_amp.csv')
         self.p_cnv_del_table  = plot.make_html_table(self.cnv_data_del, 
                                          name='cnv_del_table',
-                                         col_widths=['13%','5%','3%','35%','35%','10%'])
+                                         col_widths=['13%','5%','3%','35%','35%','10%'],
+                                         searching=True,
+                                         scroll=True)
         #self.p_cnv_del_button = plot.get_download_button(table_data=self.cnv_data_amp,
         #                                                 label='Download deletions',
         #                                                 filename='cnv_data_del.csv')
@@ -343,7 +351,9 @@ class Prep(object):
         self.p_high_cgc_table = plot.make_html_table(self.high_cgc_data,
                                                      name='high_cgc_table',
                                                      col_widths=['10%','10%','10%','20%','20%','10%','10%'],
-                                                     links=True)
+                                                     links=True,
+                                                     searching=True,
+                                                     scroll=True)
     #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link','polyphen','fathmm_somatic','sift']
         #self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data, link=link,
         #                                       column_widths=[80,90,90,120,100,70,0,0,50,100,150,150],
@@ -354,7 +364,9 @@ class Prep(object):
         self.p_mod_cgc_table = plot.make_html_table(self.mod_cgc_data,
                                                      name='mod_cgc_table',
                                                      col_widths=['10%','10%','10%','15%','10%','5%','5%','10%','10%','10%'],
-                                                     links=True)
+                                                     links=True,
+                                                     searching=True,
+                                                     scroll=True)
         # severe
         self.severe_data = prep.clean_var_table(self.data_severe, impact=False)
         shared = [index for index in self.severe_data.index if index in self.high_cgc_data.index]

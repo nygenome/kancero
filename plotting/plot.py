@@ -549,7 +549,7 @@ def bold(string):
 #    return '<b>' + string + '</b>'
     return string
 
-def make_html_table(table_data, name, col_widths, links=False):
+def make_html_table(table_data, name, col_widths, links=False, searching=False, scroll=False):
     pd.set_option('display.max_colwidth', -1)
     class html_table:
         width_string = ''
@@ -575,19 +575,27 @@ def make_html_table(table_data, name, col_widths, links=False):
             else:
                 width_string = width_string + '{"width": "'+ width +'"},'
         
+        if searching:
+            search_bool = 'true'
+        else:
+            search_bool = 'false'
+            
+        if scroll:
+            scroll_string = '"scrollY": "640px", "scrollCollapse": true,'
+        else:
+            scroll_string = ''
+              
+        
         script = '''<script>
             $(document).ready(function() {
                 $("#''' + name + '''").DataTable({
-                    dom: 'Bfrtip',
                     "columns": [''' + width_string + '''],
                     "paging": false,
-                    "searching": false,
+                    "searching":''' + search_bool + ''',
                     "info": false,
                     "autoWidth": false,
-                    "ordering": false,
-                    buttons: [
-                        'copy','csv'
-                    ]
+                    "order": [],
+                    ''' + scroll_string + '''
                 });
             } );
         </script>'''
