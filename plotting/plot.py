@@ -595,6 +595,25 @@ def make_html_table(table_data, name, col_widths, links=False):
     
     return html_table
 
+
+def round_table(table_data, to_round=False):
+    '''
+        Round columns in a data table
+    '''
+    table_data = table_data.reset_index(drop=True)
+    if to_round:
+        for col in to_round:
+            if col in table_data.columns:
+                try:
+                    table_data[col] = table_data.apply(lambda row : round(row[col], 2), axis=1).copy()
+                except ValueError:
+                    if not table_data.empty:
+                        log.error('failed to round column :' + col)
+        else:
+            print(col, table_data.columns)
+    return table_data.copy()
+
+
 def make_table(table_data, column_widths=False, headers=False, link=False,
                width=500, height=False, to_round=False):
     '''
