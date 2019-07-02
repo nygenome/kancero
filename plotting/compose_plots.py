@@ -23,6 +23,45 @@ log.basicConfig(level=log.DEBUG)
 import logging as log
 
 
+class Content(object):
+    '''
+        Store lines and metadata about which lines should be included
+        based on project metadata.
+    '''
+    def __init__(self,
+                 tumor_only,
+                 internal,
+                 library):
+        # set doc top
+        self.library = library
+        if tumor_only:
+            self.type = 'tumor_only' # tumor-only or paired
+        else:
+            self.type = 'paired'
+        if internal:
+            self.audience = 'internal' # tumor-only or paired
+        else:
+            self.audience = 'external'
+    def add_line(self,
+                 content,
+                 libraries=['WGS', 'Exome'],
+                 types=['tumor_only', 'paired'],
+                 audiences=['internal', 'external']):
+        self.libraries = libraries
+        self.types = types
+        self.audiences = audiences
+        self.content = content
+        return self.check_lines()
+    def check_lines(self):
+        '''
+        assemble text from
+        '''
+        if self.library in self.libraries \
+                and self.type in self.types \
+                and self.audience in self.audiences:
+            return self.content
+
+
 class Md(object):
     '''
         Write MD for pandoc and include HTML bokeh plots.
@@ -91,7 +130,6 @@ class Md(object):
             self.report.write(line)
         self.body = []
         self.update_doc(section_header, section_content, figures, header=True)
-    
         
     def update_doc(self, section_header, section_content,
                    figures, section_footer=False, plotly=False,
@@ -414,26 +452,6 @@ def make_files(results, appendix=False):
                       name='cnv',
                       dir=results.out_dir)
     with open(results.out_md, 'w') as report:
-        basic_info = ''.join(['\n\n<b>Tumor :</b> ' + results.tumor +
-                              '\n<b>Normal :</b> ' + results.normal +
-                              '\n\n<b>Project :</b> ' + results.project_name])
-#        basic_info = ''.join(['\n\nSample\n: ' + results.sample_id +
-#                      '\n\nProject\n: ' + results.project_name +
-#                      '\n\nReference\n: ' + results.VEP_version +
-#                      '\n\nLibrary\n: ' + results.library])
-#        basic_info_cont = ''.join(['\n\nPlatform\n: ' + results.platform +
-#                                 '\n\nAnalyst\n: ' + results.analyst +
-#                                 '\n\nPipeline\n: NYGC Somatic Pipeline v' + results.pipeline_version + '\n\n'])
-        logo = '<img src="NY-Genome-Logo.jpg" class="center">' + ('\n' * 4)
-        section_content = ''.join([logo, basic_info])
-
-#                                       \n\nSample\n: ' + results.sample_id +
-#                '\n\nProject\n: ' + results.project_name +
-#                '\n\nReference\n: ' + results.VEP_version +
-#                '\n\nLibrary\n: ' + results.library +
-#                '\n\nPlatform\n: ' + results.platform +
-#                '\n\nAnalyst\n: ' + results.analyst +
-#                '\n\nPipeline\n: NYGC Somatic Pipeline v' + results.pipeline_version + '\n\n'])
         if results.internal:
             header_file = results.header_supplemental_file
         else:
@@ -445,23 +463,71 @@ def make_files(results, appendix=False):
                         section_content=section_content,
                         figures = None)
         #  =======================
-        #  Section (try 1 newline) try this next   ~
+        #  Prep Content
         #  =======================
-
-        if results.library == 'WGS':
-            section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n<i>High confidence</i>\n: \n\n* SNVS/Indels: <i>All somatic</i> calls that were called by two or more tools or called by one caller and validated by Lancet validation calls or Manta SV calls\n\n* SVs: <i>All somatic</i> called by two or more callers, or called by one caller with either additional support from nearby CNV changepoints or split-read support from SplazerS\n\n<i>CancerGeneCensus (CGC)</i>\n: indicates a variant is <i>High confidence</i> and is on a gene listed in the CancerGeneCensus. Must also be Tier 1 and a variant with High or Moderate impact. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded.\n\n \* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller\n\n'
-
-        else:
-            section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n<i>Low confidence</i>\n: <i>All somatic</i> calls that were only called by one caller\n\n<i>High confidence</i>\n: <i>All somatic</i> calls that were called by two or more callers\n\n<i>CancerGeneCensus (CGC)</i>\n: <i>High confidence</i> variants that overlap genes listed in the Tier 1 Cancer Gene Census list from COSMIC. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded\n\n'
+        contents = Content(type=type,
+                           library=results.library,
+                           internal=results.internal)
+        #  =======================
+        #  Section Key terms
+        #  =======================
+        basic_info = ''.join(['\n\n<b>Tumor :</b> ' + results.tumor +
+                              '\n<b>Normal :</b> ' + results.normal +
+                              '\n\n<b>Project :</b> ' + results.project_name])
+        logo = '<img src="NY-Genome-Logo.jpg" class="center">' + ('\n' * 4)
+        section_content = ''.join([logo, basic_info])
+        lines = [contents.add_line(content=section_content,
+                                  libraries=['WGS', 'Exome'],
+                                  types=['tumor_only', 'paired'],
+                                  audiences=['internal', 'external'])]
+        section_content = '\n\n<i>NYGC rejected</i>\n: Variants that were called by at least one caller but rejected in one of the NYGC filtering steps\n\n'
+        lines += [contents.add_line(content=section_content,
+                                  libraries=['WGS', 'Exome'],
+                                    types=['tumor_only', 'paired'],
+                                    audiences=['internal'])]
+        section_content = '<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n'
+        lines += [contents.add_line(content=section_content,
+                                    libraries=['WGS', 'Exome'],
+                                    types=['tumor_only', 'paired'],
+                                    audiences=['internal', 'external'])]
+        section_content = ''.join(['<i>High confidence</i>\n: \n\n* SNVs/Indels: <i>All somatic</i> calls that were either called by two or more callers, or called by one caller and validated by Lancet or Manta SV calls\n\n',
+                                   '* SVs: <i>All somatic</i> called by two or more callers, or called by one caller with either additional support from nearby CNV changepoints or split-read support from SplazerS\n\n']
+        lines += [contents.add_line(content=section_content,
+                                    libraries=['WGS'],
+                                    types=['tumor_only', 'paired'],
+                                    audiences=['internal', 'external'])]
+        section_content = '<i>High confidence</i>\n: <i>All somatic</i> calls that were called by two or more callers\n\n'
+        lines += [contents.add_line(content=section_content,
+                                    libraries=['Exome'],
+                                    types=['tumor_only', 'paired'],
+                                    audiences=['internal', 'external'])]
+        section_content = '<i>CancerGeneCensus (CGC)</i>\n: <i>High confidence</i> variants that overlap genes listed in the Tier 1 Cancer Gene Census list from COSMIC'
+        lines += [contents.add_line(content=section_content,
+                                    libraries=['WGS', 'Exome'],
+                                    types=['tumor_only', 'paired'],
+                                    audiences=['internal', 'external'])]
+        section_content = '. In B-Allele Frequency plots CGC gene variants with AF >= 1% in 1000G or gnomAD are excluded'
+        lines += [contents.add_line(content=section_content,
+                                    libraries=['WGS', 'Exome'],
+                                    types=['paired'],
+                                    audiences=['internal', 'external'])]
+        section_content = '\n\n \* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller\n\n'
+        lines += [contents.add_line(content=section_content,
+                                    libraries=['WGS'],
+                                    types=['tumor_only', 'paired'],
+                                    audiences=['internal', 'external'])]
+        all_section_content = ''.join(lines)
         md_content.update_doc(section_header='Key terms',
-                              section_content=section_content,
+                              section_content=all_section_content,
                               figures=None)
         #  =======================
         #  Section
         #  =======================
-        section_content = '''Upset plots showing agreement between callers\n\n'''
-        if results.library == 'WGS':
-            section_footer = '\n\n* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller\n\n'
+        section_content = 'Upset plots showing agreement between callers\n\n'
+        section_content = contents.add_line(content=section_content,
+                                    libraries=['WGS', 'Exome'],
+                                    types=['tumor_only', 'paired'],
+                                    audiences=['internal', 'external'])
         md_content.update_doc(section_header='Caller agreement',
                               section_content=section_content,
                               figures=[(all_upset.script, all_upset.div)])
@@ -469,6 +535,10 @@ def make_files(results, appendix=False):
         #  Section
         #  =======================
         section_content = 'Variant allele frequency distribution of <i>High confidence</i> SNVs'
+        section_content = contents.add_line(content=section_content,
+                                            libraries=['WGS', 'Exome'],
+                                            types=['tumor_only', 'paired'],
+                                            audiences=['internal', 'external'])
         md_content.update_doc(section_header='VAF distribution',
                               section_content=section_content,
                               figures=[(caller_agreement.script, caller_agreement.div)])
@@ -477,137 +547,228 @@ def make_files(results, appendix=False):
             #  Section
             #  =======================
             section_content = 'Evidence of tumor call in normal sample. Diagram shows all passing SNV calls. Calls in genes listed in the CancerGeneCensus and/or calls classified as severe are shown if they are SNV calls made by the current tool...'
+            section_content = contents.add_line(content=section_content,
+                                                libraries=['WGS', 'Exome'],
+                                                types=['tumor_only', 'paired'],
+                                                audiences=['internal'])
             md_content.update_doc(section_header='Evidence in Normal',
                                   section_content=section_content,
                                   figures=[(evidence_in_normal.script, evidence_in_normal.div)])
         #  =======================
         #  Main linked Section
         #  =======================
-        if results.library == 'WGS':
-            section_content = '''\n\n<b>SV:</b> <i>High confidence</i> SV calls\n\n<b>CNV:</b> Amplification: log2 > 0.2, Deletion: log2 < -0.235\n\n<b>BAF</b>: B-Allele Frequency is the allele frequency of germline, heterozygous SNVs in the tumor sample. Includes High or Moderate impact heterozygous SNVs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G and gnomAD were excluded\n\n<b>VAF:</b> Variant allele frequency of <i>High confidence</i> SNVs\n\n<b>Intermutation distance:</b> Distance between <i>High confidence</i> SNVs\n\n'''
-        else:
-            section_content = '''\n\n<b>CNV:</b> Amplification: log2 > 0.2, Deletion: log2 < -0.235\n\n<b>BAF:</b> B-Allele Frequency is the allele frequency of germline, heterozygous SNVs in the tumor sample\n\n<b>VAF:</b> Variant allele frequency of <i>High confidence</i> SNVs\n\n<b>Intermutation distance:</b> Distance between  <i>High confidence</i> SNVs\n\n'''
+        section_content = '\n\n<b>SV:</b> <i>High confidence</i> SV calls\n\n'
+        lines = [contents.add_line(content=section_content,
+                                            libraries=['WGS'],
+                                            types=['tumor_only', 'paired'],
+                                            audiences=['internal', 'external'])]
+        section_content = '\n\n<b>CNV:</b> Amplification: log2 > 0.2, Deletion: log2 < -0.235\n\n'
+        lines += [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal', 'external'])]
+        section_content = '<b>BAF:</b> B-Allele Frequency is the allele frequency of germline, heterozygous SNVs in the tumor sample\n\n'
+        lines += [contents.add_line(content=section_content,
+                                    libraries=['WGS', 'Exome'],
+                                    types=['paired'],
+                                    audiences=['internal', 'external'])]
+        section_content = ''.join(['<b>VAF:</b> Variant allele frequency of <i>High confidence</i> SNVs\n\n',
+                                   '<b>Intermutation distance:</b> Distance between  <i>High confidence</i> SNVs\n\n'])
+        lines += [contents.add_line(content=section_content,
+                                    libraries=['WGS', 'Exome'],
+                                    types=['tumor_only', 'paired'],
+                                    audiences=['internal', 'external'])]
+        all_section_content = ''.join(lines)
         md_content.update_doc(section_header='Variant Profile',
-                              section_content=section_content,
+                              section_content=all_section_content,
                               figures=[(variants_all_plots.script, variants_all_plots.div)])
         if results.library == 'WGS':
             #  =======================
             #  Circos diagram
             #  =======================
-            section_content = '''Circos plot from inner to outer.\n
-* <b>A:</b> Translocations breakpoint postions\n
-* <b>B:</b> Karyotype cytogenic bands\n
-* <b>C:</b> Inversion breakpoints\n
-* <b>D:</b> Deletion breakpoints\n
-* <b>E:</b> Amplification breakpoints\n
-* <b>F:</b> SNP and small INDEL positions (y-axis indicates VAF)\n
-* <b>G:</b> Deletion detected as copy number variants (y-axis indicates log2)\n
-* <b>H:</b> Amplification detected as copy number variants (y-axis indicates log2)\n'''
+            section_content =
+            lines = ['Circos tracks from inner to outer.\n',
+                     '* <b>A:</b> Inter-chromosomal translocations\n',
+                     '* <b>B:</b> Cytogenetic ideogram\n',
+                     '* <b>C:</b> Inversions\n',
+                     '* <b>D:</b> Deletions\n',
+                     '* <b>E:</b> Amplifications\n',
+                     '* <b>F:</b> Somatic SNVs/INDELs positions (y-axis indicates VAF)\n',
+                     '* <b>G:</b> CNV deletions (y-axis indicates log2)\n',
+                     '* <b>H:</b> CNV amplifications (y-axis indicates log2)\n']
+            all_section_content = ''.join(lines)
+            all_section_content = contents.add_line(content=all_section_content,
+                                        libraries=['WGS', 'Exome'],
+                                        types=['tumor_only', 'paired'],
+                                        audiences=['internal', 'external'])
             md_content.update_doc(section_header='Circos plot',
-                                  section_content=section_content,
+                                  section_content=all_section_content,
                                   figures=[(results.circos_script, results.circos_div)],
                                   plotly=True)
         #  =======================
         #  High CGC Tables
         #  =======================
-        section_content = '''High impact, <i>High confidence</i>, SNVs/INDELs in Tier 1 Cancer Census Genes. The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html)\n'''
+        lines = ['High impact, <i>High confidence</i>, SNVs/INDELs in Tier 1 Cancer Census Genes.',
+               ' The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay.',
+               ' See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html)\n']
+        all_section_content = ''.join(lines)
+        all_section_content = contents.add_line(content=all_section_content,
+                                    libraries=['WGS', 'Exome'],
+                                    types=['tumor_only', 'paired'],
+                                    audiences=['internal', 'external'])
         md_content.update_doc(section_header='High impact SNVs/INDELs',
-                                      section_content=section_content,
+                                      section_content=all_section_content,
                                       figures=[(results.p_high_cgc_table.script,
                                                 results.p_high_cgc_table.div)])
         #  =======================
         #  Moderate CGC Tables
         #  =======================
-        section_content = '''Moderate impact, <i>High confidence</i>, SNVs/INDELs in Tier 1 Cancer Census Genes. Moderate variants are non-disruptive variants that might change protein effectiveness. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html)\n'''
+        lines = ['Moderate impact, <i>High confidence</i>, SNVs/INDELs in Tier 1 Cancer Census Genes. Moderate variants are non-disruptive variants that might change protein effectiveness.',
+                 ' See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html)\n']
+        all_section_content = ''.join(lines)
+        all_section_content = contents.add_line(content=all_section_content,
+                                              libraries=['WGS', 'Exome'],
+                                              types=['tumor_only', 'paired'],
+                                              audiences=['internal', 'external'])
         md_content.update_doc(section_header='Moderate impact SNVs/INDELs',
-                                    section_content=section_content,
+                                    section_content=all_section_content,
                                     figures=[(results.p_mod_cgc_table.script,
                                               results.p_mod_cgc_table.div)])
         #  =======================
         #  BAF: High CGC Tables
         #  =======================
         if results.internal:
-            section_content = '''High impact germline SNVs/INDELs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G or gnomAD are excluded. Tumor VAF is only reported for heterozygous SNV calls. The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html).\n'''
+            lines = ['High impact germline SNVs/INDELs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G or gnomAD are excluded.',
+                     ' Tumor VAF is only reported for heterozygous SNV calls.',
+                     ' The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay.',
+                     'See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html).\n']
+            all_section_content = ''.join(lines)
+            all_section_content = contents.add_line(content=all_section_content,
+                                                  libraries=['WGS', 'Exome'],
+                                                  types=['tumor_only', 'paired'],
+                                                  audiences=['internal'])
             md_content.update_doc(section_header='Germline: High impact SNVs/INDELs',
-                                          section_content=section_content,
+                                          section_content=all_section_content,
                                           figures=[(results.p_high_cgc_baf_table.script,
                                                     results.p_high_cgc_baf_table.div)])
         #  =======================
         #  BAF: Moderate CGC Tables
         #  =======================
         if results.internal:
-            section_content = '''Moderate impact germline SNVs/INDELs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G or gnomAD are excluded. Tumor VAF is only reported for heterozygous SNV calls. Moderate variants are non-disruptive variants that might change protein effectiveness. See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html)\n'''
+            lines = ['Moderate impact germline SNVs/INDELs in Tier 1 Cancer Census Genes.',
+                     ' Calls with AF >= 1% in 1000G or gnomAD are excluded.',
+                     ' Tumor VAF is only reported for heterozygous SNV calls.',
+                     ' Moderate variants are non-disruptive variants that might change protein effectiveness.',
+                     ' See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html)\n']
+            all_section_content = ''.join(lines)
+            all_section_content = contents.add_line(content=all_section_content,
+                                                  libraries=['WGS', 'Exome'],
+                                                  types=['tumor_only', 'paired'],
+                                                  audiences=['internal'])
             md_content.update_doc(section_header='Germline: Moderate impact SNVs/INDELs',
-                                        section_content=section_content,
+                                        section_content=all_section_content,
                                         figures=[(results.p_mod_cgc_baf_table.script,
                                                   results.p_mod_cgc_baf_table.div)])
         #  =======================
         #  SV CGC Tables
         #  =======================
         if results.library == 'WGS':
-            section_content = '''SVs with either the left or right disrupted section overlapping at least one Tier 1 CGC\n'''
+            all_section_content = 'SVs with either the left or right disrupted section overlapping at least one Tier 1 CGC\n'
+            all_section_content = contents.add_line(content=all_section_content,
+                                                  libraries=['WGS'],
+                                                  types=['tumor_only', 'paired'],
+                                                  audiences=['internal', 'external'])
             md_content.update_doc(section_header='SVs',
-                                  section_content=section_content,
+                                  section_content=all_section_content,
                                   figures=[(results.p_sv_table.script,
                                             results.p_sv_table.div)])
         #  =======================
         #  AMP CGC Tables
         #  =======================
-        section_content = '''CNV amplifications overlapping at least one Tier 1 CGC\n'''
+        all_section_content = 'CNV amplifications overlapping at least one Tier 1 CGC\n'
+        all_section_content = contents.add_line(content=all_section_content,
+                                              libraries=['WGS', 'Exome'],
+                                              types=['tumor_only', 'paired'],
+                                              audiences=['internal', 'external'])
         md_content.update_doc(section_header='CNV amplifications',
-                              section_content=section_content,
+                              section_content=all_section_content,
                               figures=[(results.p_cnv_amp_table.script,
                                         results.p_cnv_amp_table.div)])
         #  =======================
         #  DEL CGC Tables
         #  =======================
-        section_content = '''CNV amplifications overlapping at least one Tier 1 CGC\n'''
+        all_section_content = 'CNV deletions overlapping at least one Tier 1 CGC\n'
+        all_section_content = contents.add_line(content=all_section_content,
+                                              libraries=['WGS', 'Exome'],
+                                              types=['tumor_only', 'paired'],
+                                              audiences=['internal', 'external'])
         md_content.update_doc(section_header='CNV deletions',
-                            section_content=section_content,
+                            section_content=all_section_content,
                             figures=[(results.p_cnv_del_table.script,
                                       results.p_cnv_del_table.div)])
         #  =======================
         #  Severe Tables
         #  =======================
         if results.severe:
-            section_content = '''Variants or variants in genes annotated as potentially
-                significant in cancer\n'''
+            all_section_content = 'Variants or variants in genes annotated as potentially significant in cancer\n'
+            all_section_content = contents.add_line(content=all_section_content,
+                                                  libraries=['WGS', 'Exome'],
+                                                  types=['tumor_only', 'paired'],
+                                                  audiences=['internal', 'external'])
             md_content.update_doc(section_header='Relevant annotations table',
-                                  section_content=section_content,
+                                  section_content=all_section_content,
                                   figures=[(self.p_severe_table.script,
                                             self.p_severe_table.div)])
         if not results.tumor_only:
             #  =======================
             #  HLA predictions
             #  =======================
-            section_content = '''HLA class I allele (see [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) prediction from OptiType run on normal samples.\n'''
+            all_section_content = 'HLA class I allele (see [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) prediction from OptiType run on normal samples.'
+            all_section_content = contents.add_line(content=all_section_content,
+                                                  libraries=['WGS', 'Exome'],
+                                                  types=['tumor_only', 'paired'],
+                                                  audiences=['internal', 'external'])
             md_content.update_doc(section_header='HLA-typing : OptiType',
-                                  section_content=section_content,
+                                  section_content=all_section_content,
                                   figures=[(results.hla_table.script,
                                             results.hla_table.div)])
             #  =======================
             #  HLA predictions
             #  =======================
             if results.kourami_file:
-                section_content = '''HLA class I and HLA class II alleles prediction from Kourami, run on normal samples. Kourami provides the output in ["G" resolution](http://hla.alleles.org/alleles/g_groups.html) whenever "G" grouping information is available\n'''
+                lines = ['HLA class I and HLA class II alleles prediction from Kourami, run on normal samples.',
+                       ' Kourami provides the output in ["G" resolution](http://hla.alleles.org/alleles/g_groups.html) whenever "G" grouping information is available\n']
+                all_section_content = ''.join(lines)
+                all_section_content = contents.add_line(content=all_section_content,
+                                                      libraries=['WGS', 'Exome'],
+                                                      types=['tumor_only', 'paired'],
+                                                      audiences=['internal', 'external'])
                 md_content.update_doc(section_header='HLA-typing: Kourami',
-                                      section_content=section_content,
+                                      section_content=all_section_content,
                                       figures=[(results.kourami_table.script,
                                                 results.kourami_table.div)])
         #  =======================
         #  Mantis
         #  =======================
-        section_content = '''MSI status derived using Step-Wise Difference metrics from MANTIS\n'''
+        all_section_content = 'MSI status derived using Step-Wise Difference metrics from MANTIS\n'
+        all_section_content = contents.add_line(content=all_section_content,
+                                              libraries=['WGS', 'Exome'],
+                                              types=['tumor_only', 'paired'],
+                                              audiences=['internal', 'external'])
         md_content.update_doc(section_header='MSI status',
-                            section_content=section_content,
+                            section_content=all_section_content,
                             figures=[(results.mantis_table.script,
                                       results.mantis_table.div)])
         #  =======================
         #  Mutational Signatures
         #  =======================
-        section_content = '''Mutational profile and [COSMIC signatures v2](https://cancer.sanger.ac.uk/cosmic/signatures_v2) for the tumor sample as determined by deconstructSigs\n'''
+        all_section_content = 'Mutational profile and [COSMIC signatures v2](https://cancer.sanger.ac.uk/cosmic/signatures_v2) for the tumor sample as determined by deconstructSigs\n'
+        all_section_content = contents.add_line(content=all_section_content,
+                                              libraries=['WGS', 'Exome'],
+                                              types=['tumor_only', 'paired'],
+                                              audiences=['internal', 'external'])
         md_content.update_doc(section_header='Mutational signatures',
-                              section_content=section_content,
+                              section_content=all_section_content,
                               figures=[(mut_sigs.script, mut_sigs.div),
                                        (results.signatures_table.script,
                                         results.signatures_table.div)])
@@ -615,11 +776,18 @@ def make_files(results, appendix=False):
         #  Cov by chrom
         #  =======================
         if results.internal:
-            if results.library == 'Exome':
-                section_content = '''Density plots of normalized coverage for exome intervals on chromosomes\n'''
-            else:
-                section_content = '''Density plots of normalized coverage for each chromosome\n'''
+            section_content = ['Density plots of normalized coverage for exome intervals on chromosomes\n']
+            lines = contents.add_line(content=all_section_content,
+                                                  libraries=['Exome'],
+                                                  types=['tumor_only', 'paired'],
+                                                  audiences=['internal'])
+            section_content = ['Density plots of normalized coverage for each chromosome\n']
+            lines += contents.add_line(content=all_section_content,
+                                                  libraries=['WGS'],
+                                                  types=['tumor_only', 'paired'],
+                                                  audiences=['internal'])
+            all_section_content = ''.join(lines)
             md_content.update_doc(section_header='Coverage',
-                                 section_content=section_content,
+                                 section_content=all_section_content,
                                  figures=[(cov_by_chrom.script, cov_by_chrom.div)])
 
