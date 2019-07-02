@@ -874,7 +874,7 @@ def make_files(results, appendix=False):
                                     types=['tumor_only', 'paired'],
                                     audiences=['internal', 'external'])]
         section_content = ''.join(['<i>High confidence</i>\n: \n\n* SNVs/Indels: <i>All somatic</i> calls that were either called by two or more callers, or called by one caller and validated by Lancet or Manta SV calls\n\n',
-                                   '* SVs: <i>All somatic</i> called by two or more callers, or called by one caller with either additional support from nearby CNV changepoints or split-read support from SplazerS\n\n']
+                                   '* SVs: <i>All somatic</i> called by two or more callers, or called by one caller with either additional support from nearby CNV changepoints or split-read support from SplazerS\n\n'])
         lines += [contents.add_line(content=section_content,
                                     libraries=['WGS'],
                                     types=['tumor_only', 'paired'],
