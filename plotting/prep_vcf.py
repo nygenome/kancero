@@ -273,9 +273,6 @@ class Prep(object):
             #link = {'CosmicID' : 'link',
             #        'Gene' : 'gene_link'}
             #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link']
-            #self.p_high_cgc_baf_table = plot.make_table(self.high_cgc_baf_data, link=link,
-            #                                            column_widths=[80,100,100,180,140,70,50,50,0,0],
-            #                                            to_round=['Tumor_VAF', 'Normal_VAF'])
             high_cgc_baf_data = round_table(self.high_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
             self.p_high_cgc_baf_table = plot.make_html_table(high_cgc_baf_data,
                                                              name='high_cgc_baf_table',
@@ -286,7 +283,9 @@ class Prep(object):
             self.p_mod_cgc_baf_table = plot.make_html_table(mod_cgc_baf_data,
                                                             name='mod_cgc_baf_table',
                                                             col_widths=['10%','10%','10%','10%','20%','10%','10%','10%','10%'],
-                                                            links=True)
+                                                            links=True,
+                                                            searching=True,
+                                                            scroll=True)
         #  ==============================
         #  add SV tables
         #  ==============================
@@ -303,14 +302,18 @@ class Prep(object):
         self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
         cnv_data_amp = round_table(self.cnv_data_amp, to_round=False)
         self.p_cnv_amp_table = plot.make_html_table(cnv_data_amp,
-                                         name='cnv_amp_table', 
-                                         col_widths=['23%','5%','3%','28%','28%','14%'])
+                                                    name='cnv_amp_table',
+                                                    col_widths=['23%','5%','3%','28%','28%','14%'],
+                                                    searching=True,
+                                                    scroll=True)
         cnv_data_del = round_table(self.cnv_data_del, to_round=False)
         self.p_cnv_del_table  = plot.make_html_table(cnv_data_del,
                                                      name='cnv_del_table',
-                                                     col_widths=['23%','5%','3%','28%','28%','14%'])
+                                                     col_widths=['23%','5%','3%','28%','28%','14%'],
+                                                     searching=True,
+                                                     scroll=True)
 #        self.tool_version_table = plot.make_table(self.tool_versions, width=300, height=375)
-#        self.resource_version_table = plot.make_html_table(self.resource_versions, width=300, height=375)
+#        self.resource_version_table = plot.make_table(self.resource_versions, width=300, height=375)
 #        self.resource_version_button = plot.get_download_button(table_data=self.resource_versions,
 #                                                         label='Download tool and reference versions',
 #                                                         filename='cnv_data_del.csv')
@@ -324,14 +327,18 @@ class Prep(object):
         self.p_high_cgc_table = plot.make_html_table(high_cgc_data,
                                                      name='high_cgc_table',
                                                      col_widths=['10%','10%','10%','20%','20%','10%','10%'],
-                                                     links=True)
+                                                     links=True,
+                                                     searching=True,
+                                                     scroll=True)
     #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link','polyphen','fathmm_somatic','sift']
         mod_cgc_data = round_table(self.mod_cgc_data, to_round=['VAF'])
         self.p_mod_cgc_table = plot.make_html_table(mod_cgc_data,
                                                      name='mod_cgc_table',
                                                      col_widths=['10%','10%','10%','15%','10%',
                                                                  '5%','5%','10%','10%','10%'],
-                                                     links=True)
+                                                     links=True,
+                                                     searching=True,
+                                                     scroll=True)
         # severe
         self.severe_data = prep.clean_var_table(self.data_severe, impact=False)
         shared = [index for index in self.severe_data.index if index in self.high_cgc_data.index]
