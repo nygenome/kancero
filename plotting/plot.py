@@ -1304,7 +1304,7 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
     'chrom', 'start', 'RefBase', 'RefCount', 'NRefBase', 'NRefCount'
     '''
     if library == 'WGS':
-        baf_data = baf_data.sample(frac=0.005) # from 0.05
+        baf_data = baf_data.sample(frac=0.05) # from 0.05
     baf_data = baf_data[['BAF', 'cumulative_position']].copy()
     cgc_baf_data = cgc_baf_data[['baf', 'cumulative_position', 'gene', 'HGVSp', 'impact', 'variant_effect', 'coordinates']].copy()
     source = ColumnDataSource(baf_data)
