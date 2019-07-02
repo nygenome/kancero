@@ -969,7 +969,6 @@ def make_files(results, appendix=False):
             #  =======================
             #  Circos diagram
             #  =======================
-            section_content =
             lines = ['Circos tracks from inner to outer.\n',
                      '* <b>A:</b> Inter-chromosomal translocations\n',
                      '* <b>B:</b> Cytogenetic ideogram\n',
