@@ -71,6 +71,9 @@ class Prep(object):
         self.signatures = info['signatures'][0]
         self.diff_txt = info['diff_txt'][0]
         self.hla_file = info['hla_file'][0]
+        self.kourami_file = info['kourami_file'][0]
+        if self.kourami_file == 'NA':
+            self.kourami_file = False
         self.mantis = info['mantis'][0]
         if not self.tumor_only:
             self.baf_file = info['baf_file'][0]
@@ -119,8 +122,6 @@ class Prep(object):
         self.tri_nuc, self.reconstructed_data, self.mp_v_reconstructed_mp = prep.prep_sig(self.tri_nuc_file,
                       self.reconstructed,
                       self.diff_txt)
-        log.info('DATA PREP: HLA table')
-
         if not self.tumor_only and self.baf_file:
             log.info('DATA PREP: BAF')
             self.baf_data = prep.read_baf(self.baf_file)
@@ -129,7 +130,8 @@ class Prep(object):
                                                       self.running_lengths)
             self.cgc_baf_data = prep.read_cgc_baf(self.baf_data, self.hc_vcf,
                                                   self.chroms, self.running_lengths)
-
+        else:
+            self.baf_file = False
         if self.library == 'WGS':
             log.info('DATA PREP: SV')
             self.fusions_found = prep.get_fusions(self.sv_bedpe_high,
@@ -281,32 +283,20 @@ class Prep(object):
                                                              searching=True,
                                                              scroll=True)
             #self.p_high_cgc_baf_button = plot.get_download_button(table_data=self.high_cgc_baf_data,
-            #                                                        label='Download high impact germline SNVs/INDELs',
-            #                                                        filename='snv_baf_high.csv')
-            #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link','polyphen','fathmm_somatic','sift']
-            #self.p_mod_cgc_baf_table = plot.make_table(self.mod_cgc_baf_data, link=link,
-            #                                           column_widths=[80,90,90,120,100,
-            #                                                          70,70,70,0,0,
-            #                                                          100,150,150],
-            #                                           to_round=['Tumor_VAF', 'Normal_VAF'])
             self.p_mod_cgc_baf_table = plot.make_html_table(self.mod_cgc_baf_data,
                                                             name='mod_cgc_baf_table',
                                                             col_widths=['10%','10%','10%','10%','20%','10%','10%','10%','10%'],
                                                             links=True,
                                                             searching=True,
                                                             scroll=True)
-            #self.p_mod_cgc_baf_button = plot.get_download_button(table_data=self.mod_cgc_baf_data,
-            #                                                  label='Download moderate impact germline SNVs/INDELs',
-            #                                                  filename='snv_baf_mod.csv')
         #  ==============================
         #  add SV tables
         #  ==============================
         if self.library == 'WGS':
             self.sv_table_data = prep.clean_sv_table(self.sv_data)
-            self.p_sv_button = plot.get_download_button(table_data=self.sv_table_data,
-                                                             label='Download SVs',
-                                                             filename='sv_data.csv')
-            self.p_sv_table = plot.make_table(self.sv_table_data, column_widths=[40,40,8,100,100])
+            self.p_sv_table = plot.make_html_table(self.sv_table_data,
+                                                            name='sv_table',
+                                                            col_widths=['20%','20%','20%','20%','20%'])
         #  ==============================
         #  add CNV tables
         #  ==============================
@@ -317,9 +307,6 @@ class Prep(object):
                                          col_widths=['13%','5%','3%','35%','35%','10%'],
                                          searching=True,
                                          scroll=True)
-        #self.p_cnv_amp_button = plot.get_download_button(table_data=self.cnv_data_amp,
-        #                                                 label='Download amplifications',
-        #                                                 filename='cnv_data_amp.csv')
         self.p_cnv_del_table  = plot.make_html_table(self.cnv_data_del, 
                                          name='cnv_del_table',
                                          col_widths=['13%','5%','3%','35%','35%','10%'],
@@ -328,26 +315,17 @@ class Prep(object):
         #self.p_cnv_del_button = plot.get_download_button(table_data=self.cnv_data_amp,
         #                                                 label='Download deletions',
         #                                                 filename='cnv_data_del.csv')
-        self.tool_version_table = plot.make_table(self.tool_versions, width=300, height=375)
-        self.resource_version_table = plot.make_table(self.resource_versions, width=300, height=375)
-        self.resource_version_button = plot.get_download_button(table_data=self.resource_versions,
-                                                         label='Download tool and reference versions',
-                                                         filename='cnv_data_del.csv')
+#        self.tool_version_table = plot.make_table(self.tool_versions, width=300, height=375)
+#        self.resource_version_table = plot.make_table(self.resource_versions, width=300, height=375)
+#        self.resource_version_button = plot.get_download_button(table_data=self.resource_versions,
+#                                                         label='Download tool and reference versions',
+#                                                         filename='cnv_data_del.csv')
         # add 'clin_sig' after checking
         #  ==================================
         #  HIGH and MODERATE SNPs and INDELs
         #  ==================================
         self.high_cgc_data = prep.clean_var_table(self.data_cgc, impact='HIGH')
         self.mod_cgc_data = prep.clean_var_table(self.data_cgc, impact='MODERATE')
-        #link = {'CosmicID' : 'link',
-        #        'Gene' : 'gene_link'}
-        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link']
-        #self.p_high_cgc_table = plot.make_table(self.high_cgc_data, link=link,
-        #                                        column_widths=[80,100,100,180,140,70,50,0,0],
-        #                                        to_round=['VAF'])
-        #self.p_high_cgc_button = plot.get_download_button(table_data=self.high_cgc_data,
-        #                                                        label='Download high impact SNVs/INDELs',
-        #                                                        filename='snv_indel_data_high.csv')
         self.p_high_cgc_table = plot.make_html_table(self.high_cgc_data,
                                                      name='high_cgc_table',
                                                      col_widths=['10%','10%','10%','20%','20%','10%','10%'],
@@ -355,12 +333,6 @@ class Prep(object):
                                                      searching=True,
                                                      scroll=True)
     #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link','polyphen','fathmm_somatic','sift']
-        #self.p_mod_cgc_table = plot.make_table(self.mod_cgc_data, link=link,
-        #                                       column_widths=[80,90,90,120,100,70,0,0,50,100,150,150],
-        #                                       to_round=['VAF'])
-        #self.p_mod_cgc_button = plot.get_download_button(table_data=self.mod_cgc_data,
-        #                                                  label='Download moderate impact SNVs/INDELs',
-        #                                                  filename='snv_indel_data_mod.csv')
         self.p_mod_cgc_table = plot.make_html_table(self.mod_cgc_data,
                                                      name='mod_cgc_table',
                                                      col_widths=['10%','10%','10%','15%','10%','5%','5%','10%','10%','10%'],
@@ -374,15 +346,27 @@ class Prep(object):
         shared = [index for index in self.severe_data.index if index in self.mod_cgc_data.index]
         self.severe_data = self.severe_data.drop(shared).copy()
         if self.severe:
-                self.p_severe_table = plot.make_table(self.severe_data)
+            self.p_severe_table = plot.make_html_table(self.severe_data,
+                                                       name='severe_table',
+                                                       col_widths=['10%','10%','10%','15%',
+                                                                   '10%','5%','5%','10%','10%','10%'])
         # HLA
+        if self.kourami_file:
+            self.kourami_data_table = prep.prep_kourami(self.kourami_file)
+            self.kourami_table  = plot.make_html_table(self.kourami_data_table,
+                                                       name='kourami_table',
+                                                       col_widths=['16%','14%','14%','14%','14%','14%','14%'])
+            self.kourami_button = plot.get_download_button(table_data=self.kourami_data_table,
+                                                           label='Download Kourami HLA allele calls',
+                                                           filename='hla_kourami.csv',
+                                                           count=2)
         self.hla_data_table  = prep.prep_hla(self.hla_file)
         self.hla_table  = plot.make_html_table(self.hla_data_table, 
                                          name='hla_table',
                                          col_widths=['20%','20%','20%'])
         self.hla_button = plot.get_download_button(table_data=self.hla_data_table,
-                                                   label='Download HLA allele calls',
-                                                   filename='hla.csv',
+                                                   label='Download Optitype HLA allele calls',
+                                                   filename='hla_optitype.csv',
                                                    count=2)
         # Mantis
         self.mantis_data  = prep.prep_mantis(self.mantis, self.normal)

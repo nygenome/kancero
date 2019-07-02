@@ -52,7 +52,6 @@ class Prep(object):
         log.info('DATA PREP: genome features')
         self.lengths, self.running_lengths = prep.describe_genome(self.union_annotated_vaf,
                                                                   self.chroms)
-        self.formatted_chroms = [chrom.replace('chr', '') for chrom in self.chroms]
         log.info('DATA PREP: small variants')
         self.data, self.tools_list = prep.get_vaf(self.union_annotated_vaf,
                                                   self.chroms,
@@ -68,6 +67,16 @@ class Prep(object):
         self.data_severe = prep.filter_for_severe(self.high_confidence_data)
         self.data_cgc = prep.filter_for_cgc(self.high_confidence_data)
         self.sv_data_high = prep.read_sv(self.sv_bedpe_high)
+        #  ================
+        #  Add key gap
+        #  ================
+        self.genome_length = self.running_lengths[-1]
+        self.key_gap = self.genome_length * 0.025
+        self.key_gap_on_circ = 2 * np.pi * 0.025
+        self.lengths += [self.key_gap]
+        self.running_lengths += [self.genome_length + self.key_gap]
+        self.chroms += ['Key']
+        self.formatted_chroms = [chrom.replace('chr', '') for chrom in self.chroms]
 
     
     def read_json(self, filename):
@@ -95,8 +104,8 @@ class Prep(object):
         plot_colors = plot.Colors()
         self.ideo = circos.Ideo_values(self)
         self.ideo_intervals = circos.get_ideogram_interval(self.ideo.len_on_unit_circ, self.ideo.gap)
-        self.layout = circos.make_layout('Somatic mutations and rearrangements',
-                                         1200, upper=2.2, lower=-2.2)
+        self.layout = circos.make_layout('',
+                                         800, upper=2.2, lower=-2.2) # 1200
          #  ======================
          #  Make ideograms
          #  ======================
@@ -113,36 +122,36 @@ class Prep(object):
                                                   clockwise=self.clockwise)
         self.ideograms = ideograms
         log.info('making mutation ideogram...')
-        self.mut_colors = [plot_colors.mutation] * len(self.ideo.chroms)
+        self.mut_colors = [plot_colors.circos_bg] * len(self.ideo.chroms)
         ideograms, self.layout = circos.make_ring(self.ideo_intervals,
                                                   self.mut_colors,
                                                   self.layout,
                                                   self.ideo.genome_length,
-                                                  opacity=0.2, width=0.25,
+                                                  opacity=0.6, width=0.25,
                                                   arc_start=self.ideo.mut_range[0],
                                                   arc_end=self.ideo.mut_range[1],
                                                   hover=False,
                                                   clockwise=self.clockwise)
         self.ideograms += ideograms
         log.info('making inversion ideogram...')
-        self.inv_colors = [plot_colors.inversion] * len(self.ideo.chroms)
+        self.inv_colors = [plot_colors.circos_bg] * len(self.ideo.chroms)
         ideograms, self.layout = circos.make_ring(self.ideo_intervals,
                                                   self.inv_colors,
                                                   self.layout,
                                                   self.ideo.genome_length,
-                                                  opacity=0.2, width=0.25,
+                                                  opacity=0.6, width=0.25,
                                                   arc_start=self.ideo.inv_bp_range[0],
                                                   arc_end=self.ideo.inv_bp_range[1],
                                                   hover=False,
                                                   clockwise=self.clockwise)
         self.ideograms += ideograms
         log.info('making deletion BP ideogram...')
-        self.del_colors = [plot_colors.deletion] * len(self.ideo.chroms)
+        self.del_colors = [plot_colors.circos_bg] * len(self.ideo.chroms)
         ideograms, self.layout = circos.make_ring(self.ideo_intervals,
                                                   self.del_colors,
                                                   self.layout,
                                                   self.ideo.genome_length,
-                                                  opacity=0.1, width=0.25,
+                                                  opacity=0.6, width=0.25,
                                                   arc_start=self.ideo.del_bp_range[0],
                                                   arc_end=self.ideo.del_bp_range[1],
                                                   hover=False,
@@ -153,20 +162,20 @@ class Prep(object):
                                                   self.del_colors,
                                                   self.layout,
                                                   self.ideo.genome_length,
-                                                  opacity=0.3, width=0.25,
+                                                  opacity=0.6, width=0.25,
                                                   arc_start=self.ideo.del_range[0],
                                                   arc_end=self.ideo.del_range[1],
                                                   hover=False,
                                                   clockwise=self.clockwise)
         self.ideograms += ideograms
         log.info('adding amplifications...')
-        self.amp_colors = [plot_colors.amplification] * len(self.ideo.chroms)
+        self.amp_colors = [plot_colors.circos_bg] * len(self.ideo.chroms)
         ideograms, self.layout = circos.make_ring(self.ideo_intervals,
                                                   self.amp_colors,
                                                   self.layout,
                                                   self.ideo.genome_length,
                                                   width=0.25,
-                                                  opacity=0.3,
+                                                  opacity=0.6,
                                                   arc_start=self.ideo.amp_range[0],
                                                   arc_end=self.ideo.amp_range[1],
                                                   hover=False,
@@ -178,7 +187,7 @@ class Prep(object):
                                                   self.layout,
                                                   self.ideo.genome_length,
                                                   width=0.25,
-                                                  opacity=0.1,
+                                                  opacity=0.6,
                                                   arc_start=self.ideo.amp_bp_range[0],
                                                   arc_end=self.ideo.amp_bp_range[1],
                                                   hover=False,
@@ -190,7 +199,7 @@ class Prep(object):
         log.info('adding deletions...')
         for row in self.ideo.del_data.iterrows():
             arc_range = circos.pos_to_circos(row[1].plot_copyRatio,
-                                      log2copyRatio_range=[-0.2, -3.0],
+                                      log2copyRatio_range=[-0.235, -3.0],
                                       feat_range=self.ideo.del_range)
             start = row[1].start - (row[1].start * self.ideo.gap_percent)
             start = start + self.ideo.cumulative_pos_dict[row[1].chr]
@@ -313,6 +322,9 @@ class Prep(object):
         log.info('adding variants...')
         for row in self.data_cgc.iterrows():
             if row[1].impact in ['HIGH', 'MODERATE']:
+                arc_range = circos.pos_to_circos(row[1].vaf,
+                                                 log2copyRatio_range=[0, 100],
+                                                 feat_range=self.ideo.mut_range)
                 start = row[1].position - (row[1].position * self.ideo.gap_percent)
                 start = row[1].position + self.ideo.cumulative_pos_dict[row[1].vcf_chrom]
                 annotation = {'type' : row[1].call_type}
@@ -333,33 +345,35 @@ class Prep(object):
                                                     self.ideo.genome_length,
                                                     name,
                                                     plot_colors.mutation,
-                                                    text, radius=self.ideo.mut_range[0] + 0.04, width=0.25,
+                                                    text,
+                                                    radius=arc_range[0],
+                                                    width=0.25,
                                                     clockwise=self.clockwise)
-#        self.ideograms += self.ideo.plot_key()
+        self.ideograms += self.ideo.plot_key()
         self.ideograms += self.ideo.plot_chroms()
 
-#        log.info('adding bands to chrom ideogram...')
-#        for row in self.ideo.band_data.iterrows():
-#            chrom = row[1].dash_parent_chr.replace('hs', '')
-#            if not chrom in ['Y', 'chrY']:
-#                start = row[1].START - (row[1].START * self.ideo.gap_percent)
-#                start = self.ideo.cumulative_pos_dict[chrom] + start
-#                end = row[1].END - (row[1].END * self.ideo.gap_percent)
-#                end = self.ideo.cumulative_pos_dict[chrom] + end
-#                ideo_band_starts = circos.loc_on_unit_circle([start], self.ideo.genome_length)
-#                ideo_band_ends = circos.loc_on_unit_circle([end], self.ideo.genome_length)
-#                ideograms, self.layout = circos.make_ring([[ideo_band_starts[0],
-#                                                            ideo_band_ends[0]]],
-#                                                          [self.ideo.band_colors[row[1].COLOR]],
-#                                                          self.layout,
-#                                                          self.ideo.genome_length,
-#                                                          width=0.25,
-#                                                          #                                width=0.025,
-#                                                          arc_start=self.ideo.chrom_range[0],
-#                                                          arc_end=self.ideo.chrom_range[1],
-#                                                          hover=False,
-#                                                          clockwise=self.clockwise)
-#                self.ideograms += ideograms
+        log.info('adding Karyotype bands to chrom ideogram...')
+        for row in self.ideo.band_data.iterrows():
+            chrom = row[1].dash_parent_chr.replace('hs', '')
+            if not chrom in ['Y', 'chrY']:
+                start = row[1].START - (row[1].START * self.ideo.gap_percent)
+                start = self.ideo.cumulative_pos_dict[chrom] + start
+                end = row[1].END - (row[1].END * self.ideo.gap_percent)
+                end = self.ideo.cumulative_pos_dict[chrom] + end
+                ideo_band_starts = circos.loc_on_unit_circle([start], self.ideo.genome_length)
+                ideo_band_ends = circos.loc_on_unit_circle([end], self.ideo.genome_length)
+                ideograms, self.layout = circos.make_ring([[ideo_band_starts[0],
+                                                            ideo_band_ends[0]]],
+                                                          [self.ideo.band_colors[row[1].COLOR]],
+                                                          self.layout,
+                                                          self.ideo.genome_length,
+                                                          width=0.25,
+                                                          karyotype=True,
+                                                          arc_start=self.ideo.chrom_range[0],
+                                                          arc_end=self.ideo.chrom_range[1],
+                                                          hover=False,
+                                                          clockwise=self.clockwise)
+                self.ideograms += ideograms
         layers = self.ideograms # remove
         return layers, self.layout, self.ideo
 

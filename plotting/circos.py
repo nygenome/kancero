@@ -270,36 +270,37 @@ class Ideo_values(object):
         self.karyotype = results.karyotype
         self.parse_karyotype()
         self.chrom_colors = ['rgb(153,102,0)',
-                            'rgb(102,102,0)',
-                            'rgb(153,153,30)',
-                            'rgb(204,0,0)',
-                            'rgb(255,0,0)',
-                            'rgb(255,0,204)',
-                            'rgb(255,204,204)',
-                            'rgb(255,153,0)',
-                            'rgb(255,204,0)',
-                            'rgb(255,255,0)',
-                            'rgb(204,255,0)',
-                            'rgb(0,255,0)',
-                            'rgb(53,128,0)',
-                            'rgb(0,0,204)',
-                            'rgb(102,153,255)',
-                            'rgb(153,204,255)',
-                            'rgb(0,255,255)',
-                            'rgb(204,255,255)',
-                            'rgb(153,0,204)',
-                            'rgb(204,51,255)',
-                            'rgb(204,153,255)',
-                            'rgb(102,102,102)',
-                            'rgb(153,153,153)',
-                            'rgb(153,153,153)',
-                            'rgb(204,204,204)',
-                            'rgb(204,204,204)',
-                            'rgb(204,204,153)',
-                            'rgb(204,204,153)',
-                            'rgb(121,204,61)',
-                            'rgb(255,255,255)']
+                             'rgb(102,102,0)',
+                             'rgb(153,153,30)',
+                             'rgb(204,0,0)',
+                             'rgb(255,0,0)',
+                             'rgb(255,0,204)',
+                             'rgb(255,204,204)',
+                             'rgb(255,153,0)',
+                             'rgb(255,204,0)',
+                             'rgb(255,255,0)',
+                             'rgb(204,255,0)',
+                             'rgb(0,255,0)',
+                             'rgb(53,128,0)',
+                             'rgb(0,0,204)',
+                             'rgb(102,153,255)',
+                             'rgb(153,204,255)',
+                             'rgb(0,255,255)',
+                             'rgb(204,255,255)',
+                             'rgb(153,0,204)',
+                             'rgb(204,51,255)',
+                             'rgb(204,153,255)',
+                             'rgb(102,102,102)',
+                             'rgb(153,153,153)',
+                             'rgb(153,153,153)',
+                             'rgb(204,204,204)',
+                             'rgb(204,204,204)',
+                             'rgb(204,204,153)',
+                             'rgb(204,204,153)',
+                             'rgb(121,204,61)',
+                             'rgb(255,255,255)']
         self.chrom_color_dict = dict(zip(self.chroms, self.chrom_colors))
+        self.chrom_color_dict['Key'] = 'rgb(255,255,255)' # last is for key
     
     
     def create_fig(self, layers, layout):
@@ -318,6 +319,8 @@ class Ideo_values(object):
         circos_div = po.plot(fig,
                              include_plotlyjs=False,
                              output_type='div',
+                             config={'modeBarButtonsToRemove':
+                             ['sendDataToCloud','hoverCompareCartesian']},
                              auto_open=False)
         circos_div = re.sub(r'\n\s+' , '\n', circos_div)
         div_list = circos_div.split('</div>')
@@ -330,21 +333,36 @@ class Ideo_values(object):
         '''
             plot alphabet chracters for key.
         '''
+        key_names = ['Translocations', 'Karyotype band', 'Inversions', 'Deletions',
+                     'Amplifications', 'SNP/INDELs', 'CNV Deletions', 'CNV Amplifications']
         ideograms = []
         string.ascii_uppercase
-        list(string.ascii_uppercase)
         ring_ranges = [[self.chrom_range[0] - 0.1], self.chrom_range,
-                       self.mut_range, self.inv_bp_range,
-                       self.del_bp_range, self.del_range,
-                       self.amp_range, self.amp_bp_range]
-        ideograms.append(go.Scatter(
-                                   x=[ring_range[0] + 0.04 for ring_range in ring_ranges],
-                                   y=[0] * len(ring_ranges),
-                                   mode='text',
-                                   legendgroup='CHROMS',
-                                   text=list(string.ascii_uppercase),
-                                   textposition='bottom center'
-                                   ))
+                       self.inv_bp_range, self.del_bp_range,
+                       self.amp_bp_range, self.mut_range,
+                       self.del_range, self.amp_range]
+        keys = list(string.ascii_uppercase)[0:len(ring_ranges)]
+        position = self.running_lengths[-1] - ((self.running_lengths[-1] - self.running_lengths[-2]) / 2.0)
+        xs = []
+        ys = []
+        ring_ranges = [ring_range[0] + 0.08 for ring_range in ring_ranges]
+        for radius in ring_ranges:
+            z = map_loci(position, radius, self.genome_length, clockwise=self.clockwise)
+            xs.append(z.real)
+            ys.append(z.imag)
+        position = self.running_lengths[-1] - ((self.running_lengths[-1] - self.running_lengths[-2]) / 2.0)
+        pos = loc_on_unit_circle(position, self.genome_length, clockwise=self.clockwise)
+        for i, radius in enumerate(ring_ranges):
+            ideograms.append(go.Scatter(
+                                        x=[xs[i]],
+                                        y=[ys[i]],
+                                        mode='text',
+                                        legendgroup='CHROMS',
+                                        text=keys[i],
+                                        name=key_names[i],
+                                        hoverinfo='name',
+                                        textposition='bottom center'
+                                        ))
         return ideograms
     
     
@@ -681,6 +699,7 @@ def make_ring(ideo_intervals, genome_colors,
               arc_start=1.0,
               arc_end=1.1,
               hover=True,
+              karyotype=False,
               clockwise=False):
     '''
     text = chroms[k]+'<br>'+'{}'.format(genome_colors[chroms[k]]),
@@ -688,16 +707,16 @@ def make_ring(ideo_intervals, genome_colors,
     if clockwise:
         ideo_intervals = flip_intervals(ideo_intervals, 2 * np.pi)
     ideograms=[]
+    last = len(ideo_intervals)
     for k in range(len(ideo_intervals)):
         if chroms:
             color = genome_colors[chroms[k]]
         else:
             color = genome_colors[k]
         if opacity:
-            if chroms:
-                color = alpha(color, opacity)
-            else:
-                color = alpha(color, opacity)
+            color = alpha(color, opacity)
+        if not karyotype and k == (last - 1):
+            color = '#FFFFFF'
         z = make_ideogram_arc(arc_end, ideo_intervals[k])
         zi = make_ideogram_arc(arc_start, ideo_intervals[k])
         m = len(z)

@@ -28,6 +28,7 @@ if [[ -s ${validator} ]]; then
         -v 'SAMPLE=<ID=' \
         | grep \
         -v '##VEP=' \
+        | grep -v "Reference is not a string of bases" \
         | ${validator} \
         --level error )
     # ==========================
@@ -43,6 +44,7 @@ if [[ -s ${validator} ]]; then
         -v 'SAMPLE=<ID=' \
         | grep \
         -v '##VEP=' \
+        | grep -v "Reference is not a string of bases" \
         | ${validator} \
         --level error )
     else

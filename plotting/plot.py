@@ -70,6 +70,7 @@ class Colors(object):
         self.mutation = '#458B00' # mint #39FF14 # (neon)
         self.germline = '#0080ff'
         self.overall = '#0080ff' # bright blue
+        self.circos_bg = '#DCDCDC' # grey
         self.high_impact_mutation = '#39FF14' # (neon) https://www.google.com/search?q=hex+colors+palettes&tbm=isch&source=univ&sa=X&ved=2ahUKEwiNp-jrrvrgAhWDY98KHciaBHsQsAR6BAgDEAE&biw=818&bih=753#imgrc=e7Sj--EtDeU1hM:
 #        self.cancer_gene_census = '#00ffff' # teal
 #        self.cancer_gene_census = 'black' # teal
@@ -901,6 +902,7 @@ def plot_hist(kind, data, internal=True):
         kind_data = data[(data.tool == kind)].copy()
     else:
         kind_data = data[(data.call_type == kind)].copy()
+    kind_data = kind_data[kind_data.vaf.notnull()].copy()
     # make density dataframe
     hist, edges = np.histogram(kind_data.vaf, density=True, bins=100)
     return hist, edges, kind_data.vaf
@@ -1311,7 +1313,7 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
     'chrom', 'start', 'RefBase', 'RefCount', 'NRefBase', 'NRefCount'
     '''
     if library == 'WGS':
-        baf_data = baf_data.sample(frac=0.005) # from 0.05
+        baf_data = baf_data.sample(frac=0.05) # from 0.05
     baf_data = baf_data[['BAF', 'cumulative_position']].copy()
     cgc_baf_data = cgc_baf_data[['baf', 'cumulative_position', 'gene', 'HGVSp', 'impact', 'variant_effect', 'coordinates']].copy()
     source = ColumnDataSource(baf_data)
@@ -2018,12 +2020,11 @@ def arrange_upset(upset_data, side_data, title,
                        dots=dots)
     top = plot_uptop(upset_data,
                      dots=dots, color=color)
-#    legend = make_upset_legend(title, plot_colors=Colors())
-    p = gridplot([[None, top, table_top],
+    left_top = title_plot(title, side, top)
+    p = gridplot([[left_top, top, table_top],
                   [side, dots, table_bottom]],
                  sizing_mode=sizing_mode,
                  toolbar_options={'logo': None})
-#                 plot_width=300, plot_height=250)
     return p
 
 
@@ -2036,7 +2037,7 @@ def plot_uptop(upset_data, dots,
     p = figure(x_range=dots.x_range,
                tools=[],
                plot_height=300,
-               plot_width=400)
+               plot_width=300)
     if 'counts_pass_filter' in upset_data.columns:
         upset_data['callQ'] = 'High confidence'
         upset_data['hover_counts'] = upset_data['counts_high_confidence']-upset_data['counts_bottom']
@@ -2095,13 +2096,33 @@ def plot_uptop(upset_data, dots,
     return p
 
 
+def title_plot(title, side_plot, top_plot):
+    '''
+        Create a blank plot to hold the bokeh title.
+    '''
+    p = figure(x_range=side_plot.x_range,
+               y_range=top_plot.y_range,
+               plot_width=300,
+               tools=[],
+               title=title,
+               plot_height=300)
+    p.yaxis.visible = False
+    p.xaxis.visible = False
+    p.toolbar.logo = None
+    p.toolbar_location = None
+    p.xgrid.grid_line_color = None
+    p.ygrid.grid_line_color = None
+    p.outline_line_color = None
+    return p
+
+
 def plot_upside(side_data, dots,
                 color='red'):
     side_data['counts_bottom'] = 0
     source = ColumnDataSource(side_data)
     p = figure(y_range=dots.y_range,
                tools=[],
-               plot_width=400,
+               plot_width=300,
                plot_height=200)
     p.hbar(y='tool', height=0.5, source=source, left='counts',
            alpha=1, right='counts_bottom', color='#464E51')
@@ -2224,7 +2245,7 @@ def plot_dot(upset_data, side_data, color='red', library='WGS'):
             xs.append(','.join(named_callers))
     p = figure(y_range=sort_side_data.tool,
                x_range=upset_data.caller_description,
-               plot_width=400,
+               plot_width=300,
                plot_height=200,
                tools=[],
                toolbar_location=None)

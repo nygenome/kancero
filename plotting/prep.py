@@ -309,14 +309,38 @@ def get_x_cn(filename, chroms):
 
 def prep_hla(hla_file):
     '''
-        Pre tables for mutSig plot
-        '''
+        Pre tables for Optytype
+    '''
     hla_data = pd.read_csv(hla_file, sep='\t')
     As = hla_data[['A1', 'A2']].values.tolist()[0]
     Bs = hla_data[['B1', 'B2']].values.tolist()[0]
     Cs = hla_data[['C1', 'C2']].values.tolist()[0]
     hla_data_table = pd.DataFrame({'HLA-A': As, 'HLA-B': Bs, 'HLA-C': Cs})
     return hla_data_table
+
+
+def prep_kourami(kourami_file):
+    '''
+        Get Alleles for kourami table
+    '''
+    data = pd.read_csv(kourami_file,
+                       delim_whitespace=True, header=None,
+                       names=['allele', 'num_BasesMatched', 'identity',
+                              'assembled_allele_length', 'matched_allele_length',
+                              'bottleneck_weights_1', 'bottleneck_weights_2',
+                              'bottleneck_weights_3'])
+    As = ['I'] + data.allele[0:2].tolist()
+    Bs = ['I'] + data.allele[2:4].tolist()
+    Cs = ['I'] + data.allele[4:6].tolist()
+    dqas = ['II'] + data.allele[6:8].tolist()
+    dqbs = ['II'] + data.allele[8:10].tolist()
+    drbs = ['II'] + data.allele[10:12].tolist()
+    kourami_data_table = pd.DataFrame({'HLA-A': As, 'HLA-B': Bs, 'HLA-C': Cs,
+                                  'DQA1' : dqas, 'DQB1' : dqbs, 'DRB1' : drbs,
+                                  '' : ['MHC class', 'Allele1', 'Allele2']},
+                                  columns=['', 'HLA-A', 'HLA-B', 'HLA-C',
+                                           'DQA1', 'DQB1', 'DRB1'])
+    return kourami_data_table
 
 #  =======================
 #  Mantis table data
@@ -396,29 +420,30 @@ def get_af(af):
     return max([float(af) for af in afs])
 
 
-def filter_baf_for_cgc(record, csq_columns, cgc_columns, vcf_backup):
+def filter_baf_for_cgc(record, var_filter, csq_columns, cgc_columns, vcf_backup):
     '''
-        Returns true if they have:
+        Returns true if they PASS the QC filters:
         'HIGH' or 'MODERATE' impact and
         AF_1000G < 1% and
         GnomadGenomes < 1%  and
         GnomadExomes < 1% and
         in CGC (tier 1)
     '''
-    csq_dicts = get_csqs(record, csq_columns, vcf_backup=vcf_backup)
-    cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus', vcf_backup=vcf_backup)
-    for i, alt in enumerate(record.alts):
-        impact = csq_dicts[i]['IMPACT']
-        AF_1000G = get_af(csq_dicts[i]['AF_1000G'])
-        GnomadGenomes_AF = get_af(csq_dicts[i]['GnomadGenomes_AF'])
-        GnomadExomes_AF = get_af(csq_dicts[i]['GnomadExomes_AF'])
-        tier = cgc_dicts[i]['Tier']
-        if impact in ['HIGH', 'MODERATE'] and \
-            test_af(AF_1000G) and \
-            test_af(GnomadGenomes_AF) and \
-            test_af(GnomadExomes_AF) and \
-            tier in ['1']:
-            return True
+    if var_filter == 'PASS':
+        csq_dicts = get_csqs(record, csq_columns, vcf_backup=vcf_backup)
+        cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus', vcf_backup=vcf_backup)
+        for i, alt in enumerate(record.alts):
+            impact = csq_dicts[i]['IMPACT']
+            AF_1000G = get_af(csq_dicts[i]['AF_1000G'])
+            GnomadGenomes_AF = get_af(csq_dicts[i]['GnomadGenomes_AF'])
+            GnomadExomes_AF = get_af(csq_dicts[i]['GnomadExomes_AF'])
+            tier = cgc_dicts[i]['Tier']
+            if impact in ['HIGH', 'MODERATE'] and \
+                test_af(AF_1000G) and \
+                test_af(GnomadGenomes_AF) and \
+                test_af(GnomadExomes_AF) and \
+                tier in ['1']:
+                return True
     return False
 
 
@@ -449,11 +474,12 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths):
     normal_vafs, call_types = ([] for i in range(2))
     color_substitutions, substitutions, fathmms = ([] for i in range(3))
     for record in bcf_in.fetch():
+        var_filter = record.filter.keys()[0]
         csq_dicts = get_csqs(record, csq_columns, vcf_backup=vcf_backup)
         cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus', vcf_backup=vcf_backup)
         normal_vaf = get_normal_vaf(record)
         for i, alt in enumerate(record.alts):
-            if filter_baf_for_cgc(record, csq_columns, cgc_columns, vcf_backup=vcf_backup):
+            if filter_baf_for_cgc(record, var_filter, csq_columns, cgc_columns, vcf_backup=vcf_backup):
                 call_type = get_type(record)
                 na_substitution = complement_sub(str(record.ref) + '>' + str(alt))
                 color_substitution = color_sub(na_substitution)
