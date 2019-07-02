@@ -336,9 +336,9 @@ def prep_kourami(kourami_file):
     dqbs = data.allele[8:10].tolist()
     drbs = data.allele[10:12].tolist()
     kourami_data_table = pd.DataFrame({'HLA-A': As, 'HLA-B': Bs, 'HLA-C': Cs,
-                                  'DQA1' : dqas, 'DQB1' : dqbs, 'DRB1' : drbs]},
-                                  columns=['HLA-A', 'HLA-B', 'HLA-C',
-                                           'DQA1', 'DQB1', 'DRB1'])
+                                      'DQA1' : dqas, 'DQB1' : dqbs, 'DRB1' : drbs},
+                                      columns=['HLA-A', 'HLA-B', 'HLA-C',
+                                               'DQA1', 'DQB1', 'DRB1'])
     return kourami_data_table
 
 #  =======================
