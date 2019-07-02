@@ -1454,6 +1454,8 @@ def clean_sv_table(sv_data):
     else:
         sv_data = sv_data.assign(pos1=None, pos2=None,
                                  type=None, DisruptL=None, DisruptR=None)
+    sv_data['DisruptL'] = sv_data.apply(lambda row: ' '.join(row.DisruptL), axis=1)
+    sv_data['DisruptR'] = sv_data.apply(lambda row: ' '.join(row.DisruptR), axis=1)
     sv_table_data = sv_data[['pos1', 'pos2', 'type', 'DisruptL', 'DisruptR']].copy()
     sv_table_data.columns = ['Coordinates1', 'Coordinates2', 'Type', 'DisruptL', 'DisruptR']
     return sv_table_data
