@@ -584,6 +584,7 @@ def make_html_table(table_data, name, col_widths, links=False):
                     "searching": false,
                     "info": false,
                     "autoWidth": false,
+                    "ordering": false,
                     buttons: [
                         'copy','csv'
                     ]
