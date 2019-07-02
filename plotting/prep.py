@@ -630,7 +630,7 @@ def get_tier(row, field, tier):
             for hit in row.Cancer_census:
                 tier_dict[hit.split('|')[1]].append(hit.split('|')[0])
             if tier in tier_dict:
-                return ' '.join(tier_dict[tier])
+                return ', '.join(tier_dict[tier])
         #return row.Cancer_census # temp return all genes for bith cols while testing
     return ''
 
