@@ -590,11 +590,13 @@ def make_html_table(table_data, name, col_widths, links=False, searching=False, 
         script = '''<script>
             $(document).ready(function() {
                 $("#''' + name + '''").DataTable({
+                    dom: 'Bfrtip',
                     "columns": [''' + width_string + '''],
                     "paging": false,
                     "searching":''' + search_bool + ''',
                     "info": false,
                     "autoWidth": false,
+                    buttons: [{extend:'copy', text: 'Copy to clipboard'}],
                     "order": [],
                     ''' + scroll_string + '''
                 });
