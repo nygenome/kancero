@@ -892,7 +892,7 @@ def make_files(results, appendix=False):
                                     types=['tumor_only', 'paired'],
                                     bafs=['baf', 'bafless'],
                                     audiences=['internal'])]
-        section_content = '<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n'
+        section_content = '\n\n<i>All somatic</i>\n: All PASS-filtered calls by the NYGC pipeline\n\n'
         lines += [contents.add_line(content=section_content,
                                     libraries=['WGS', 'Exome'],
                                     types=['tumor_only', 'paired'],

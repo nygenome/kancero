@@ -620,8 +620,8 @@ def round_table(table_data, to_round=False):
                 except ValueError:
                     if not table_data.empty:
                         log.error('failed to round column :' + col)
-        else:
-            print(col, table_data.columns)
+            else:
+                print(col, table_data.columns)
     return table_data.copy()
 
 
@@ -639,8 +639,8 @@ def make_table(table_data, column_widths=False, headers=False, link=False,
                 except ValueError:
                     if not table_data.empty:
                         log.error('failed to round column :' + col)
-        else:
-            print(col, table_data.columns)
+            else:
+                print(col, table_data.columns)
     if not width:
         width = len(table_data.columns) * 250
     if len(table_data.index) < 20:
@@ -746,6 +746,8 @@ def make_key(table_data, headers=False):
 
     width = int(columns[-1] * 180)
     height = 50 * rows
+    if height < 250:
+        height = 250
     p = figure(x_range=(0, int(columns[-1])),
                y_range=(-rows, 0),
                plot_width=width,

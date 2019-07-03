@@ -206,7 +206,10 @@ class Prep(object):
         call_types = ['DEL', 'INS', 'COMPLEX']
         indel_bad_callers = ['manta', 'strelka2_SNVs']
         # all calls
-        self.data_large_var = self.data[(self.data.call_type.isin(call_types))].copy()
+        if self.internal:
+            self.data_large_var = self.data[(self.data.call_type.isin(call_types))].copy()
+        else:
+            self.data_large_var = self.pass_data[(self.pass_data.call_type.isin(call_types))].copy()
         self.upset_data = prep.get_upset(self.data_large_var,
                                     bad_callers=indel_bad_callers)
         self.side_data = prep.get_side_data(self.upset_data)

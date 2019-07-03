@@ -1592,7 +1592,7 @@ def clean_var_table(data_cgc, impact='HIGH', germ=False):
     data_cgc = data_cgc[cols].copy()
     if germ:
         final_names = ['Gene', 'Protein change', 'Coordinates', 'Variant classification',
-                       'CosmicID', 'Cosmic count', 'Normal_VAF', 'Tumor_VAF', 'PolyPhen', 'FATHMM SOMATIC',
+                       'CosmicID', 'Cosmic count', 'Normal_VAF', 'PolyPhen', 'FATHMM SOMATIC',
                        'SIFT']
     else:
         final_names = ['Gene', 'Protein change', 'Coordinates', 'Variant classification',
