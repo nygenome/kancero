@@ -900,7 +900,7 @@ def make_files(results, appendix=False):
                                     audiences=['internal', 'external'])]
         section_content = '<i>Low confidence</i>\n: <i>All somatic</i> calls that were only called by one caller\n\n'
         lines += [contents.add_line(content=section_content,
-                                    libraries=['Exome'],
+                                    libraries=['WGS', 'Exome'],
                                     types=['tumor_only', 'paired'],
                                     bafs=['baf', 'bafless'],
                                     audiences=['internal', 'external'])]
