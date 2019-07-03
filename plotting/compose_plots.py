@@ -1012,15 +1012,15 @@ def make_files(results, appendix=False):
             #  =======================
             #  Circos diagram
             #  =======================
-            lines = ['Circos tracks from inner to outer.\n',
-                     '* <b>A:</b> Inter-chromosomal translocations\n',
-                     '* <b>B:</b> Cytogenetic ideogram\n',
-                     '* <b>C:</b> Inversions\n',
-                     '* <b>D:</b> Deletions\n',
-                     '* <b>E:</b> Amplifications\n',
-                     '* <b>F:</b> Somatic SNVs/INDELs positions (y-axis indicates VAF)\n',
-                     '* <b>G:</b> CNV deletions (y-axis indicates log2)\n',
-                     '* <b>H:</b> CNV amplifications (y-axis indicates log2)\n']
+            lines = ['Circos tracks from inner to outer.\n\n',
+                     '* <b>A:</b> Inter-chromosomal translocations\n\n',
+                     '* <b>B:</b> Cytogenetic ideogram\n\n',
+                     '* <b>C:</b> Inversions\n\n',
+                     '* <b>D:</b> Deletions\n\n',
+                     '* <b>E:</b> Amplifications\n\n',
+                     '* <b>F:</b> Somatic SNVs/INDELs positions (y-axis indicates VAF)\n\n',
+                     '* <b>G:</b> CNV deletions (y-axis indicates log2)\n\n',
+                     '* <b>H:</b> CNV amplifications (y-axis indicates log2)\n\n']
             all_section_content = join_ignore_none(lines)
             all_section_content = contents.add_line(content=all_section_content,
                                                     libraries=['WGS', 'Exome'],

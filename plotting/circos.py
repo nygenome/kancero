@@ -333,7 +333,7 @@ class Ideo_values(object):
         '''
             plot alphabet chracters for key.
         '''
-        key_names = ['Translocations', 'Karyotype band', 'Inversions', 'Deletions',
+        key_names = ['Translocations', 'Cytogenetic ideogram', 'Inversions', 'Deletions',
                      'Amplifications', 'SNP/INDELs', 'CNV Deletions', 'CNV Amplifications']
         ideograms = []
         string.ascii_uppercase
