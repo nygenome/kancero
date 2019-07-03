@@ -670,9 +670,6 @@ def make_table(table_data, column_widths=False, headers=False, link=False,
                                            formatter=HTMLTemplateFormatter(template='<a href="<%= {} %>" target="_blank"><%= {} %> </a>'.format(link[col], col))
                                           )
                               )
-#        elif i == 0:
-#            columns.append(TableColumn(field=col, title=bold(col),
-#                                       formatter=HTMLTemplateFormatter(template='<b><%= ' + col + ' %></b>')))
         else:
             if column_widths:
                 columns.append(TableColumn(field=col, 
@@ -1953,7 +1950,7 @@ def plot_fusion(fusion_data, fusion_type, fusion_color,
     else:
         x_range = Range1d(0, running_lengths[-1], bounds='auto')
     if label_x:
-        plot_height = 100
+        plot_height = 130
     else:
         plot_height = 70
     if fusion_type == 'translocation':
@@ -1998,7 +1995,7 @@ def plot_fusion(fusion_data, fusion_type, fusion_color,
         p.xaxis.major_label_text_font_size = '0pt'  # turn off x-axis tick labels
         p.yaxis.major_label_text_font_size = '0pt'  # turn off y-axis tick labels
     else:
-        p = x_for_chroms(p, chroms, lengths, running_lengths, x_axis=True)
+        p = x_for_chroms(p, chroms, lengths, running_lengths, x_axis=True, full_x_axis=False)
     p.ygrid.grid_line_color = None
     p.yaxis.axis_label = None
     p.outline_line_color = None
