@@ -239,6 +239,7 @@ class Ideo_values(object):
             self.running_lengths_minus.append(length - (self.gap_in_bp * i))
         self.genome_length_plot = self.running_lengths_minus[-1]
         self.cumulative_pos_dict = dict(zip(self.chroms, self.running_lengths))
+        self.chrom_length_dict = dict(zip(self.chroms, self.chrom_lengths))
         self.cnv_data = results.cnv_data.copy()
         self.sv_data_high = results.sv_data_high.copy()
         self.sv_data_high = self.sv_data_high[(self.sv_data_high.chr1.isin(self.chroms))].copy()
@@ -302,6 +303,13 @@ class Ideo_values(object):
         self.chrom_color_dict = dict(zip(self.chroms, self.chrom_colors))
         self.chrom_color_dict['Key'] = 'rgb(255,255,255)' # last is for key
     
+    
+    def adjust_for_gap(self, pos, chrom):
+        '''
+            Adjust a point based on the gap added to the circos plot.
+        '''
+        pos = pos - ((float(pos) / self.chrom_length_dict[chrom]) * self.gap_in_bp)
+        return pos + self.cumulative_pos_dict[chrom]
     
     def create_fig(self, layers, layout):
         '''
@@ -543,10 +551,8 @@ def make_breakpoint(data, color,
                            log2copyRatio_range=[0, 100],
                            feat_range=[arc_start, arc_end])
     for row in data.iterrows():
-        start = row[1].start1 - (row[1].start1 * ideo.gap_percent)
-        start = row[1].start1 + ideo.cumulative_pos_dict[row[1].chr1]
-        end = row[1].start2 - (row[1].start2 * ideo.gap_percent)
-        end = row[1].start2 + ideo.cumulative_pos_dict[row[1].chr2]
+        start = ideo.adjust_for_gap(row[1].start1, row[1].chr1)
+        end = ideo.adjust_for_gap(row[1].start2, row[1].chr2)
         if clockwise:
             r = loc_on_unit_circle([start], ideo.genome_length, clockwise=clockwise)
             l = loc_on_unit_circle([end], ideo.genome_length, clockwise=clockwise)

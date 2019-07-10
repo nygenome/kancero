@@ -201,10 +201,8 @@ class Prep(object):
             arc_range = circos.pos_to_circos(row[1].plot_copyRatio,
                                       log2copyRatio_range=[-0.235, -3.0],
                                       feat_range=self.ideo.del_range)
-            start = row[1].start - (row[1].start * self.ideo.gap_percent)
-            start = start + self.ideo.cumulative_pos_dict[row[1].chr]
-            end = row[1].end - (row[1].end * self.ideo.gap_percent)
-            end = end + self.ideo.cumulative_pos_dict[row[1].chr]
+            start = self.ideo.adjust_for_gap(row[1].start, row[1].chr)
+            end = self.ideo.adjust_for_gap(row[1].end, row[1].chr)
             ideo_del_starts = circos.loc_on_unit_circle([start], self.ideo.genome_length)
             ideo_del_ends = circos.loc_on_unit_circle([end], self.ideo.genome_length)
             annotations = {result.split('=')[0]: result.split('=')[-1] for result in row[1]['info'].split(';')}
@@ -231,10 +229,8 @@ class Prep(object):
                                              log2copyRatio_range=[0.2, 3.0],
                                              feat_range=self.ideo.amp_range,
                                              amplification=True)
-            start = row[1].start - (row[1].start * self.ideo.gap_percent)
-            start = row[1].start + self.ideo.cumulative_pos_dict[row[1].chr]
-            end = row[1].end - (row[1].end * self.ideo.gap_percent)
-            end = row[1].end + self.ideo.cumulative_pos_dict[row[1].chr]
+            start = self.ideo.adjust_for_gap(row[1].start, row[1].chr)
+            end = self.ideo.adjust_for_gap(row[1].end, row[1].chr)
             ideo_amp_starts =  circos.loc_on_unit_circle([start], self.ideo.genome_length)
             ideo_amp_ends =  circos.loc_on_unit_circle([end], self.ideo.genome_length)
             annotations = {result.split('=')[0]: result.split('=')[-1] for result in row[1]['info'].split(';')}
@@ -293,10 +289,8 @@ class Prep(object):
         self.ideograms += ideo_rib
         log.info('adding arcs...')
         for row in self.ideo.sv_data_high_tra.iterrows():
-            start = row[1].start1 - (row[1].start1 * self.ideo.gap_percent)
-            start = row[1].start1 + self.ideo.cumulative_pos_dict[row[1].chr1]
-            end = row[1].start2 - (row[1].start2 * self.ideo.gap_percent)
-            end = row[1].start2 + self.ideo.cumulative_pos_dict[row[1].chr2]
+            start = self.ideo.adjust_for_gap(row[1].start1, row[1].chr1)
+            end = self.ideo.adjust_for_gap(row[1].start2, row[1].chr2)
             if self.clockwise:
                 r = circos.loc_on_unit_circle(start, self.ideo.genome_length,
                                               clockwise=self.clockwise)
@@ -325,8 +319,7 @@ class Prep(object):
                 arc_range = circos.pos_to_circos(row[1].vaf,
                                                  log2copyRatio_range=[0, 100],
                                                  feat_range=self.ideo.mut_range)
-                start = row[1].position - (row[1].position * self.ideo.gap_percent)
-                start = row[1].position + self.ideo.cumulative_pos_dict[row[1].vcf_chrom]
+                start = self.ideo.adjust_for_gap(row[1].position, row[1].vcf_chrom)
                 annotation = {'type' : row[1].call_type}
                 if len(row[1].impact) > 0:
                     annotation['impact'] = [row[1].impact]
@@ -356,10 +349,8 @@ class Prep(object):
         for row in self.ideo.band_data.iterrows():
             chrom = row[1].dash_parent_chr.replace('hs', '')
             if not chrom in ['Y', 'chrY']:
-                start = row[1].START - (row[1].START * self.ideo.gap_percent)
-                start = self.ideo.cumulative_pos_dict[chrom] + start
-                end = row[1].END - (row[1].END * self.ideo.gap_percent)
-                end = self.ideo.cumulative_pos_dict[chrom] + end
+                start = self.ideo.adjust_for_gap(row[1].START, chrom)
+                end = self.ideo.adjust_for_gap(row[1].END, chrom)
                 ideo_band_starts = circos.loc_on_unit_circle([start], self.ideo.genome_length)
                 ideo_band_ends = circos.loc_on_unit_circle([end], self.ideo.genome_length)
                 ideograms, self.layout = circos.make_ring([[ideo_band_starts[0],
