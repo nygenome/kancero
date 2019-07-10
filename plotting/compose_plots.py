@@ -929,12 +929,6 @@ def make_files(results, appendix=False):
                                     types=['paired'],
                                     bafs=['baf'],
                                     audiences=['internal', 'external'])]
-        section_content = '\n\n \* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller\n\n'
-        lines += [contents.add_line(content=section_content,
-                                    libraries=['WGS'],
-                                    types=['tumor_only', 'paired'],
-                                    bafs=['baf', 'bafless'],
-                                    audiences=['internal', 'external'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='Key terms',
                               section_content=all_section_content,
@@ -943,13 +937,20 @@ def make_files(results, appendix=False):
         #  Section
         #  =======================
         section_content = 'Upset plots showing agreement between callers\n\n'
-        section_content = contents.add_line(content=section_content,
+        lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],
                                             bafs=['baf', 'bafless'],
-                                            audiences=['internal', 'external'])
+                                            audiences=['internal', 'external'])]
+        section_content = '\n\n \* NOTE: Lancet is only run on exonic regions, and also in validation mode to confirm variants called by 1 caller\n\n'
+        lines += [contents.add_line(content=section_content,
+                                    libraries=['WGS'],
+                                    types=['tumor_only', 'paired'],
+                                    bafs=['baf', 'bafless'],
+                                    audiences=['internal', 'external'])]
+        all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='Caller agreement',
-                              section_content=section_content,
+                              section_content=all_section_content,
                               figures=[(all_upset.script, all_upset.div)])
         #  =======================
         #  Section
@@ -1012,15 +1013,7 @@ def make_files(results, appendix=False):
             #  =======================
             #  Circos diagram
             #  =======================
-            lines = ['Circos tracks from inner to outer.\n\n',
-                     '* <b>A:</b> Inter-chromosomal translocations\n\n',
-                     '* <b>B:</b> Cytogenetic ideogram\n\n',
-                     '* <b>C:</b> Inversions\n\n',
-                     '* <b>D:</b> Deletions\n\n',
-                     '* <b>E:</b> Amplifications\n\n',
-                     '* <b>F:</b> Somatic SNVs/INDELs positions (y-axis indicates VAF)\n\n',
-                     '* <b>G:</b> CNV deletions (y-axis indicates log2)\n\n',
-                     '* <b>H:</b> CNV amplifications (y-axis indicates log2)\n\n']
+            lines = ['Circos tracks from inner to outer. <b>A:</b> Inter-chromosomal translocations <b>B:</b> Cytogenetic ideogram <b>C:</b> Inversions <b>D:</b> Deletions <b>E:</b> Amplifications <b>F:</b> Somatic SNVs/INDELs positions (y-axis indicates VAF) <b>G:</b> CNV deletions (y-axis indicates log2) <b>H:</b> CNV amplifications (y-axis indicates log2)\n\n']
             all_section_content = join_ignore_none(lines)
             all_section_content = contents.add_line(content=all_section_content,
                                                     libraries=['WGS', 'Exome'],

@@ -1541,9 +1541,9 @@ def clean_var_table(data_cgc, impact='HIGH', germ=False):
     data_cgc.loc[(data_cgc.fathmm_pred == 1000), 'fathmm_pred'] = '' # clean fake value used for sort
     if germ:
         data_cgc.loc[(data_cgc.baf == 'MISSING'), 'baf'] = np.nan # leave baf blank for non het SNPs
-        order = ['fathmm_rank', 'baf', 'cosmic_rank', 'sift_rank']
+        order = ['sift_rank', 'baf', 'cosmic_rank']
     else:
-        order = ['fathmm_rank', 'vaf', 'cosmic_rank', 'sift_rank']
+        order = ['sift_rank', 'vaf', 'cosmic_rank']
     if impact:
         data_cgc = data_cgc[(data_cgc.impact == impact)].copy()
     if impact == 'HIGH':
@@ -1581,7 +1581,7 @@ def clean_var_table(data_cgc, impact='HIGH', germ=False):
         fathmm_sort_index = dict(zip(fathmm_order, range(len(fathmm_order))))
         data_cgc['fathmm_rank'] = data_cgc['fathmm_class'].map(fathmm_sort_index)
         data_cgc = data_cgc.sort_values(by=order,
-                                        ascending=[True, False, False, True]).copy()
+                                        ascending=[True, False, False]).copy()
     else:
         data_cgc = data_cgc.assign(variant_effect=None,
                                    cosmic_rank=None,

@@ -534,7 +534,8 @@ class Prep(object):
                                            running_lengths=self.running_lengths,
                                            lengths=self.lengths, chroms=self.plot_chroms,
                                            shared_x_range=shared_x,
-                                           label_x=False)
+                                           label_x=False,
+                                           label_y=True)
         p_tandem_dup = plot.plot_fusion(self.fusions_found,
                                         fusion_type='duplication',
                                         fusion_color=plot_colors.amplification,

@@ -320,7 +320,15 @@ class Ideo_values(object):
                              include_plotlyjs=False,
                              output_type='div',
                              config={'modeBarButtonsToRemove':
-                             ['sendDataToCloud','hoverCompareCartesian']},
+                             ['sendDataToCloud',
+                              'hoverCompareCartesian',
+                              'zoom2d',
+                              'zoomIn2d',
+                              'zoomOut2d',
+                              'autoScale2d',
+                              'resetScale2d',
+                              'select2d',
+                              'lasso2d']},
                              auto_open=False)
         circos_div = re.sub(r'\n\s+' , '\n', circos_div)
         div_list = circos_div.split('</div>')
@@ -474,7 +482,8 @@ def make_layout(title, plot_size, upper=1.2, lower=-1.2):
             'showgrid' : False,
             'range' : (lower, upper),
             'showticklabels' : False,
-            'title' : ''}
+            'title' : '',
+            'fixedrange': True}
     return go.Layout(title=title,
                      xaxis=axis,
                      yaxis=axis,

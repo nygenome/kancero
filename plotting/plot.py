@@ -46,6 +46,7 @@ from bokeh.models.widgets import (DataTable, TableColumn,
                                   StringFormatter, NumberFormatter, HTMLTemplateFormatter,
                                   StringEditor, IntEditor, NumberEditor, SelectEditor)
 from bokeh.layouts import Spacer
+from scipy.interpolate import make_interp_spline, BSpline
 
 
 
@@ -582,7 +583,7 @@ def make_html_table(table_data, name, col_widths, links=False, searching=False, 
             search_bool = 'false'
             
         if scroll:
-            scroll_string = '"scrollY": "640px", "scrollCollapse": true,'
+            scroll_string = '"scrollY": "320px", "scrollCollapse": true,'
         else:
             scroll_string = ''
               
@@ -917,14 +918,14 @@ def plot_density(kind, data, min_density=0, internal=True):
     return vaf_density_data
 
 
-def plot_hist(kind, data, internal=True):
+def plot_hist(kind, data, internal=True, bins=100):
     if internal:
         kind_data = data[(data.tool == kind)].copy()
     else:
         kind_data = data[(data.call_type == kind)].copy()
     kind_data = kind_data[kind_data.vaf.notnull()].copy()
     # make density dataframe
-    hist, edges = np.histogram(kind_data.vaf, density=True, bins=100)
+    hist, edges = np.histogram(kind_data.vaf,range=(0,100), density=True, bins=bins)
     return hist, edges, kind_data.vaf
 
 
@@ -964,6 +965,12 @@ def plot_vafs_hist(data, tools_list, internal=True):
                    left=edges[:-1], right=edges[1:],
                    fill_color=kind_colors[kind],
                    line_color="white", alpha=1)
+            xsmooth = np.linspace(0,100,300)
+            spl = make_interp_spline(np.arange(100)+0.5,hist,k=3)
+            ysmooth = spl(xsmooth)
+            ysmooth[ysmooth<0]=0
+            p.line(xsmooth,ysmooth, line_width=2, line_color='black')
+            
     p.xaxis.formatter = PrintfTickFormatter(format="%d")
     p.axis.minor_tick_line_color = None
     p.axis.major_tick_line_color = None
@@ -1128,7 +1135,7 @@ def plot_cnv(cnv_data, source,
     label_dict[(threshold + 1)] = '> ' + str(threshold)
     p.yaxis.ticker = FixedTicker(ticks=list(label_dict.keys()))
     p.yaxis.major_label_overrides = label_dict
-    p.yaxis.axis_label = "Log2"
+    p.yaxis.axis_label = "CNV Log2"
     p.xaxis.minor_tick_line_color = None
     p.xaxis.major_tick_line_color = None
     legend = Legend(items=legend_items,
@@ -1930,7 +1937,7 @@ def plot_gene_annotation(knownGene_intervals,
 def plot_fusion(fusion_data, fusion_type, fusion_color,
                 running_lengths, fusion_title,
                 lengths, chroms, shared_x_range=False,
-                label_x=False):
+                label_x=False, label_y=False):
     '''
     Plot breakpoints according to whether they may stem from a translocation,
     deletion, tandem duplication or an inversion
@@ -1997,7 +2004,10 @@ def plot_fusion(fusion_data, fusion_type, fusion_color,
     else:
         p = x_for_chroms(p, chroms, lengths, running_lengths, x_axis=True, full_x_axis=False)
     p.ygrid.grid_line_color = None
-    p.yaxis.axis_label = None
+    if not label_y:
+        p.yaxis.axis_label = None
+    else:
+        p.yaxis.axis_label = 'SV'
     p.outline_line_color = None
     p.xgrid.grid_line_color = None
     p.ygrid.grid_line_color = None
