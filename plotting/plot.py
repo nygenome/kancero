@@ -27,7 +27,7 @@ from bokeh.transform import jitter
 from bokeh.models.glyphs import Ellipse
 # VAF and joint call plots
 from scipy.stats import gaussian_kde
-from bokeh.models import LinearAxis, Range1d
+from bokeh.models import LinearAxis, Range1d, DataRange1d
 from bokeh.models import Band
 from bokeh.models import Legend
 # venn
@@ -600,7 +600,7 @@ def make_html_table(table_data, name, col_widths, links=False, searching=False, 
                     buttons: [{extend:'copy', text: 'Copy to clipboard'}],
                     "order": [],
                     ''' + scroll_string + '''
-                });
+                }).columns.adjust().draw();;
             } );
         </script>'''
         div = table_data.to_html(table_id=name, index=False, classes=['display '])
@@ -925,7 +925,7 @@ def plot_hist(kind, data, internal=True, bins=100):
         kind_data = data[(data.call_type == kind)].copy()
     kind_data = kind_data[kind_data.vaf.notnull()].copy()
     # make density dataframe
-    hist, edges = np.histogram(kind_data.vaf,range=(0,100), density=True, bins=bins)
+    hist, edges = np.histogram(kind_data.vaf,range=(0,100), density=False, bins=bins)
     return hist, edges, kind_data.vaf
 
 
@@ -954,6 +954,8 @@ def plot_vafs_hist(data, tools_list, internal=True):
     for i, kind in enumerate(reversed(kind_list)):
         # histogram
         hist, edges, vaf = plot_hist(kind, data, internal=internal)
+        vaf_density_data = plot_density(kind, data, internal=internal)
+        source_density = ColumnDataSource(vaf_density_data)
         if internal:
             p.quad(top=hist, bottom=0,
                    left=edges[:-1], right=edges[1:],
@@ -964,19 +966,21 @@ def plot_vafs_hist(data, tools_list, internal=True):
             p.quad(top=hist, bottom=0,
                    left=edges[:-1], right=edges[1:],
                    fill_color=kind_colors[kind],
-                   line_color="white", alpha=1)
-            xsmooth = np.linspace(0,100,300)
-            spl = make_interp_spline(np.arange(100)+0.5,hist,k=3)
-            ysmooth = spl(xsmooth)
-            ysmooth[ysmooth<0]=0
-            p.line(xsmooth,ysmooth, line_width=2, line_color='black')
+                   line_color="white", alpha=1,
+                   legend='Counts')
+            p.line('vaf', 'density', source=source_density, 
+                   line_width=2, line_color='black',y_range_name="Density",
+                   legend='Density')
             
     p.xaxis.formatter = PrintfTickFormatter(format="%d")
     p.axis.minor_tick_line_color = None
     p.axis.major_tick_line_color = None
     p.axis.axis_line_color = None
     p.xaxis.axis_label = "Variant allele frequency (%)"
-    p.yaxis.axis_label = "Density"
+    p.yaxis.axis_label = "Counts"
+    p.extra_y_ranges = {"Density": Range1d(start=0-(vaf_density_data['density'].max()*0.05) ,end=vaf_density_data['density'].max() * 1.05)}
+    p.add_layout(LinearAxis(y_range_name="Density", axis_label='Density'), 'right')
+    p.legend.location = "top_left"
     if internal:
         p.legend.click_policy="hide"
     p.toolbar.logo = None
