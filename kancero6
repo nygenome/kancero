@@ -1605,15 +1605,16 @@ def pipeline_command(args, about, genomes, pipelines):
                 about.padding = int(args['padding'])
             else:
                 try:
+                    print(pipelines[about.pipeline_name]['padding'])
                     about.padding = int(pipelines[about.pipeline_name]['padding'])
                     question = ''.join(['The default padding for ',
                                         about.pipeline_name, ' is: ',
                                         str(about.padding),
-                                        '\n Are you ok with that?'])
-                    answers = ['NOTE: changes padding will not apply to svaba (see bed file for svaba padding)',
-                               'NO (I want to use a different value)',
-                               'YES (I want to use the default ({0}) '
-                               'value)'.format(str(about.padding))]
+                                        '\n Are you ok with that?',
+                                        ' NOTE: changes padding will not apply to svaba (see bed file for svaba padding)',
+                                        ])
+                    answers = ['NO (I want to use a different value)',
+                               'YES (I want to use the default ({0}) value)'.format(str(about.padding))]
                     HAPPY_WITH_PADDING = multiple_choice(answers, question,
                                                          'Change it or not?',
                                                          return_boolean=True)
