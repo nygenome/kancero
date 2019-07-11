@@ -329,6 +329,7 @@ class Ideo_values(object):
                              output_type='div',
                              config={'modeBarButtonsToRemove':
                              ['sendDataToCloud',
+                              'toggleSpikelines',
                               'hoverCompareCartesian',
                               'zoom2d',
                               'zoomIn2d',
