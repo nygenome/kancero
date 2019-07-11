@@ -112,15 +112,7 @@ class Md(object):
                                 '<script type="text/javascript" src="https://code.jquery.com/jquery-3.3.1.js"></script>',
                                 '<script type="text/javascript" src="https://cdn.datatables.net/v/bs/dt-1.10.18/b-1.5.6/b-html5-1.5.6/datatables.min.js"></script>',
                                 '''<style type="text/css">
-                                    .dataTables_scrollHead {
-                                        width: 100% !important;
-                                    }
-                                    .dataTables_scrollHeadInner {
-                                        width: 100% !important;
-                                    }
-                                    .dataTable  {
-                                        width: 100% !important;
-                                    }
+
                                     table {
                                         font-size:11px;
                                     }
@@ -1150,7 +1142,7 @@ def make_files(results, appendix=False):
             #  =======================
             #  HLA predictions
             #  =======================
-            all_section_content = 'HLA class I allele (see [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html) prediction from OptiType run on normal samples.'
+            all_section_content = 'HLA class I allele (see [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html)) prediction from OptiType run on normal samples.'
             all_section_content = contents.add_line(content=all_section_content,
                                                     libraries=['WGS', 'Exome'],
                                                     types=['tumor_only', 'paired'],
