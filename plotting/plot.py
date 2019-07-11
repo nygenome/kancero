@@ -906,15 +906,23 @@ def plot_density(kind, data, min_density=0, internal=True):
         kind_data = data[(data.tool == kind)].copy()
     else:
         kind_data = data[(data.call_type == kind)].copy()
+    # drop nan values
+    kind_data_notna = kind_data.dropna(subset=['vaf'])
     # convert to density
-    density = gaussian_kde(kind_data.vaf)
-    xs = np.linspace(0, 100, 400)
+    if len(kind_data_notna.vaf) > 0:
+            density = gaussian_kde(kind_data_notna.vaf)
+            xs = np.linspace(0, 100, 400)
     # make density dataframe
     if internal:
-        vaf_density_data = pd.DataFrame({'vaf' : xs, 'density' : density(xs), 'tool' : kind})
+        kind_name = 'tool'
     else:
-        vaf_density_data = pd.DataFrame({'vaf' : xs, 'density' : density(xs), 'type' : kind})
-    vaf_density_data['base'] = min_density
+        kind_name = 'type'
+    if len(kind_data_notna.vaf) > 0:
+        vaf_density_data = pd.DataFrame({'vaf' : xs, 'density' : density(xs), kind_name : kind})
+        vaf_density_data['base'] = min_density
+    else:
+        vaf_density_data = pd.DataFrame({'vaf' : [], 'density' : [],
+                                        kind_name : [], 'base': []})
     return vaf_density_data
 
 
