@@ -588,6 +588,9 @@ def make_html_table(table_data, name, col_widths, links=False, searching=False, 
             scroll_string = ''
               
         
+ #               setInterval(function () {
+ #                   $($.fn.dataTable.tables( true ) ).DataTable().columns.adjust().draw();
+ #               },500)
         script = '''<script>
             $(document).ready(function() {
                 $("#''' + name + '''").DataTable({
@@ -600,8 +603,13 @@ def make_html_table(table_data, name, col_widths, links=False, searching=False, 
                     buttons: [{extend:'copy', text: 'Copy to clipboard'}],
                     "order": [],
                     ''' + scroll_string + '''
-                }).columns.adjust().draw();;
-            } );
+                });
+                $($.fn.dataTable.tables( true ) ).DataTable().columns.adjust().draw();
+                $(window).resize(function(){
+                    $($.fn.dataTable.tables( true ) ).DataTable().columns.adjust().draw();
+                });
+
+            });
         </script>'''
         div = table_data.to_html(table_id=name, index=False, classes=['display '])
     
