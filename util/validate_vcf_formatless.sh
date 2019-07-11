@@ -26,7 +26,6 @@ if [[ -s ${validator} ]]; then
         -v 'HLA' \
         | grep \
         -v 'SAMPLE=<ID=' \
-        | grep -v "Reference is not a string of bases" \
         | \
         ${validator} \
         --level error )
@@ -42,7 +41,6 @@ if [[ -s ${validator} ]]; then
         -v 'HLA' \
         | grep \
         -v 'SAMPLE=<ID=' \
-        | grep -v "Reference is not a string of bases" \
         | \
         ${validator} \
         --level error )
@@ -78,6 +76,7 @@ fi
 success=$(grep "Line" <<< "${output}" \
         | grep -v "Format is not a colon-separated list of alphanumeric strings" \
         | grep -v "Lines" \
+        | grep -v "Reference is not a string of bases" \
         | grep -v "Info field value is not a comma-separated list" \
         | grep -v "Info key is not a sequence of alphanumeric and/or punctuation characters" \
         | wc -l)
