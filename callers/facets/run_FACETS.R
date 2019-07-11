@@ -18,6 +18,7 @@
 
 options(error=traceback)
 options(show.error.locations = TRUE)
+options(scipen = 999)
 library(facets)
 
 # check if .Random.seed exists
