@@ -244,3 +244,15 @@ def prep_confidenceplots(data, sample_id,
     confidence_data = data_uniq.confidence.value_counts().to_frame(name=sample_id)
     confidence_data.index.name = 'confidence'
     return confidence_data
+
+
+def prep_substitutions(data, sample_id, substitutions):
+    '''
+        Prep for stacked barplot that shows SNVs by substition
+        for each sample_id
+    '''
+    data_uniq = data[(data.uniq_call == True)].copy()
+    sub_data = data_uniq.substitution.value_counts().to_frame(name=sample_id)
+    sub_data.index.name = 'substitution'
+    sub_data = sub_data.loc[sub_data.index.isin(substitutions)].copy()
+    return sub_data
