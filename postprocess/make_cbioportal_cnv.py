@@ -155,7 +155,7 @@ def convert_to_gistic(cnv_data, sample_name, hgnc_dict):
     discrete = []
     for row in cnv_data.iterrows():
         for gene in row[1].genes:
-            entrez_id, symbol = run_search(gene, hgnc_dict)
+            entrez_id, symbol = run_search(gene.split('|')[0], hgnc_dict)
             if symbol or entrez_id:
                 if symbol:
                     hugo.append(symbol)
