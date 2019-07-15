@@ -189,6 +189,7 @@ class Figs(Data):
         plot_reports.plot_substitutions(self.sub_data,
                                         self.plot_colors.substitution_colors,
                                         self.plot_colors.substitutions)
+        plot_reports.plot_confidence(self.confidence_data)
 
 
 
