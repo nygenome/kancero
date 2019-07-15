@@ -2,11 +2,12 @@ import pandas as pd
 import numpy as np
 import pysam
 import itertools
-import prep
+import prep_reports
+import plot_reports
+import plot
 import os
 import sys
 import json
-
 
 
 
@@ -123,46 +124,99 @@ class Vcf():
         return csq_dicts
 
 
-def read_json(filename):
-    """
-    Read a JSON configuration file.
-    """
-    if not os.path.isfile(filename):
-        print('ERROR: JSON file {0} cannot be found.'.format(filename))
-        sys.exit(1)
-    else:
-        json_file = open(filename)
-        try:
-            obj = json.load(json_file)
-        except (RuntimeError, TypeError, NameError, ValueError):
-            print('ERROR: JSON file {0} cannot be parsed.'.format(filename))
+class Data():
+    '''
+        Prep and store data for plotting.
+    '''
+    
+    def __init__(self, project_info_file):
+        self.plot_colors = plot.Colors()
+        self.project_info = self.read_json(project_info_file)
+        self.sample_ids = self.project_info['sample_ids']
+        self.tool_cols = {}
+        self.confidence_cols = {}
+        self.sub_cols = {}
+        for sample_id in self.sample_ids:
+            self.general_prep(sample_id)
+        self.tool_data = self.concat_samples(self.tool_cols)
+#        print(self.tool_data)
+        self.confidence_data = self.concat_samples(self.confidence_cols)
+#        print(self.confidence_data)
+        self.sub_data = self.concat_samples(self.sub_cols)
+#        print(self.sub_data)
+
+
+    def general_prep(self, sample_id):
+        '''Read in main files for a sample_id'''
+        vcf_file = self.project_info['sample_ids'][sample_id]['supplemental_vcf']
+        supplemental_vcf = Vcf(vcf=vcf_file)
+        data = prep_reports.prep_data(supplemental_vcf)
+        tools_list = data.tool.unique()
+        self.tool_cols[sample_id] = prep_reports.prep_toolplots(data, sample_id)
+        self.confidence_cols[sample_id] = prep_reports.prep_confidenceplots(data, sample_id)
+        self.sub_cols[sample_id] = prep_reports.prep_substitutions(data, sample_id,
+                                                                   self.plot_colors.substitutions)
+
+    def concat_samples(self, data_dict):
+        ''' Join data into one data frame including all samples'''
+        data = pd.concat([data_dict[sample_id] for sample_id in
+                          self.sample_ids],
+                         axis=1)
+        return data
+
+    def read_json(self, filename):
+        """
+        Read a JSON configuration file.
+        """
+        if not os.path.isfile(filename):
+            print('ERROR: JSON file {0} cannot be found.'.format(filename))
             sys.exit(1)
-        json_file.close()
-        return obj
+        else:
+            json_file = open(filename)
+            try:
+                obj = json.load(json_file)
+            except (RuntimeError, TypeError, NameError, ValueError):
+                print('ERROR: JSON file {0} cannot be parsed.'.format(filename))
+                sys.exit(1)
+            json_file.close()
+            return obj
+
+
+class Figs(Data):
+    def __init__(self, project_info_file):
+        Data.__init__(self, project_info_file)
+#        print(self.sub_data)
+        plot_reports.plot_substitutions(self.sub_data,
+                                        self.plot_colors.substitution_colors,
+                                        self.plot_colors.substitutions)
+
 
 
 def main():
     project_info_file = "/gpfs/commons/groups/compbio/jshelton/Project_MIL_13859_B01_SOM_AnalysisOnly/compbio/Reports/tmp/project_report_v6.json"
-    project_info = read_json(project_info_file)
-    tool_cols = {}
-    confidence_cols = {}
-    for sample_id in project_info['sample_ids']:
-        vcf_file = project_info['sample_ids'][sample_id]['supplemental_vcf']
-        supplemental_vcf = Vcf(vcf=vcf_file)
-        data = prep.prep_data(supplemental_vcf)
-        tools_list = data.tool.unique()
-        print(data.head())
-        tool_cols[sample_id] = prep.prep_toolplots(data, sample_id)
-        confidence_cols[sample_id] = prep.prep_confidenceplots(data, sample_id)
-    tool_data = pd.concat([tool_cols[sample_id] for sample_id in
-                           project_info['sample_ids']],
-                          axis=1)
-    confidence_data = pd.concat([confidence_cols[sample_id] for sample_id
-                                 in project_info['sample_ids']],
-                                axis=1)
-    print(tool_data)
-    print('NEXT')
-    print(confidence_data)
+    data = Figs(project_info_file)
+#    project_info = read_json(project_info_file)
+#    tool_cols = {}
+#    confidence_cols = {}
+#    sub_cols = {}
+#    for sample_id in project_info['sample_ids']:
+#        vcf_file = project_info['sample_ids'][sample_id]['supplemental_vcf']
+#        supplemental_vcf = Vcf(vcf=vcf_file)
+#        data = prep_reports.prep_data(supplemental_vcf)
+#        tools_list = data.tool.unique()
+#        print(data.head())
+#        tool_cols[sample_id] = prep_reports.prep_toolplots(data, sample_id)
+#        confidence_cols[sample_id] = prep_reports.prep_confidenceplots(data, sample_id)
+#        sub_cols[sample_id] = prep_reports.prep_substitutions(data, sample_id)
+#    tool_data = pd.concat([tool_cols[sample_id] for sample_id in
+#                           project_info['sample_ids']],
+#                          axis=1)
+#    confidence_data = pd.concat([confidence_cols[sample_id] for sample_id
+#                                 in project_info['sample_ids']],
+#                                axis=1)
+#    print(tool_data)
+#    print('NEXT')
+#    print(confidence_data)
 
 
 ##########################################################################

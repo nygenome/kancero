@@ -1047,43 +1047,43 @@ def make_files(results, appendix=False):
                                     section_content=all_section_content,
                                     figures=[(results.p_mod_cgc_table.script,
                                               results.p_mod_cgc_table.div)])
-        #  =======================
-        #  BAF: High CGC Tables
-        #  =======================
-        if results.internal:
-            lines = ['High impact germline SNVs/INDELs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G or gnomAD are excluded.',
-                     ' Tumor VAF is only reported for heterozygous SNV calls.',
-                     ' The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay.',
-                     'See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html).\n']
-            all_section_content = join_ignore_none(lines)
-            all_section_content = contents.add_line(content=all_section_content,
-                                                    libraries=['WGS', 'Exome'],
-                                                    types=['tumor_only', 'paired'],
-                                                    bafs=['baf', 'bafless'],
-                                                    audiences=['internal'])
-            md_content.update_doc(section_header='Germline: High impact SNVs/INDELs',
-                                          section_content=all_section_content,
-                                          figures=[(results.p_high_cgc_baf_table.script,
-                                                    results.p_high_cgc_baf_table.div)])
-        #  =======================
-        #  BAF: Moderate CGC Tables
-        #  =======================
-        if results.internal:
-            lines = ['Moderate impact germline SNVs/INDELs in Tier 1 Cancer Census Genes.',
-                     ' Calls with AF >= 1% in 1000G or gnomAD are excluded.',
-                     ' Tumor VAF is only reported for heterozygous SNV calls.',
-                     ' Moderate variants are non-disruptive variants that might change protein effectiveness.',
-                     ' See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html)\n']
-            all_section_content = join_ignore_none(lines)
-            all_section_content = contents.add_line(content=all_section_content,
-                                                    libraries=['WGS', 'Exome'],
-                                                    types=['tumor_only', 'paired'],
-                                                    bafs=['baf', 'bafless'],
-                                                    audiences=['internal'])
-            md_content.update_doc(section_header='Germline: Moderate impact SNVs/INDELs',
-                                        section_content=all_section_content,
-                                        figures=[(results.p_mod_cgc_baf_table.script,
-                                                  results.p_mod_cgc_baf_table.div)])
+        if results.tumor_only or not results.baf_file:
+            #  =======================
+            #  BAF: High CGC Tables
+            #  =======================
+            if results.internal:
+                    lines = ['High impact germline SNVs/INDELs in Tier 1 Cancer Census Genes. Calls with AF >= 1% in 1000G or gnomAD are excluded.',
+                             ' Tumor VAF is only reported for heterozygous SNV calls.',
+                             ' The variant is assumed to have high (disruptive) impact in the protein, probably causing protein truncation, loss of function or triggering nonsense mediated decay.',
+                             'See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html).\n']
+                    all_section_content = join_ignore_none(lines)
+                    all_section_content = contents.add_line(content=all_section_content,
+                                                            libraries=['WGS', 'Exome'],
+                                                            types=['tumor_only', 'paired'],
+                                                            bafs=['baf'],
+                                                            audiences=['internal'])
+                    md_content.update_doc(section_header='Germline: High impact SNVs/INDELs',
+                                                  section_content=all_section_content,
+                                                  figures=[(results.p_high_cgc_baf_table.script,
+                                                            results.p_high_cgc_baf_table.div)])
+                #  =======================
+                #  BAF: Moderate CGC Tables
+                #  =======================
+                lines = ['Moderate impact germline SNVs/INDELs in Tier 1 Cancer Census Genes.',
+                         ' Calls with AF >= 1% in 1000G or gnomAD are excluded.',
+                         ' Tumor VAF is only reported for heterozygous SNV calls.',
+                         ' Moderate variants are non-disruptive variants that might change protein effectiveness.',
+                         ' See Variant effect predictor (VEP) documentation for description of [variant consequences](https://useast.ensembl.org/info/genome/variation/prediction/predicted_data.html)\n']
+                all_section_content = join_ignore_none(lines)
+                all_section_content = contents.add_line(content=all_section_content,
+                                                        libraries=['WGS', 'Exome'],
+                                                        types=['tumor_only', 'paired'],
+                                                        bafs=['baf'],
+                                                        audiences=['internal'])
+                md_content.update_doc(section_header='Germline: Moderate impact SNVs/INDELs',
+                                            section_content=all_section_content,
+                                            figures=[(results.p_mod_cgc_baf_table.script,
+                                                      results.p_mod_cgc_baf_table.div)])
         #  =======================
         #  SV CGC Tables
         #  =======================
