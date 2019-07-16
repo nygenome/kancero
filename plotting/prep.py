@@ -614,7 +614,7 @@ def get_genes(row, field='Cancer_census'):
     '''
         Retrieve from inconsistantly annotated fields.
     '''
-    if 'Cancer_census' in row['info']:
+    if field in row['info']:
         return row['info'].split(field + '=')[1].split(';')[0].split(',')
     return []
 
