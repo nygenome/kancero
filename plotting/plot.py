@@ -974,30 +974,33 @@ def plot_vafs_hist(data, tools_list, internal=True):
         vaf_density_data = plot_density(kind, data, internal=internal)
         source_density = ColumnDataSource(vaf_density_data)
         if internal:
-            p.quad(top=hist, bottom=0,
+            count_bar = p.quad(top=hist, bottom=0,
                    left=edges[:-1], right=edges[1:],
                    fill_color=kind_colors[kind],
                    line_color="white", alpha=0.5,
                    legend=kind)
         else:
-            p.quad(top=hist, bottom=0,
+            count_bar = p.quad(top=hist, bottom=0,
                    left=edges[:-1], right=edges[1:],
                    fill_color=kind_colors[kind],
-                   line_color="white", alpha=1,
-                   legend='Counts')
-            p.line('vaf', 'density', source=source_density, 
-                   line_width=2, line_color='black',y_range_name="Density",
-                   legend='Density')
+                   line_color="white", alpha=1)
+            density_line = p.line('vaf', 'density', source=source_density, 
+                   line_width=2, line_color='black',y_range_name="Density")
             
     p.xaxis.formatter = PrintfTickFormatter(format="%d")
-    p.axis.minor_tick_line_color = None
-    p.axis.major_tick_line_color = None
     p.axis.axis_line_color = None
     p.xaxis.axis_label = "Variant allele frequency (%)"
     p.yaxis.axis_label = "Counts"
     p.extra_y_ranges = {"Density": Range1d(start=0-(vaf_density_data['density'].max()*0.05) ,end=vaf_density_data['density'].max() * 1.05)}
     p.add_layout(LinearAxis(y_range_name="Density", axis_label='Density'), 'right')
-    p.legend.location = "top_left"
+    p.axis.minor_tick_line_color = None
+    p.axis.major_tick_line_color = None
+    legend = Legend(items=[
+        ('Counts', [count_bar]),
+        ('Density', [density_line])
+    ], location=(0, 0))
+    p.add_layout(legend,"above")
+    p.legend.orientation = "horizontal"
     if internal:
         p.legend.click_policy="hide"
     p.toolbar.logo = None
