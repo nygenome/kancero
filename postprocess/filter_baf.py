@@ -70,7 +70,7 @@ def get_csqs(record, csq_columns, source='CSQ'):
 def get_dbsnp_rs(Existing_variation):
     '''
         Remove Cosmic IDs and split by comma.
-        '''
+    '''
     ids = Existing_variation.split('&')
     good_ids = [id for id in ids if id.startswith('rs')]
     return good_ids
@@ -84,7 +84,7 @@ def get_rsID(csq_dicts):
     return dbSNP_RSs
 
 
-def test_af(af, threshold=0.01):
+def test_af(af, threshold=0.65):
     '''
     test that the AF is greater than X%
     '''
@@ -99,16 +99,21 @@ def get_af(af):
     '''
         return the greatest value recorded for AF.
     '''
-    if af == '' or '.':
+    afs = [sing_af for sing_af in af.split('&') if not sing_af in ['', '.']]
+    if len(afs) == 0:
         return ''
-    afs = af.split('&')
-    return max([float(af) for af in afs])
+    try:
+        return max([float(sing_af) for sing_af in afs])
+    except ValueError:
+        print([afs])
+        print([af])
+        sys.exit(1)
 
 
-def filter_novel(record, csq_columns, cgc_columns):
+def filter_novel(record, csq_columns, cgc_columns, threshold=0.65):
     '''
         Filter rows that do not include
-        variants found in Gnomad with a AF > 1% or in 1000G with a AF > 1%.
+        variants found in Gnomad with a AF > 65%.
         Lines are also kept if they have:
             'HIGH' or 'MODERATE' impact and
             in CGC (either tier 1 or 2 is fine)
@@ -120,9 +125,8 @@ def filter_novel(record, csq_columns, cgc_columns):
         AF_1000G = get_af(csq_dicts[i]['AF_1000G'])
         GnomadGenomes_AF = get_af(csq_dicts[i]['GnomadGenomes_AF'])
         GnomadExomes_AF = get_af(csq_dicts[i]['GnomadExomes_AF'])
-        if test_af(GnomadGenomes_AF) \
-                or test_af(GnomadExomes_AF) \
-                or test_af(AF_1000G):
+        if test_af(GnomadGenomes_AF, threshold=threshold) \
+            or test_af(GnomadExomes_AF, threshold=threshold):
             return True
         impact = csq_dicts[i]['IMPACT']
         tier = cgc_dicts[i]['Tier']
@@ -132,16 +136,17 @@ def filter_novel(record, csq_columns, cgc_columns):
     return False
 
 
-def write_file(bcf_in, vcf_out_file, csq_columns, cgc_columns):
+def write_file(bcf_in, vcf_out_file, csq_columns, cgc_columns, threshold=0.65):
     '''
         Write out the header
-        '''
+    '''
     #  =====================
     #  Write out split VCF
     #  =====================
     bcf_out = pysam.VariantFile(vcf_out_file, 'w', header=bcf_in.header)
     for record in bcf_in.fetch():
-        if filter_novel(record, csq_columns, cgc_columns):
+        if filter_novel(record, csq_columns,
+                        cgc_columns, threshold=threshold):
             exit_status = bcf_out.write(record)
             if exit_status != 0:
                 print(exit_status)
@@ -157,6 +162,10 @@ def main():
     #  ==========================
     vcf_file = sys.argv[1]
     vcf_out_file = sys.argv[2]
+    if len(sys.argv) > 3:
+        threshold = float(sys.argv[3])
+    else:
+        threshold = 0.65
     assert os.path.isfile(vcf_file), 'Failed to find VCF file :' + vcf_file
     assert os.path.isdir(os.path.dirname(vcf_out_file)), 'Failed to find directory for ' + vcf_out_file
     #  ==========================
@@ -165,7 +174,8 @@ def main():
     bcf_in = read_vcf(vcf_file)
     csq_columns = get_csq_columns(bcf_in)
     cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
-    write_file(bcf_in, vcf_out_file, csq_columns, cgc_columns)
+    write_file(bcf_in, vcf_out_file, csq_columns,
+               cgc_columns, threshold=threshold)
 
 
 

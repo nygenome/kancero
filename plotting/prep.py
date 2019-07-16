@@ -412,11 +412,16 @@ def test_af(af, threshold=0.01):
 def get_af(af):
     '''
         return the greatest value recorded for AF.
-    '''
-    if af == '' or '.':
+        '''
+    afs = [sing_af for sing_af in af.split('&') if not sing_af in ['', '.']]
+    if len(afs) == 0:
         return ''
-    afs = af.split('&')
-    return max([float(af) for af in afs])
+    try:
+        return max([float(sing_af) for sing_af in afs])
+    except ValueError:
+        print([afs])
+        print([af])
+        sys.exit(1)
 
 
 def filter_baf_for_cgc(record, var_filter, csq_columns, cgc_columns, vcf_backup):
