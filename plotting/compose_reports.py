@@ -625,6 +625,19 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
+        section_content = 'Agreement between callers\n\n'
+        lines = [contents.add_line(content=section_content,
+                                            libraries=['WGS', 'Exome'],
+                                            types=['tumor_only', 'paired'],
+                                            audiences=['internal', 'external'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='Caller agreement',
+                              section_content=all_section_content,
+                              figures=[(figures.confidence_fig.script,
+                                        figures.confidence_fig.div)])
+        #  =======================
+        #  Section
+        #  =======================
         section_content = 'SNV signature contribution\n\n'
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],

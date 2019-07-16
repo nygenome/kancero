@@ -1,3 +1,4 @@
+# coding: utf-8
 import logging as log
 import numpy as np
 from math import pi

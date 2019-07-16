@@ -8,7 +8,6 @@ import sys
 import json
 import re
 
-
 import plotly.plotly as py
 import plotly.offline as po
 import plotly.graph_objs as go
@@ -67,6 +66,39 @@ def create_html(fig, remove_buttons=['sendDataToCloud',
     script = '\n' + div_list[1].split('<div')[-1] + '\n'
     return script, div
 
+def plot_confidence(data):
+    print('Plot Confidence')
+    print(data.loc['LowConfidence'])
+    trace1 = go.Bar(
+      y=data.columns, 
+      x=data.loc['LowConfidence'], 
+      name='LowConfidence', 
+      orientation='h'
+    )
+
+    trace2 = go.Bar(
+      y=data.columns,  
+      x=data.loc['HighConfidence'], 
+      name='HighConfidence', 
+      orientation='h'
+    )
+
+    trace3 = go.Bar(
+      y=data.columns, 
+      x=data.loc['NYGCfiltered'], 
+      name='NYGCfiltered',
+      orientation='h'
+    )
+
+    data = [trace1, trace2, trace3];
+    layout = go.Layout(
+        barmode='group',
+        yaxis=go.layout.YAxis(
+            automargin=True
+        )
+    )
+    fig = go.Figure(data=data, layout=layout)
+    return fig
 
 
 def main():

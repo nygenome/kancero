@@ -222,7 +222,9 @@ class Figs(Data):
         sub_fig = plot_reports.plot_substitutions(self.sub_data,
                                         self.plot_colors.mutsig_dict,
                                         self.plot_colors.substitutions)
+        confidence_fig = plot_reports.plot_confidence(self.confidence_data)
         self.sub_fig = Fig(sub_fig)
+        self.confidence_fig = Fig(confidence_fig)
         compose_reports.make_files(self)
 
 
