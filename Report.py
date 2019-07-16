@@ -220,7 +220,8 @@ def make_manifest(info, pair_name):
         tool_v = 'optitype'
     else:
         tool_v = 'optitype_' + optitype_version
-    hla_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
+    #hla_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
+    hla_file = info.sample_info[normal].sample_dir_in[0] + '/analysis/' + tool_v + '/' + normal + '_' + tool + '.v' + optitype_version + '_result.tsv'
     hla_file = resolve(hla_file, info)
     report_info['hla_file'] = [hla_file]
     # kourami
