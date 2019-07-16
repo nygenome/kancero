@@ -88,6 +88,7 @@ class Colors(object):
                               'T>A', 'T>C', 'T>G']
         self.mutsig_colors = ["#999999", "#E69F00", "#56B4E9",
                                 "#009E73", "#F0E442", "#0072B2"]
+        self.mutsig_dict = dict(zip(self.substitutions, self.mutsig_colors))
 
     
     def make_tool_colors(self, tools_list):
