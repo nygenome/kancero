@@ -8,6 +8,7 @@ import plot
 import os
 import sys
 import json
+import compose_reports
 
 
 
@@ -54,7 +55,7 @@ class Vcf():
                     if line.startswith('#'):
                         last = i
         except UnicodeDecodeError:
-            with open(vcf_file, encoding='latin-1') as vcf:
+            with open(self.vcf, encoding='latin-1') as vcf:
                 for i, line in enumerate(vcf):
                     if line.startswith('#'):
                         last = i
@@ -181,20 +182,55 @@ class Data():
             json_file.close()
             return obj
 
+class Fig():
+    ''' A single figure'''
+
+    def __init__(self, fig,
+                 remove_buttons=['sendDataToCloud',
+                                 'toggleSpikelines',
+                                 'hoverCompareCartesian',
+                                 'zoom2d',
+                                 'zoomIn2d',
+                                 'zoomOut2d',
+                                 'autoScale2d',
+                                 'resetScale2d',
+                                 'select2d',
+                                 'lasso2d']):
+         self.script, self.div = plot_reports.create_html(fig,
+                                                          remove_buttons=remove_buttons)
+
 
 class Figs(Data):
-    def __init__(self, project_info_file):
+    '''Draft all figure objects'''
+    def __init__(self, project_info_file, internal=False):
+        self.internal = internal
         Data.__init__(self, project_info_file)
-#        print(self.sub_data)
-        plot_reports.plot_substitutions(self.sub_data,
-                                        self.plot_colors.substitution_colors,
+        self.out_dir = self.project_info['out_dir']
+        if not os.path.exists(self.out_dir):
+            os.makedirs(self.out_dir)
+        self.project = self.project_info['project']
+        self.project_name = self.project_info['project_name']
+        self.report_name = self.project_name + '.v6.final.report.md'
+        self.report_supplemental_name = self.project_name + '.v6.supplemental.report.md'
+        if self.internal:
+            self.out_md = self.out_dir + '/' + self.report_supplemental_name
+        else:
+            self.out_md = self.out_dir + '/' + self.report_name
+        self.header_file = self.out_dir + '/' + self.project_name + '.v6.report_header.txt'
+        self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
+        self.library = self.project_info['library']
+        sub_fig = plot_reports.plot_substitutions(self.sub_data,
+                                        self.plot_colors.mutsig_dict,
                                         self.plot_colors.substitutions)
+        self.sub_fig = Fig(sub_fig)
+        compose_reports.make_files(self)
+
 
 
 
 def main():
     project_info_file = "/gpfs/commons/groups/compbio/jshelton/Project_MIL_13859_B01_SOM_AnalysisOnly/compbio/Reports/tmp/project_report_v6.json"
-    data = Figs(project_info_file)
+    figures = Figs(project_info_file)
 #    project_info = read_json(project_info_file)
 #    tool_cols = {}
 #    confidence_cols = {}
