@@ -268,3 +268,16 @@ def prep_overlaps(data, sample_id, call_types = ['SNV', 'MNV']):
     overlap_data = data_uniq.callers_agree.value_counts().to_frame(name=sample_id)
     overlap_data.index.name = 'callers_agree'
     return overlap_data
+
+
+def prep_signatures(signatures):
+    '''
+        Pre tables for mutSig table
+    '''
+    signatures_data = pd.read_csv(signatures, sep='\t')
+    signatures_data = signatures_data.loc[:, (signatures_data != 0).any(axis=0)]
+    signatures_data = signatures_data.round(2).transpose()
+    signatures_data = signatures_data.reset_index()
+    signatures_data['index'] = signatures_data['index'].str.replace('Signature.','')
+    signatures_data.set_index('index', inplace=True)
+    return signatures_data.sort_values(by=signatures_data.columns[0], ascending=False)
