@@ -371,15 +371,16 @@ class Prep(object):
 #                                                           label='Download Kourami HLA allele calls',
 #                                                           filename='hla_kourami.csv',
 #                                                           count=2)
-        self.hla_data_table  = prep.prep_hla(self.hla_file)
-        hla_data_table = plot.round_table(self.hla_data_table, to_round=False)
-        self.hla_table  = plot.make_html_table(hla_data_table,
-                                         name='hla_table',
-                                         col_widths=['20%','20%','20%'])
-        self.hla_button = plot.get_download_button(table_data=self.hla_data_table,
-                                                   label='Download Optitype HLA allele calls',
-                                                   filename='hla_optitype.csv',
-                                                   count=2)
+        if not self.tumor_only:
+            self.hla_data_table  = prep.prep_hla(self.hla_file)
+            hla_data_table = plot.round_table(self.hla_data_table, to_round=False)
+            self.hla_table  = plot.make_html_table(hla_data_table,
+                                             name='hla_table',
+                                             col_widths=['20%','20%','20%'])
+#            self.hla_button = plot.get_download_button(table_data=self.hla_data_table,
+#                                                       label='Download Optitype HLA allele calls',
+#                                                       filename='hla_optitype.csv',
+#                                                       count=2)
         # Mantis
         self.mantis_data  = prep.prep_mantis(self.mantis, self.normal)
         mantis_data = plot.round_table(self.mantis_data, to_round=False)
@@ -423,9 +424,9 @@ class Prep(object):
                                        reconstructed_data=self.reconstructed_data,
                                        mp_v_reconstructed_mp=self.mp_v_reconstructed_mp,
                                        sizing_mode=self.sizing_mode)
-        self.mut_sigs_button = plot.get_download_button(table_data=self.signatures_data,
-                                                  label='Download mutational signatures table',
-                                                  filename='mutational_signatures.csv')
+#        self.mut_sigs_button = plot.get_download_button(table_data=self.signatures_data,
+#                                                  label='Download mutational signatures table',
+#                                                  filename='mutational_signatures.csv')
 
 
     def plot_vaf_baf(self, linked=False, internal=True):

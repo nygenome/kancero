@@ -260,3 +260,15 @@ def prep_substitutions(data, sample_id, substitutions):
     sub_data.index.name = 'substitution'
     sub_data = sub_data.loc[sub_data.index.isin(substitutions)].copy()
     return sub_data
+
+def prep_signatures(signatures):
+    '''
+        Pre tables for mutSig table
+    '''
+    signatures_data = pd.read_csv(signatures, sep='\t')
+    signatures_data = signatures_data.loc[:, (signatures_data != 0).any(axis=0)]
+    signatures_data = signatures_data.round(2).transpose()
+    signatures_data = signatures_data.reset_index()
+    signatures_data['index'] = signatures_data['index'].str.replace('Signature.','')
+    signatures_data.set_index('index', inplace=True)
+    return signatures_data.sort_values(by=signatures_data.columns[0], ascending=False)

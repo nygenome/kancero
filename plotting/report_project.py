@@ -4,6 +4,7 @@ import pysam
 import itertools
 import prep_reports
 import plot_reports
+import prep
 import plot
 import os
 import sys
@@ -140,6 +141,7 @@ class Data():
         self.confidence_cols_indel = {}
         self.tool_cols_indel = {}
         self.sub_cols = {}
+        self.signatures_cols = {}
         for sample_id in self.sample_ids:
             self.general_prep(sample_id)
         self.confidence_data_snv = self.concat_samples(self.confidence_cols_snv)
@@ -147,14 +149,16 @@ class Data():
         self.confidence_data_indel = self.concat_samples(self.confidence_cols_indel)
         self.tool_data_indel = self.concat_samples(self.tool_cols_indel)
 #        print(self.confidence_data)
-        self.sub_data = self.concat_samples(self.sub_cols)
-#        print(self.sub_data)
-        
+        # DeconstructSigs data
+#        self.signatures_data = self.concat_samples(self.signatures_cols)
+
+
 
 
     def general_prep(self, sample_id):
         '''Read in main files for a sample_id'''
         vcf_file = self.project_info['sample_ids'][sample_id]['supplemental_vcf']
+        signatures = self.project_info['sample_ids'][sample_id]['signatures']
         supplemental_vcf = Vcf(vcf=vcf_file)
         data = prep_reports.prep_data(supplemental_vcf)
         tools_list = data.tool.unique()
@@ -165,6 +169,8 @@ class Data():
         self.tool_cols_indel[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['INS', 'DEL'])
         self.sub_cols[sample_id] = prep_reports.prep_substitutions(data, sample_id,
                                                                    self.plot_colors.substitutions)
+        self.signatures_cols = prep.prep_signatures(signatures)
+        print(self.signatures_cols)
 
     def concat_samples(self, data_dict):
         ''' Join data into one data frame including all samples'''
@@ -227,14 +233,11 @@ class Figs(Data):
         self.header_file = self.out_dir + '/' + self.project_name + '.v6.report_header.txt'
         self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
         self.library = self.project_info['library']
-        sub_fig = plot_reports.plot_substitutions(self.sub_data,
-                                        self.plot_colors.mutsig_dict,
-                                        self.plot_colors.substitutions)
         confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv)
         tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv)
         confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel)
         tool_fig_indel = plot_reports.plot_tool(self.tool_data_indel)
-        self.sub_fig = Fig(sub_fig)
+        #self.sub_fig = Fig(sub_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)
         self.tool_fig_snv = Fig(tool_fig_snv)
         self.confidence_fig_indel = Fig(confidence_fig_indel)
@@ -245,34 +248,12 @@ class Figs(Data):
 
 
 def main():
-    
-    if sys.argv[1]:
+    if len(sys.argv) > 1:
         project_info_file = sys.argv[1]
     else:
         project_info_file = "/gpfs/commons/groups/compbio/jshelton/Project_MIL_13859_B01_SOM_AnalysisOnly/compbio/Reports/tmp/project_report_v6.json"
     figures = Figs(project_info_file)
-#    project_info = read_json(project_info_file)
-#    tool_cols = {}
-#    confidence_cols = {}
-#    sub_cols = {}
-#    for sample_id in project_info['sample_ids']:
-#        vcf_file = project_info['sample_ids'][sample_id]['supplemental_vcf']
-#        supplemental_vcf = Vcf(vcf=vcf_file)
-#        data = prep_reports.prep_data(supplemental_vcf)
-#        tools_list = data.tool.unique()
-#        print(data.head())
-#        tool_cols[sample_id] = prep_reports.prep_toolplots(data, sample_id)
-#        confidence_cols[sample_id] = prep_reports.prep_confidenceplots(data, sample_id)
-#        sub_cols[sample_id] = prep_reports.prep_substitutions(data, sample_id)
-#    tool_data = pd.concat([tool_cols[sample_id] for sample_id in
-#                           project_info['sample_ids']],
-#                          axis=1)
-#    confidence_data = pd.concat([confidence_cols[sample_id] for sample_id
-#                                 in project_info['sample_ids']],
-#                                axis=1)
-#    print(tool_data)
-#    print('NEXT')
-#    print(confidence_data)
+
 
 
 ##########################################################################

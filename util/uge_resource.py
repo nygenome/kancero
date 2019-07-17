@@ -197,7 +197,9 @@ def get_results(job_ids_file, out_prefix):
 
 def main():
     job_ids_file = sys.argv[1]
-    job_ids_file_prefix = os.path.basename(job_ids_file).replace('.txt', '')
+    job_ids_file_name = os.path.basename(job_ids_file).replace('.txt', '')
+    job_ids_dir = os.path.dirname(job_ids_file)
+    job_ids_file_prefix = os.path.join(job_ids_dir, job_ids_file_name)
     data = get_job_ids(job_ids_file)
     get_results(job_ids_file, job_ids_file_prefix)
 

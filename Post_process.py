@@ -959,7 +959,7 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False)
         info.pipe_name = 'annotate'
-        info.cores = 2
+        info.cores = 16
         info.h_vmem = '32G'
         prior_run_steps=['merge_chroms']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate',

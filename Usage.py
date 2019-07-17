@@ -46,8 +46,17 @@ def usage(info, pipeline_steps):
     step_names = ['usage']
     pipe.job_ids_file = [info.job_ids_file]
     pipe.uge_resource = info.parent_dir + '/util/uge_resource.py'
-    pipe.job_ids_results_file = [pipe.job_ids_file[0].replace('_job_ids.txt',
-                                                              '_job_ids_results.csv')]
+    pipe.job_ids_results_file = [info.job_ids_file.replace('_job_ids.txt',
+                                                           '_job_ids_results.csv')]
+    job_ids_file_dir = os.path.dirname(info.job_ids_file)
+    job_ids_filename_prefix = os.path.basename(info.job_ids_file).replace('.txt', '')
+    pipe.out_prefix = '/'.join([job_ids_file_dir,
+                                job_ids_filename_prefix])
+    step_names.append('uge_resource_summary')
+    pipe.TN_file = [info.TN_file]
+    pipe.uge_resource_summary = info.parent_dir + '/util/uge_resource_summary.py'
+    pipe.job_ids_results_plots = [info.job_ids_file.replace('_job_ids.txt',
+                                                            '_job_ids_resources.png')]
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       info=info)
     return pipeline_steps, 1
