@@ -379,7 +379,7 @@ def run_pipeline(info):
                                           sample=normal,
                                           pipeline_steps=pipeline_steps)
         info.pipe_name = 'annotate_hap'
-        info.cores = 2
+        info.cores = 16
         if info.library == 'WGS':
             info.h_vmem = '48G' # 32 failed on many cell line WGS projects
         else:
