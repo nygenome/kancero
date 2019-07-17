@@ -256,3 +256,12 @@ def prep_substitutions(data, sample_id, substitutions):
     sub_data.index.name = 'substitution'
     sub_data = sub_data.loc[sub_data.index.isin(substitutions)].copy()
     return sub_data
+
+def prep_overlaps(data, sample_id):
+    '''
+        Prep for stacked barplot that shows SNVs overlap by caller
+    '''
+    data_uniq = data[(data.uniq_call == True)].copy()
+    overlap_data = data_uniq.callers_agree.value_counts().to_frame(name=sample_id)
+    overlap_data.index.name = 'callers_agree'
+    return overlap_data

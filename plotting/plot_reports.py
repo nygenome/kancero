@@ -68,7 +68,6 @@ def create_html(fig, remove_buttons=['sendDataToCloud',
 
 def plot_confidence(data):
     print('Plot Confidence')
-    print(data.loc['LowConfidence'])
     trace1 = go.Bar(
       y=data.columns, 
       x=data.loc['LowConfidence'], 
@@ -100,6 +99,38 @@ def plot_confidence(data):
     fig = go.Figure(data=data, layout=layout)
     return fig
 
+def plot_overlap(data):
+    print('Plot Overlap')
+    trace1 = go.Bar(
+      y=data.columns, 
+      x=data.loc[1], 
+      name='1', 
+      orientation='h'
+    )
+
+    trace2 = go.Bar(
+      y=data.columns,  
+      x=data.loc[2], 
+      name='2', 
+      orientation='h'
+    )
+
+    trace3 = go.Bar(
+      y=data.columns, 
+      x=data.loc[3], 
+      name='3',
+      orientation='h'
+    )
+
+    data = [trace1, trace2, trace3];
+    layout = go.Layout(
+        barmode='stack',
+        yaxis=go.layout.YAxis(
+            automargin=True
+        )
+    )
+    fig = go.Figure(data=data, layout=layout)
+    return fig
 
 def main():
     print('Plot Project')

@@ -137,6 +137,7 @@ class Data():
         self.tool_cols = {}
         self.confidence_cols = {}
         self.sub_cols = {}
+        self.overlap_cols = {}
         for sample_id in self.sample_ids:
             self.general_prep(sample_id)
         self.tool_data = self.concat_samples(self.tool_cols)
@@ -145,6 +146,7 @@ class Data():
 #        print(self.confidence_data)
         self.sub_data = self.concat_samples(self.sub_cols)
 #        print(self.sub_data)
+        self.overlap_data = self.concat_samples(self.overlap_cols)
 
 
     def general_prep(self, sample_id):
@@ -157,6 +159,7 @@ class Data():
         self.confidence_cols[sample_id] = prep_reports.prep_confidenceplots(data, sample_id)
         self.sub_cols[sample_id] = prep_reports.prep_substitutions(data, sample_id,
                                                                    self.plot_colors.substitutions)
+        self.overlap_cols[sample_id] = prep_reports.prep_overlaps(data, sample_id)
 
     def concat_samples(self, data_dict):
         ''' Join data into one data frame including all samples'''
@@ -223,15 +226,21 @@ class Figs(Data):
                                         self.plot_colors.mutsig_dict,
                                         self.plot_colors.substitutions)
         confidence_fig = plot_reports.plot_confidence(self.confidence_data)
+        overlap_fig = plot_reports.plot_overlap(self.overlap_data)
         self.sub_fig = Fig(sub_fig)
         self.confidence_fig = Fig(confidence_fig)
+        self.overlap_fig = Fig(overlap_fig)
         compose_reports.make_files(self)
 
 
 
 
 def main():
-    project_info_file = "/gpfs/commons/groups/compbio/jshelton/Project_MIL_13859_B01_SOM_AnalysisOnly/compbio/Reports/tmp/project_report_v6.json"
+    
+    if sys.argv[1]:
+        project_info_file = sys.argv[1]
+    else:
+        project_info_file = "/gpfs/commons/groups/compbio/jshelton/Project_MIL_13859_B01_SOM_AnalysisOnly/compbio/Reports/tmp/project_report_v6.json"
     figures = Figs(project_info_file)
 #    project_info = read_json(project_info_file)
 #    tool_cols = {}

@@ -638,6 +638,19 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
+        section_content = 'Overlap between callers\n\n'
+        lines = [contents.add_line(content=section_content,
+                                            libraries=['WGS', 'Exome'],
+                                            types=['tumor_only', 'paired'],
+                                            audiences=['internal', 'external'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='Caller overlap',
+                              section_content=all_section_content,
+                              figures=[(figures.overlap_fig.script,
+                                        figures.overlap_fig.div)])
+        #  =======================
+        #  Section
+        #  =======================
         section_content = 'SNV signature contribution\n\n'
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
