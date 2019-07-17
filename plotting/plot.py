@@ -1204,9 +1204,9 @@ def plot_distance_to_last(data, tools_list, source,
     substitutions = [substitution for substitution in plot_colors.substitutions if substitution in seen_substitutions]
     legend_items = []
     if library == 'WGS':
-        point_size = 4
+        point_size = 5 # was 4
     else:
-        point_size = 4
+        point_size = 5 # was 4
 #        point_size = 7
     data = Downsample(data).data
     for num, substitution in enumerate(substitutions):
@@ -1372,10 +1372,10 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
     source = ColumnDataSource(baf_data)
     tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     if library == 'WGS':
-        point_size = 4
+        point_size = 5 # was 4
         alpha = 0.2
     else:
-        point_size = 4
+        point_size = 5 # was 4
         alpha = 0.2
     if not shared_x_range:
         x_range = Range1d(0, running_lengths[-1], bounds='auto')
@@ -1595,10 +1595,10 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     data = data[(data.uniq_call == True)].copy()
     call_types = ['SNV']
     if library == 'WGS':
-        point_size = 4
+        point_size = 5 # was 4
         alpha = 0.4
     else:
-        point_size = 4
+        point_size = 5 # was 4
         alpha = 0.8
 #        point_size = 7
     booleans = data.apply(lambda row: row.uniq_call and (row.call_type in call_types), axis=1)
@@ -1650,7 +1650,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     source = ColumnDataSource(tool_data_cgc)
     leg_i = p.circle(x='cumulative_position',
              y='vaf',
-             size=5,
+             size=6, # was 5
              alpha=1.0,
              line_alpha=0,
              fill_color=plot_colors.cancer_gene_census,
