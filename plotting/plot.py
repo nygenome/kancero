@@ -555,6 +555,9 @@ def bold(string):
 
 def make_html_table(table_data, name, col_widths, links=False, searching=False, scroll=False):
     pd.set_option('display.max_colwidth', -1)
+    if len(table_data.columns) != len(col_widths):
+        log.error('Number of columns in table and col_widdths does not match')
+        return
     class html_table:
         width_string = ''
         for i, width in enumerate(col_widths):
@@ -980,6 +983,8 @@ def plot_vafs_hist(data, tools_list, internal=True):
                    fill_color=kind_colors[kind],
                    line_color="white", alpha=0.5,
                    legend=kind)
+            density_line = p.line('vaf', 'density', source=source_density, 
+                   line_width=2, line_color='black',y_range_name="Density")
         else:
             count_bar = p.quad(top=hist, bottom=0,
                    left=edges[:-1], right=edges[1:],
