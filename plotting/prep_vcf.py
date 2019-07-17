@@ -366,7 +366,7 @@ class Prep(object):
             kourami_data_table = plot.round_table(self.kourami_data_table, to_round=False)
             self.kourami_table  = plot.make_html_table(kourami_data_table,
                                                        name='kourami_table',
-                                                       col_widths=['16%','14%','14%','14%','14%','14%','14%'])
+                                                       col_widths=['16%','14%','14%','14%','14%','14%'])
 #            self.kourami_button = plot.get_download_button(table_data=self.kourami_data_table,
 #                                                           label='Download Kourami HLA allele calls',
 #                                                           filename='hla_kourami.csv',
