@@ -67,69 +67,77 @@ def create_html(fig, remove_buttons=['sendDataToCloud',
     return script, div
 
 def plot_confidence(data):
-    print('Plot Confidence')
-    trace1 = go.Bar(
-      y=data.columns, 
-      x=data.loc['LowConfidence'], 
-      name='LowConfidence', 
-      orientation='h'
-    )
-
-    trace2 = go.Bar(
-      y=data.columns,  
-      x=data.loc['HighConfidence'], 
-      name='HighConfidence', 
-      orientation='h'
-    )
-
-    trace3 = go.Bar(
-      y=data.columns, 
-      x=data.loc['NYGCfiltered'], 
-      name='NYGCfiltered',
-      orientation='h'
-    )
-
-    data = [trace1, trace2, trace3];
+    bars = []
+    if (data.index=='LowConfidence').any():
+        trace1 = go.Bar(
+          y=data.columns, 
+          x=data.loc['LowConfidence'], 
+          name='LowConfidence', 
+          orientation='h'
+        )
+        bars.append(trace1)
+        
+    if (data.index=='HighConfidence').any():
+        trace2 = go.Bar(
+          y=data.columns,  
+          x=data.loc['HighConfidence'], 
+          name='HighConfidence', 
+          orientation='h'
+        )
+        bars.append(trace2)
+        
+    if (data.index=='NYGCfiltered').any():
+        trace3 = go.Bar(
+          y=data.columns, 
+          x=data.loc['NYGCfiltered'], 
+          name='NYGCfiltered',
+          orientation='h'
+        )
+        bars.append(trace3)
+        
+    bars = [trace1, trace2, trace3];
     layout = go.Layout(
         barmode='group',
         yaxis=go.layout.YAxis(
             automargin=True
         )
     )
-    fig = go.Figure(data=data, layout=layout)
+    fig = go.Figure(data=bars, layout=layout)
     return fig
 
 def plot_overlap(data):
-    print('Plot Overlap')
-    trace1 = go.Bar(
-      y=data.columns, 
-      x=data.loc[1], 
-      name='1', 
-      orientation='h'
-    )
-
-    trace2 = go.Bar(
-      y=data.columns,  
-      x=data.loc[2], 
-      name='2', 
-      orientation='h'
-    )
-
-    trace3 = go.Bar(
-      y=data.columns, 
-      x=data.loc[3], 
-      name='3',
-      orientation='h'
-    )
-
-    data = [trace1, trace2, trace3];
+    bars = []
+    if (data.index==1).any():
+        trace1 = go.Bar(
+          y=data.columns, 
+          x=data.loc[1], 
+          name='1', 
+          orientation='h'
+        )
+        bars.append(trace1)
+    if (data.index==2).any():
+        trace2 = go.Bar(
+          y=data.columns,  
+          x=data.loc[2], 
+          name='2', 
+          orientation='h'
+        )
+        bars.append(trace2)
+    if (data.index==3).any():
+        trace3 = go.Bar(
+          y=data.columns, 
+          x=data.loc[3], 
+          name='3',
+          orientation='h'
+        )
+        bars.append(trace3)
     layout = go.Layout(
         barmode='stack',
         yaxis=go.layout.YAxis(
             automargin=True
         )
     )
-    fig = go.Figure(data=data, layout=layout)
+    fig = go.Figure(data=bars, layout=layout)
     return fig
 
 def main():

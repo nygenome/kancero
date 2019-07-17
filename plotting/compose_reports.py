@@ -625,29 +625,55 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Agreement between callers\n\n'
+        section_content = 'Agreement between callers SNV\n\n'
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],
                                             audiences=['internal', 'external'])]
         all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='Caller agreement',
+        md_content.update_doc(section_header='Caller agreement SNV',
                               section_content=all_section_content,
-                              figures=[(figures.confidence_fig.script,
-                                        figures.confidence_fig.div)])
+                              figures=[(figures.confidence_fig_snv.script,
+                                        figures.confidence_fig_snv.div)])
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Overlap between callers\n\n'
+        section_content = 'Overlap between callers SNV\n\n'
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],
                                             audiences=['internal', 'external'])]
         all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='Caller overlap',
+        md_content.update_doc(section_header='Caller overlap SNV',
                               section_content=all_section_content,
-                              figures=[(figures.overlap_fig.script,
-                                        figures.overlap_fig.div)])
+                              figures=[(figures.overlap_fig_snv.script,
+                                        figures.overlap_fig_snv.div)])
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = 'Agreement between callers INDEL\n\n'
+        lines = [contents.add_line(content=section_content,
+                                            libraries=['WGS', 'Exome'],
+                                            types=['tumor_only', 'paired'],
+                                            audiences=['internal', 'external'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='Caller agreement INDEL',
+                              section_content=all_section_content,
+                              figures=[(figures.confidence_fig_indel.script,
+                                        figures.confidence_fig_indel.div)])
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = 'Overlap between callers INDEL\n\n'
+        lines = [contents.add_line(content=section_content,
+                                            libraries=['WGS', 'Exome'],
+                                            types=['tumor_only', 'paired'],
+                                            audiences=['internal', 'external'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='Caller overlap INDEL',
+                              section_content=all_section_content,
+                              figures=[(figures.overlap_fig_indel.script,
+                                        figures.overlap_fig_indel.div)])
         #  =======================
         #  Section
         #  =======================

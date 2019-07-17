@@ -135,18 +135,23 @@ class Data():
         self.project_info = self.read_json(project_info_file)
         self.sample_ids = self.project_info['sample_ids']
         self.tool_cols = {}
-        self.confidence_cols = {}
+        self.confidence_cols_snv = {}
+        self.overlap_cols_snv = {}
+        self.confidence_cols_indel = {}
+        self.overlap_cols_indel = {}
         self.sub_cols = {}
-        self.overlap_cols = {}
         for sample_id in self.sample_ids:
             self.general_prep(sample_id)
         self.tool_data = self.concat_samples(self.tool_cols)
 #        print(self.tool_data)
-        self.confidence_data = self.concat_samples(self.confidence_cols)
+        self.confidence_data_snv = self.concat_samples(self.confidence_cols_snv)
+        self.overlap_data_snv = self.concat_samples(self.overlap_cols_snv)
+        self.confidence_data_indel = self.concat_samples(self.confidence_cols_indel)
+        self.overlap_data_indel = self.concat_samples(self.overlap_cols_indel)
 #        print(self.confidence_data)
         self.sub_data = self.concat_samples(self.sub_cols)
 #        print(self.sub_data)
-        self.overlap_data = self.concat_samples(self.overlap_cols)
+        
 
 
     def general_prep(self, sample_id):
@@ -156,10 +161,12 @@ class Data():
         data = prep_reports.prep_data(supplemental_vcf)
         tools_list = data.tool.unique()
         self.tool_cols[sample_id] = prep_reports.prep_toolplots(data, sample_id)
-        self.confidence_cols[sample_id] = prep_reports.prep_confidenceplots(data, sample_id)
+        self.confidence_cols_snv[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['SNV', 'MNV'])
+        self.overlap_cols_snv[sample_id] = prep_reports.prep_overlaps(data, sample_id, call_types = ['SNV', 'MNV'])
+        self.confidence_cols_indel[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['INS', 'DEL'])
+        self.overlap_cols_indel[sample_id] = prep_reports.prep_overlaps(data, sample_id, call_types = ['INS', 'DEL'])
         self.sub_cols[sample_id] = prep_reports.prep_substitutions(data, sample_id,
                                                                    self.plot_colors.substitutions)
-        self.overlap_cols[sample_id] = prep_reports.prep_overlaps(data, sample_id)
 
     def concat_samples(self, data_dict):
         ''' Join data into one data frame including all samples'''
@@ -225,11 +232,15 @@ class Figs(Data):
         sub_fig = plot_reports.plot_substitutions(self.sub_data,
                                         self.plot_colors.mutsig_dict,
                                         self.plot_colors.substitutions)
-        confidence_fig = plot_reports.plot_confidence(self.confidence_data)
-        overlap_fig = plot_reports.plot_overlap(self.overlap_data)
+        confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv)
+        overlap_fig_snv = plot_reports.plot_overlap(self.overlap_data_snv)
+        confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel)
+        overlap_fig_indel = plot_reports.plot_overlap(self.overlap_data_indel)
         self.sub_fig = Fig(sub_fig)
-        self.confidence_fig = Fig(confidence_fig)
-        self.overlap_fig = Fig(overlap_fig)
+        self.confidence_fig_snv = Fig(confidence_fig_snv)
+        self.overlap_fig_snv = Fig(overlap_fig_snv)
+        self.confidence_fig_indel = Fig(confidence_fig_indel)
+        self.overlap_fig_indel = Fig(overlap_fig_indel)
         compose_reports.make_files(self)
 
 
