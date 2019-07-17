@@ -1209,10 +1209,11 @@ def plot_distance_to_last(data, tools_list, source,
     substitutions = [substitution for substitution in plot_colors.substitutions if substitution in seen_substitutions]
     legend_items = []
     if library == 'WGS':
-        point_size = 4
+        point_size = 5 # was 4
     else:
-        point_size = 4
+        point_size = 5 # was 4
 #        point_size = 7
+    data = Downsample(data).data
     for num, substitution in enumerate(substitutions):
         sub_data = data[(data['substitution'] == substitution)].copy()
         source = ColumnDataSource(sub_data)
@@ -1370,16 +1371,16 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
     'chrom', 'start', 'RefBase', 'RefCount', 'NRefBase', 'NRefCount'
     '''
     if library == 'WGS':
-        baf_data = baf_data.sample(frac=0.05) # from 0.05
+        baf_data = Downsample(baf_data).data
     baf_data = baf_data[['BAF', 'cumulative_position']].copy()
     cgc_baf_data = cgc_baf_data[['baf', 'cumulative_position', 'gene', 'HGVSp', 'impact', 'variant_effect', 'coordinates']].copy()
     source = ColumnDataSource(baf_data)
     tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     if library == 'WGS':
-        point_size = 4
+        point_size = 5 # was 4
         alpha = 0.2
     else:
-        point_size = 4
+        point_size = 5 # was 4
         alpha = 0.2
     if not shared_x_range:
         x_range = Range1d(0, running_lengths[-1], bounds='auto')
@@ -1447,6 +1448,39 @@ def estimate_vafs(purity=100, ploidy=2):
     '''
     standard_vafs = list(np.arange(0, 1, 1/ploidy) * purity) + [1 * purity]
     return standard_vafs
+
+class Downsample():
+    '''
+        Downsample data to hit some approximate max number of
+        points in a plot.
+    '''
+    
+    def __init__(self, data, max=30000):
+        self.max = max
+        self.data = data
+        self.call_count = data.shape[0]
+        if self.call_count > self.max:
+            self.prob = self.get_prob_for_plot()
+            self.data = self.use_prob_for_plot()
+
+    def get_prob_for_plot(self):
+        '''
+            Determine the probability that a point should be included.
+        '''
+        prob_true = float(self.max) / self.call_count
+        prob_false = 1 - prob_true
+        return [prob_false, prob_true]
+    
+    def use_prob_for_plot(self):
+        '''
+            Determine the probability that a point should be included.
+        '''
+        booleans = [bool(self.roll(x)) for x in range(self.call_count)]
+        return self.data[(booleans)]
+    
+    def roll(self, x):
+        return bool(np.random.choice(a=[0, 1], p=self.prob))
+
 
 
 def vaf_position_sliders(running_lengths, p):
@@ -1566,10 +1600,10 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     data = data[(data.uniq_call == True)].copy()
     call_types = ['SNV']
     if library == 'WGS':
-        point_size = 4
+        point_size = 5 # was 4
         alpha = 0.4
     else:
-        point_size = 4
+        point_size = 5 # was 4
         alpha = 0.8
 #        point_size = 7
     booleans = data.apply(lambda row: row.uniq_call and (row.call_type in call_types), axis=1)
@@ -1595,6 +1629,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     legend_items = []
     for call_type in call_types:
         data_snv_call = data_snv[(data_snv.call_type == call_type)].copy()
+        data_snv_call = Downsample(data_snv_call).data
         source = ColumnDataSource(data_snv_call)
         leg_i = p.circle(x='cumulative_position',
                  y='vaf',
@@ -1620,7 +1655,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     source = ColumnDataSource(tool_data_cgc)
     leg_i = p.circle(x='cumulative_position',
              y='vaf',
-             size=5,
+             size=6, # was 5
              alpha=1.0,
              line_alpha=0,
              fill_color=plot_colors.cancer_gene_census,
