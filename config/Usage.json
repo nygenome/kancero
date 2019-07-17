@@ -14,5 +14,22 @@
         "arguments":[["'python'", "program"],
                      ["job_ids_file[0]"]],
         "output": [["job_ids_results_file", "txt"]]
+    },
+    "uge_resource_summary" :{
+        "name": "uge_resource_summary",
+        "libraries" : ["WGS", "Exome"],
+        "inhouse" : "True",
+        "dependencies" : ["numpy",
+            "pandas"],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
+        "input_exist": [],
+        "input_runtime": [["job_ids_results_file", "txt"]],
+        "program": "uge_resource_summary",
+        "version": "'0.1'",
+        "arguments":[["'python'", "program"],
+            ["job_ids_results_file[0]"],
+            ["prefix"],
+            ["TN_file[0]"]],
+        "output": [["job_ids_results_plots", "txt"]]
     }
 }
