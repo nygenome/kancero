@@ -174,7 +174,7 @@ def make_manifest(info, pair_name):
     tool = 'deconstructsig'
     deconstructsig_version = info.get_software_version('deconstructsig',
                                                        json_templates_file='config/Post_process.json')
-    if info.port or info.resolve:
+    if info.port or info.resolve_decon:
         tool_v = 'deconstructsig'
     else:
         tool_v = 'deconstructsig_' + deconstructsig_version
@@ -394,6 +394,9 @@ def run_reports(info):
     '''
     pipeline_steps = info.pipeline_steps
     prior_run_segements = [pipeline_step.step_name for pipeline_step in pipeline_steps if pipeline_step.job_id != '']
+    # ========================
+    # Check for partial runs of some pipeline steps
+    # ========================
     if 'germ_vep' in prior_run_segements or \
             'germ_vep_mouse' in prior_run_segements:
         info.resolve_hc = False
