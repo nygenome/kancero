@@ -1205,6 +1205,7 @@ def plot_distance_to_last(data, tools_list, source,
     else:
         point_size = 4
 #        point_size = 7
+    data = Downsample(data).data
     for num, substitution in enumerate(substitutions):
         sub_data = data[(data['substitution'] == substitution)].copy()
         source = ColumnDataSource(sub_data)
@@ -1440,6 +1441,39 @@ def estimate_vafs(purity=100, ploidy=2):
     standard_vafs = list(np.arange(0, 1, 1/ploidy) * purity) + [1 * purity]
     return standard_vafs
 
+class Downsample():
+    '''
+        Downsample data to hit some approximate max number of
+        points in a plot.
+    '''
+    
+    def __init__(self, data, max=30000):
+        self.max = max
+        self.data = data
+        self.call_count = data.shape[0]
+        if self.call_count > self.max:
+            self.prob = self.get_prob_for_plot()
+            self.data = self.use_prob_for_plot()
+
+    def get_prob_for_plot(self):
+        '''
+            Determine the probability that a point should be included.
+        '''
+        prob_true = float(self.max) / self.call_count
+        prob_false = 1 - prob_true
+        return [prob_false, prob_true]
+    
+    def use_prob_for_plot(self):
+        '''
+            Determine the probability that a point should be included.
+        '''
+        booleans = [bool(self.roll(x)) for x in range(self.call_count)]
+        return self.data[(booleans)]
+    
+    def roll(self, x):
+        return bool(np.random.choice(a=[0, 1], p=self.prob))
+
+
 
 def vaf_position_sliders(running_lengths, p):
     '''
@@ -1587,6 +1621,7 @@ def plot_vaf_position(data, data_severe, data_cgc, tools_list,
     legend_items = []
     for call_type in call_types:
         data_snv_call = data_snv[(data_snv.call_type == call_type)].copy()
+        data_snv_call = Downsample(data_snv_call).data
         source = ColumnDataSource(data_snv_call)
         leg_i = p.circle(x='cumulative_position',
                  y='vaf',
