@@ -377,7 +377,6 @@ def prep_signatures(signatures):
     signatures_data = signatures_data.reset_index()
     signatures_data['index'] = signatures_data['index'].str.replace('Signature.','')
     signatures_data.columns = ['Signature','Contribution']
-    
     return signatures_data.sort_values(by=signatures_data.columns[1], ascending=False)
 
 

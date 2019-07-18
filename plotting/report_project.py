@@ -144,14 +144,16 @@ class Data():
         for sample_id in self.sample_ids:
             self.general_prep(sample_id)
         self.tool_data = self.concat_samples(self.tool_cols)
-#        print(self.tool_data)
+        print(self.tool_data)
         self.confidence_data_snv = self.concat_samples(self.confidence_cols_snv)
         self.overlap_data_snv = self.concat_samples(self.overlap_cols_snv)
         self.confidence_data_indel = self.concat_samples(self.confidence_cols_indel)
         self.overlap_data_indel = self.concat_samples(self.overlap_cols_indel)
-#        print(self.confidence_data)
+        print(self.confidence_data_indel)
         # DeconstructSigs data
-#        self.signatures_data = self.concat_samples(self.signatures_cols)
+        self.signatures_data = self.concat_samples(self.signatures_cols)
+        print('signatures_data')
+        print(self.signatures_data)
 
 
 
@@ -168,14 +170,20 @@ class Data():
         self.overlap_cols_snv[sample_id] = prep_reports.prep_overlaps(data, sample_id, call_types = ['SNV', 'MNV'])
         self.confidence_cols_indel[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['INS', 'DEL'])
         self.overlap_cols_indel[sample_id] = prep_reports.prep_overlaps(data, sample_id, call_types = ['INS', 'DEL'])
-        self.signatures_cols = prep.prep_signatures(signatures)
-        print(self.signatures_cols)
+        self.signatures_cols[sample_id] = prep_reports.prep_signatures(signatures)
+        if sample_id == 'WES_Patient_10RB--WES_Patient_10BUFFY_2':
+            self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([True, False, True, True])]
+            self.signatures_cols[sample_id] = self.signatures_cols[sample_id].rename(columns={ self.signatures_cols[sample_id].columns[0]: "WES_Patient_10RB_2" })
+        else:
+            self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([False, True, True, True])]
+        
+        print(self.signatures_cols[sample_id])
 
-    def concat_samples(self, data_dict):
+    def concat_samples(self, data_dict, axis=1):
         ''' Join data into one data frame including all samples'''
         data = pd.concat([data_dict[sample_id] for sample_id in
                           self.sample_ids],
-                         axis=1)
+                         axis=axis, sort=False)
         return data
 
     def read_json(self, filename):
