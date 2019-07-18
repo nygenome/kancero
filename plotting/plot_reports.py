@@ -25,10 +25,20 @@ def plot_signatures(data):
         'xaxis': {'title': 'Contribution (%)'},
         'yaxis': {'title': '',
             'automargin' : True},
-        'barmode' : 'stack'
+        'barmode' : 'stack',
+    'legend' : go.layout.Legend(traceorder="normal")
     }
     data_list = []
     colors = cl.scales['12']['qual']['Set3']
+    mock_trace = go.Bar(x=[None],
+                        y=data.columns,
+                        name='Signature',
+                        orientation='h',
+                        hoverinfo='name',
+                        hovertemplate = '%{x} %',
+                        marker={'color' : 'rgba(0, 0, 0, 0)'},
+                        showlegend = True)
+    data_list.append(mock_trace)
     for i, sig in enumerate(data.index):
         x = data.loc[sig] * 100
         y = data.columns
