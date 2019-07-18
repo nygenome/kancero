@@ -3,8 +3,6 @@ import sys
 import pandas as pd
 import numpy as np
 import pysam
-from collections import Counter
-
 pd.set_option('display.max_columns', 500)
 
 
@@ -218,6 +216,15 @@ def prep_data(supplemental_vcf):
     return data
 
 
+def prep_vafs(data, sample_id):
+    '''
+        Return a column for each patient. Each row should be a tool
+        (the count of calls for that tool).
+        '''
+    vaf_data = pd.DataFrame({sample_id : data.vaf.to_list()})
+    return vaf_data
+
+
 def prep_tool(data, sample_id, call_types = ['SNV', 'MNV']):
     '''
         Return a column for each patient. Each row should be a tool
@@ -227,6 +234,7 @@ def prep_tool(data, sample_id, call_types = ['SNV', 'MNV']):
     tool_data = data.tool.value_counts().to_frame(name=sample_id)
     tool_data.index.name = 'tool'
     return tool_data
+
 
 
 def prep_confidenceplots(data, sample_id,

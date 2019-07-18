@@ -15,6 +15,40 @@ from plotly import tools
 import colorlover as cl
 
 
+def plot_vaf(data):
+    '''
+        Plot VAF distribution for each sample_id
+    '''
+    layout = {
+        'xaxis': {'title': 'VAF (%)'},
+        'yaxis': {'title': '',
+            'automargin' : True},
+        'legend' : go.layout.Legend(traceorder="normal")
+    }
+    data_list = []
+#    colors = cl.scales['8']['qual']['Set3']
+    scale = cl.scales['9']['div']['Spectral']
+    colors = cl.interp(scale, len(data.columns))
+    for i, individual in enumerate(data.columns):
+        x = [round(x, 2) for x in data[individual]]
+        y = [individual] * len(x)
+        band = go.Violin(x=x,
+                         name=individual,
+                         box_visible=False,
+                         meanline_visible=False,
+                         points="all",
+                         orientation='h',
+                         line_color=colors[i],
+                         hoverinfo='x+name',
+                         hovertemplate = '%{x} %',
+                         hoveron='kde')
+        data_list.append(band)
+    fig = go.Figure(data=data_list, layout=layout)
+    fig.update_xaxes(range=[0, 101])
+    fig.update_traces(side='positive', width=2.5, points=False) # turn off to create violin plots
+    return fig
+
+
 def plot_signatures(data):
     '''
         Plot stacked barplot that shows the
@@ -29,7 +63,7 @@ def plot_signatures(data):
     'legend' : go.layout.Legend(traceorder="normal")
     }
     data_list = []
-    colors = cl.scales['12']['qual']['Set3']
+    colors = cl.scales['8']['qual']['Set2']
     mock_trace = go.Bar(x=[None],
                         y=data.columns,
                         name='Signature',
@@ -49,7 +83,6 @@ def plot_signatures(data):
                       orientation='h',
                       marker={'color' : colors[i]},
                       hovertemplate = '%{x} %',
-#                      '<br><b>Substitution</b>: %{sig}<br>',
                       showlegend = True)
         data_list.append(band)
     fig = go.Figure(data=data_list, layout=layout)

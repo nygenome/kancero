@@ -677,7 +677,7 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'SNV signature contribution\n\n'
+        section_content = 'COSMIC v2 signature contributions\n\n'
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],
@@ -687,5 +687,18 @@ def make_files(figures):
                               section_content=all_section_content,
                               figures=[(figures.signatures_fig.script,
                                         figures.signatures_fig.div)])
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = 'VAF profiles for each sample\n\n'
+        lines = [contents.add_line(content=section_content,
+                                            libraries=['WGS', 'Exome'],
+                                            types=['tumor_only', 'paired'],
+                                            audiences=['internal', 'external'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='VAF: SNV',
+                              section_content=all_section_content,
+                              figures=[(figures.vaf_fig.script,
+                                        figures.vaf_fig.div)])
 
 
