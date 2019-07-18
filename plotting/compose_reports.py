@@ -685,6 +685,7 @@ def make_files(figures):
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='Signatures',
                               section_content=all_section_content,
-                              figures=[])
+                              figures=[(figures.signatures_fig.script,
+                                        figures.signatures_fig.div)])
 
 

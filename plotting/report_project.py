@@ -242,11 +242,13 @@ class Figs(Data):
         tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv)
         confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel)
         tool_fig_indel = plot_reports.plot_tool(self.tool_data_indel)
+        signatures_fig = plot_reports.plot_signatures(self.signatures_data)
         #self.sub_fig = Fig(sub_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)
         self.tool_fig_snv = Fig(tool_fig_snv)
         self.confidence_fig_indel = Fig(confidence_fig_indel)
         self.tool_fig_indel = Fig(tool_fig_indel)
+        self.signatures_fig = Fig(signatures_fig)
         compose_reports.make_files(self)
 
 

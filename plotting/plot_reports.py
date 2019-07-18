@@ -12,6 +12,39 @@ import plotly.plotly as py
 import plotly.offline as po
 import plotly.graph_objs as go
 from plotly import tools
+import colorlover as cl
+
+
+def plot_signatures(data):
+    '''
+        Plot stacked barplot that shows the
+        contribution of a signature to the variants
+        for each sample_id
+    '''
+    layout = {
+        'xaxis': {'title': 'Contribution (%)'},
+        'yaxis': {'title': '',
+            'automargin' : True},
+        'barmode' : 'stack'
+    }
+    data_list = []
+    colors = cl.scales['12']['qual']['Set3']
+    for i, sig in enumerate(data.index):
+        x = data.loc[sig] * 100
+        y = data.columns
+        band = go.Bar(x=x,
+                      y=y,
+                      name=sig,
+                      hoverinfo='name',
+                      orientation='h',
+                      marker={'color' : colors[i]},
+                      hovertemplate = '%{x} %',
+#                      '<br><b>Substitution</b>: %{sig}<br>',
+                      showlegend = True)
+        data_list.append(band)
+    fig = go.Figure(data=data_list, layout=layout)
+    return fig
+
 
 def plot_substitutions(data, mutsig_dict,
                        substitutions):
@@ -23,7 +56,7 @@ def plot_substitutions(data, mutsig_dict,
         'xaxis': {'title': 'Sample'},
         'yaxis': {'title': 'Count'},
         'barmode' : 'stack',
-        'title': 'SNV counts per sample'
+        'title': 'SNV counts per sample',
     }
     data_list = []
     for sub in data.index:
@@ -66,6 +99,7 @@ def create_html(fig, remove_buttons=['sendDataToCloud',
     div = '\n' + div_list[0].strip() + '</div>\n'
     script = '\n' + div_list[1].split('<div')[-1] + '\n'
     return script, div
+
 
 def plot_confidence(data):
     bars = []
