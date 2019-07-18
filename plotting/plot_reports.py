@@ -11,6 +11,7 @@ import re
 import plotly.plotly as py
 import plotly.offline as po
 import plotly.graph_objs as go
+from plotly import tools
 
 def plot_substitutions(data, mutsig_dict,
                        substitutions):
@@ -86,18 +87,9 @@ def plot_confidence(data):
         )
         bars.append(trace2)
         
-    if (data.index=='NYGCfiltered').any():
-        trace3 = go.Bar(
-          y=data.columns, 
-          x=data.loc['NYGCfiltered'], 
-          name='NYGCfiltered',
-          orientation='h'
-        )
-        bars.append(trace3)
-        
-    bars = [trace1, trace2, trace3];
+    bars = [trace2, trace1];
     layout = go.Layout(
-        barmode='group',
+        barmode='stack',
         yaxis=go.layout.YAxis(
             automargin=True
         )
@@ -105,34 +97,34 @@ def plot_confidence(data):
     fig = go.Figure(data=bars, layout=layout)
     return fig
 
-def plot_overlap(data):
+def plot_tool(data):
     bars = []
-    if (data.index==1).any():
+    if (data.index=='mutect2').any():
         trace1 = go.Bar(
           y=data.columns, 
-          x=data.loc[1], 
-          name='1', 
+          x=data.loc['mutect2'], 
+          name='mutect2', 
           orientation='h'
         )
         bars.append(trace1)
-    if (data.index==2).any():
+    if (data.index=='strelka2').any():
         trace2 = go.Bar(
           y=data.columns,  
-          x=data.loc[2], 
-          name='2', 
+          x=data.loc['strelka2'], 
+          name='strelka2', 
           orientation='h'
         )
         bars.append(trace2)
-    if (data.index==3).any():
+    if (data.index=='lancet').any():
         trace3 = go.Bar(
           y=data.columns, 
-          x=data.loc[3], 
-          name='3',
+          x=data.loc['lancet'], 
+          name='lancet',
           orientation='h'
         )
         bars.append(trace3)
     layout = go.Layout(
-        barmode='stack',
+        barmode='group',
         yaxis=go.layout.YAxis(
             automargin=True
         )

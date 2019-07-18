@@ -135,21 +135,18 @@ class Data():
         self.plot_colors = plot.Colors()
         self.project_info = self.read_json(project_info_file)
         self.sample_ids = self.project_info['sample_ids']
-        self.tool_cols = {}
+        #self.tool_cols = {}
         self.confidence_cols_snv = {}
-        self.overlap_cols_snv = {}
+        self.tool_cols_snv = {}
         self.confidence_cols_indel = {}
-        self.overlap_cols_indel = {}
+        self.tool_cols_indel = {}
         self.signatures_cols = {}
         for sample_id in self.sample_ids:
             self.general_prep(sample_id)
-        self.tool_data = self.concat_samples(self.tool_cols)
-        print(self.tool_data)
         self.confidence_data_snv = self.concat_samples(self.confidence_cols_snv)
-        self.overlap_data_snv = self.concat_samples(self.overlap_cols_snv)
+        self.tool_data_snv = self.concat_samples(self.tool_cols_snv)
         self.confidence_data_indel = self.concat_samples(self.confidence_cols_indel)
-        self.overlap_data_indel = self.concat_samples(self.overlap_cols_indel)
-        print(self.confidence_data_indel)
+        self.tool_data_indel = self.concat_samples(self.tool_cols_indel)
         # DeconstructSigs data
         self.signatures_data = self.concat_samples(self.signatures_cols)
         print('signatures_data')
@@ -164,12 +161,12 @@ class Data():
         signatures = self.project_info['sample_ids'][sample_id]['signatures']
         supplemental_vcf = Vcf(vcf=vcf_file)
         data = prep_reports.prep_data(supplemental_vcf)
-        tools_list = data.tool.unique()
-        self.tool_cols[sample_id] = prep_reports.prep_toolplots(data, sample_id)
+        #self.tool_cols[sample_id] = prep_reports.prep_toolplots(data, sample_id)
         self.confidence_cols_snv[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['SNV', 'MNV'])
-        self.overlap_cols_snv[sample_id] = prep_reports.prep_overlaps(data, sample_id, call_types = ['SNV', 'MNV'])
+        self.tool_cols_snv[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['SNV', 'MNV'])
         self.confidence_cols_indel[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['INS', 'DEL'])
-        self.overlap_cols_indel[sample_id] = prep_reports.prep_overlaps(data, sample_id, call_types = ['INS', 'DEL'])
+
+        self.tool_cols_indel[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['INS', 'DEL'])
         self.signatures_cols[sample_id] = prep_reports.prep_signatures(signatures)
         if sample_id == 'WES_Patient_10RB--WES_Patient_10BUFFY_2':
             self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([True, False, True, True])]
@@ -178,6 +175,7 @@ class Data():
             self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([False, True, True, True])]
         
         print(self.signatures_cols[sample_id])
+
 
     def concat_samples(self, data_dict, axis=1):
         ''' Join data into one data frame including all samples'''
@@ -241,13 +239,14 @@ class Figs(Data):
         self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
         self.library = self.project_info['library']
         confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv)
-        overlap_fig_snv = plot_reports.plot_overlap(self.overlap_data_snv)
+        tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv)
         confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel)
-        overlap_fig_indel = plot_reports.plot_overlap(self.overlap_data_indel)
+        tool_fig_indel = plot_reports.plot_tool(self.tool_data_indel)
+        #self.sub_fig = Fig(sub_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)
-        self.overlap_fig_snv = Fig(overlap_fig_snv)
+        self.tool_fig_snv = Fig(tool_fig_snv)
         self.confidence_fig_indel = Fig(confidence_fig_indel)
-        self.overlap_fig_indel = Fig(overlap_fig_indel)
+        self.tool_fig_indel = Fig(tool_fig_indel)
         compose_reports.make_files(self)
 
 

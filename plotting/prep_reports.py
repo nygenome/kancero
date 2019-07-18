@@ -3,6 +3,8 @@ import sys
 import pandas as pd
 import numpy as np
 import pysam
+from collections import Counter
+
 pd.set_option('display.max_columns', 500)
 
 
@@ -216,11 +218,12 @@ def prep_data(supplemental_vcf):
     return data
 
 
-def prep_toolplots(data, sample_id):
+def prep_tool(data, sample_id, call_types = ['SNV', 'MNV']):
     '''
         Return a column for each patient. Each row should be a tool
         (the count of calls for that tool).
         '''
+    data = data[(data.call_type.isin(call_types))].copy()
     tool_data = data.tool.value_counts().to_frame(name=sample_id)
     tool_data.index.name = 'tool'
     return tool_data
@@ -257,18 +260,6 @@ def prep_substitutions(data, sample_id, substitutions):
     sub_data.index.name = 'substitution'
     sub_data = sub_data.loc[sub_data.index.isin(substitutions)].copy()
     return sub_data
-
-def prep_overlaps(data, sample_id, call_types = ['SNV', 'MNV']):
-    '''
-        Prep for stacked barplot that shows SNVs overlap by caller
-    '''
-    #call_types = ['SNV', 'MNV']
-    data = data[(data.call_type.isin(call_types))].copy()
-    data_uniq = data[(data.uniq_call == True)].copy()
-    overlap_data = data_uniq.callers_agree.value_counts().to_frame(name=sample_id)
-    overlap_data.index.name = 'callers_agree'
-    return overlap_data
-
 
 def prep_signatures(signatures):
     '''
