@@ -28,7 +28,7 @@
         "version": "'0.1'",
         "arguments":[["'python'", "program"],
             ["job_ids_results_file[0]"],
-            ["prefix"],
+            ["out_prefix"],
             ["TN_file[0]"]],
         "output": [["job_ids_results_plots", "txt"]]
     }
