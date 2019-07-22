@@ -593,6 +593,11 @@ def parse_args():
                                        choices=['prep', 'merge_callers',  'merge_chroms',
                                                 'annotate', 'deconstructsig', 'annotate_sv_cnv',
                                                 'deliver']),
+    pipeline_run_beta.add_argument('--report_run_steps', help='Report steps to run',
+                                       nargs='*',
+                                       default=['create_reports', 'create_project_level'],
+                                       dest='report_run_steps',
+                                       choices=['create_reports', 'create_project_level']),
     pipeline_run_beta.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                    action='store_true',
                                    dest='severe')
@@ -616,6 +621,11 @@ def parse_args():
                                choices=['prep', 'merge_callers',  'merge_chroms',
                                         'annotate', 'deconstructsig', 'annotate_sv_cnv',
                                         'deliver']),
+    pipeline_post_process.add_argument('--report_run_steps', help='Report steps to run',
+                                   nargs='*',
+                                   default=['create_reports', 'create_project_level'],
+                                   dest='report_run_steps',
+                                   choices=['create_reports', 'create_project_level']),
     pipeline_post_process.add_argument('--q_project',
                               help='Project name for input on cluster',
                               default='compbio')
@@ -1060,7 +1070,8 @@ def qc_command(args, about, genomes):
         # ========================
         # Start runs
         # ========================
-        run_steps = ['dna_qc','calculate_contamination', 'reformat_qc', 'create_reports']
+        run_steps = ['dna_qc','calculate_contamination', 'reformat_qc',
+                     'create_reports']
         info = pipe.Project(pipeline_steps=[],
                                     pipe_name='',
                                     out_dir=about.out_dir,
@@ -1661,7 +1672,7 @@ def pipeline_execute(args, about, genomes, pipelines):
        Start pipeline runs.
     '''
     if 'create-reports-beta' == args['pipeline_menu']:
-        run_steps = ['create_reports']
+        run_steps = ['create_reports', 'create_project_level']
         info = pipe.Project(pipeline_steps=[],
                             pipe_name='',
                             out_dir=about.out_dir,
@@ -1859,7 +1870,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
-        info.run_steps = ['reformat_qc', 'create_reports']
+        info.run_steps = args['report_run_steps']
         info.json_templates_file = 'config/Report.json'
         info.severe = args['severe']
         info = Report.run_reports(info)
@@ -1905,7 +1916,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
-        info.run_steps = ['create_reports']
+        info.run_steps = args['report_run_steps']
         info.project_name = os.path.basename(about.project)
         analysts_file = os.path.join(parent_dir, 'config/analysts.json')
         with open(analysts_file) as analysts_json:
