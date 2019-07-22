@@ -58,15 +58,23 @@ def get_dir(info, pair_name, invert=False):
     '''
     if not invert:
         if not info.resolve:
-            sample_dir = info.pair_info[pair_name].sample_dir_in
+            sample_dir = info.pair_info[pair_name].sample_dir_in[0]
+            normal_dir_in = info.sample_info[normal].sample_dir_in[0]
+            tumor_dir_in = info.sample_info[tumor].sample_dir_in[0]
         else:
-            sample_dir = info.pair_info[pair_name].sample_dir
+            sample_dir = info.pair_info[pair_name].sample_dir[0]
+            normal_dir_in = info.sample_info[normal].sample_dir[0]
+            tumor_dir_in = info.sample_info[tumor].sample_dir[0]
     else:
         if info.resolve:
-            sample_dir = info.pair_info[pair_name].sample_dir_in
+            sample_dir = info.pair_info[pair_name].sample_dir_in[0]
+            normal_dir_in = info.sample_info[normal].sample_dir_in[0]
+            tumor_dir_in = info.sample_info[tumor].sample_dir_in[0]
         else:
-            sample_dir = info.pair_info[pair_name].sample_dir
-    return sample_dir
+            sample_dir = info.pair_info[pair_name].sample_dir[0]
+            normal_dir_in = info.sample_info[normal].sample_dir[0]
+            tumor_dir_in = info.sample_info[tumor].sample_dir[0]
+    return sample_dir, tumor_dir_in, normal_dir_in
 
 
 def reconcile(dict_a, dict_b):
@@ -108,7 +116,8 @@ def get_version(step_name, info, json_templates_file='config/PipelineSNV_beta.js
     return False
 
 
-def make_manifest(info, pair_name, sample_dir_in):
+def make_manifest(info, pair_name, sample_dir_in,
+                  tumor_dir_in, normal_dir_in):
     '''
         Write manifest for reports script.
     '''
@@ -251,7 +260,7 @@ def make_manifest(info, pair_name, sample_dir_in):
         tool_v = 'optitype'
     else:
         tool_v = 'optitype_' + optitype_version
-    hla_file = info.sample_info[normal].sample_dir_in[0] + '/analysis/' + tool_v + '/' + normal + '_' + tool + '.v' + optitype_version + '_result.tsv'
+    hla_file = normal_dir_in + '/analysis/' + tool_v + '/' + normal + '_' + tool + '.v' + optitype_version + '_result.tsv'
     hla_file = resolve(hla_file, info)
     # get old HLA filename
     if hla_file == 'NA':
@@ -271,7 +280,7 @@ def make_manifest(info, pair_name, sample_dir_in):
     report_info['kourami_file'] = [kourami_file]
     tool = 'haplotypecaller'
     haplotypecaller_version = info.get_software_version('haplotypecaller')
-    haplotypecaller_dir = [info.sample_info[normal].sample_dir_in[0] + '/variants/']
+    haplotypecaller_dir = [normal_dir_in + '/variants/']
     if normal in ['NA12878']:
         baf_txt = 'NA' # placeholder file for tumor-only projects
     else:
@@ -304,10 +313,10 @@ def make_manifest(info, pair_name, sample_dir_in):
                 '.supplemental.bed']
     cnv_file = resolve(cnv_file[0], info)
     report_info['cnv_file'] = [cnv_file]
-    exome_cov_n = info.sample_info[normal].sample_dir_in[0] + '/qc/' + normal + '.DepthOfCoverage.sample_interval_summary'
+    exome_cov_n = normal_dir_in + '/qc/' + normal + '.DepthOfCoverage.sample_interval_summary'
     exome_cov_n = resolve(exome_cov_n, info, override_resolve=True) # resolve pre-existing QC files
     report_info['exome_cov_n'] = [exome_cov_n]
-    exome_cov_t = info.sample_info[tumor].sample_dir_in[0] + '/qc/' + tumor + '.DepthOfCoverage.sample_interval_summary'
+    exome_cov_t = tumor_dir_in + '/qc/' + tumor + '.DepthOfCoverage.sample_interval_summary'
     exome_cov_t = resolve(exome_cov_t, info, override_resolve=True) # resolve pre-existing QC files
     report_info['exome_cov_t'] = [exome_cov_t]
     report_info['karyotype'] = [info.genome_templates[info.reference]['karyotype']]
@@ -363,10 +372,10 @@ def create_project_level(info, pipeline_steps):
         'library' : info.library,
         'sample_ids' : {}}
     for pair_name in set(info.pair_names):
-        sample_dir_in = get_dir(info, pair_name)
-        report_info['sample_ids'][pair_name] = make_manifest(info, pair_name, sample_dir_in)
-        sample_dir_in = get_dir(info, pair_name, invert=True)
-        report_info_alt = make_manifest(info, pair_name, sample_dir_in)
+        sample_dir, tumor_dir, normal_dir = get_dir(info, pair_name)
+        report_info['sample_ids'][pair_name] = make_manifest(info, pair_name, sample_dir, tumor_dir, normal_dir)
+        sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert = get_dir(info, pair_name, invert=True)
+        report_info_alt = make_manifest(info, pair_name, sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert)
         report_info['sample_ids'][pair_name] = reconcile(report_info['sample_ids'][pair_name], report_info_alt)
         pipe.input_vcfs.append(report_info['sample_ids'][pair_name]['union_annotated_vaf'][0])
         pipe.input_files.append(report_info['sample_ids'][pair_name]['maf'][0])
@@ -431,10 +440,10 @@ def create_reports(info, pipeline_steps, sample):
     pipe.create_reports_json = [reports_tmp_dir + '/' + pair_name
                                 + '_v'  + pipe.pipeline_version
                                 + '.json']
-    sample_dir_in = get_dir(info, pair_name)
-    report_info = make_manifest(info, pair_name, sample_dir_in)
-    sample_dir_in_invert = get_dir(info, pair_name, invert=True)
-    report_info_alt = make_manifest(info, pair_name, sample_dir_in_invert)
+    sample_dir, tumor_dir, normal_dir = get_dir(info, pair_name)
+    report_info = make_manifest(info, pair_name, sample_dir, tumor_dir, normal_dir)
+    sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert = get_dir(info, pair_name, invert=True)
+    report_info_alt = make_manifest(info, pair_name, sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert)
     report_info = reconcile(report_info, report_info_alt)
     write_report_config(report_info, pipe.create_reports_json)
     # ========================
