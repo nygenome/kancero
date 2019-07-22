@@ -135,20 +135,6 @@ def make_manifest(info, pair_name):
             sys.exit(0)
     report_info['analyst'] = info.analyst
     # ========================
-    # chrom_lengths
-    # ========================
-#    chrom_lengths = os.path.join(info.parent_dir,
-#                                       info.genome_templates[info.reference]['chrom_lengths'])
-#    chroms = {}
-#    with open(str(chrom_lengths)) as chrom_list:
-#        for line in chrom_list:
-#            line = line.rstrip()
-#            chrom = line.split('\t')[0]
-#            length = line.split('\t')[1]
-#            if not re.search('[M|Y]', chrom):
-#                chroms[chrom] = length
-#    report_info['chrom_lengths'] = chroms
-    # ========================
     # VCF files
     # ========================
     original_json_templates_file = info.json_templates_file
@@ -170,6 +156,19 @@ def make_manifest(info, pair_name):
     if union_annotated_vaf == 'NA':
         log.error('Missing union_annotated_vaf ' + union_annotated_vaf)
     report_info['union_annotated_vaf'] = [union_annotated_vaf]
+    # MAF
+    maf = [pipe.sample_dir_in[0] + '/' +
+           pair_name + '.snv.indel.final.v' +
+           info.pipeline_version + '.annotated.maf']
+    maf = resolve(maf[0], info)
+    if maf == 'NA':
+        maf = [pipe.sample_dir_in[0] + '/annotated/' +
+               pair_name + '.snv.indel.final.v' +
+               info.pipeline_version + '.annotated.maf']
+        maf = resolve(maf[0], info)
+    if maf == 'NA':
+        log.error('Missing maf ' + maf)
+    report_info['maf'] = [maf]
     # Mutational Sigs
     tool = 'deconstructsig'
     deconstructsig_version = info.get_software_version('deconstructsig',
@@ -206,13 +205,15 @@ def make_manifest(info, pair_name):
         library = info.library
     elif info.library == 'Exome':
         library = 'WXS'
+#    print('pipe.sample_dir_in[0]', pipe.sample_dir_in[0])
     mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '.txt.status'
     mantis_file = resolve(mantis_file, info)
     # try old output name
     if mantis_file == 'NA':
         mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '-targeted.txt.status'
         mantis_file = resolve(mantis_file, info)
-    report_info['mantis'] = [mantis_file]
+#    report_info['mantis'] = [mantis_file]
+#    sys.exit(0)
     tool = 'optitype'
     optitype_version = info.get_software_version('optitype',
                                                  json_templates_file='config/PipelineSNV_beta.json')
@@ -286,7 +287,7 @@ def write_report_config(report_info, create_reports_json):
         Write JSON file with sample name and location for report writing.
     '''
     with open(create_reports_json[0], 'w') as outfile:
-        json.dump(report_info, outfile)
+        json.dump(report_info, outfile, indent=4)
     return True
 
 
@@ -294,6 +295,78 @@ def write_report_config(report_info, create_reports_json):
 # Main function writes shell scripts
 # and organizes output directories
 #######################################
+
+
+def create_project_level(info, pipeline_steps):
+    '''
+        Make array jobs for project-level reports.
+    '''
+    tool = 'project_reports'
+    type = 'project_reports'
+    pipe.reference = info.reference
+    pipe.parent = [info.parent_dir]
+    pipe.pipeline_version = info.pipeline_version
+    pipe.input_vcfs  = []
+    pipe.input_files = []
+    step_names = []
+    reports_out_dir = info.out_dir + '/compbio/Reports'
+    # ========================
+    # Make working directory
+    # ========================
+    reports_tmp_dir = reports_out_dir + '/tmp/' + info.project_name + '/'
+    if not os.path.isdir(reports_tmp_dir):
+        os.makedirs(reports_tmp_dir, 0770)
+    pipe.reports_tmp_dir = [reports_tmp_dir]
+    # ========================
+    # Make file manifests
+    # ========================
+    pipe.create_reports_json = [reports_tmp_dir + '/project_report_v'  + pipe.pipeline_version
+                                + '.json']
+    report_info = {
+        'out_dir' : info.out_dir + '/compbio/Reports/tmp/' + info.project_name + '/',
+        'sample_metadata' : False,
+        'project' : info.project,
+        'project_name' : info.project_name,
+        'library' : info.library,
+        'sample_ids' : {}}
+    for pair_name in set(info.pair_names):
+        report_info['sample_ids'][pair_name] = make_manifest(info, pair_name)
+        pipe.input_vcfs.append(report_info['sample_ids'][pair_name]['union_annotated_vaf'][0])
+        pipe.input_files.append(report_info['sample_ids'][pair_name]['maf'][0])
+        pipe.input_files.append(report_info['sample_ids'][pair_name]['signatures'][0])
+    write_report_config(report_info, pipe.create_reports_json)
+    pipe.report_project = parent_dir + '/plotting/report_project.py'
+    pipe.report_md_external = [reports_tmp_dir + '/' + info.project_name + '.v6.final.report.md']
+    pipe.report_md_internal = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report.md']
+    pipe.report_html_internal = [reports_out_dir + '/' + info.project_name + '.v6.supplemental.report.html']
+    pipe.report_html_external = [reports_out_dir + '/' + info.project_name + '.v6.final.report.html']
+    # ========================
+    # Make sample reports
+    # ========================
+    step_names.append('project_report_md_external')
+    if info.library == 'WGS':
+        pipe.nav = 'nav_wgs'
+    elif info.library == 'Exome':
+        pipe.nav = 'nav_exome'
+    pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
+    pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
+    # external
+    pipe.report_md = list(pipe.report_md_external)
+    pipe.report_html = list(pipe.report_html_external)
+    pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.report_header.txt']
+    step_names.append('report_html')
+    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      info=info)
+    # plot internal
+#    step_names = ['project_report_md_internal']
+#    step_names.append('report_html')
+#    pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report_header.txt']
+#    pipe.report_md = list(pipe.report_md_internal)
+#    pipe.report_html = list(pipe.report_html_internal)
+#    pipeline_steps += pipe.make_chain(step_names=step_names,
+#                                      new_script_file=False,
+#                                      info=info)
+    return pipeline_steps, 1
 
 
 def create_reports(info, pipeline_steps, sample):
@@ -376,7 +449,7 @@ def create_reports(info, pipeline_steps, sample):
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       info=info)
-                                      # plot internal
+    # plot internal
     step_names = ['report_html']
     pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.supplemental.report_header.txt']
     pipe.report_md = list(pipe.report_md_internal)
@@ -385,7 +458,6 @@ def create_reports(info, pipeline_steps, sample):
                                       sample=pair_name,
                                       new_script_file=False,
                                       info=info)
-
     return pipeline_steps, len(set(info.pair_names))
 
 
@@ -430,6 +502,15 @@ def run_reports(info):
                                              prior_segements=prior_segements,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
+
+    info.pipe_name = 'create_project_level'
+    info.cores = 1
+    info.h_vmem = '24G'
+    prior_segements.append('create_reports')
+    pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_project_level',
+                                         filenamer=create_project_level,
+                                         prior_segements=prior_segements,
+                                         pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     return info
 
