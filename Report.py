@@ -50,17 +50,50 @@ def resolve(file, info, fast=True, override_resolve=False):
     return file
 
 
-def get_dir(info, pair_name):
+def get_dir(info, pair_name, invert=False):
     '''
         Get sample dir if pipeline started earlier and
         VCFs are in the current output directory. Alternately,
         get the VCFs from the current input directory.
-        '''
-    if info.resolve:
-        sample_dir = info.pair_info[pair_name].sample_dir_in
+    '''
+    if not invert:
+        if not info.resolve:
+            sample_dir = info.pair_info[pair_name].sample_dir_in
+        else:
+            sample_dir = info.pair_info[pair_name].sample_dir
     else:
-        sample_dir = info.pair_info[pair_name].sample_dir
+        if info.resolve:
+            sample_dir = info.pair_info[pair_name].sample_dir_in
+        else:
+            sample_dir = info.pair_info[pair_name].sample_dir
     return sample_dir
+
+
+def reconcile(dict_a, dict_b):
+    '''
+        Grab files in alt input directories if they exist there.
+        Only runs on highly convoluted projects with a high mix of
+        ER and kancero run steps and directories.
+    '''
+    new_dict = {}
+    for key in dict_a.keys():
+        try:
+            alt = dict_a[key][0]
+        except (KeyError, TypeError):
+            alt = 'NA'
+        try:
+            alt_b = dict_b[key][0]
+        except (KeyError, TypeError):
+            alt_b = 'NA'
+        if dict_a[key] == 'NA' or alt == 'NA':
+            if dict_b[key] != 'NA' or alt_b != 'NA':
+                new_dict[key] = dict_b[key]
+            else:
+                new_dict[key] = dict_a[key]
+        else:
+            new_dict[key] = dict_a[key]
+    return new_dict
+
 
 
 def get_version(step_name, info, json_templates_file='config/PipelineSNV_beta.json'):
@@ -75,7 +108,7 @@ def get_version(step_name, info, json_templates_file='config/PipelineSNV_beta.js
     return False
 
 
-def make_manifest(info, pair_name):
+def make_manifest(info, pair_name, sample_dir_in):
     '''
         Write manifest for reports script.
     '''
@@ -138,7 +171,6 @@ def make_manifest(info, pair_name):
     # VCF files
     # ========================
     original_json_templates_file = info.json_templates_file
-    sample_dir_in = get_dir(info, pair_name)
     info.json_templates_file = 'config/Pipeline_plus.json'
     pipe.sample_dir_in = list(sample_dir_in)
     report_info['reports_out_dir'] = info.out_dir + '/compbio/Reports'
@@ -178,7 +210,7 @@ def make_manifest(info, pair_name):
     else:
         tool_v = 'deconstructsig_' + deconstructsig_version
     # Switch this section to handle non-prexisting deconstructsig
-    tool_dir = info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v + '/'
+    tool_dir = pipe.sample_dir_in[0] + '/' + tool_v + '/'
     if info.resolve_decon:
         signatures = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt', info, fast=False, override_resolve=True)
         tri_nuc_file = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt', info, fast=False, override_resolve=True)
@@ -205,15 +237,13 @@ def make_manifest(info, pair_name):
         library = info.library
     elif info.library == 'Exome':
         library = 'WXS'
-#    print('pipe.sample_dir_in[0]', pipe.sample_dir_in[0])
     mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '.txt.status'
     mantis_file = resolve(mantis_file, info)
     # try old output name
     if mantis_file == 'NA':
         mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '-targeted.txt.status'
         mantis_file = resolve(mantis_file, info)
-#    report_info['mantis'] = [mantis_file]
-#    sys.exit(0)
+    report_info['mantis'] = [mantis_file]
     tool = 'optitype'
     optitype_version = info.get_software_version('optitype',
                                                  json_templates_file='config/PipelineSNV_beta.json')
@@ -221,9 +251,12 @@ def make_manifest(info, pair_name):
         tool_v = 'optitype'
     else:
         tool_v = 'optitype_' + optitype_version
-    #hla_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
     hla_file = info.sample_info[normal].sample_dir_in[0] + '/analysis/' + tool_v + '/' + normal + '_' + tool + '.v' + optitype_version + '_result.tsv'
     hla_file = resolve(hla_file, info)
+    # get old HLA filename
+    if hla_file == 'NA':
+        hla_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
+        hla_file = resolve(hla_file, info)
     report_info['hla_file'] = [hla_file]
     # kourami
     tool = 'kourami'
@@ -330,7 +363,11 @@ def create_project_level(info, pipeline_steps):
         'library' : info.library,
         'sample_ids' : {}}
     for pair_name in set(info.pair_names):
-        report_info['sample_ids'][pair_name] = make_manifest(info, pair_name)
+        sample_dir_in = get_dir(info, pair_name)
+        report_info['sample_ids'][pair_name] = make_manifest(info, pair_name, sample_dir_in)
+        sample_dir_in = get_dir(info, pair_name, invert=True)
+        report_info_alt = make_manifest(info, pair_name, sample_dir_in)
+        report_info['sample_ids'][pair_name] = reconcile(report_info['sample_ids'][pair_name], report_info_alt)
         pipe.input_vcfs.append(report_info['sample_ids'][pair_name]['union_annotated_vaf'][0])
         pipe.input_files.append(report_info['sample_ids'][pair_name]['maf'][0])
         pipe.input_files.append(report_info['sample_ids'][pair_name]['signatures'][0])
@@ -394,7 +431,11 @@ def create_reports(info, pipeline_steps, sample):
     pipe.create_reports_json = [reports_tmp_dir + '/' + pair_name
                                 + '_v'  + pipe.pipeline_version
                                 + '.json']
-    report_info = make_manifest(info, pair_name)
+    sample_dir_in = get_dir(info, pair_name)
+    report_info = make_manifest(info, pair_name, sample_dir_in)
+    sample_dir_in_invert = get_dir(info, pair_name, invert=True)
+    report_info_alt = make_manifest(info, pair_name, sample_dir_in_invert)
+    report_info = reconcile(report_info, report_info_alt)
     write_report_config(report_info, pipe.create_reports_json)
     # ========================
     # Organize input
