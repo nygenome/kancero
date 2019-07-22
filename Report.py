@@ -56,6 +56,8 @@ def get_dir(info, pair_name, invert=False):
         VCFs are in the current output directory. Alternately,
         get the VCFs from the current input directory.
     '''
+    tumor = info.pair_info[pair_name].tumor
+    normal = info.pair_info[pair_name].normal
     if not invert:
         if not info.resolve:
             sample_dir = info.pair_info[pair_name].sample_dir_in[0]
