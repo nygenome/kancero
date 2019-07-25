@@ -4,14 +4,12 @@ import json
 import prep
 import plot
 import circos
-import plotly.graph_objs as go
+import plotly.graph_objects as go
 import plotly.offline as po
 
-import plotly.plotly as py
 import plotly.offline as po
 import numpy as np
 import plotly.figure_factory as ff
-import plotly.graph_objs as go
 import webcolors
 import pandas as pd
 
