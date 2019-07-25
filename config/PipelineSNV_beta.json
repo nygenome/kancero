@@ -85,12 +85,6 @@
         "name": "excavator2",
         "libraries" : ["Exome"],
         "inhouse" : "False",
-        "notes" : {"real_output_written after program exits": [["excavator2_HSLMResults", "txt"],
-                                                            ["excavator2_fastcalls", "txt"],
-                                                            ["excavator2_regioncalls", "txt"],
-                                                            ["excavator2_windowcalls", "txt"],
-                                                            ["excavator2_plots", "pdf"]]
-                    },
         "dependencies" : [],
         "environment": ["export PATH=/nfs/sw/samtools/samtools-1.4.1/bin:$PATH",
                         "export PATH=/nfs/sw/bedtools/bedtools-2.26.0/bin:$PATH",
@@ -129,7 +123,11 @@
                      ["'&&'"],
                      ["'rm'", "'-rf'"],
                      ["output[0]"]],
-        "output": []
+        "output": [["excavator2_HSLMResults", "txt"],
+                    ["excavator2_fastcalls", "txt"],
+                    ["excavator2_regioncalls", "txt"],
+                    ["excavator2_windowcalls", "txt"],
+                    ["excavator2_plots", "pdf"]]
     },
     "index_vcf" :{
         "name": "index_vcf",
@@ -138,7 +136,7 @@
         "dependencies" : [],
         "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
         "input_exist": [],
-        "input_runtime": [["vcf", "vcf"]],
+        "input_runtime": [["vcf", "vcf_formatless"]],
         "program": "'/nfs/sw/bcftools/bcftools-1.4.1/bin/bcftools'",
         "version": "'1.4.1'",
         "arguments":[["'/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin/bgzip'"],
@@ -1488,7 +1486,7 @@
             ["kourami_typed_b[0]"],
             ["kourami_typed_c[0]"],
             ["kourami_final_dir[0]"]],
-        "output": [["kourami_result", "txt"],
+        "output": [["kourami_result_mv", "txt"],
                     ["kourami_typed_drb1_mv", "txt"],
                     ["kourami_typed_dqb1_mv", "txt"],
                     ["kourami_typed_dqa1_mv", "txt"],
