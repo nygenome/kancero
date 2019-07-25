@@ -1,6 +1,5 @@
-import plotly.plotly as py
 import plotly.offline as po
-import plotly.graph_objs as go
+import plotly.graph_objects as go
 import pandas as pd
 import colorlover as cl
 import collections
@@ -17,29 +16,30 @@ class Oncoplot(object):
             Holds oncoplot-specific settings
         '''
         self.onco_types = collections.OrderedDict([('amplification' , {'color' : '#FF5733',
-                        'start' : 0, 'end' : 0.10}),#light red
-                        ('high amplification', {'color' : '#900C3F',
-                        'start' : 0.10, 'end' : 0.20}),#dark red
-                        ('deletion', {'color' : '#3373FF',
-                        'start' : 0.20, 'end' : 0.30}),#light blue
-                        ('deep deletion', {'color' : '#133786',
-                        'start' : 0.30, 'end' : 0.40}),#dark blue
-                        ('MODERATE', {'color' : '#A2ED1B',
-                        'start' : 0.40, 'end' : 0.50}),#light green
-                        ('HIGH', {'color' : '#05E52D',
-                        'start' : 0.50, 'end' : 0.60}),#dark green
-                        ('MODIFIER', {'color' : '#05E5D1',
-                        'start' : 0.60, 'end' : 0.70}),#aqua
-                        ('non-coding', {'color' : '#707B7C',
-                        'start' : 0.70, 'end' : 0.80}),# grey
-                        ('germ line', {'color' : '#DAF7A6',
-                        'start' : 0.80, 'end' : 0.90}), # pale yellow-green
-                        ('wild type', {'color' : 'white',
-                        'start' : 0.90, 'end' : 1.00})])
+                                                    'start' : 0, 'end' : 0.10}),#light red
+                                                   ('high amplification', {'color' : '#900C3F',
+                                                    'start' : 0.10, 'end' : 0.20}),#dark red
+                                                   ('deletion', {'color' : '#3373FF',
+                                                    'start' : 0.20, 'end' : 0.30}),#light blue
+                                                    ('deep deletion', {'color' : '#133786',
+                                                    'start' : 0.30, 'end' : 0.40}),#dark blue
+                                                    ('MODERATE', {'color' : '#A2ED1B',
+                                                    'start' : 0.40, 'end' : 0.50}),#light green
+                                                    ('HIGH', {'color' : '#05E52D',
+                                                    'start' : 0.50, 'end' : 0.60}),#dark green
+                                                    ('MODIFIER', {'color' : '#05E5D1',
+                                                    'start' : 0.60, 'end' : 0.70}),#aqua
+                                                    ('non-coding', {'color' : '#707B7C',
+                                                    'start' : 0.70, 'end' : 0.80}),# grey
+                                                    ('germ line', {'color' : '#DAF7A6',
+                                                    'start' : 0.80, 'end' : 0.90}), # pale yellow-green
+                                                    ('wild type', {'color' : 'white',
+                                                    'start' : 0.90, 'end' : 1.00})])
         self.tier_colors = {'1' : {'color' : '#FF00FF', 'name' : 'Tier 1'},
                             '2': {'color' : '#ccff00', 'name' : 'Tier 2'}}
         # toy data
         self.genes = ['gene1', 'gene1 substitution', 'gene2', 'gene2 substitution']
+#        high amplification HIGH deletion MODERATE
         self.types = {'patient_1' : [0.10, 0.50, 0.20, 0.40],
             'patient_2' : [0.0, 1.0, 0.30, 0.40],
             'patient_3' : [1.0, 1.0, 0.0, 0.50],
@@ -75,7 +75,7 @@ class Oncoplot(object):
         self.patient_meta_data = pd.DataFrame({'Smoking' : ['Heavy', 'Never', '', 'Heavy'],
                                               'Purity' : [20, 80, 70, 90]
                                               }, index=self.patients)
-        self.filename = '/gpfs/commons/home/jshelton/test/plot/onco11.html'
+        self.filename = '/gpfs/commons/home/jshelton/test/plot/onco_new.html'
         self.dark_colors = ['#333366', '#990033', '#FF9900'] + cl.scales['5']['qual']['Set1'] + cl.scales['5']['qual']['Dark2']
         self.palettes = cl.scales['5']['qual']['Set2'] + cl.scales['5']['qual']['Accent'] + cl.scales['12']['qual']['Paired'] + cl.scales['12']['qual']['Set3']
         self.category_continuous = {}
@@ -221,12 +221,23 @@ def make_hover(meta_data):
     hovertext = []
     for yi, gene in enumerate(y):
         hovertext.append(list())
-        for xi, patient in enumerate(x):
+        for patient in x:
             cell = meta_data.loc[gene][patient]
+            text = []
+            if cell.consequence != '':
+                text.append('Consequence: {}'.format(cell.consequence))
+            if cell.tier != '':
+                text.append('Tier: {}'.format(cell.tier))
             if gene.endswith('substitution'):
-                hovertext[-1].append('Consequence: {}<br />HGVSc: {}<br />HGVSp: {}<br />Tier: {}'.format(cell.consequence, cell.HGVSc, cell.HGVSp, cell.tier))
+                if cell.HGVSc != '':
+                    text.append('HGVSc: {}'.format(cell.HGVSc))
+                if cell.HGVSp != '':
+                    text.append('HGVSc: {}'.format(cell.HGVSp))
             else:
-                hovertext[-1].append('Consequence: {}<br />log2: {}<br />Tier: {}'.format(cell.consequence, cell.log2, cell.tier))
+                if cell.HGVSp != '':
+                    text.append('HGVSc: {}'.format(cell.HGVSp))
+            text = '<br />'.join(text)
+            hovertext[-1].append(text)
     return hovertext
 
 
@@ -250,7 +261,7 @@ def make_heat_map(data, meta_data, colorscale, ys):
         Make heatmap for center of plot
     '''
     trace1 = {
-        'x': data.columns,
+        'x': data.columns,  
         'y': data.index,
         'z': data.values,
         'hoverinfo' : 'text',
@@ -378,7 +389,7 @@ def make_custom(patient_meta_data, kind, color, yname, category):
     return trace4
 
 
-def draft_layout(patient_meta_data):
+def draft_layout(patient_meta_data, onco):
     '''
     # use 75% of y for heatmap
     # use 20% of space for counts and patient_meta_data
@@ -487,7 +498,7 @@ def draft(data, meta_data, patient_meta_data, onco):
                                                   category))
 
     fig_data += customs
-    layout = draft_layout(patient_meta_data)
+    layout = draft_layout(patient_meta_data, onco)
     #  ===============================
     #  Make figure
     #  ===============================
