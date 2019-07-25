@@ -592,12 +592,18 @@ def parse_args():
                                        dest='post_run_steps',
                                        choices=['prep', 'merge_callers',  'merge_chroms',
                                                 'annotate', 'deconstructsig', 'annotate_sv_cnv',
-                                                'deliver']),
+                                                'deliver'])
     pipeline_run_beta.add_argument('--report_run_steps', help='Report steps to run',
                                        nargs='*',
                                        default=['create_reports', 'create_project_level'],
                                        dest='report_run_steps',
-                                       choices=['create_reports', 'create_project_level']),
+                                       choices=['create_reports', 'create_project_level'])
+    pipeline_run_beta.add_argument('--meta',
+                                      help=''.join(['CSV file with a header line.',
+                                                    'Header line should start with "pair_name" ',
+                                                    'and go on to list any other groups that ',
+                                                    'can be used to classify the pairs.']),
+                                      default=False)
     pipeline_run_beta.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                    action='store_true',
                                    dest='severe')
@@ -632,6 +638,12 @@ def parse_args():
     pipeline_post_process.add_argument('--out_dir',
                                    help='Project name for output on cluster',
                                    default=False)
+    pipeline_post_process.add_argument('--meta',
+                                help=''.join(['CSV file with a header line.',
+                                              'Header line should start with "pair_name" ',
+                                              'and go on to list any other groups that ',
+                                              'can be used to classify the pairs.']),
+                                default=False)
     pipeline_post_process.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                       action='store_true',
                                       dest='severe')
@@ -716,6 +728,17 @@ def parse_args():
     pipeline_create_reports.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                        action='store_true',
                                        dest='severe')
+    pipeline_create_reports.add_argument('--meta',
+                                help=''.join(['CSV file with a header line.',
+                                              'Header line should start with "pair_name" ',
+                                              'and go on to list any other groups that ',
+                                              'can be used to classify the pairs.']),
+                                default=False)
+    pipeline_create_reports.add_argument('--report_run_steps', help='Report steps to run',
+                                  nargs='*',
+                                  default=['create_reports', 'create_project_level'],
+                                  dest='report_run_steps',
+                                  choices=['create_reports', 'create_project_level']),
     # ====================================
     # Create QC reports for the v6 pipeline
     # ====================================
@@ -1672,7 +1695,7 @@ def pipeline_execute(args, about, genomes, pipelines):
        Start pipeline runs.
     '''
     if 'create-reports-beta' == args['pipeline_menu']:
-        run_steps = ['create_reports', 'create_project_level']
+        run_steps = args['report_run_steps']
         info = pipe.Project(pipeline_steps=[],
                             pipe_name='',
                             out_dir=about.out_dir,
@@ -1692,6 +1715,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             dry_run=False,
                             testing=False)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
+        info.meta = args['meta']
         info.project_name = args['project_name']
         info.analyst = args['analyst']
         info.severe = args['severe']
@@ -1805,6 +1829,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             port=args['port'],
                             cwl=args['port'],
                             testing=False)
+        info.meta = args['meta']
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.read_length = str(args['read_length'])
         info.padding = str(about.padding)
@@ -1909,6 +1934,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             cwl=args['port'],
                             need_bams=True,
                             testing=False)
+        info.meta = args['meta']
         info.read_length = str(args['read_length'])
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info = Post_process.run_pipeline(info)
