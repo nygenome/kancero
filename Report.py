@@ -457,9 +457,13 @@ def create_project_level(info, pipeline_steps):
     # ========================
     pipe.create_reports_json = [reports_tmp_dir + '/project_report_v'  + pipe.pipeline_version
                                 + '.json']
+    try:
+        meta = info.meta
+    except AttributeError:
+        meta = False
     report_info = {
         'out_dir' : info.out_dir + '/compbio/Reports/tmp/' + info.project_name + '/',
-        'sample_metadata' : info.meta,
+        'sample_metadata' : meta,
         'project' : info.project,
         'project_name' : info.project_name,
         'library' : info.library,
