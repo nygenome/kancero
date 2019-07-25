@@ -1,10 +1,9 @@
 import sys
 import logging as log
-import plotly.plotly as py
 import plotly.offline as po
 import numpy as np
 import plotly.figure_factory as ff
-import plotly.graph_objs as go
+import plotly.graph_objects as go
 import webcolors
 import pandas as pd
 import string
@@ -498,6 +497,8 @@ def make_layout(title, plot_size, upper=1.2, lower=-1.2):
                      yaxis=axis,
                      height=plot_size,
                      width=plot_size,
+                     paper_bgcolor='rgba(255,255,255,1)',
+                     plot_bgcolor='rgba(255,255,255,1)',
 #                     scaleanchor = "x",
 #                     domain = [0, 0.45],
                      showlegend=False,
