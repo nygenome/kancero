@@ -3,6 +3,8 @@ import sys
 import pandas as pd
 import numpy as np
 import pysam
+import oncoprep_order
+
 pd.set_option('display.max_columns', 500)
 
 
@@ -214,6 +216,61 @@ def prep_data(supplemental_vcf):
                         'var_filter' : var_filters,
                         'confidence' : confidences})
     return data
+
+
+def prep_meta(meta_file, sample_ids, mafs, main_row=1):
+    '''
+        make table of all groups for a samples.
+        take first column as the main group to sort on.
+    '''
+    if meta_file:
+        data = pd.read_csv(meta_file)
+        main_class = data.columns[main_row] # take first group as main type
+        data_maf = pd.DataFrame({'pair_name' : sample_ids,
+                                'maf' : mafs})
+        data = data.join(data_maf.set_index('pair_name'), on='pair_name')
+        print(data.head())
+        main_class_types = data[main_class].unique()
+    else:
+        main_class = 'Tumor'
+        main_class_types = ['Tumor']
+        data = pd.DataFrame({'pair_name' : sample_ids,
+                            'maf' : mafs,
+                            'default' : ['Tumor'] * len(sample_ids)},
+                            columns=['pair_name', 'default'])
+
+    print(data)
+    return data, main_class, main_class_types
+    
+    
+def prep_sample_group(data, main_class):
+    '''
+        make dictionary of groups and the samples included in them
+    '''
+    sample_groups = {}
+    for row in data.iterrows():
+        try:
+            sample_groups[row[1][main_class]].append(row[1].pair_name)
+        except KeyError:
+            sample_groups[row[1][main_class]] = [row[1].pair_name]
+    return sample_groups
+
+
+
+def prep_onco(mafs, groups, sample_groups, sample_ids, group=False):
+    '''
+        Select and order data for oncoplot.
+    '''
+    group_uniq = list(set(groups))
+    complex_heatmap = oncoprep_order.make_heatmap(mafs, groups, sample_ids)
+    complex_heatmaps = []
+#    print(sample_groups)
+    for complex_heatmap, group in oncoprep_order.order_data(complex_heatmap,
+                                                            sample_groups,
+                                                            group_uniq,
+                                                            group=group):
+        complex_heatmaps.append(complex_heatmap)
+    return complex_heatmaps
 
 
 def prep_vafs(data, sample_id):

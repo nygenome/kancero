@@ -12,7 +12,6 @@ import json
 import compose_reports
 
 
-
 class Vcf():
     '''
         Load a VCF file and make a utf-8 or latin-1 friendly backup.
@@ -135,14 +134,33 @@ class Data():
         self.plot_colors = plot.Colors()
         self.project_info = self.read_json(project_info_file)
         self.sample_ids = self.project_info['sample_ids']
+        self.meta_file = self.project_info['sample_metadata']
+        self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples']
+        self.pair_names = self.sample_ids[list(self.sample_ids.keys())[0]]['pair_names']
         self.vaf_cols = {}
         self.confidence_cols_snv = {}
         self.tool_cols_snv = {}
         self.confidence_cols_indel = {}
         self.tool_cols_indel = {}
         self.signatures_cols = {}
-        for sample_id in self.sample_ids:
+        self.mafs = []
+        for sample_id in self.pair_names:
             self.general_prep(sample_id)
+        # make metadata table
+        self.meta, self.main_class, self.main_class_types = prep_reports.prep_meta(self.meta_file,
+                                                                                   self.pair_names,
+                                                                                   self.mafs,
+                                                                                   main_row=1)
+        # make dictionary for main class {'brain' : [sample1, sample2], 'lung' : [sample3, sample5]}
+        self.sample_groups = prep_reports.prep_sample_group(self.meta, self.main_class)
+        # make heatmap
+        self.complex_heatmaps = prep_reports.prep_onco(mafs=self.meta['maf'].to_list(),
+                                                       groups=self.meta[self.main_class].to_list(),
+                                                       sample_groups=self.sample_groups,
+                                                       sample_ids=self.meta['pair_name'].to_list())
+        self.complex_heatmap = pd.concat(self.complex_heatmaps,
+                                         axis=1, sort=False)
+        print(self.complex_heatmap.head())
         self.vaf_data = self.concat_samples(self.vaf_cols)
         self.confidence_data_snv = self.concat_samples(self.confidence_cols_snv)
         self.tool_data_snv = self.concat_samples(self.tool_cols_snv)
@@ -154,8 +172,10 @@ class Data():
 
     def general_prep(self, sample_id):
         '''Read in main files for a sample_id'''
-        vcf_file = self.project_info['sample_ids'][sample_id]['supplemental_vcf']
-        signatures = self.project_info['sample_ids'][sample_id]['signatures']
+        vcf_file = self.project_info['sample_ids'][sample_id]['union_annotated_vaf'][0]
+        signatures = self.project_info['sample_ids'][sample_id]['signatures'][0]
+        maf = self.project_info['sample_ids'][sample_id]['maf'][0]
+        self.mafs.append(maf)
         supplemental_vcf = Vcf(vcf=vcf_file)
         data = prep_reports.prep_data(supplemental_vcf)
         self.vaf_cols[sample_id] = prep_reports.prep_vafs(data, sample_id)
@@ -168,7 +188,7 @@ class Data():
         if sample_id == 'WES_Patient_10RB--WES_Patient_10BUFFY_2':
             self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([True, False, True, True])]
             self.signatures_cols[sample_id] = self.signatures_cols[sample_id].rename(columns={ self.signatures_cols[sample_id].columns[0]: "WES_Patient_10RB_2" })
-        else:
+        elif sample_id == 'WES_Patient_10RB--WES_Patient_10BUFFY':
             self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([False, True, True, True])]
 
 
@@ -235,9 +255,13 @@ class Figs(Data):
         self.library = self.project_info['library']
         vaf_fig = plot_reports.plot_vaf(self.vaf_data)
         confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv)
-        tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv)
+        snv_bad_callers = ['manta', 'strelka2_SNVs', 'svaba']
+        tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv,
+                                              bad_callers=snv_bad_callers)
         confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel)
-        tool_fig_indel = plot_reports.plot_tool(self.tool_data_indel)
+        indel_bad_callers = ['manta', 'strelka2_SNVs']
+        tool_fig_indel = plot_reports.plot_tool(self.tool_data_indel,
+                                                bad_callers=indel_bad_callers)
         signatures_fig = plot_reports.plot_signatures(self.signatures_data)
         self.vaf_fig = Fig(vaf_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)

@@ -7,27 +7,47 @@ import os
 import sys
 import json
 import re
+import plot
 
-import plotly.plotly as py
+
 import plotly.offline as po
-import plotly.graph_objs as go
+import plotly.graph_objects as go
 from plotly import tools
 import colorlover as cl
 
+
+def set_height(axis_len):
+    '''
+        Adjust plot height
+    '''
+    height = axis_len * 50
+    if height < 500:
+        return 500
+    return height
 
 def plot_vaf(data):
     '''
         Plot VAF distribution for each sample_id
     '''
-    layout = {
-        'xaxis': {'title': 'VAF (%)'},
-        'yaxis': {'title': '',
-            'automargin' : True},
-        'legend' : go.layout.Legend(traceorder="normal")
-    }
+    height = set_height(len(list(data.columns)))
+    layout = go.Layout(
+                       barmode='group',
+                       paper_bgcolor='rgba(0,0,0,0)',
+                       plot_bgcolor='rgba(0,0,0,0)',
+                       height=height,
+                       yaxis=go.layout.YAxis(
+                                             automargin=True,
+                                             title=go.layout.yaxis.Title(text='')
+                                             ),
+                       xaxis=go.layout.XAxis(
+                                             title=go.layout.xaxis.Title(text='VAF (%)')
+                                             ),
+                       legend=go.layout.Legend(traceorder="normal")
+                       )
     data_list = []
 #    colors = cl.scales['8']['qual']['Set3']
-    scale = cl.scales['9']['div']['Spectral']
+#    scale = cl.scales['9']['div']['Spectral']
+    scale = ['rgb(213,62,79)', 'rgb(244,109,67)', 'rgb(253,174,97)', 'rgb(254,224,139)', 'rgb(171,221,164)', 'rgb(102,194,165)', 'rgb(50,136,189)']
     colors = cl.interp(scale, len(data.columns))
     for i, individual in enumerate(data.columns):
         x = [round(x, 2) for x in data[individual]]
@@ -41,11 +61,13 @@ def plot_vaf(data):
                          line_color=colors[i],
                          hoverinfo='x+name',
                          hovertemplate = '%{x} %',
+                         showlegend=False,
                          hoveron='kde')
         data_list.append(band)
     fig = go.Figure(data=data_list, layout=layout)
     fig.update_xaxes(range=[0, 101])
-    fig.update_traces(side='positive', width=2.5, points=False) # turn off to create violin plots
+    fig.update_traces(side='positive', width=1.9, points=False) # turn off to create violin plots
+#    fig.update_layout(showlegend=False)
     return fig
 
 
@@ -63,7 +85,11 @@ def plot_signatures(data):
     'legend' : go.layout.Legend(traceorder="normal")
     }
     data_list = []
-    colors = cl.scales['8']['qual']['Set2']
+#    colors = cl.scales['8']['qual']['Set2'] * 2
+    colors = ['#D4CB92', '#50C9CE',
+              '#72A1E5', '#9883E5',
+              '#FCD3DE', '#E6E1C5',
+              '#BCD3F2', '#554640'] * 2
     mock_trace = go.Bar(x=[None],
                         y=data.columns,
                         name='Signature',
@@ -146,71 +172,90 @@ def create_html(fig, remove_buttons=['sendDataToCloud',
 
 def plot_confidence(data):
     bars = []
+    plot_colors = plot.Colors()
     if (data.index=='LowConfidence').any():
         trace1 = go.Bar(
-          y=data.columns, 
-          x=data.loc['LowConfidence'], 
-          name='LowConfidence', 
-          orientation='h'
-        )
+                        y=data.columns,
+                        x=data.loc['LowConfidence'],
+                        name='LowConfidence',
+                        marker={'color' : plot_colors.overall},
+                        opacity=0.5,
+                        orientation='h'
+                        )
         bars.append(trace1)
         
-    if (data.index=='HighConfidence').any():
-        trace2 = go.Bar(
-          y=data.columns,  
-          x=data.loc['HighConfidence'], 
-          name='HighConfidence', 
-          orientation='h'
-        )
+        if (data.index=='HighConfidence').any():
+            trace2 = go.Bar(
+                            y=data.columns,
+                            x=data.loc['HighConfidence'],
+                            name='HighConfidence',
+                            marker={'color' : plot_colors.overall},
+                            opacity=1.0,
+                            orientation='h'
+                            )
         bars.append(trace2)
         
     bars = [trace2, trace1];
     layout = go.Layout(
         barmode='stack',
         yaxis=go.layout.YAxis(
-            automargin=True
+                              automargin=True
+                              ),
+        xaxis=go.layout.XAxis(
+                             title=go.layout.xaxis.Title(text='Count')
+                             )
         )
-    )
     fig = go.Figure(data=bars, layout=layout)
     return fig
 
-def plot_tool(data):
+
+def make_tool_trace(data, tool, tool_colors,
+                    opacity=1.0):
+    '''
+        Add a bar to a plot of calls by tool.
+    '''
+    trace = go.Bar(
+                   y=data.columns,
+                   x=data.loc[tool],
+                   name=tool,
+                   marker={'color' : tool_colors[tool]},
+                   opacity=opacity,
+                   orientation='h'
+                   )
+    return trace
+
+
+def plot_tool(data, bad_callers):
+    '''
+        Plots all non-excluded tools in a dataset
+    '''
     bars = []
-    if (data.index=='mutect2').any():
-        trace1 = go.Bar(
-          y=data.columns, 
-          x=data.loc['mutect2'], 
-          name='mutect2', 
-          orientation='h'
-        )
-        bars.append(trace1)
-    if (data.index=='strelka2').any():
-        trace2 = go.Bar(
-          y=data.columns,  
-          x=data.loc['strelka2'], 
-          name='strelka2', 
-          orientation='h'
-        )
-        bars.append(trace2)
-    if (data.index=='lancet').any():
-        trace3 = go.Bar(
-          y=data.columns, 
-          x=data.loc['lancet'], 
-          name='lancet',
-          orientation='h'
-        )
-        bars.append(trace3)
+    tool_colors = plot.Colors().tool_colors
+    tools = data.index.unique()
+    traces = []
+    for tool in tools:
+        traces.append(make_tool_trace(data, tool,
+                                      tool_colors))
+    height = set_height(len(list(data.columns)) * 1.5)
     layout = go.Layout(
-        barmode='group',
-        yaxis=go.layout.YAxis(
-            automargin=True
-        )
-    )
-    fig = go.Figure(data=bars, layout=layout)
+                       barmode='group',
+                       height=height,
+                       paper_bgcolor='rgba(255,255,255,1)',
+                       plot_bgcolor='rgba(255,255,255,1)',
+                       yaxis=go.layout.YAxis(
+                                             automargin=True,
+                                             title=go.layout.yaxis.Title(text='')
+                                             ),
+                       xaxis=go.layout.XAxis(
+                                             title=go.layout.xaxis.Title(text='Count')
+                                             )
+                       )
+    fig = go.Figure(data=traces, layout=layout)
     return fig
+
 
 def main():
-    print('Plot Project')
+    print('Plot Project from kancero')
 
 ##########################################################################
 #####       Execute main unless script is simply imported     ############
