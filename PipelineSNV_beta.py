@@ -1776,7 +1776,7 @@ def run_pipeline(info):
         Function to run test workflow for Strelka2 from kancero.
     '''
     pipeline_steps = info.pipeline_steps
-    prior_segements = ['prep_flowcell', 'merge', 'dna_qc']
+    prior_segments = ['prep_flowcell', 'merge', 'dna_qc']
     for pair_name in set(info.pair_names):
         if info.library == 'Exome':
             info.pipe_name = 'excavator2'
@@ -1784,7 +1784,7 @@ def run_pipeline(info):
             info.h_vmem = '16G'
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                  filenamer=excavator2,
-                                                 prior_segements=prior_segements,
+                                                 prior_segments=prior_segments,
                                                  sample=pair_name,
                                                  pipeline_steps=pipeline_steps)
         info.pipe_name = 'manta'
@@ -1792,7 +1792,7 @@ def run_pipeline(info):
         info.h_vmem = '64G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=manta,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'strelka2'
@@ -1803,7 +1803,7 @@ def run_pipeline(info):
             info.h_vmem = '40G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=strelka2,
-                                             prior_segements=['manta'],
+                                             prior_segments=['manta'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'lancet'
@@ -1817,13 +1817,13 @@ def run_pipeline(info):
             info.h_vmem = '40G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lancet,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'lancet_post'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='lancet_post',
                                              filenamer=lancet_post,
-                                             prior_segements=['lancet'],
+                                             prior_segments=['lancet'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False)
@@ -1838,13 +1838,13 @@ def run_pipeline(info):
             info.h_vmem = '40G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lancet,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'lancet_post_wgs'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lancet_post,
-                                             prior_segements=['lancet_wgs'],
+                                             prior_segments=['lancet_wgs'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False)
@@ -1854,7 +1854,7 @@ def run_pipeline(info):
         info.h_vmem = '140G' # 120G failed on 10X genomics data
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lumpy,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'svtyper'
@@ -1862,7 +1862,7 @@ def run_pipeline(info):
         info.h_vmem = '50G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=svtyper,
-                                             prior_segements=['lumpy'],
+                                             prior_segments=['lumpy'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'lumpy_post'
@@ -1870,7 +1870,7 @@ def run_pipeline(info):
         info.h_vmem = '32G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lumpy_post,
-                                             prior_segements=['svtyper'],
+                                             prior_segments=['svtyper'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'svtyper_filter'
@@ -1878,7 +1878,7 @@ def run_pipeline(info):
         info.h_vmem = '20G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=svtyper_filter,
-                                             prior_segements=['lumpy_post'],
+                                             prior_segments=['lumpy_post'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'delly2'
@@ -1886,7 +1886,7 @@ def run_pipeline(info):
         info.h_vmem = '20G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=delly2,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'facets'
@@ -1894,7 +1894,7 @@ def run_pipeline(info):
         info.h_vmem = '20G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=facets,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'mantis'
@@ -1902,7 +1902,7 @@ def run_pipeline(info):
         info.h_vmem = '40G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=mantis,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'mutect2'
@@ -1910,13 +1910,13 @@ def run_pipeline(info):
         info.h_vmem = '32G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=mutect2,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'mutect2_post'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=mutect2_post,
-                                             prior_segements=['mutect2'],
+                                             prior_segments=['mutect2'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False)
@@ -1925,7 +1925,7 @@ def run_pipeline(info):
         info.h_vmem = '32G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=svaba,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'bicseq2'
@@ -1933,7 +1933,7 @@ def run_pipeline(info):
         info.h_vmem = '8G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=bicseq2,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
     info.normals = [normal for tumor, normal in info.pairs]
@@ -1943,7 +1943,7 @@ def run_pipeline(info):
         info.h_vmem = '32G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=optitype,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=normal,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'kourami'
@@ -1951,7 +1951,7 @@ def run_pipeline(info):
         info.h_vmem = '16G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                           filenamer=kourami,
-                                          prior_segements=prior_segements,
+                                          prior_segments=prior_segments,
                                           sample=normal,
                                           pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps

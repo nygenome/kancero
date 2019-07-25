@@ -817,7 +817,7 @@ def deconstructsig(info, pipeline_steps, sample):
     if 'annotate' in info.run_steps:
         annotated_final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + 'annotated'
     else:
-        annotated_final_dir = info.pair_info[pair_name].sample_dir[0] + '/'
+        annotated_final_dir = info.pair_info[pair_name].sample_dir_in[0] + '/'
     main_indicator = '.snv.indel.final'
     pipe.main_vcf = [annotated_final_dir + '/' + pair_name +  main_indicator + '.v' + info.pipeline_version + '.annotated.vcf']
     if not 'annotate' in info.run_steps:
@@ -935,7 +935,7 @@ def run_pipeline(info):
         prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'svaba', 'mutect2', 'mutect2_post']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='prep',
                                              filenamer=prep,
-                                             prior_segements=prior_run_steps,
+                                             prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'merge_callers'
@@ -944,7 +944,7 @@ def run_pipeline(info):
         prior_run_steps=['prep']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge_callers',
                                              filenamer=merge_callers,
-                                             prior_segements=prior_run_steps,
+                                             prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False)
@@ -954,7 +954,7 @@ def run_pipeline(info):
         prior_run_steps=['merge_callers']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge_chroms',
                                              filenamer=merge_chroms,
-                                             prior_segements=prior_run_steps,
+                                             prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False)
@@ -964,7 +964,7 @@ def run_pipeline(info):
         prior_run_steps=['merge_chroms']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate',
                                              filenamer=annotate,
-                                             prior_segements=prior_run_steps,
+                                             prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         if info.genome_templates[info.reference]['organism'] == 'Human':
@@ -974,7 +974,7 @@ def run_pipeline(info):
             prior_run_steps=['annotate']
             pipeline_steps = pipe.make_pipelines(info, pipe_segment='deconstructsig',
                                               filenamer=deconstructsig,
-                                              prior_segements=prior_run_steps,
+                                              prior_segments=prior_run_steps,
                                               sample=pair_name,
                                               pipeline_steps=pipeline_steps)
         info.pipe_name = 'annotate_sv_cnv'
@@ -984,7 +984,7 @@ def run_pipeline(info):
                             'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_sv_cnv',
                                              filenamer=annotate_sv_cnv,
-                                             prior_segements=sv_prior_run_steps,
+                                             prior_segments=sv_prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipeline_steps = pipeline_steps
@@ -995,7 +995,7 @@ def run_pipeline(info):
         prior_run_steps=['annotate']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='deliver',
                                              filenamer=deliver,
-                                             prior_segements=prior_run_steps,
+                                             prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         

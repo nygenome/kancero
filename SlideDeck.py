@@ -40,7 +40,7 @@ import getpass
 def make_pipelines(info, pipe_segment,
                    filenamer,
                    pipeline_steps,
-                   prior_segements=None,
+                   prior_segments=None,
                    validate_pipeline=True):
     '''
         Creates one pipeline pipe_segment
@@ -71,7 +71,7 @@ def make_pipelines(info, pipe_segment,
         # Create object to run
         # =================================
         new_pipe = pipe.Pipe(pipeline_steps=pipeline_steps,
-                             prior_segements=prior_segements,
+                             prior_segments=prior_segments,
                              info=info)
         # =================================
         # Submit jobs (updates job ids)
@@ -245,7 +245,7 @@ def run_slide_deck(info):
     info.h_vmem = '18G'
     pipeline_steps = make_pipelines(info, pipe_segment='slide_deck',
                                     filenamer=slide_deck,
-                                    prior_segements=[],
+                                    prior_segments=[],
                                     pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     return info

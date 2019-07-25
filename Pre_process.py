@@ -67,7 +67,7 @@ def run_alignment(info):
                 info.h_vmem = '40G'
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                  filenamer=prep_flowcell,
-                                                 prior_segements=[],
+                                                 prior_segments=[],
                                                  sample=sample,
                                                  pipeline_steps=pipeline_steps)
         if 'merge' in info.run_steps:
@@ -83,7 +83,7 @@ def run_alignment(info):
             info.h_vmem = '100G' # 60G failed too frequently
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                  filenamer=sample_merge_pipe,
-                                                 prior_segements=['prep_flowcell'],
+                                                 prior_segments=['prep_flowcell'],
                                                  sample=sample,
                                                  pipeline_steps=pipeline_steps)
         all_sample_pipeline_steps += pipeline_steps

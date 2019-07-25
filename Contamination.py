@@ -128,7 +128,7 @@ def run_pipeline(info):
         info.h_vmem = '40G'
         pipeline_steps += pipe.make_pipelines(info, pipe_segment='calculate_contamination',
                                               filenamer=calculate_contamination,
-                                              prior_segements=[],
+                                              prior_segments=[],
                                               sample=pair_name,
                                               pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps

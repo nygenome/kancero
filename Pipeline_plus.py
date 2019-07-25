@@ -356,7 +356,7 @@ def run_pipeline(info):
     if not 'annotate_hap' in info.run_steps:
         info.resolve_haplotypecaller_annot = True
     pipeline_steps = info.pipeline_steps
-    prior_segements = ['prep_flowcell', 'merge', 'dna_qc']
+    prior_segments = ['prep_flowcell', 'merge', 'dna_qc']
     info.vcfs_to_merge = {}
     info.normals = [normal for tumor, normal in info.pairs]
     for normal in set(info.normals):
@@ -365,17 +365,17 @@ def run_pipeline(info):
         info.h_vmem = '32G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=haplotypecaller,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=normal,
                                              pipeline_steps=pipeline_steps)
 #        if info.genome_templates[info.reference]['organism'] == 'Human':
         info.pipe_name = 'haplotypecaller_post'
         info.cores = 6
         info.h_vmem = '48G'
-        prior_run_steps = prior_segements + ['haplotypecaller']
+        prior_run_steps = prior_segments + ['haplotypecaller']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                           filenamer=haplotypecaller_post,
-                                          prior_segements=prior_run_steps,
+                                          prior_segments=prior_run_steps,
                                           sample=normal,
                                           pipeline_steps=pipeline_steps)
         info.pipe_name = 'annotate_hap'
@@ -384,10 +384,10 @@ def run_pipeline(info):
             info.h_vmem = '48G' # 32 failed on many cell line WGS projects
         else:
             info.h_vmem = '32G'
-        prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post', 'baf']
+        prior_run_steps = prior_segments + ['haplotypecaller', 'haplotypecaller_post', 'baf']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_hap',
                                            filenamer=annotate_hap,
-                                           prior_segements=prior_run_steps,
+                                           prior_segments=prior_run_steps,
                                            sample=normal,
                                            pipeline_steps=pipeline_steps)
     for pair_name in set(info.pair_names):
@@ -395,10 +395,10 @@ def run_pipeline(info):
         info.pipe_name = 'baf'
         info.cores = 1
         info.h_vmem = '24G'
-        prior_run_steps = prior_segements + ['haplotypecaller', 'haplotypecaller_post', 'annotate_hap']
+        prior_run_steps = prior_segments + ['haplotypecaller', 'haplotypecaller_post', 'annotate_hap']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=baf,
-                                             prior_segements=prior_run_steps,
+                                             prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps

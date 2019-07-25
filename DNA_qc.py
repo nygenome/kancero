@@ -40,7 +40,7 @@ def run_qc(info):
     '''
     pipeline_steps = info.pipeline_steps # add any previous steps
     for sample in set(info.samples):
-        prior_segements = ['prep_flowcell', 'merge']
+        prior_segments = ['prep_flowcell', 'merge']
         #  ===============
         #  build QC
         #  ===============
@@ -50,7 +50,7 @@ def run_qc(info):
         info.h_vmem = '40G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=sample_qc,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=sample,
                                              pipeline_steps=pipeline_steps)
         #  ===============
@@ -63,7 +63,7 @@ def run_qc(info):
             info.pipe_name = 'calculate_contamination'
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                  filenamer=Contamination.calculate_contam_single,
-                                                 prior_segements=prior_segements,
+                                                 prior_segments=prior_segments,
                                                  sample=sample,
                                                  pipeline_steps=pipeline_steps)
             info.json_templates_file = qc_json_templates_file # reset step template

@@ -37,46 +37,75 @@ import getpass
 ##########################################################################
 
 
-def resolve(file, info, fast=True, override_resolve=False):
+def resolve(info, older_dir, newer_dir, path,
+            steps, path_post_tool=False,
+            json_templates_file='config/Post_process.json',
+            fast=True, override_resolve=False):
     '''
         Locate file if possible. Skip if this runs as part of an
         entire pipeline (then default filename should work)
     '''
-    if info.resolve or override_resolve:
+    run = [step for step in steps if step in info.prior_run_segments]
+    # decide to resolve path
+    if len(run) > 0:
+        dir = newer_dir
+        resolve = False
+    else:
+        dir = older_dir
+        resolve = True
+    # determine tool version if needed
+    tool_version = ''
+    if path_post_tool:
+        currently_queued = False
+        for step in steps:
+            if step in info.prior_run_segments:
+                currently_queued = step
+                version = info.get_software_version(step,
+                                                    json_templates_file=json_templates_file)
+        if info.port or not currently_queued:
+            version = ''
+            tool_version = ''
+        else:
+            version = info.get_software_version(currently_queued,
+                                                json_templates_file=json_templates_file)
+            tool_version = '_' + version
+        path_post_tool_str = version.join(path_post_tool)
+    else:
+        path_post_tool_str = ''
+    file = dir + path + tool_version + path_post_tool_str
+    if resolve:
         file = info.resolve_input_path([file], fast=fast)
+        # check prior ER runs to out dir
         if not file:
-            return 'NA'
+            dir = newer_dir
+            file = ''.join([x for x in [dir, path, tool_version, path_post_tool_str] if x])
+            file = info.resolve_input_path([file], fast=fast)
+            # check prior kancero runs to out dir
+            if not file and len(steps) > 0:
+                try:
+                    version = info.get_software_version(steps[0],
+                                                        json_templates_file=json_templates_file)
+                    tool_version = '_' + version
+                except KeyError:
+                    version = ''
+                    tool_version = ''
+                if path_post_tool:
+                    path_post_tool_str = version.join(path_post_tool)
+                else:
+                    path_post_tool_str = path_post_tool
+                file = ''.join([x for x in [dir, path, tool_version, path_post_tool_str] if x])
+                file = info.resolve_input_path([file], fast=fast)
+                # check prior kancero runs to in dir
+                if not file:
+                    dir = older_dir
+                    file = ''.join([x for x in [dir, path, tool_version, path_post_tool_str] if x])
+                    file = info.resolve_input_path([file], fast=fast)
+                    if not file:
+                        return 'NA'
+            elif len(steps) == 0:
+                return 'NA'
         return file[0]
     return file
-
-
-def get_dir(info, pair_name, invert=False):
-    '''
-        Get sample dir if pipeline started earlier and
-        VCFs are in the current output directory. Alternately,
-        get the VCFs from the current input directory.
-    '''
-    tumor = info.pair_info[pair_name].tumor
-    normal = info.pair_info[pair_name].normal
-    if not invert:
-        if not info.resolve:
-            sample_dir = info.pair_info[pair_name].sample_dir_in[0]
-            normal_dir_in = info.sample_info[normal].sample_dir_in[0]
-            tumor_dir_in = info.sample_info[tumor].sample_dir_in[0]
-        else:
-            sample_dir = info.pair_info[pair_name].sample_dir[0]
-            normal_dir_in = info.sample_info[normal].sample_dir[0]
-            tumor_dir_in = info.sample_info[tumor].sample_dir[0]
-    else:
-        if info.resolve:
-            sample_dir = info.pair_info[pair_name].sample_dir_in[0]
-            normal_dir_in = info.sample_info[normal].sample_dir_in[0]
-            tumor_dir_in = info.sample_info[tumor].sample_dir_in[0]
-        else:
-            sample_dir = info.pair_info[pair_name].sample_dir[0]
-            normal_dir_in = info.sample_info[normal].sample_dir[0]
-            tumor_dir_in = info.sample_info[tumor].sample_dir[0]
-    return sample_dir, tumor_dir_in, normal_dir_in
 
 
 def reconcile(dict_a, dict_b):
@@ -118,8 +147,7 @@ def get_version(step_name, info, json_templates_file='config/PipelineSNV_beta.js
     return False
 
 
-def make_manifest(info, pair_name, sample_dir_in,
-                  tumor_dir_in, normal_dir_in):
+def make_manifest(info, pair_name):
     '''
         Write manifest for reports script.
     '''
@@ -133,6 +161,8 @@ def make_manifest(info, pair_name, sample_dir_in,
     report_info['sample_id'] = pair_name
     report_info['organism'] = info.genome_templates[info.reference]['organism']
     report_info['severe'] = info.severe
+    report_info['samples'] = info.samples
+    report_info['pair_names'] = info.pair_names
     tumor = info.pair_info[pair_name].tumor
     normal = info.pair_info[pair_name].normal
     report_info['tumor'] = tumor
@@ -156,9 +186,11 @@ def make_manifest(info, pair_name, sample_dir_in,
                      'mutect2_wgs', 'mutect2_exome', 'mantis_wgs', 'mantis_exome', 'lumpy_wgs',
                      'svtyper', 'bicseq2_wgs', 'optitype',
                      'kourami', 'haplotypecaller']
-    calling_versions = [get_version(step_name, info, json_templates_file='config/PipelineSNV_beta.json') for step_name in calling_tools]
+    calling_versions = [get_version(step_name, info,
+                                    json_templates_file='config/PipelineSNV_beta.json')
+                        for step_name in calling_tools]
     report_info['calling_refs'] = {'Tool' : calling_names,
-                    'Version' : calling_versions}
+                                    'Version' : calling_versions}
     # Annotation
     annot_names = ['VEP']
     annot_tools = ['vep']
@@ -181,148 +213,207 @@ def make_manifest(info, pair_name, sample_dir_in,
     # ========================
     # VCF files
     # ========================
-    original_json_templates_file = info.json_templates_file
-    info.json_templates_file = 'config/Pipeline_plus.json'
-    pipe.sample_dir_in = list(sample_dir_in)
+#    original_json_templates_file = info.json_templates_file
+#    info.json_templates_file = 'config/Pipeline_plus.json'
+#    pipe.sample_dir_in = list(sample_dir_in)
     report_info['reports_out_dir'] = info.out_dir + '/compbio/Reports'
     report_info['chroms'] = info.chroms
     report_info['out_dir'] = info.out_dir + '/compbio/Reports/tmp/' + pair_name + '/'
-    union_annotated_vaf = [pipe.sample_dir_in[0] + '/' +
-                           pair_name + '.snv.indel.supplemental.v' +
-                           info.pipeline_version + '.annotated.vcf']
-    union_annotated_vaf = resolve(union_annotated_vaf[0], info)
-    if union_annotated_vaf == 'NA':
-        union_annotated_vaf = [pipe.sample_dir_in[0] + '/annotated/' +
-                               pair_name + '.snv.indel.supplemental.v' +
-                               info.pipeline_version + '.annotated.vcf']
-        union_annotated_vaf = resolve(union_annotated_vaf[0], info)
+    union_annotated_vaf = resolve(info,
+                                  older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                                  newer_dir=info.pair_info[pair_name].sample_dir[0],
+                                  path='/' + pair_name + '.snv.indel.supplemental.v' + info.pipeline_version + '.annotated.vcf',
+                                  steps=['vep', 'vep_mouse'])
     if union_annotated_vaf == 'NA':
         log.error('Missing union_annotated_vaf ' + union_annotated_vaf)
     report_info['union_annotated_vaf'] = [union_annotated_vaf]
     # MAF
-    maf = [pipe.sample_dir_in[0] + '/' +
-           pair_name + '.snv.indel.final.v' +
-           info.pipeline_version + '.annotated.maf']
-    maf = resolve(maf[0], info)
-    if maf == 'NA':
-        maf = [pipe.sample_dir_in[0] + '/annotated/' +
-               pair_name + '.snv.indel.final.v' +
-               info.pipeline_version + '.annotated.maf']
-        maf = resolve(maf[0], info)
+    maf = resolve(info,
+                  older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                  newer_dir=info.pair_info[pair_name].sample_dir[0],
+                  path='/' + pair_name + '.snv.indel.final.v' + info.pipeline_version + '.annotated.maf',
+                  steps=['vcf_to_maf'])
     if maf == 'NA':
         log.error('Missing maf ' + maf)
     report_info['maf'] = [maf]
     # Mutational Sigs
-    tool = 'deconstructsig'
-    deconstructsig_version = info.get_software_version('deconstructsig',
-                                                       json_templates_file='config/Post_process.json')
-    if info.port or info.resolve_decon:
-        tool_v = 'deconstructsig'
-    else:
-        tool_v = 'deconstructsig_' + deconstructsig_version
-    # Switch this section to handle non-prexisting deconstructsig
-    tool_dir = pipe.sample_dir_in[0] + '/' + tool_v + '/'
-    if info.resolve_decon:
-        signatures = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt', info, fast=False, override_resolve=True)
-        tri_nuc_file = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt', info, fast=False, override_resolve=True)
-        reconstructed = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt', info, fast=False, override_resolve=True)
-        diff_txt = resolve(tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt', info, fast=False, override_resolve=True)
-    else:
-        signatures = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt'
-        tri_nuc_file = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt'
-        reconstructed = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt'
-        diff_txt = tool_dir + '/' + report_info['tumor'] + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt'
+    tool = 'deconstructSigs'
+    signatures = resolve(info,
+                         older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                         newer_dir=info.pair_info[pair_name].sample_dir[0],
+                         path='/' + tool.lower()[:-1],
+                         path_post_tool=['/' + report_info['tumor'] + '.' + tool + '.v',
+                                         '.signatures.highconfidence.txt'],
+                         json_templates_file='config/Post_process.json',
+                         steps=['deconstructsig'])
+    tri_nuc_file = resolve(info,
+                           older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                           newer_dir=info.pair_info[pair_name].sample_dir[0],
+                           path='/' + tool.lower()[:-1],
+                           path_post_tool=['/' + report_info['tumor'] + '.' + tool + '.v',
+                                           '.signatures.highconfidence.trinucleotidecounts.txt'],
+                           json_templates_file='config/Post_process.json',
+                           steps=['deconstructsig'])
+    reconstructed = resolve(info,
+                            older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                            newer_dir=info.pair_info[pair_name].sample_dir[0],
+                            path='/' + tool.lower()[:-1],
+                            path_post_tool=['/' + report_info['tumor'] + '.' + tool + '.v',
+                                            '.signatures.highconfidence.reconstructed.txt'],
+                            json_templates_file='config/Post_process.json',
+                            steps=['deconstructsig'])
+    diff_txt = resolve(info,
+                       older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                       newer_dir=info.pair_info[pair_name].sample_dir[0],
+                       path='/' + tool.lower()[:-1],
+                       path_post_tool=['/' + report_info['tumor'] + '.' + tool + '.v',
+                                       '.signatures.highconfidence.diff.txt'],
+                           json_templates_file='config/Post_process.json',
+                                steps=['deconstructsig'])
     report_info['tri_nuc_file'] = [tri_nuc_file]
     report_info['reconstructed'] = [reconstructed]
     report_info['diff_txt'] = [diff_txt]
     report_info['signatures'] = [signatures]
     # Mantis
     tool = 'mantis'
-    mantis_version = info.get_software_version('mantis_wgs',
-                                               json_templates_file='config/PipelineSNV_beta.json')
-    if info.port or info.resolve:
-        tool_v = 'mantis'
-    else:
-        tool_v = 'mantis_' + mantis_version
     if info.library == 'WGS':
         library = info.library
     elif info.library == 'Exome':
         library = 'WXS'
-    mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '.txt.status'
-    mantis_file = resolve(mantis_file, info)
+    mantis_file = resolve(info,
+                          older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                          newer_dir=info.pair_info[pair_name].sample_dir[0],
+                          path='/' + tool,
+                          path_post_tool=['/' + pair_name + '.' + tool + '.v',
+                                          '.'  + library + '.txt.status'],
+                          json_templates_file='config/PipelineSNV_beta.json',
+                          steps=['mantis_exome', 'mantis_wgs'])
     # try old output name
     if mantis_file == 'NA':
-        mantis_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + mantis_version + '.'  + library + '-targeted.txt.status'
-        mantis_file = resolve(mantis_file, info)
+        mantis_file = resolve(info,
+                              older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                              newer_dir=info.pair_info[pair_name].sample_dir[0],
+                              path='/' + tool,
+                              path_post_tool=['/' + pair_name + '.' + tool + '.v',
+                                              '.'  + library + '-targeted.txt.status'],
+                              json_templates_file='config/PipelineSNV_beta.json',
+                              steps=['mantis_exome', 'mantis_wgs'])
     report_info['mantis'] = [mantis_file]
     tool = 'optitype'
-    optitype_version = info.get_software_version('optitype',
-                                                 json_templates_file='config/PipelineSNV_beta.json')
-    if info.port or info.resolve:
-        tool_v = 'optitype'
-    else:
-        tool_v = 'optitype_' + optitype_version
-    hla_file = normal_dir_in + '/analysis/' + tool_v + '/' + normal + '_' + tool + '.v' + optitype_version + '_result.tsv'
-    hla_file = resolve(hla_file, info)
+    hla_file = resolve(info,
+                       older_dir=info.sample_info[normal].sample_dir_in[0],
+                       newer_dir=info.sample_info[normal].sample_dir[0],
+                       path='/analysis/' + tool,
+                       path_post_tool=['/' + normal + '_' + tool + '.v',
+                                       '_result.tsv'],
+                       json_templates_file='config/PipelineSNV_beta.json',
+                       steps=['optitype'])
     # get old HLA filename
     if hla_file == 'NA':
-        hla_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '_' + tool + '.v' + optitype_version + '_result.tsv'
-        hla_file = resolve(hla_file, info)
+        hla_file = resolve(info,
+                           older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                           newer_dir=info.pair_info[pair_name].sample_dir[0],
+                           path='/' + tool,
+                           path_post_tool=['/' + pair_name + '_' + tool + '.v',
+                                           '_result.tsv'],
+                           json_templates_file='config/PipelineSNV_beta.json',
+                           steps=['optitype'])
     report_info['hla_file'] = [hla_file]
     # kourami
     tool = 'kourami'
-    kourami_version = info.get_software_version('kourami',
-                                                 json_templates_file='config/PipelineSNV_beta.json')
-    if info.port or info.resolve:
-        tool_v = tool
-    else:
-        tool_v = tool + '_' + kourami_version
-    kourami_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + normal + '.result'
-    kourami_file = resolve(kourami_file, info)
+    kourami_file = resolve(info,
+                           older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                           newer_dir=info.pair_info[pair_name].sample_dir[0],
+                           path='/' + tool,
+                           path_post_tool=['/' + normal + '.result'],
+                           json_templates_file='config/PipelineSNV_beta.json',
+                           steps=['kourami'])
+#    kourami_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + normal + '.result'
+#    kourami_file = resolve(kourami_file, info)
     report_info['kourami_file'] = [kourami_file]
     tool = 'haplotypecaller'
-    haplotypecaller_version = info.get_software_version('haplotypecaller')
-    haplotypecaller_dir = [normal_dir_in + '/variants/']
+#    haplotypecaller_version = info.get_software_version('haplotypecaller')
+#    haplotypecaller_dir = [normal_dir_in + '/variants/']
     if normal in ['NA12878']:
         baf_txt = 'NA' # placeholder file for tumor-only projects
     else:
-        tool_v = 'baf'
+        tool = 'haplotypecaller' # needs haplotype caller version
+        version = info.get_software_version('haplotypecaller',
+                                            json_templates_file='config/Pipeline_plus.json')
+        baf_txt = resolve(info,
+                               older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                               newer_dir=info.pair_info[pair_name].sample_dir[0],
+                               path='/baf',
+                               path_post_tool=['/' + pair_name + '.haplotypecaller.v' + version + '.baf.txt'],
+                               json_templates_file='config/Pipeline_plus.json',
+                               steps=['baf'])
+
 #        baf_txt = haplotypecaller_dir[0] + '/' + normal + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt'
 #        if info.resolve_baf:
 #            baf_txt = resolve(baf_txt, info)
 #            if baf_txt == 'NA':
-        baf_txt = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt' # BAF file
-        if info.resolve_baf:
-            baf_txt = resolve(baf_txt, info, override_resolve=True) # resolve old files
+#        baf_txt = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt' # BAF file
+#        if info.resolve_baf:
+#            baf_txt = resolve(baf_txt, info, override_resolve=True) # resolve old files
     report_info['baf_file'] = [baf_txt]
-    hc_vcf = haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf'
-    if info.resolve_hc:
-        hc_vcf = resolve(hc_vcf, info, override_resolve=True) # resolve old files
+    hc_vcf = resolve(info,
+                      older_dir=info.sample_info[normal].sample_dir_in[0],
+                      newer_dir=info.sample_info[normal].sample_dir[0],
+                      path='/variants/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf',
+                      steps=['haplotypecaller'])
+#    hc_vcf = haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf'
+#    if info.resolve_hc:
+#        hc_vcf = resolve(hc_vcf, info, override_resolve=True) # resolve old files
     report_info['hc_vcf'] = [hc_vcf]
     if info.library == 'WGS':
-        sv_bedpe = [pipe.sample_dir_in[0] + '/SVAnnotation/' +
-                    pair_name + '.sv.annotated.v' + info.pipeline_version +
-                    '.somatic.supplemental.bedpe']
-        sv_bedpe = resolve(sv_bedpe[0], info)
+        sv_bedpe = resolve(info,
+                           older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                           newer_dir=info.pair_info[pair_name].sample_dir[0],
+                           path='/SVAnnotation/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.supplemental.bedpe',
+                           steps=['annotate_sv_cnv'])
+#        sv_bedpe = [pipe.sample_dir_in[0] + '/SVAnnotation/' +
+#                    pair_name + '.sv.annotated.v' + info.pipeline_version +
+#                    '.somatic.supplemental.bedpe']
+#        sv_bedpe = resolve(sv_bedpe[0], info)
         report_info['sv_bedpe'] = [sv_bedpe]
-        sv_bedpe_high = [pipe.sample_dir_in[0] + '/SVAnnotation/' +
-                         pair_name + '.sv.annotated.v' + info.pipeline_version +
-                         '.somatic.high_confidence.supplemental.bedpe']
-        sv_bedpe_high = resolve(sv_bedpe_high[0], info)
+        sv_bedpe_high = resolve(info,
+                           older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                           newer_dir=info.pair_info[pair_name].sample_dir[0],
+                           path='/SVAnnotation/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.supplemental.bedpe',
+                           steps=['annotate_sv_cnv'])
+#        sv_bedpe_high = [pipe.sample_dir_in[0] + '/SVAnnotation/' +
+#                         pair_name + '.sv.annotated.v' + info.pipeline_version +
+#                         '.somatic.high_confidence.supplemental.bedpe']
+#        sv_bedpe_high = resolve(sv_bedpe_high[0], info)
         report_info['sv_bedpe_high'] = [sv_bedpe_high]
-    cnv_file = [pipe.sample_dir_in[0] + '/SVAnnotation/CNV/' +
-                pair_name + '.cnv.annotated.v' + info.pipeline_version +
-                '.supplemental.bed']
-    cnv_file = resolve(cnv_file[0], info)
+    cnv_file = resolve(info,
+                       older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                       newer_dir=info.pair_info[pair_name].sample_dir[0],
+                       path='/SVAnnotation/CNV/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.supplemental.bed',
+                       steps=['annotate_sv_cnv'])
+#    cnv_file = [pipe.sample_dir_in[0] + '/SVAnnotation/CNV/' +
+#                pair_name + '.cnv.annotated.v' + info.pipeline_version +
+#                '.supplemental.bed']
+#    cnv_file = resolve(cnv_file[0], info)
     report_info['cnv_file'] = [cnv_file]
-    exome_cov_n = normal_dir_in + '/qc/' + normal + '.DepthOfCoverage.sample_interval_summary'
-    exome_cov_n = resolve(exome_cov_n, info, override_resolve=True) # resolve pre-existing QC files
+#    exome_cov_n = normal_dir_in + '/qc/' + normal + '.DepthOfCoverage.sample_interval_summary'
+#    exome_cov_n = resolve(exome_cov_n, info, override_resolve=True) # resolve pre-existing QC files
+    exome_cov_n = resolve(info,
+                       older_dir=info.sample_info[normal].sample_dir_in[0],
+                       newer_dir=info.sample_info[normal].sample_dir[0],
+                       path='/qc/' + normal + '.DepthOfCoverage.sample_interval_summary',
+                       steps=[])
     report_info['exome_cov_n'] = [exome_cov_n]
-    exome_cov_t = tumor_dir_in + '/qc/' + tumor + '.DepthOfCoverage.sample_interval_summary'
-    exome_cov_t = resolve(exome_cov_t, info, override_resolve=True) # resolve pre-existing QC files
+#    exome_cov_t = tumor_dir_in + '/qc/' + tumor + '.DepthOfCoverage.sample_interval_summary'
+#    exome_cov_t = resolve(exome_cov_t, info, override_resolve=True) # resolve pre-existing QC files
+    exome_cov_t = resolve(info,
+                          older_dir=info.sample_info[tumor].sample_dir_in[0],
+                          newer_dir=info.sample_info[tumor].sample_dir[0],
+                          path='/qc/' + tumor + '.DepthOfCoverage.sample_interval_summary',
+                          steps=[])
     report_info['exome_cov_t'] = [exome_cov_t]
     report_info['karyotype'] = [info.genome_templates[info.reference]['karyotype']]
-    info.json_templates_file = original_json_templates_file
+#    info.json_templates_file = original_json_templates_file
     return report_info
 
 
@@ -368,17 +459,13 @@ def create_project_level(info, pipeline_steps):
                                 + '.json']
     report_info = {
         'out_dir' : info.out_dir + '/compbio/Reports/tmp/' + info.project_name + '/',
-        'sample_metadata' : False,
+        'sample_metadata' : info.meta,
         'project' : info.project,
         'project_name' : info.project_name,
         'library' : info.library,
         'sample_ids' : {}}
     for pair_name in set(info.pair_names):
-        sample_dir, tumor_dir, normal_dir = get_dir(info, pair_name)
-        report_info['sample_ids'][pair_name] = make_manifest(info, pair_name, sample_dir, tumor_dir, normal_dir)
-        sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert = get_dir(info, pair_name, invert=True)
-        report_info_alt = make_manifest(info, pair_name, sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert)
-        report_info['sample_ids'][pair_name] = reconcile(report_info['sample_ids'][pair_name], report_info_alt)
+        report_info['sample_ids'][pair_name] = make_manifest(info, pair_name)
         pipe.input_vcfs.append(report_info['sample_ids'][pair_name]['union_annotated_vaf'][0])
         pipe.input_files.append(report_info['sample_ids'][pair_name]['maf'][0])
         pipe.input_files.append(report_info['sample_ids'][pair_name]['signatures'][0])
@@ -442,11 +529,11 @@ def create_reports(info, pipeline_steps, sample):
     pipe.create_reports_json = [reports_tmp_dir + '/' + pair_name
                                 + '_v'  + pipe.pipeline_version
                                 + '.json']
-    sample_dir, tumor_dir, normal_dir = get_dir(info, pair_name)
-    report_info = make_manifest(info, pair_name, sample_dir, tumor_dir, normal_dir)
-    sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert = get_dir(info, pair_name, invert=True)
-    report_info_alt = make_manifest(info, pair_name, sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert)
-    report_info = reconcile(report_info, report_info_alt)
+#    sample_dir, tumor_dir, normal_dir = get_dir(info, pair_name)
+    report_info = make_manifest(info, pair_name)
+#    sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert = get_dir(info, pair_name, invert=True)
+#    report_info_alt = make_manifest(info, pair_name, sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert)
+#    report_info = reconcile(report_info, report_info_alt)
     write_report_config(report_info, pipe.create_reports_json)
     # ========================
     # Organize input
@@ -518,29 +605,8 @@ def run_reports(info):
         Function to run test workflow for Reports from kancero.
     '''
     pipeline_steps = info.pipeline_steps
-    prior_run_segements = [pipeline_step.step_name for pipeline_step in pipeline_steps if pipeline_step.job_id != '']
-    # ========================
-    # Check for partial runs of some pipeline steps
-    # ========================
-    if 'germ_vep' in prior_run_segements or \
-            'germ_vep_mouse' in prior_run_segements:
-        info.resolve_hc = False
-    else:
-        info.resolve_hc = True
-    if 'vep_mouse' in prior_run_segements or \
-            'vep' in prior_run_segements:
-        info.resolve = False
-    else:
-        info.resolve = True
-    if 'deconstructsig' in prior_run_segements:
-        info.resolve_decon = False
-    else:
-        info.resolve_decon = True
-    if 'calc_baf' in prior_run_segements:
-        info.resolve_baf = False
-    else:
-        info.resolve_baf = True
-    prior_segements = ['strelka2', 'lancet', 'lancet_post', 'manta', 'facets', 'excavator2',
+    info.prior_run_segments = [pipeline_step.step_name for pipeline_step in pipeline_steps if pipeline_step.job_id != '']
+    prior_segments = ['strelka2', 'lancet', 'lancet_post', 'manta', 'facets', 'excavator2',
                        'lancet_wgs', 'lancet_post_wgs', 'svaba,mutect2', 'mutect2_post',
                        'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter',
                        'bicseq2', 'optitype', 'kourami', 'annotate', 'annotate_sv_cnv',
@@ -551,17 +617,17 @@ def run_reports(info):
         info.h_vmem = '24G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                              filenamer=create_reports,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
 
     info.pipe_name = 'create_project_level'
     info.cores = 1
     info.h_vmem = '24G'
-    prior_segements.append('create_reports')
+    prior_segments.append('create_reports')
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_project_level',
                                          filenamer=create_project_level,
-                                         prior_segements=prior_segements,
+                                         prior_segments=prior_segments,
                                          pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     return info

@@ -314,7 +314,7 @@ def run_reports(info):
     info.h_vmem = '10G'
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='reformat_qc',
                                     filenamer=sample_reformat,
-                                    prior_segements=['dna_qc',
+                                    prior_segments=['dna_qc',
                                                      'calculate_contamination'],
                                     pipeline_steps=pipeline_steps)
     #  ===============
@@ -325,7 +325,7 @@ def run_reports(info):
     info.h_vmem = '24G'
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                          filenamer=create_reports,
-                                         prior_segements=['reformat_qc'],
+                                         prior_segments=['reformat_qc'],
                                          pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     return info

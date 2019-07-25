@@ -48,7 +48,7 @@ import pysam
 def make_pipelines(info, pipe_segment,
                    filenamer,
                    pipeline_steps,
-                   prior_segements=None,
+                   prior_segments=None,
                    sample=False,
                    run_validate_pipeline=True):
     '''
@@ -90,7 +90,7 @@ def make_pipelines(info, pipe_segment,
         # Create object to run
         # =================================
         new_pipe = Pipe(pipeline_steps=pipeline_steps,
-                        prior_segements=prior_segements,
+                        prior_segments=prior_segments,
                         old_pipeline_steps=info.pipeline_steps,
                         sample=sample,
                         info=info)
@@ -126,7 +126,7 @@ class Pipe(object):
     def __init__(self, pipeline_steps, old_pipeline_steps=False, pipe_name='',
                  out_dir='', job_type='array', parent_dir='', q_project='',
                  wait_for=None, script=None, qsub_commands_file=None, cores=1,
-                 h_vmem='16G', info=False, prior_segements=False, sample='',
+                 h_vmem='16G', info=False, prior_segments=False, sample='',
                  testing=False, dry_run=False, cwl=False):
         '''
             List of pipeline steps to be run in one batch or array job. If 
@@ -159,7 +159,7 @@ class Pipe(object):
             self.cwl = cwl
         self.sample = sample
         self.pipeline_steps = pipeline_steps
-        self.prior_segements = prior_segements
+        self.prior_segments = prior_segments
         self.old_pipeline_steps = old_pipeline_steps
         if self.sample:
             self.file_prefix = self.pipe_name + '_' + self.sample
@@ -171,11 +171,11 @@ class Pipe(object):
         #  V6+ handling of wait for
         #  ========================
         self.wait_for += get_wait_for(self.pipeline_steps, info=info,
-                                      prior_segements=self.prior_segements,
+                                      prior_segments=self.prior_segments,
                                       sample=self.sample)
         if old_pipeline_steps:
             self.wait_for += get_wait_for(self.old_pipeline_steps, info=info,
-                                          prior_segements=self.prior_segements,
+                                          prior_segments=self.prior_segments,
                                           sample=self.sample)
         self.script = script
         self.log_dir = self.out_dir + '/compbio/logs/'
@@ -269,15 +269,15 @@ class Pipe(object):
         return(self.pipeline_steps)
 
 
-def get_wait_for(pipeline_steps, id=False, info=False, prior_segements=False, sample=False, testing=False):
+def get_wait_for(pipeline_steps, id=False, info=False, prior_segments=False, sample=False, testing=False):
     '''
         Get job_ids from all prior steps in pipeline that have a job id 
         (i.e. submitted steps).
         If a pipeline id is provided only prior steps with matching pipeline 
         ids will be checked for job ids.
     '''
-    if not prior_segements:
-        prior_segements = []
+    if not prior_segments:
+        prior_segments = []
     # match job to sample
     if sample in info.pair_names:
         normal = info.pair_info[sample].normal
@@ -293,7 +293,7 @@ def get_wait_for(pipeline_steps, id=False, info=False, prior_segements=False, sa
     # filter non-job_id steps and match job to prior segments for this step
     old_pipeline_steps = list(set([pipeline_step for pipeline_step in
                                    pipeline_steps_sample if pipeline_step.job_id != '' and
-                                   pipeline_step.chain_name in prior_segements]))
+                                   pipeline_step.chain_name in prior_segments]))
     # match id if available
     job_ids = list(set([ pipeline_step.job_id for pipeline_step in
                         old_pipeline_steps if pipeline_step.id == id or
@@ -1284,10 +1284,10 @@ class Project(object):
         info.pipe_name = 'usage'
         info.cores = 1
         info.h_vmem = '1G'
-        prior_segements = [pipeline_step.step_name for pipeline_step in self.pipeline_steps if pipeline_step.job_id != '']
+        prior_segments = [pipeline_step.step_name for pipeline_step in self.pipeline_steps if pipeline_step.job_id != '']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                              filenamer=create_reports,
-                                             prior_segements=prior_segements,
+                                             prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
     

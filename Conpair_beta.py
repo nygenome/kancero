@@ -446,7 +446,7 @@ def run_conpair(info):
     for sample in set(info.samples):
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='pileup',
                                         filenamer=pileup,
-                                        prior_segements=[],
+                                        prior_segments=[],
                                         sample=sample,
                                         pipeline_steps=pipeline_steps)
     for pair_name in set(info.pair_names):
@@ -455,7 +455,7 @@ def run_conpair(info):
         info.h_vmem = '18G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='conpair',
                                         filenamer=conpair,
-                                        prior_segements=['pileup'],
+                                        prior_segments=['pileup'],
                                         sample=pair_name,
                                         pipeline_steps=pipeline_steps)
     info.pipe_name = 'summary'
@@ -463,7 +463,7 @@ def run_conpair(info):
     info.h_vmem = '4G'
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='summary',
                                     filenamer=summary,
-                                    prior_segements=['pileup','conpair'],
+                                    prior_segments=['pileup','conpair'],
                                     pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
     return info
