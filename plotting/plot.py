@@ -77,6 +77,7 @@ class Colors(object):
 #        self.cancer_gene_census = '#00ffff' # teal
 #        self.cancer_gene_census = 'black' # teal
         self.cancer_gene_census = '#FF00FF' # neon magenta
+        self.tool_colors = self.make_tool_colors(tools_list=[])
         self.severe = '#39FF14' # neon green
         self.substitution_colors = {'C>A' : 'blue',
                                     'C>G' : 'black',
@@ -94,10 +95,16 @@ class Colors(object):
     
     def make_tool_colors(self, tools_list):
         '''
-            Get colors for tools in list.
+            Get colors for all tools.
         '''
-        possible_colors = Set2[6] * 8
-        tool_colors = {tool : possible_colors[i] for i, tool in enumerate(tools_list)}
+#        possible_colors = Set2[6] * 8
+        tool_colors = {'mutect2' : '#DF57BC',
+                        'strelka2' : '#F59CA9',
+                        'lancet' : '#F6828C',
+                        'manta' : '#A03E99',
+                        'strelka2_SNVs' : 'black',
+                        'svaba' : '#371E30'}
+#        tool_colors = {tool : possible_colors[i] for i, tool in enumerate(tools_list)}
         tool_colors['NA'] = 'black'
         return tool_colors
 
