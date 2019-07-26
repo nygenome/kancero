@@ -36,6 +36,18 @@ import getpass
 ##############                    Functions                   ############
 ##########################################################################
 
+def find_older_dir(info, older_dir, newer_dir):
+    '''
+        The original input dir is replaced by the output dir when the full pipeline is run.
+        The original input dir is used as the final alternat dir for info.
+    '''
+    if older_dir == newer_dir and len(alternate_project_dirs) > 0:
+        original_pattern = info.alternate_project_dirs[-1]
+        older_dir = older_dir.replace(info.project, original_pattern)
+        return older_dir
+    return older_dir
+
+
 
 def resolve(info, older_dir, newer_dir, path,
             steps, path_post_tool=False,
@@ -45,6 +57,7 @@ def resolve(info, older_dir, newer_dir, path,
         Locate file if possible. Skip if this runs as part of an
         entire pipeline (then default filename should work)
     '''
+    older_dir = find_older_dir(info, older_dir, newer_dir)
     run = [step for step in steps if step in info.prior_run_segments]
     # decide to resolve path
     if len(run) > 0:
