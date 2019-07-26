@@ -133,7 +133,7 @@ def make_normal_tumor_names(info, pair_name, normal_tumor_names_file):
     return True
 
 
-def prep_vcfs(info, pipeline_steps):
+def prep_vcfs(info):
     '''
         Prep VCF files by gathering names for all VCF files.
     '''
@@ -246,7 +246,7 @@ def deliver(info, pipeline_steps, sample):
         Copy files to main directory.
     '''
     pair_name = sample
-    prep_vcfs(info, pipeline_steps)
+    prep_vcfs(info)
     #  =================
     #  Copy files
     #  =================
@@ -316,7 +316,7 @@ def prep(info, pipeline_steps, sample):
     #  =================
     #  Get filenames
     #  =================
-    prep_vcfs(info, pipeline_steps)
+    prep_vcfs(info)
     pipe.temp_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + 'merged' + '/tmp']
     for tool_name, tool_type in [('strelka2', 'indel'), ('strelka2', 'snv'),
                   ('mutect2', ''), ('svaba', 'indel'),
@@ -998,7 +998,6 @@ def run_pipeline(info):
                                              prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
-        
         info.pipeline_steps = pipeline_steps
     return info
 

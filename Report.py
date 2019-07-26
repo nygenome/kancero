@@ -41,7 +41,7 @@ def find_older_dir(info, older_dir, newer_dir):
         The original input dir is replaced by the output dir when the full pipeline is run.
         The original input dir is used as the final alternat dir for info.
     '''
-    if older_dir == newer_dir and len(alternate_project_dirs) > 0:
+    if older_dir == newer_dir and len(info.alternate_project_dirs) > 0:
         original_pattern = info.alternate_project_dirs[-1]
         older_dir = older_dir.replace(info.project, original_pattern)
         return older_dir
@@ -359,7 +359,7 @@ def make_manifest(info, pair_name):
                                path='/baf',
                                path_post_tool=['/' + pair_name + '.haplotypecaller.v' + version + '.baf.txt'],
                                json_templates_file='config/Pipeline_plus.json',
-                               steps=['baf'])
+                               steps=['calc_baf'])
 
 #        baf_txt = haplotypecaller_dir[0] + '/' + normal + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt'
 #        if info.resolve_baf:
@@ -383,7 +383,7 @@ def make_manifest(info, pair_name):
                            older_dir=info.pair_info[pair_name].sample_dir_in[0],
                            newer_dir=info.pair_info[pair_name].sample_dir[0],
                            path='/SVAnnotation/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.supplemental.bedpe',
-                           steps=['annotate_sv_cnv'])
+                           steps=['annotate_sv_wgs', 'annotate_cnv_exome'])
 #        sv_bedpe = [pipe.sample_dir_in[0] + '/SVAnnotation/' +
 #                    pair_name + '.sv.annotated.v' + info.pipeline_version +
 #                    '.somatic.supplemental.bedpe']
@@ -393,7 +393,7 @@ def make_manifest(info, pair_name):
                            older_dir=info.pair_info[pair_name].sample_dir_in[0],
                            newer_dir=info.pair_info[pair_name].sample_dir[0],
                            path='/SVAnnotation/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.supplemental.bedpe',
-                           steps=['annotate_sv_cnv'])
+                           steps=['annotate_sv_wgs', 'annotate_cnv_exome'])
 #        sv_bedpe_high = [pipe.sample_dir_in[0] + '/SVAnnotation/' +
 #                         pair_name + '.sv.annotated.v' + info.pipeline_version +
 #                         '.somatic.high_confidence.supplemental.bedpe']
@@ -403,7 +403,7 @@ def make_manifest(info, pair_name):
                        older_dir=info.pair_info[pair_name].sample_dir_in[0],
                        newer_dir=info.pair_info[pair_name].sample_dir[0],
                        path='/SVAnnotation/CNV/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.supplemental.bed',
-                       steps=['annotate_sv_cnv'])
+                       steps=['annotate_sv_wgs', 'annotate_cnv_exome'])
 #    cnv_file = [pipe.sample_dir_in[0] + '/SVAnnotation/CNV/' +
 #                pair_name + '.cnv.annotated.v' + info.pipeline_version +
 #                '.supplemental.bed']

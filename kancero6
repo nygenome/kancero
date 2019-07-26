@@ -1842,7 +1842,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         # ========================
 #        run_steps = ['deliver', 'prep', 'merge_callers',
 #                     'merge_chroms', 'annotate', 'annotate_sv_cnv', 'deconstructsig']
-        info.run_steps = args['post_run_steps']
+        run_steps = args['post_run_steps']
         if args['other_projects'] != None:
                 alternate = args['other_projects'] + [about.project]
         else:
@@ -1874,8 +1874,6 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.pair_info[pair_name].tumor_final_bam = caller_info.pair_info[pair_name].tumor_final_bam
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
-#        info.run_steps = ['prep', 'merge_callers', 'merge_chroms', 'annotate',
-#                          'deliver']
         info = Post_process.run_pipeline(info)
         info.project_name = os.path.basename(about.project)
         analysts_file = os.path.join(parent_dir, 'config/analysts.json')
