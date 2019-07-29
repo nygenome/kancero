@@ -76,7 +76,8 @@ def resolve(info, older_dir, newer_dir, path,
                 version = info.get_software_version(step,
                                                     json_templates_file=json_templates_file)
         if info.port or not currently_queued:
-            version = ''
+            version = info.get_software_version(steps[0],
+                                                json_templates_file=json_templates_file)
             tool_version = ''
         else:
             version = info.get_software_version(currently_queued,
