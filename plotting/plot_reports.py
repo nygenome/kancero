@@ -12,6 +12,7 @@ import plot
 
 import plotly.offline as po
 import plotly.graph_objects as go
+import plotly.express as px
 from plotly import tools
 import colorlover as cl
 
@@ -170,43 +171,103 @@ def create_html(fig, remove_buttons=['sendDataToCloud',
     return script, div
 
 
-def plot_confidence(data):
-    bars = []
+
+def plot_confidence(data, sample_ids):
     plot_colors = plot.Colors()
-    if (data.index=='LowConfidence').any():
-        trace1 = go.Bar(
-                        y=data.columns,
-                        x=data.loc['LowConfidence'],
-                        name='LowConfidence',
-                        marker={'color' : plot_colors.overall},
-                        opacity=0.5,
-                        orientation='h'
-                        )
-        bars.append(trace1)
-        
-        if (data.index=='HighConfidence').any():
-            trace2 = go.Bar(
-                            y=data.columns,
-                            x=data.loc['HighConfidence'],
-                            name='HighConfidence',
-                            marker={'color' : plot_colors.overall},
-                            opacity=1.0,
-                            orientation='h'
-                            )
-        bars.append(trace2)
-        
-    bars = [trace2, trace1];
-    layout = go.Layout(
-        barmode='stack',
-        yaxis=go.layout.YAxis(
-                              automargin=True
-                              ),
-        xaxis=go.layout.XAxis(
-                             title=go.layout.xaxis.Title(text='Count')
-                             )
-        )
-    fig = go.Figure(data=bars, layout=layout)
+    fig = px.bar(data, x='count', y='sample_id',
+                 category_orders={'sample_id': sample_ids},
+                 orientation='h',
+#                 hover_data=['LowConfidence'],
+                 color='confidence',
+                 template='plotly_white',
+                 hover_name='confidence',
+                 hover_data=['count'],
+                 color_discrete_map={'HighConfidence': plot_colors.high_overall,
+                    'LowConfidence':plot_colors.low_overall},
+                 labels={'count' : 'Variant count'})
+    fig.update_yaxes(title_text='')
+#    trace2 = px.bar(data, x='HighConfidence', y='Sample_id',
+#                category_orders={'Sample_id': sample_ids},
+#                orientation='h',
+#                opacity=1,
+#                #                 hover_data=['LowConfidence'],
+#                color=plot_colors.overall)
+#    #                 labels={'LowConfidence':'count'})
+#    bars = [trace2, trace1]
+#    plot_colors = plot.Colors()
+#    if (data.index=='LowConfidence').any():
+#        trace1 = go.Bar(
+#                        y=data.columns,
+#                        x=data.loc['LowConfidence'],
+#                        name='LowConfidence',
+#                        marker={'color' : plot_colors.overall},
+#                        opacity=0.5,
+#                        orientation='h'
+#                        )
+#        bars.append(trace1)
+#
+#        if (data.index=='HighConfidence').any():
+#            trace2 = go.Bar(
+#                            y=data.columns,
+#                            x=data.loc['HighConfidence'],
+#                            name='HighConfidence',
+#                            marker={'color' : plot_colors.overall},
+#                            opacity=1.0,
+#                            orientation='h'
+#                            )
+#        bars.append(trace2)
+
+#    bars = [trace2, trace1]
+#    layout = go.Layout(
+#        barmode='stack',
+#        yaxis=go.layout.YAxis(
+#                              automargin=True
+#                              ),
+#        xaxis=go.layout.XAxis(
+#                             title=go.layout.xaxis.Title(text='Count')
+#                             )
+#        )
+#    fig = go.Figure(data=bars, layout=layout)
     return fig
+
+
+#def plot_confidence(data):
+#    bars = []
+#    plot_colors = plot.Colors()
+#    if (data.index=='LowConfidence').any():
+#        trace1 = go.Bar(
+#                        y=data.columns,
+#                        x=data.loc['LowConfidence'],
+#                        name='LowConfidence',
+#                        marker={'color' : plot_colors.overall},
+#                        opacity=0.5,
+#                        orientation='h'
+#                        )
+#        bars.append(trace1)
+#
+#        if (data.index=='HighConfidence').any():
+#            trace2 = go.Bar(
+#                            y=data.columns,
+#                            x=data.loc['HighConfidence'],
+#                            name='HighConfidence',
+#                            marker={'color' : plot_colors.overall},
+#                            opacity=1.0,
+#                            orientation='h'
+#                            )
+#        bars.append(trace2)
+#
+#    bars = [trace2, trace1];
+#    layout = go.Layout(
+#        barmode='stack',
+#        yaxis=go.layout.YAxis(
+#                              automargin=True
+#                              ),
+#        xaxis=go.layout.XAxis(
+#                             title=go.layout.xaxis.Title(text='Count')
+#                             )
+#        )
+#    fig = go.Figure(data=bars, layout=layout)
+#    return fig
 
 
 def make_tool_trace(data, tool, tool_colors,
@@ -225,32 +286,44 @@ def make_tool_trace(data, tool, tool_colors,
     return trace
 
 
-def plot_tool(data, bad_callers):
+def plot_tool(data, bad_callers, sample_ids):
     '''
         Plots all non-excluded tools in a dataset
     '''
-    bars = []
-    tool_colors = plot.Colors().tool_colors
-    tools = data.index.unique()
-    traces = []
-    for tool in tools:
-        traces.append(make_tool_trace(data, tool,
-                                      tool_colors))
-    height = set_height(len(list(data.columns)) * 1.5)
-    layout = go.Layout(
-                       barmode='group',
-                       height=height,
-                       paper_bgcolor='rgba(255,255,255,1)',
-                       plot_bgcolor='rgba(255,255,255,1)',
-                       yaxis=go.layout.YAxis(
-                                             automargin=True,
-                                             title=go.layout.yaxis.Title(text='')
-                                             ),
-                       xaxis=go.layout.XAxis(
-                                             title=go.layout.xaxis.Title(text='Count')
-                                             )
-                       )
-    fig = go.Figure(data=traces, layout=layout)
+    plot_colors = plot.Colors()
+    fig = px.bar(data, x='count', y='sample_id',
+                 category_orders={'sample_id': sample_ids},
+                 orientation='h',
+                 hover_name='tool',
+                 hover_data=['count'],
+                 template='plotly_white',
+                 #                 hover_data=['LowConfidence'],
+                 color='tool',
+                 labels={'count' : 'Variant count'})
+    fig.update_yaxes(title_text='')
+    print(fig.data)
+#    bars = []
+#    tool_colors = plot.Colors().tool_colors
+#    tools = data.index.unique()
+#    traces = []
+#    for tool in tools:
+#        traces.append(make_tool_trace(data, tool,
+#                                      tool_colors))
+#    height = set_height(len(list(data.columns)) * 1.5)
+#    layout = go.Layout(
+#                       barmode='group',
+#                       height=height,
+#                       paper_bgcolor='rgba(255,255,255,1)',
+#                       plot_bgcolor='rgba(255,255,255,1)',
+#                       yaxis=go.layout.YAxis(
+#                                             automargin=True,
+#                                             title=go.layout.yaxis.Title(text='')
+#                                             ),
+#                       xaxis=go.layout.XAxis(
+#                                             title=go.layout.xaxis.Title(text='Count')
+#                                             )
+#                       )
+#    fig = go.Figure(data=traces, layout=layout)
     return fig
 
 

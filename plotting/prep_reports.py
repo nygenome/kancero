@@ -288,8 +288,10 @@ def prep_tool(data, sample_id, call_types = ['SNV', 'MNV']):
         (the count of calls for that tool).
         '''
     data = data[(data.call_type.isin(call_types))].copy()
-    tool_data = data.tool.value_counts().to_frame(name=sample_id)
-    tool_data.index.name = 'tool'
+    tool_data = data.tool.value_counts().to_frame(name='count')
+    tool_data['sample_id'] = [sample_id] * len(tool_data.index)
+    tool_data = tool_data.reset_index()
+    tool_data = tool_data.rename(columns={'index': 'tool'})
     return tool_data
 
 
@@ -298,7 +300,9 @@ def prep_confidenceplots(data, sample_id,
                          bad_callers=['manta', 'strelka2_SNVs', 'svaba'],
                          call_types = ['SNV', 'MNV']):
     '''
-        Return a column for each patient. Each row should be
+        Return a column for each patient. The table columns will be
+        ['confidence', 'count', 'sample_id']
+        Each row should be
         the count for all High Confidence, Low confidence and NYGC rejected
     '''
     #call_types = ['SNV', 'MNV']
@@ -310,8 +314,10 @@ def prep_confidenceplots(data, sample_id,
     data = data[(~data.tool.isin(bad_callers))].copy()
     data = data[(data.call_type.isin(call_types))].copy()
     data_uniq = data[(data.uniq_call == True)].copy()
-    confidence_data = data_uniq.confidence.value_counts().to_frame(name=sample_id)
-    confidence_data.index.name = 'confidence'
+    confidence_data = data_uniq.confidence.value_counts().to_frame(name='count')
+    confidence_data['sample_id'] = [sample_id] * len(confidence_data.index)
+    confidence_data = confidence_data.reset_index()
+    confidence_data = confidence_data.rename(columns={'index': 'confidence'})
     return confidence_data
 
 

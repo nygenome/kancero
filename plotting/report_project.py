@@ -152,22 +152,23 @@ class Data():
                                                                                    self.mafs,
                                                                                    main_row=1)
         # make dictionary for main class {'brain' : [sample1, sample2], 'lung' : [sample3, sample5]}
-        self.sample_groups = prep_reports.prep_sample_group(self.meta, self.main_class)
+#        self.sample_groups = prep_reports.prep_sample_group(self.meta, self.main_class)
         # make heatmap
-        self.complex_heatmaps = prep_reports.prep_onco(mafs=self.meta['maf'].to_list(),
-                                                       groups=self.meta[self.main_class].to_list(),
-                                                       sample_groups=self.sample_groups,
-                                                       sample_ids=self.meta['pair_name'].to_list())
-        self.complex_heatmap = pd.concat(self.complex_heatmaps,
-                                         axis=1, sort=False)
-        print(self.complex_heatmap.head())
+#        self.complex_heatmaps = prep_reports.prep_onco(mafs=self.meta['maf'].to_list(),
+#                                                       groups=self.meta[self.main_class].to_list(),
+#                                                       sample_groups=self.sample_groups,
+#                                                       sample_ids=self.meta['pair_name'].to_list())
+#        self.complex_heatmap = pd.concat(self.complex_heatmaps,
+#                                         axis=1, sort=False)
+#        print(self.complex_heatmap.head())
         self.vaf_data = self.concat_samples(self.vaf_cols)
-        self.confidence_data_snv = self.concat_samples(self.confidence_cols_snv)
-        self.tool_data_snv = self.concat_samples(self.tool_cols_snv)
-        self.confidence_data_indel = self.concat_samples(self.confidence_cols_indel)
-        self.tool_data_indel = self.concat_samples(self.tool_cols_indel)
+        self.confidence_data_snv = self.concat_samples(self.confidence_cols_snv, axis=0)
+        self.tool_data_snv = self.concat_samples(self.tool_cols_snv, axis=0)
+        self.confidence_data_indel = self.concat_samples(self.confidence_cols_indel, axis=0)
+        self.tool_data_indel = self.concat_samples(self.tool_cols_indel, axis=0)
         # DeconstructSigs data
         self.signatures_data = self.concat_samples(self.signatures_cols)
+        print(self.signatures_data)
 
 
     def general_prep(self, sample_id):
@@ -182,15 +183,13 @@ class Data():
         self.confidence_cols_snv[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['SNV', 'MNV'])
         self.tool_cols_snv[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['SNV', 'MNV'])
         self.confidence_cols_indel[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['INS', 'DEL'])
-
         self.tool_cols_indel[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['INS', 'DEL'])
         self.signatures_cols[sample_id] = prep_reports.prep_signatures(signatures)
-        if sample_id == 'WES_Patient_10RB--WES_Patient_10BUFFY_2':
-            self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([True, False, True, True])]
-            self.signatures_cols[sample_id] = self.signatures_cols[sample_id].rename(columns={ self.signatures_cols[sample_id].columns[0]: "WES_Patient_10RB_2" })
-        elif sample_id == 'WES_Patient_10RB--WES_Patient_10BUFFY':
-            self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([False, True, True, True])]
-
+#        if sample_id == 'WES_Patient_10RB--WES_Patient_10BUFFY_2':
+#            self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([True, False, True, True])]
+#            self.signatures_cols[sample_id] = self.signatures_cols[sample_id].rename(columns={ self.signatures_cols[sample_id].columns[0]: "WES_Patient_10RB_2" })
+#        elif sample_id == 'WES_Patient_10RB--WES_Patient_10BUFFY':
+#            self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([False, True, True, True])]
 
     def concat_samples(self, data_dict, axis=1):
         ''' Join data into one data frame including all samples'''
@@ -254,14 +253,18 @@ class Figs(Data):
         self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
         self.library = self.project_info['library']
         vaf_fig = plot_reports.plot_vaf(self.vaf_data)
-        confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv)
+        confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv,
+                                                          sample_ids=self.pair_names)
         snv_bad_callers = ['manta', 'strelka2_SNVs', 'svaba']
         tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv,
-                                              bad_callers=snv_bad_callers)
-        confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel)
+                                              bad_callers=snv_bad_callers,
+                                              sample_ids=self.pair_names)
+        confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel,
+                                                          sample_ids=self.pair_names)
         indel_bad_callers = ['manta', 'strelka2_SNVs']
         tool_fig_indel = plot_reports.plot_tool(self.tool_data_indel,
-                                                bad_callers=indel_bad_callers)
+                                                bad_callers=indel_bad_callers,
+                                                sample_ids=self.pair_names)
         signatures_fig = plot_reports.plot_signatures(self.signatures_data)
         self.vaf_fig = Fig(vaf_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)
