@@ -148,7 +148,7 @@
                      ["program"],
                      ["'index'"],
                      ["vcf_gz[0]"]],
-        "output": [["vcf_gz", "txt"],
+        "output": [["vcf_gz", "vcf_formatless"],
                    ["vcf_index", "txt"]]
     },
     "index_vcf_gatk" :{

@@ -992,7 +992,6 @@ def run_pipeline(info):
         info.pipe_name = 'deliver'
         info.cores = 1
         info.h_vmem = '4G'
-        prior_run_steps=['annotate']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='deliver',
                                              filenamer=deliver,
                                              prior_segments=prior_run_steps,
