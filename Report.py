@@ -436,12 +436,26 @@ def make_manifest(info, pair_name):
                           steps=[])
     report_info['coverage_file'] = [coverage_file]
     
+    coverage_file_normal = resolve(info,
+                          older_dir=info.sample_info[normal].sample_dir_in[0],
+                          newer_dir=info.sample_info[normal].sample_dir[0],
+                          path='/qc/' + normal + '.DepthOfCoverage.sample_summary',
+                          steps=[])
+    report_info['coverage_file_normal'] = [coverage_file_normal]
+    
     insert_dist_file = resolve(info,
                           older_dir=info.sample_info[tumor].sample_dir_in[0],
                           newer_dir=info.sample_info[tumor].sample_dir[0],
                           path='/qc/' + tumor + '.MultipleMetrics.insert_size_metrics',
                           steps=[])
     report_info['insert_dist_file'] = [insert_dist_file]
+    
+    insert_dist_file_normal = resolve(info,
+                          older_dir=info.sample_info[normal].sample_dir_in[0],
+                          newer_dir=info.sample_info[normal].sample_dir[0],
+                          path='/qc/' + normal + '.MultipleMetrics.insert_size_metrics',
+                          steps=[])
+    report_info['insert_dist_file_normal'] = [insert_dist_file_normal]
     
     quality_cycle_file = resolve(info,
                           older_dir=info.sample_info[tumor].sample_dir_in[0],
@@ -450,12 +464,26 @@ def make_manifest(info, pair_name):
                           steps=[])
     report_info['quality_cycle_file'] = [quality_cycle_file]
     
+    quality_cycle_file_normal = resolve(info,
+                          older_dir=info.sample_info[normal].sample_dir_in[0],
+                          newer_dir=info.sample_info[normal].sample_dir[0],
+                          path='/qc/' + normal + '.MultipleMetrics.quality_by_cycle_metrics',
+                          steps=[])
+    report_info['quality_cycle_file_normal'] = [quality_cycle_file_normal]
+    
     flagstat_file = resolve(info,
                           older_dir=info.sample_info[tumor].sample_dir_in[0],
                           newer_dir=info.sample_info[tumor].sample_dir[0],
                           path='/qc/' + tumor + '.FlagStat.txt',
                           steps=[])
     report_info['flagstat_file'] = [flagstat_file]
+    
+    flagstat_file_normal = resolve(info,
+                          older_dir=info.sample_info[normal].sample_dir_in[0],
+                          newer_dir=info.sample_info[normal].sample_dir[0],
+                          path='/qc/' + normal + '.FlagStat.txt',
+                          steps=[])
+    report_info['flagstat_file_normal'] = [flagstat_file_normal]
 
     return report_info
 
