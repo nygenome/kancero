@@ -343,3 +343,15 @@ def prep_signatures(signatures):
     signatures_data['index'] = signatures_data['index'].str.replace('Signature.','')
     signatures_data.set_index('index', inplace=True)
     return signatures_data.sort_values(by=signatures_data.columns[0], ascending=False)
+
+def prep_insert_size(insert_size, sample_id):
+    insert_size_data = pd.read_csv(insert_size, sep = '\t', comment='#', skiprows=8, index_col=0)
+    insert_size_data.columns = [sample_id]
+    insert_size_data[sample_id] = insert_size_data[sample_id] / insert_size_data[sample_id].sum()
+    return insert_size_data
+#def prep_coverage(coverage):
+
+#def prep_quality(quality):
+
+#def prep_flagstat(flagstat):
+

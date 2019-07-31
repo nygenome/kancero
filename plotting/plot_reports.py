@@ -326,6 +326,18 @@ def plot_tool(data, bad_callers, sample_ids):
 #    fig = go.Figure(data=traces, layout=layout)
     return fig
 
+def plot_insert_size(data):
+    layout = {
+        'xaxis': {'title': 'Insert Size (bp)'},
+        'yaxis': {'title': 'Distribution'},
+    }
+    data_list = []
+    for sample in data.columns:
+        data_list.append(
+            go.Scatter(x=data.index,y=data[sample], name=sample)
+        )
+    fig = go.Figure(data = data_list, layout = layout)
+    return(fig)
 
 def main():
     print('Plot Project from kancero')
