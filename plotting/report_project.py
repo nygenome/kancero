@@ -144,6 +144,8 @@ class Data():
         self.tool_cols_indel = {}
         self.signatures_cols = {}
         self.insert_size_cols = {}
+        self.quality_cols = {}
+        self.flagstat_cols = {}
         self.mafs = []
         for sample_id in self.pair_names:
             self.general_prep(sample_id)
@@ -170,8 +172,12 @@ class Data():
         # DeconstructSigs data
         self.signatures_data = self.concat_samples(self.signatures_cols)
         #print(self.signatures_data)
-        self.insert_size_data = self.concat_samples(self.insert_size_cols)
-
+        self.insert_size_data = self.concat_samples(self.insert_size_cols, paired = False)
+        self.insert_size_data = self.insert_size_data.loc[:,~self.insert_size_data.columns.duplicated()]
+        self.quality_data = self.concat_samples(self.quality_cols, paired = False)
+        self.quality_data = self.quality_data.loc[:,~self.quality_data.columns.duplicated()]
+        self.flagstat_data = self.concat_samples(self.flagstat_cols, paired = False)
+        self.flagstat_data = self.flagstat_data.loc[:,~self.flagstat_data.columns.duplicated()]
 
     def general_prep(self, sample_id):
         '''Read in main files for a sample_id'''
@@ -179,9 +185,14 @@ class Data():
         signatures = self.project_info['sample_ids'][sample_id]['signatures'][0]
         maf = self.project_info['sample_ids'][sample_id]['maf'][0]
         insert_size = self.project_info['sample_ids'][sample_id]['insert_dist_file'][0]
+        insert_size_normal = self.project_info['sample_ids'][sample_id]['insert_dist_file_normal'][0]
         coverage = self.project_info['sample_ids'][sample_id]['coverage_file'][0]
         quality = self.project_info['sample_ids'][sample_id]['quality_cycle_file'][0]
+        quality_normal = self.project_info['sample_ids'][sample_id]['quality_cycle_file_normal'][0]
         flagstat = self.project_info['sample_ids'][sample_id]['flagstat_file'][0]
+        flagstat_normal = self.project_info['sample_ids'][sample_id]['flagstat_file_normal'][0]
+        tumor = self.project_info['sample_ids'][sample_id]['tumor']
+        normal = self.project_info['sample_ids'][sample_id]['normal']
         
         self.mafs.append(maf)
         supplemental_vcf = Vcf(vcf=vcf_file)
@@ -192,18 +203,27 @@ class Data():
         self.confidence_cols_indel[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['INS', 'DEL'])
         self.tool_cols_indel[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['INS', 'DEL'])
         self.signatures_cols[sample_id] = prep_reports.prep_signatures(signatures)
-        self.insert_size_cols[sample_id] = prep_reports.prep_insert_size(insert_size, sample_id)
+        
+        self.insert_size_cols[tumor] = prep_reports.prep_insert_size(insert_size, tumor)
+        self.insert_size_cols[normal] = prep_reports.prep_insert_size(insert_size_normal, normal)
         #self.coverage_cols[sample_id] = prep_reports.prep_coverage(coverage)
-        #self.quality_cols[sample_id] = prep_reports.prep_quality(quality)
-        #self.flagstat_cols[sample_id] = prep_reports.prep_flagstat(flagstat)
+        self.quality_cols[tumor] = prep_reports.prep_quality(quality, tumor)
+        self.quality_cols[normal] = prep_reports.prep_quality(quality_normal, normal)
+        self.flagstat_cols[tumor] = prep_reports.prep_flagstat(flagstat, tumor)
+        self.flagstat_cols[normal] = prep_reports.prep_flagstat(flagstat_normal, normal)
         
 
-    def concat_samples(self, data_dict, axis=1):
+    def concat_samples(self, data_dict, axis=1, paired = True):
         ''' Join data into one data frame including all samples'''
+        if paired:
+            sample_ids = self.sample_ids
+        else:
+            sample_ids = self.sample_list
         data = pd.concat([data_dict[sample_id] for sample_id in
-                          self.sample_ids],
+                          sample_ids],
                          axis=axis, sort=False)
         return data
+
 
     def read_json(self, filename):
         """
@@ -274,6 +294,8 @@ class Figs(Data):
                                                 sample_ids=self.pair_names)
         signatures_fig = plot_reports.plot_signatures(self.signatures_data)
         insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data)
+        quality_fig = plot_reports.plot_quality(self.quality_data)
+        flagstat_fig = plot_reports.plot_flagstat(self.flagstat_data)
         self.vaf_fig = Fig(vaf_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)
         self.tool_fig_snv = Fig(tool_fig_snv)
@@ -281,6 +303,8 @@ class Figs(Data):
         self.tool_fig_indel = Fig(tool_fig_indel)
         self.signatures_fig = Fig(signatures_fig)
         self.insert_size_fig = Fig(insert_size_fig)
+        self.quality_fig = Fig(quality_fig)
+        self.flagstat_fig = Fig(flagstat_fig)
         compose_reports.make_files(self)
 
 

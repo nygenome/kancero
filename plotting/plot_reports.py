@@ -339,6 +339,28 @@ def plot_insert_size(data):
     fig = go.Figure(data = data_list, layout = layout)
     return(fig)
 
+def plot_quality(data):
+    layout = {
+        'xaxis': {'title': 'Cycle'},
+        'yaxis': {'title': 'Quality'},
+    }
+    data_list = []
+    for sample in data.columns:
+        data_list.append(
+            go.Scatter(x=data.index,y=data[sample], name=sample)
+        )
+    fig = go.Figure(data = data_list, layout = layout)
+    return(fig)
+
+def plot_flagstat(data):
+    data_list = []
+    for value in data.index:
+        data_list.append(
+            go.Box(y=data.loc[value], name = value, hoverinfo = "all", showlegend=False)
+        )
+    fig = go.Figure(data = data_list)
+    return(fig)
+
 def main():
     print('Plot Project from kancero')
 

@@ -351,7 +351,23 @@ def prep_insert_size(insert_size, sample_id):
     return insert_size_data
 #def prep_coverage(coverage):
 
-#def prep_quality(quality):
+def prep_quality(quality, sample_id):
+    quality_data = pd.read_csv(quality, sep = '\t', comment='#', index_col=0)
+    quality_data.columns = [sample_id]
+    return quality_data
 
-#def prep_flagstat(flagstat):
+def prep_flagstat(flagstat, sample_id):
+    flagstat_data = pd.read_csv(flagstat,sep = " ", usecols=[0], index_col=False, squeeze=True)
+    
+    output = pd.DataFrame([
+        flagstat_data[2]/flagstat_data[0],
+        (flagstat_data[10] + flagstat_data[11]) / flagstat_data[0],
+        (flagstat_data[0] - flagstat_data[7]) / flagstat_data[0],
+        flagstat_data[9] / flagstat_data[0],
+        (flagstat_data[0] - flagstat_data[3]) / flagstat_data[0]
+    ])
+    output.columns = [sample_id]
+    output.index = ['duplicates','mate_diff_chr','not_paired','singletons','unmapped']
+    return output
+
 
