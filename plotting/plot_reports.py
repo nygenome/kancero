@@ -339,15 +339,19 @@ def plot_insert_size(data):
     fig = go.Figure(data = data_list, layout = layout)
     return(fig)
 
-def plot_quality(data):
+def plot_quality(data, tumor_list, normal_list):
     layout = {
         'xaxis': {'title': 'Cycle'},
         'yaxis': {'title': 'Quality'},
     }
     data_list = []
     for sample in data.columns:
+        if sample in tumor_list:
+            color = 'rgb(102,194,165)'
+        if sample in normal_list:
+            color = 'rgb(253,174,97)'
         data_list.append(
-            go.Scatter(x=data.index,y=data[sample], name=sample)
+            go.Scatter(x=data.index,y=data[sample], name=sample, marker={'color':color})
         )
     fig = go.Figure(data = data_list, layout = layout)
     return(fig)

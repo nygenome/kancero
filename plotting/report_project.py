@@ -137,6 +137,8 @@ class Data():
         self.meta_file = self.project_info['sample_metadata']
         self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples']
         self.pair_names = self.sample_ids[list(self.sample_ids.keys())[0]]['pair_names']
+        self.tumor_list = set([self.sample_ids[o]['tumor'] for o in self.sample_ids])
+        self.normal_list = set([self.sample_ids[o]['normal'] for o in self.sample_ids])
         self.vaf_cols = {}
         self.confidence_cols_snv = {}
         self.tool_cols_snv = {}
@@ -294,7 +296,7 @@ class Figs(Data):
                                                 sample_ids=self.pair_names)
         signatures_fig = plot_reports.plot_signatures(self.signatures_data)
         insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data)
-        quality_fig = plot_reports.plot_quality(self.quality_data)
+        quality_fig = plot_reports.plot_quality(self.quality_data, self.tumor_list, self.normal_list)
         flagstat_fig = plot_reports.plot_flagstat(self.flagstat_data)
         self.vaf_fig = Fig(vaf_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)
