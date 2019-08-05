@@ -743,5 +743,18 @@ def make_files(figures):
                               figures=[(figures.flagstat_fig.script,
                                         figures.flagstat_fig.div)])
 
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = 'Mean Coverage \n\n'
+        lines = [contents.add_line(content=section_content,
+                                            libraries=['WGS', 'Exome'],
+                                            types=['tumor_only', 'paired'],
+                                            audiences=['internal', 'external'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='QC: Coverage',
+                              section_content=all_section_content,
+                              figures=[(figures.coverage_fig.script,
+                                        figures.coverage_fig.div)])
 
 

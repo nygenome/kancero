@@ -148,6 +148,7 @@ class Data():
         self.insert_size_cols = {}
         self.quality_cols = {}
         self.flagstat_cols = {}
+        self.coverage_cols = {}
         self.mafs = []
         for sample_id in self.pair_names:
             self.general_prep(sample_id)
@@ -180,6 +181,8 @@ class Data():
         self.quality_data = self.quality_data.loc[:,~self.quality_data.columns.duplicated()]
         self.flagstat_data = self.concat_samples(self.flagstat_cols, paired = False)
         self.flagstat_data = self.flagstat_data.loc[:,~self.flagstat_data.columns.duplicated()]
+        self.coverage_data = self.concat_samples(self.coverage_cols)
+        print(self.coverage_data)
 
     def general_prep(self, sample_id):
         '''Read in main files for a sample_id'''
@@ -189,6 +192,7 @@ class Data():
         insert_size = self.project_info['sample_ids'][sample_id]['insert_dist_file'][0]
         insert_size_normal = self.project_info['sample_ids'][sample_id]['insert_dist_file_normal'][0]
         coverage = self.project_info['sample_ids'][sample_id]['coverage_file'][0]
+        coverage_normal = self.project_info['sample_ids'][sample_id]['coverage_file_normal'][0]
         quality = self.project_info['sample_ids'][sample_id]['quality_cycle_file'][0]
         quality_normal = self.project_info['sample_ids'][sample_id]['quality_cycle_file_normal'][0]
         flagstat = self.project_info['sample_ids'][sample_id]['flagstat_file'][0]
@@ -208,7 +212,7 @@ class Data():
         
         self.insert_size_cols[tumor] = prep_reports.prep_insert_size(insert_size, tumor)
         self.insert_size_cols[normal] = prep_reports.prep_insert_size(insert_size_normal, normal)
-        #self.coverage_cols[sample_id] = prep_reports.prep_coverage(coverage)
+        self.coverage_cols[sample_id] = prep_reports.prep_coverage(coverage, coverage_normal, sample_id)
         self.quality_cols[tumor] = prep_reports.prep_quality(quality, tumor)
         self.quality_cols[normal] = prep_reports.prep_quality(quality_normal, normal)
         self.flagstat_cols[tumor] = prep_reports.prep_flagstat(flagstat, tumor)
@@ -298,6 +302,7 @@ class Figs(Data):
         insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data)
         quality_fig = plot_reports.plot_quality(self.quality_data, self.tumor_list, self.normal_list)
         flagstat_fig = plot_reports.plot_flagstat(self.flagstat_data)
+        coverage_fig = plot_reports.plot_coverage(self.coverage_data)
         self.vaf_fig = Fig(vaf_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)
         self.tool_fig_snv = Fig(tool_fig_snv)
@@ -307,6 +312,7 @@ class Figs(Data):
         self.insert_size_fig = Fig(insert_size_fig)
         self.quality_fig = Fig(quality_fig)
         self.flagstat_fig = Fig(flagstat_fig)
+        self.coverage_fig = Fig(coverage_fig)
         compose_reports.make_files(self)
 
 

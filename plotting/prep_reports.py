@@ -349,7 +349,16 @@ def prep_insert_size(insert_size, sample_id):
     insert_size_data.columns = [sample_id]
     insert_size_data[sample_id] = insert_size_data[sample_id] / insert_size_data[sample_id].sum()
     return insert_size_data
-#def prep_coverage(coverage):
+
+def prep_coverage(coverage_tumor, coverage_normal, sample_id):
+    coverage_data = pd.read_csv(coverage_tumor, sep='\t', usecols=[2])
+    mean_coverage = coverage_data.iloc[0]
+    coverage_data = pd.read_csv(coverage_normal, sep='\t', usecols=[2])
+    mean_coverage = mean_coverage.append(coverage_data.iloc[0])
+    mean_coverage = mean_coverage.rename(sample_id)
+    print(mean_coverage)
+    return mean_coverage
+    
 
 def prep_quality(quality, sample_id):
     quality_data = pd.read_csv(quality, sep = '\t', comment='#', index_col=0)

@@ -365,6 +365,18 @@ def plot_flagstat(data):
     fig = go.Figure(data = data_list)
     return(fig)
 
+def plot_coverage(data):
+    layout = {
+        'barmode':'group',
+        'bargroupgap': '0'
+    }
+    data_list = [
+        go.Bar(name='Tumor', x=data.columns, y=data.iloc[0]),
+        go.Bar(name='Normal', x=data.columns, y=data.iloc[1])
+    ]
+    fig = go.Figure(data = data_list)
+    return(fig)
+
 def main():
     print('Plot Project from kancero')
 
