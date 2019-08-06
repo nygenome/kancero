@@ -356,7 +356,8 @@ def run_pipeline(info):
     if not 'annotate_hap' in info.run_steps:
         info.resolve_haplotypecaller_annot = True
     pipeline_steps = info.pipeline_steps
-    prior_segments = ['prep_flowcell', 'merge', 'dna_qc']
+    prior_segments = ['prep_flowcell', 'dna_qc']
+    #    prior_segments = ['prep_flowcell', 'merge', 'dna_qc'] # merge can be confused with later merges
     info.vcfs_to_merge = {}
     info.normals = [normal for tumor, normal in info.pairs]
     for normal in set(info.normals):

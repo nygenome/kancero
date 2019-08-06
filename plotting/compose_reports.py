@@ -700,21 +700,45 @@ def make_files(figures):
                               section_content=all_section_content,
                               figures=[(figures.vaf_fig.script,
                                         figures.vaf_fig.div)])
-        
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = 'Onco plots for 50 variants in genes listed in the CGC\n\n'
+        lines = [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal', 'external'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='Oncoplot: CGC',
+                              section_content=all_section_content,
+                              figures=[(figures.onco_cgc_fig.script,
+                                        figures.onco_cgc_fig.div)])
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = 'Onco plots for 50 variants\n\n'
+        lines = [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal', 'external'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='Oncoplot',
+                              section_content=all_section_content,
+                              figures=[(figures.onco_fig.script,
+                                        figures.onco_fig.div)])
         #  =======================
         #  Section
         #  =======================
         section_content = 'Insert Size Distribution\n\n'
         lines = [contents.add_line(content=section_content,
-                                            libraries=['WGS', 'Exome'],
-                                            types=['tumor_only', 'paired'],
-                                            audiences=['internal', 'external'])]
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal', 'external'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='QC: Insert Size Distribution',
                               section_content=all_section_content,
                               figures=[(figures.insert_size_fig.script,
                                         figures.insert_size_fig.div)])
-        
         #  =======================
         #  Section
         #  =======================

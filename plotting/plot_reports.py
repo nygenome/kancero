@@ -26,6 +26,27 @@ def set_height(axis_len):
         return 500
     return height
 
+
+def style_hover(fig, template='%{x}', hovermode='y'):
+    '''
+        change hover style to earlier version of hover.
+        'hoverlabel': {'namelength': 0},
+        'hovertemplate': ('<b>%{hovertext}</b><br><br>too' ... 'stomdata[0]}<br>sample_id=%{y}'),
+        'hovertext': array(['lancet', 'lancet', 'lancet', 'lancet', 'lancet', 'lancet', 'lancet', 'lancet', 'lancet', 'lancet', 'lancet', 'lancet'], dtype=object),
+    '''
+    for trace in fig.data:
+        draft_template = trace.hovertemplate # unused currently
+        trace.legendgroup = trace.legendgroup.split('=')[-1] # legend name and clear hovername
+        trace.name = trace.name.split('=')[-1]
+        trace.hoverlabel['namelength'] = -1
+        trace.hovertemplate = template # hover text
+        trace.textposition = 'outside'
+        fig.layout.hovermode = hovermode
+    return fig
+
+
+
+
 def plot_vaf(data):
     '''
         Plot VAF distribution for each sample_id
@@ -72,47 +93,28 @@ def plot_vaf(data):
     return fig
 
 
-def plot_signatures(data):
+def plot_signatures(data, sample_ids):
     '''
         Plot stacked barplot that shows the
         contribution of a signature to the variants
         for each sample_id
     '''
-    layout = {
-        'xaxis': {'title': 'Contribution (%)'},
-        'yaxis': {'title': '',
-            'automargin' : True},
-        'barmode' : 'stack',
-    'legend' : go.layout.Legend(traceorder="normal")
-    }
-    data_list = []
-#    colors = cl.scales['8']['qual']['Set2'] * 2
     colors = ['#D4CB92', '#50C9CE',
               '#72A1E5', '#9883E5',
               '#FCD3DE', '#E6E1C5',
               '#BCD3F2', '#554640'] * 2
-    mock_trace = go.Bar(x=[None],
-                        y=data.columns,
-                        name='Signature',
-                        orientation='h',
-                        hoverinfo='name',
-                        hovertemplate = '%{x} %',
-                        marker={'color' : 'rgba(0, 0, 0, 0)'},
-                        showlegend = True)
-    data_list.append(mock_trace)
-    for i, sig in enumerate(data.index):
-        x = data.loc[sig] * 100
-        y = data.columns
-        band = go.Bar(x=x,
-                      y=y,
-                      name=sig,
-                      hoverinfo='name',
-                      orientation='h',
-                      marker={'color' : colors[i]},
-                      hovertemplate = '%{x} %',
-                      showlegend = True)
-        data_list.append(band)
-    fig = go.Figure(data=data_list, layout=layout)
+    color_discrete_map = dict(zip(data.signature.unique(), colors))
+    fig = px.bar(data, x='contribution', y='sample_id',
+                 category_orders={'sample_id': sample_ids},
+                 orientation='h',
+                 color='signature',
+                 template='plotly_white',
+                 hover_name='signature',
+                 hover_data=['contribution'],
+                 color_discrete_map=color_discrete_map,
+                 labels={'contribution' : 'Contribution'})
+    fig = style_hover(fig, template='%{x} %')
+    fig.update_yaxes(title_text='')
     return fig
 
 
@@ -138,7 +140,6 @@ def plot_substitutions(data, mutsig_dict,
                       hoverinfo='name',
                       marker={'color' : mutsig_dict[sub]},
                       hovertemplate = '<i>Count</i>: %{y}',
-#                      '<br><b>Substitution</b>: %{sub}<br>',
                       showlegend = True)
         data_list.append(band)
     fig = go.Figure(data=data_list, layout=layout)
@@ -147,16 +148,22 @@ def plot_substitutions(data, mutsig_dict,
 
 def create_html(fig, remove_buttons=['sendDataToCloud',
                                            'toggleSpikelines',
-                                           'hoverCompareCartesian',
-                                           'zoom2d',
-                                           'zoomIn2d',
-                                           'zoomOut2d',
                                            'autoScale2d',
                                            'resetScale2d',
                                            'select2d',
                                            'lasso2d']):
     '''
         Get div for fig
+        ['sendDataToCloud',
+        'toggleSpikelines',
+        'hoverCompareCartesian',
+        'zoom2d',
+        'zoomIn2d',
+        'zoomOut2d',
+        'autoScale2d',
+        'resetScale2d',
+        'select2d',
+        'lasso2d']
     '''
     plotly_div = po.plot(fig,
                          include_plotlyjs=False,
@@ -185,105 +192,9 @@ def plot_confidence(data, sample_ids):
                  color_discrete_map={'HighConfidence': plot_colors.high_overall,
                     'LowConfidence':plot_colors.low_overall},
                  labels={'count' : 'Variant count'})
+    fig = style_hover(fig)
     fig.update_yaxes(title_text='')
-#    trace2 = px.bar(data, x='HighConfidence', y='Sample_id',
-#                category_orders={'Sample_id': sample_ids},
-#                orientation='h',
-#                opacity=1,
-#                #                 hover_data=['LowConfidence'],
-#                color=plot_colors.overall)
-#    #                 labels={'LowConfidence':'count'})
-#    bars = [trace2, trace1]
-#    plot_colors = plot.Colors()
-#    if (data.index=='LowConfidence').any():
-#        trace1 = go.Bar(
-#                        y=data.columns,
-#                        x=data.loc['LowConfidence'],
-#                        name='LowConfidence',
-#                        marker={'color' : plot_colors.overall},
-#                        opacity=0.5,
-#                        orientation='h'
-#                        )
-#        bars.append(trace1)
-#
-#        if (data.index=='HighConfidence').any():
-#            trace2 = go.Bar(
-#                            y=data.columns,
-#                            x=data.loc['HighConfidence'],
-#                            name='HighConfidence',
-#                            marker={'color' : plot_colors.overall},
-#                            opacity=1.0,
-#                            orientation='h'
-#                            )
-#        bars.append(trace2)
-
-#    bars = [trace2, trace1]
-#    layout = go.Layout(
-#        barmode='stack',
-#        yaxis=go.layout.YAxis(
-#                              automargin=True
-#                              ),
-#        xaxis=go.layout.XAxis(
-#                             title=go.layout.xaxis.Title(text='Count')
-#                             )
-#        )
-#    fig = go.Figure(data=bars, layout=layout)
     return fig
-
-
-#def plot_confidence(data):
-#    bars = []
-#    plot_colors = plot.Colors()
-#    if (data.index=='LowConfidence').any():
-#        trace1 = go.Bar(
-#                        y=data.columns,
-#                        x=data.loc['LowConfidence'],
-#                        name='LowConfidence',
-#                        marker={'color' : plot_colors.overall},
-#                        opacity=0.5,
-#                        orientation='h'
-#                        )
-#        bars.append(trace1)
-#
-#        if (data.index=='HighConfidence').any():
-#            trace2 = go.Bar(
-#                            y=data.columns,
-#                            x=data.loc['HighConfidence'],
-#                            name='HighConfidence',
-#                            marker={'color' : plot_colors.overall},
-#                            opacity=1.0,
-#                            orientation='h'
-#                            )
-#        bars.append(trace2)
-#
-#    bars = [trace2, trace1];
-#    layout = go.Layout(
-#        barmode='stack',
-#        yaxis=go.layout.YAxis(
-#                              automargin=True
-#                              ),
-#        xaxis=go.layout.XAxis(
-#                             title=go.layout.xaxis.Title(text='Count')
-#                             )
-#        )
-#    fig = go.Figure(data=bars, layout=layout)
-#    return fig
-
-
-def make_tool_trace(data, tool, tool_colors,
-                    opacity=1.0):
-    '''
-        Add a bar to a plot of calls by tool.
-    '''
-    trace = go.Bar(
-                   y=data.columns,
-                   x=data.loc[tool],
-                   name=tool,
-                   marker={'color' : tool_colors[tool]},
-                   opacity=opacity,
-                   orientation='h'
-                   )
-    return trace
 
 
 def plot_tool(data, bad_callers, sample_ids):
@@ -291,39 +202,19 @@ def plot_tool(data, bad_callers, sample_ids):
         Plots all non-excluded tools in a dataset
     '''
     plot_colors = plot.Colors()
+    tool_colors = plot.Colors().tool_colors
     fig = px.bar(data, x='count', y='sample_id',
                  category_orders={'sample_id': sample_ids},
                  orientation='h',
                  hover_name='tool',
                  hover_data=['count'],
                  template='plotly_white',
-                 #                 hover_data=['LowConfidence'],
+                 barmode='group',
+                 color_discrete_map=tool_colors,
                  color='tool',
                  labels={'count' : 'Variant count'})
     fig.update_yaxes(title_text='')
-    print(fig.data)
-#    bars = []
-#    tool_colors = plot.Colors().tool_colors
-#    tools = data.index.unique()
-#    traces = []
-#    for tool in tools:
-#        traces.append(make_tool_trace(data, tool,
-#                                      tool_colors))
-#    height = set_height(len(list(data.columns)) * 1.5)
-#    layout = go.Layout(
-#                       barmode='group',
-#                       height=height,
-#                       paper_bgcolor='rgba(255,255,255,1)',
-#                       plot_bgcolor='rgba(255,255,255,1)',
-#                       yaxis=go.layout.YAxis(
-#                                             automargin=True,
-#                                             title=go.layout.yaxis.Title(text='')
-#                                             ),
-#                       xaxis=go.layout.XAxis(
-#                                             title=go.layout.xaxis.Title(text='Count')
-#                                             )
-#                       )
-#    fig = go.Figure(data=traces, layout=layout)
+    fig = style_hover(fig, hovermode='closest')
     return fig
 
 def plot_insert_size(data):
