@@ -10,6 +10,7 @@ import os
 import sys
 import json
 import compose_reports
+import oncoplot
 
 
 class Vcf():
@@ -145,51 +146,86 @@ class Data():
         self.signatures_cols = {}
         self.mafs = []
         for sample_id in self.pair_names:
-            self.general_prep(sample_id)
+            maf = self.project_info['sample_ids'][sample_id]['maf'][0]
+            self.mafs.append(maf)
         # make metadata table
         self.meta, self.main_class, self.main_class_types = prep_reports.prep_meta(self.meta_file,
                                                                                    self.pair_names,
                                                                                    self.mafs,
                                                                                    main_row=1)
+        # get data needed from each sample
+        #  ==================================
+        #  full oncoplot
+        #  ==================================
+        self.onco = prep_reports.Onco(sample_ids=self.pair_names,
+                                      main_class=self.main_class,
+                                      meta=self.meta)
+        for sample_id in self.pair_names:
+            self.general_prep(sample_id)
+        self.onco.full_data = self.onco.join_samples(self.onco.full_list)
+        self.onco.heat_map = self.onco.join_samples_heatmap(self.onco.heat_maps)
+        self.onco.full_data_cgc = self.onco.join_samples(self.onco.full_list_cgc)
+        self.onco.heat_map_cgc = self.onco.join_samples_heatmap(self.onco.heat_maps_cgc)
+        self.onco.sorted_complex_heatmap = self.onco.prep_onco(self.onco.heat_map)
+        self.onco.sorted_complex_heatmap_cgc = self.onco.prep_onco(self.onco.heat_map_cgc)
+        # Small onco plot of all variants
+        self.onco_plot_components = prep_reports.Onco_plot_components(self.meta,
+                                                                      self.main_class,
+                                                                      self.onco.sorted_complex_heatmap.head(50),
+                                                                      self.onco.full_data)
+        # plot oncoplot
+        data = self.onco_plot_components.snv_indel_types
+#        filename = self.onco_plot_components.filename
+        meta_data = self.onco_plot_components.meta_data
+        patient_meta_data = self.onco_plot_components.patient_meta_data
+        self.onco_fig = oncoplot.draft(data, self.onco_plot_components.sorted_complex_heatmap,
+                             meta_data, patient_meta_data,
+                             self.onco_plot_components)
+#        oncoplot.plot(fig, filename)
         # make dictionary for main class {'brain' : [sample1, sample2], 'lung' : [sample3, sample5]}
-#        self.sample_groups = prep_reports.prep_sample_group(self.meta, self.main_class)
-        # make heatmap
-#        self.complex_heatmaps = prep_reports.prep_onco(mafs=self.meta['maf'].to_list(),
-#                                                       groups=self.meta[self.main_class].to_list(),
-#                                                       sample_groups=self.sample_groups,
-#                                                       sample_ids=self.meta['pair_name'].to_list())
-#        self.complex_heatmap = pd.concat(self.complex_heatmaps,
-#                                         axis=1, sort=False)
-#        print(self.complex_heatmap.head())
+        #  ==================================
+        #  CGC oncoplot
+        #  ==================================
+        # Small onco plot of all variants
+        self.onco_plot_components_cgc = prep_reports.Onco_plot_components(self.meta,
+                                                                          self.main_class,
+                                                                          self.onco.sorted_complex_heatmap_cgc.head(50),
+                                                                          self.onco.full_data_cgc,
+                                                                          cgc=True)
+        # plot oncoplot
+        data = self.onco_plot_components_cgc.snv_indel_types
+#        filename = self.onco_plot_components_cgc.filename
+        meta_data = self.onco_plot_components_cgc.meta_data
+        patient_meta_data = self.onco_plot_components_cgc.patient_meta_data
+        self.onco_fig_cgc = oncoplot.draft(data, self.onco_plot_components_cgc.sorted_complex_heatmap,
+                             meta_data, patient_meta_data,
+                             self.onco_plot_components_cgc)
+#        oncoplot.plot(fig, filename)
+        #  ==================================
+        #  caller bar plots
+        #  ==================================
         self.vaf_data = self.concat_samples(self.vaf_cols)
         self.confidence_data_snv = self.concat_samples(self.confidence_cols_snv, axis=0)
         self.tool_data_snv = self.concat_samples(self.tool_cols_snv, axis=0)
         self.confidence_data_indel = self.concat_samples(self.confidence_cols_indel, axis=0)
         self.tool_data_indel = self.concat_samples(self.tool_cols_indel, axis=0)
         # DeconstructSigs data
-        self.signatures_data = self.concat_samples(self.signatures_cols)
-        print(self.signatures_data)
-
+        self.signatures_data = self.concat_samples(self.signatures_cols, axis=0)
 
     def general_prep(self, sample_id):
         '''Read in main files for a sample_id'''
         vcf_file = self.project_info['sample_ids'][sample_id]['union_annotated_vaf'][0]
         signatures = self.project_info['sample_ids'][sample_id]['signatures'][0]
-        maf = self.project_info['sample_ids'][sample_id]['maf'][0]
-        self.mafs.append(maf)
+        cnv_file = self.project_info['sample_ids'][sample_id]['cnv_file'][0]
         supplemental_vcf = Vcf(vcf=vcf_file)
         data = prep_reports.prep_data(supplemental_vcf)
+        self.onco.add_sample(data, cnv_file, sample_id)
         self.vaf_cols[sample_id] = prep_reports.prep_vafs(data, sample_id)
         self.confidence_cols_snv[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['SNV', 'MNV'])
         self.tool_cols_snv[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['SNV', 'MNV'])
         self.confidence_cols_indel[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['INS', 'DEL'])
         self.tool_cols_indel[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['INS', 'DEL'])
-        self.signatures_cols[sample_id] = prep_reports.prep_signatures(signatures)
-#        if sample_id == 'WES_Patient_10RB--WES_Patient_10BUFFY_2':
-#            self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([True, False, True, True])]
-#            self.signatures_cols[sample_id] = self.signatures_cols[sample_id].rename(columns={ self.signatures_cols[sample_id].columns[0]: "WES_Patient_10RB_2" })
-#        elif sample_id == 'WES_Patient_10RB--WES_Patient_10BUFFY':
-#            self.signatures_cols[sample_id] = self.signatures_cols[sample_id][([False, True, True, True])]
+        self.signatures_cols[sample_id] = prep_reports.prep_signatures(signatures, sample_id)
 
     def concat_samples(self, data_dict, axis=1):
         ''' Join data into one data frame including all samples'''
@@ -221,10 +257,6 @@ class Fig():
     def __init__(self, fig,
                  remove_buttons=['sendDataToCloud',
                                  'toggleSpikelines',
-                                 'hoverCompareCartesian',
-                                 'zoom2d',
-                                 'zoomIn2d',
-                                 'zoomOut2d',
                                  'autoScale2d',
                                  'resetScale2d',
                                  'select2d',
@@ -265,13 +297,16 @@ class Figs(Data):
         tool_fig_indel = plot_reports.plot_tool(self.tool_data_indel,
                                                 bad_callers=indel_bad_callers,
                                                 sample_ids=self.pair_names)
-        signatures_fig = plot_reports.plot_signatures(self.signatures_data)
+        signatures_fig = plot_reports.plot_signatures(self.signatures_data,
+                                                      sample_ids=self.pair_names)
         self.vaf_fig = Fig(vaf_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)
         self.tool_fig_snv = Fig(tool_fig_snv)
         self.confidence_fig_indel = Fig(confidence_fig_indel)
         self.tool_fig_indel = Fig(tool_fig_indel)
         self.signatures_fig = Fig(signatures_fig)
+        self.onco_cgc_fig = Fig(self.onco_fig_cgc)
+        self.onco_fig = Fig(self.onco_fig)
         compose_reports.make_files(self)
 
 
