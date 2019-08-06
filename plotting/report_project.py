@@ -138,12 +138,18 @@ class Data():
         self.meta_file = self.project_info['sample_metadata']
         self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples']
         self.pair_names = self.sample_ids[list(self.sample_ids.keys())[0]]['pair_names']
+        self.tumor_list = set([self.sample_ids[o]['tumor'] for o in self.sample_ids])
+        self.normal_list = set([self.sample_ids[o]['normal'] for o in self.sample_ids])
         self.vaf_cols = {}
         self.confidence_cols_snv = {}
         self.tool_cols_snv = {}
         self.confidence_cols_indel = {}
         self.tool_cols_indel = {}
         self.signatures_cols = {}
+        self.insert_size_cols = {}
+        self.quality_cols = {}
+        self.flagstat_cols = {}
+        self.coverage_cols = {}
         self.mafs = []
         for sample_id in self.pair_names:
             maf = self.project_info['sample_ids'][sample_id]['maf'][0]
@@ -211,12 +217,29 @@ class Data():
         self.tool_data_indel = self.concat_samples(self.tool_cols_indel, axis=0)
         # DeconstructSigs data
         self.signatures_data = self.concat_samples(self.signatures_cols, axis=0)
+        self.insert_size_data = self.concat_samples(self.insert_size_cols, paired = False)
+        self.insert_size_data = self.insert_size_data.loc[:,~self.insert_size_data.columns.duplicated()]
+        self.quality_data = self.concat_samples(self.quality_cols, paired = False)
+        self.quality_data = self.quality_data.loc[:,~self.quality_data.columns.duplicated()]
+        self.flagstat_data = self.concat_samples(self.flagstat_cols, paired = False)
+        self.flagstat_data = self.flagstat_data.loc[:,~self.flagstat_data.columns.duplicated()]
+        self.coverage_data = self.concat_samples(self.coverage_cols)
 
     def general_prep(self, sample_id):
         '''Read in main files for a sample_id'''
         vcf_file = self.project_info['sample_ids'][sample_id]['union_annotated_vaf'][0]
         signatures = self.project_info['sample_ids'][sample_id]['signatures'][0]
         cnv_file = self.project_info['sample_ids'][sample_id]['cnv_file'][0]
+        insert_size = self.project_info['sample_ids'][sample_id]['insert_dist_file'][0]
+        insert_size_normal = self.project_info['sample_ids'][sample_id]['insert_dist_file_normal'][0]
+        coverage = self.project_info['sample_ids'][sample_id]['coverage_file'][0]
+        coverage_normal = self.project_info['sample_ids'][sample_id]['coverage_file_normal'][0]
+        quality = self.project_info['sample_ids'][sample_id]['quality_cycle_file'][0]
+        quality_normal = self.project_info['sample_ids'][sample_id]['quality_cycle_file_normal'][0]
+        flagstat = self.project_info['sample_ids'][sample_id]['flagstat_file'][0]
+        flagstat_normal = self.project_info['sample_ids'][sample_id]['flagstat_file_normal'][0]
+        tumor = self.project_info['sample_ids'][sample_id]['tumor']
+        normal = self.project_info['sample_ids'][sample_id]['normal']
         supplemental_vcf = Vcf(vcf=vcf_file)
         data = prep_reports.prep_data(supplemental_vcf)
         self.onco.add_sample(data, cnv_file, sample_id)
@@ -226,11 +249,22 @@ class Data():
         self.confidence_cols_indel[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['INS', 'DEL'])
         self.tool_cols_indel[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['INS', 'DEL'])
         self.signatures_cols[sample_id] = prep_reports.prep_signatures(signatures, sample_id)
+        self.insert_size_cols[tumor] = prep_reports.prep_insert_size(insert_size, tumor)
+        self.insert_size_cols[normal] = prep_reports.prep_insert_size(insert_size_normal, normal)
+        self.coverage_cols[sample_id] = prep_reports.prep_coverage(coverage, coverage_normal, sample_id)
+        self.quality_cols[tumor] = prep_reports.prep_quality(quality, tumor)
+        self.quality_cols[normal] = prep_reports.prep_quality(quality_normal, normal)
+        self.flagstat_cols[tumor] = prep_reports.prep_flagstat(flagstat, tumor)
+        self.flagstat_cols[normal] = prep_reports.prep_flagstat(flagstat_normal, normal)
 
-    def concat_samples(self, data_dict, axis=1):
+    def concat_samples(self, data_dict, axis=1, paired = True):
         ''' Join data into one data frame including all samples'''
+        if paired:
+            sample_ids = self.sample_ids
+        else:
+            sample_ids = self.sample_list
         data = pd.concat([data_dict[sample_id] for sample_id in
-                          self.sample_ids],
+                          sample_ids],
                          axis=axis, sort=False)
         return data
 
@@ -250,6 +284,7 @@ class Data():
                 sys.exit(1)
             json_file.close()
             return obj
+
 
 class Fig():
     ''' A single figure'''
@@ -299,6 +334,10 @@ class Figs(Data):
                                                 sample_ids=self.pair_names)
         signatures_fig = plot_reports.plot_signatures(self.signatures_data,
                                                       sample_ids=self.pair_names)
+        insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data)
+        quality_fig = plot_reports.plot_quality(self.quality_data, self.tumor_list, self.normal_list)
+        flagstat_fig = plot_reports.plot_flagstat(self.flagstat_data)
+        coverage_fig = plot_reports.plot_coverage(self.coverage_data)
         self.vaf_fig = Fig(vaf_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)
         self.tool_fig_snv = Fig(tool_fig_snv)
@@ -307,6 +346,10 @@ class Figs(Data):
         self.signatures_fig = Fig(signatures_fig)
         self.onco_cgc_fig = Fig(self.onco_fig_cgc)
         self.onco_fig = Fig(self.onco_fig)
+        self.insert_size_fig = Fig(insert_size_fig)
+        self.quality_fig = Fig(quality_fig)
+        self.flagstat_fig = Fig(flagstat_fig)
+        self.coverage_fig = Fig(coverage_fig)
         compose_reports.make_files(self)
 
 

@@ -217,6 +217,56 @@ def plot_tool(data, bad_callers, sample_ids):
     fig = style_hover(fig, hovermode='closest')
     return fig
 
+def plot_insert_size(data):
+    layout = {
+        'xaxis': {'title': 'Insert Size (bp)'},
+        'yaxis': {'title': 'Distribution'},
+    }
+    data_list = []
+    for sample in data.columns:
+        data_list.append(
+            go.Scatter(x=data.index,y=data[sample], name=sample)
+        )
+    fig = go.Figure(data = data_list, layout = layout)
+    return(fig)
+
+def plot_quality(data, tumor_list, normal_list):
+    layout = {
+        'xaxis': {'title': 'Cycle'},
+        'yaxis': {'title': 'Quality'},
+    }
+    data_list = []
+    for sample in data.columns:
+        if sample in tumor_list:
+            color = 'rgb(102,194,165)'
+        if sample in normal_list:
+            color = 'rgb(253,174,97)'
+        data_list.append(
+            go.Scatter(x=data.index,y=data[sample], name=sample, marker={'color':color})
+        )
+    fig = go.Figure(data = data_list, layout = layout)
+    return(fig)
+
+def plot_flagstat(data):
+    data_list = []
+    for value in data.index:
+        data_list.append(
+            go.Box(y=data.loc[value], name = value, hoverinfo = "all", showlegend=False)
+        )
+    fig = go.Figure(data = data_list)
+    return(fig)
+
+def plot_coverage(data):
+    layout = {
+        'barmode':'group',
+        'bargroupgap': '0'
+    }
+    data_list = [
+        go.Bar(name='Tumor', x=data.columns, y=data.iloc[0]),
+        go.Bar(name='Normal', x=data.columns, y=data.iloc[1])
+    ]
+    fig = go.Figure(data = data_list)
+    return(fig)
 
 def main():
     print('Plot Project from kancero')
