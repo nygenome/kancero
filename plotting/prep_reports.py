@@ -779,11 +779,10 @@ def prep_insert_size(insert_size, sample_id):
         print('ERROR: missing insert_size QC file. passing for sample ' + sample_id)
     
 
-def prep_coverage(coverage, sample_id):
+def prep_coverage(coverage, sample_id, sample_type):
     try:
-        coverage_data = pd.read_csv(coverage, sep='\t', usecols=[2])
-        mean_coverage = coverage_data.iloc[0]
-        mean_coverage = mean_coverage.rename(sample_id)
+        coverage_data = pd.read_csv(coverage, sep='\t', usecols=[1],comment='#')
+        mean_coverage = pd.DataFrame({'mean_cov':coverage_data.iloc[0], 'sample_id':sample_id, 'type': sample_type})
         return mean_coverage
     except:
         print('ERROR: missing coverage QC file. passing for sample ' + sample_id)
