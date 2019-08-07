@@ -93,6 +93,8 @@ class Colors(object):
         self.mutsig_colors = ["#999999", "#E69F00", "#56B4E9",
                                 "#009E73", "#F0E442", "#0072B2"]
         self.mutsig_dict = dict(zip(self.substitutions, self.mutsig_colors))
+        self.tumor = 'rgb(102,194,165)'
+        self.normal = 'rgb(253,174,97)'
 
     
     def make_tool_colors(self, tools_list):
