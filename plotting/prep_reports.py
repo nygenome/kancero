@@ -770,38 +770,49 @@ def prep_signatures(signatures, sample_id):
     return signatures_data.sort_values(by=signatures_data.columns[0], ascending=False)
 
 def prep_insert_size(insert_size, sample_id):
-    insert_size_data = pd.read_csv(insert_size, sep = '\t', comment='#', skiprows=8, index_col=0)
-    insert_size_data.columns = [sample_id]
-    insert_size_data[sample_id] = insert_size_data[sample_id] / insert_size_data[sample_id].sum()
-    return insert_size_data
+    try:
+        insert_size_data = pd.read_csv(insert_size, sep = '\t', comment='#', skiprows=8, index_col=0)
+        insert_size_data.columns = [sample_id]
+        insert_size_data[sample_id] = insert_size_data[sample_id] / insert_size_data[sample_id].sum()
+        return insert_size_data
+    except:
+        print('ERROR: missing insert_size QC file. passing for sample ' + sample_id)
+    
 
-def prep_coverage(coverage_tumor, coverage_normal, sample_id):
-    coverage_data = pd.read_csv(coverage_tumor, sep='\t', usecols=[2])
-    mean_coverage = coverage_data.iloc[0]
-    coverage_data = pd.read_csv(coverage_normal, sep='\t', usecols=[2])
-    mean_coverage = mean_coverage.append(coverage_data.iloc[0])
-    mean_coverage = mean_coverage.rename(sample_id)
-    print(mean_coverage)
-    return mean_coverage
+def prep_coverage(coverage, sample_id):
+    try:
+        coverage_data = pd.read_csv(coverage, sep='\t', usecols=[2])
+        mean_coverage = coverage_data.iloc[0]
+        mean_coverage = mean_coverage.rename(sample_id)
+        return mean_coverage
+    except:
+        print('ERROR: missing coverage QC file. passing for sample ' + sample_id)
     
 
 def prep_quality(quality, sample_id):
-    quality_data = pd.read_csv(quality, sep = '\t', comment='#', index_col=0)
-    quality_data.columns = [sample_id]
-    return quality_data
+    try:
+        quality_data = pd.read_csv(quality, sep = '\t', comment='#', index_col=0)
+        quality_data.columns = [sample_id]
+        return quality_data
+    except:
+        print('ERROR: missing quality QC file. passing for sample ' + sample_id)
+    
 
 def prep_flagstat(flagstat, sample_id):
-    flagstat_data = pd.read_csv(flagstat,sep = " ", usecols=[0], index_col=False, squeeze=True)
+    try:
+        flagstat_data = pd.read_csv(flagstat,sep = " ", usecols=[0], index_col=False, squeeze=True, header=None)
+        output = pd.DataFrame([
+            flagstat_data[2]/flagstat_data[0],
+            (flagstat_data[10] + flagstat_data[11]) / flagstat_data[0],
+            (flagstat_data[0] - flagstat_data[7]) / flagstat_data[0],
+            flagstat_data[9] / flagstat_data[0],
+            (flagstat_data[0] - flagstat_data[3]) / flagstat_data[0]
+        ])
+        output.columns = [sample_id]
+        output.index = ['duplicates','mate_diff_chr','not_paired','singletons','unmapped']
+        return output
+    except:
+        print('ERROR: missing flagstat QC file. passing for sample ' + sample_id)
     
-    output = pd.DataFrame([
-        flagstat_data[2]/flagstat_data[0],
-        (flagstat_data[10] + flagstat_data[11]) / flagstat_data[0],
-        (flagstat_data[0] - flagstat_data[7]) / flagstat_data[0],
-        flagstat_data[9] / flagstat_data[0],
-        (flagstat_data[0] - flagstat_data[3]) / flagstat_data[0]
-    ])
-    output.columns = [sample_id]
-    output.index = ['duplicates','mate_diff_chr','not_paired','singletons','unmapped']
-    return output
 
 

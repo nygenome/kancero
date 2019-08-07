@@ -217,13 +217,10 @@ class Data():
         self.tool_data_indel = self.concat_samples(self.tool_cols_indel, axis=0)
         # DeconstructSigs data
         self.signatures_data = self.concat_samples(self.signatures_cols, axis=0)
-        self.insert_size_data = self.concat_samples(self.insert_size_cols, paired = False)
-        self.insert_size_data = self.insert_size_data.loc[:,~self.insert_size_data.columns.duplicated()]
-        self.quality_data = self.concat_samples(self.quality_cols, paired = False)
-        self.quality_data = self.quality_data.loc[:,~self.quality_data.columns.duplicated()]
-        self.flagstat_data = self.concat_samples(self.flagstat_cols, paired = False)
-        self.flagstat_data = self.flagstat_data.loc[:,~self.flagstat_data.columns.duplicated()]
-        self.coverage_data = self.concat_samples(self.coverage_cols)
+        self.insert_size_data = self.concat_samples(self.insert_size_cols, paired=False, removeDupes=True)
+        self.quality_data = self.concat_samples(self.quality_cols, paired=False, removeDupes=True)
+        self.flagstat_data = self.concat_samples(self.flagstat_cols, paired=False, removeDupes=True)
+        self.coverage_data = self.concat_samples(self.coverage_cols, paired=False, removeDupes=True)
 
     def general_prep(self, sample_id):
         '''Read in main files for a sample_id'''
@@ -251,21 +248,27 @@ class Data():
         self.signatures_cols[sample_id] = prep_reports.prep_signatures(signatures, sample_id)
         self.insert_size_cols[tumor] = prep_reports.prep_insert_size(insert_size, tumor)
         self.insert_size_cols[normal] = prep_reports.prep_insert_size(insert_size_normal, normal)
-        self.coverage_cols[sample_id] = prep_reports.prep_coverage(coverage, coverage_normal, sample_id)
+        self.coverage_cols[tumor] = prep_reports.prep_coverage(coverage,tumor)
+        self.coverage_cols[normal] = prep_reports.prep_coverage(coverage_normal, normal)
         self.quality_cols[tumor] = prep_reports.prep_quality(quality, tumor)
         self.quality_cols[normal] = prep_reports.prep_quality(quality_normal, normal)
         self.flagstat_cols[tumor] = prep_reports.prep_flagstat(flagstat, tumor)
         self.flagstat_cols[normal] = prep_reports.prep_flagstat(flagstat_normal, normal)
 
-    def concat_samples(self, data_dict, axis=1, paired = True):
+    def concat_samples(self, data_dict, axis=1, paired = True, removeDupes = False):
         ''' Join data into one data frame including all samples'''
         if paired:
             sample_ids = self.sample_ids
         else:
             sample_ids = self.sample_list
-        data = pd.concat([data_dict[sample_id] for sample_id in
+        try:
+            data = pd.concat([data_dict[sample_id] for sample_id in
                           sample_ids],
                          axis=axis, sort=False)
+            if removeDupes:
+                data = data.loc[:,~data.columns.duplicated()]
+        except:
+            data = None
         return data
 
     def read_json(self, filename):
@@ -334,10 +337,18 @@ class Figs(Data):
                                                 sample_ids=self.pair_names)
         signatures_fig = plot_reports.plot_signatures(self.signatures_data,
                                                       sample_ids=self.pair_names)
-        insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data)
-        quality_fig = plot_reports.plot_quality(self.quality_data, self.tumor_list, self.normal_list)
-        flagstat_fig = plot_reports.plot_flagstat(self.flagstat_data)
-        coverage_fig = plot_reports.plot_coverage(self.coverage_data)
+        if self.insert_size_data is not None:
+            insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data)
+            self.insert_size_fig = Fig(insert_size_fig)
+        if self.quality_data is not None:  
+            quality_fig = plot_reports.plot_quality(self.quality_data, self.tumor_list, self.normal_list)
+            self.quality_fig = Fig(quality_fig)
+        if self.flagstat_data is not None:
+            flagstat_fig = plot_reports.plot_flagstat(self.flagstat_data)
+            self.flagstat_fig = Fig(flagstat_fig)
+        if self.coverage_data is not None:
+            coverage_fig = plot_reports.plot_coverage(self.coverage_data)
+            self.coverage_fig = Fig(coverage_fig)
         self.vaf_fig = Fig(vaf_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)
         self.tool_fig_snv = Fig(tool_fig_snv)
@@ -346,10 +357,6 @@ class Figs(Data):
         self.signatures_fig = Fig(signatures_fig)
         self.onco_cgc_fig = Fig(self.onco_fig_cgc)
         self.onco_fig = Fig(self.onco_fig)
-        self.insert_size_fig = Fig(insert_size_fig)
-        self.quality_fig = Fig(quality_fig)
-        self.flagstat_fig = Fig(flagstat_fig)
-        self.coverage_fig = Fig(coverage_fig)
         compose_reports.make_files(self)
 
 

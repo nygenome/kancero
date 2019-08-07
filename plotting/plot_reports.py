@@ -250,7 +250,9 @@ def plot_quality(data, tumor_list, normal_list):
 def plot_flagstat(data):
     data_list = []
     layout = {
-        'yaxis': {'title': 'Percent'}
+        'yaxis': {'title': 'Percent'},
+        'paper_bgcolor':'rgba(0,0,0,0)',
+        'plot_bgcolor':'rgba(0,0,0,0)'
     }
     for value in data.index:
         data_list.append(

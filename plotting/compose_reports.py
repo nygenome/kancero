@@ -729,56 +729,60 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Insert Size Distribution\n\n'
-        lines = [contents.add_line(content=section_content,
-                                   libraries=['WGS', 'Exome'],
-                                   types=['tumor_only', 'paired'],
-                                   audiences=['internal', 'external'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='QC: Insert Size Distribution',
-                              section_content=all_section_content,
-                              figures=[(figures.insert_size_fig.script,
-                                        figures.insert_size_fig.div)])
+        if hasattr(figures,'insert_size_fig'):
+            section_content = 'Insert Size Distribution\n\n'
+            lines = [contents.add_line(content=section_content,
+                                       libraries=['WGS', 'Exome'],
+                                       types=['tumor_only', 'paired'],
+                                       audiences=['internal', 'external'])]
+            all_section_content = join_ignore_none(lines)
+            md_content.update_doc(section_header='QC: Insert Size Distribution',
+                                  section_content=all_section_content,
+                                  figures=[(figures.insert_size_fig.script,
+                                            figures.insert_size_fig.div)])
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Quality by cycle \n\n'
-        lines = [contents.add_line(content=section_content,
-                                            libraries=['WGS', 'Exome'],
-                                            types=['tumor_only', 'paired'],
-                                            audiences=['internal', 'external'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='QC: Quality by cycle',
-                              section_content=all_section_content,
-                              figures=[(figures.quality_fig.script,
-                                        figures.quality_fig.div)])
+        if hasattr(figures,'quality_fig'):
+            section_content = 'Quality by cycle \n\n'
+            lines = [contents.add_line(content=section_content,
+                                                libraries=['WGS', 'Exome'],
+                                                types=['tumor_only', 'paired'],
+                                                audiences=['internal', 'external'])]
+            all_section_content = join_ignore_none(lines)
+            md_content.update_doc(section_header='QC: Quality by cycle',
+                                  section_content=all_section_content,
+                                  figures=[(figures.quality_fig.script,
+                                            figures.quality_fig.div)])
         
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Flagstat \n\n'
-        lines = [contents.add_line(content=section_content,
-                                            libraries=['WGS', 'Exome'],
-                                            types=['tumor_only', 'paired'],
-                                            audiences=['internal', 'external'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='QC: Flagstat',
-                              section_content=all_section_content,
-                              figures=[(figures.flagstat_fig.script,
-                                        figures.flagstat_fig.div)])
+        if hasattr(figures,'flagstat_fig'):
+            section_content = 'Flagstat \n\n'
+            lines = [contents.add_line(content=section_content,
+                                                libraries=['WGS', 'Exome'],
+                                                types=['tumor_only', 'paired'],
+                                                audiences=['internal', 'external'])]
+            all_section_content = join_ignore_none(lines)
+            md_content.update_doc(section_header='QC: Flagstat',
+                                  section_content=all_section_content,
+                                  figures=[(figures.flagstat_fig.script,
+                                            figures.flagstat_fig.div)])
 
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Mean Coverage \n\n'
-        lines = [contents.add_line(content=section_content,
-                                            libraries=['WGS', 'Exome'],
-                                            types=['tumor_only', 'paired'],
-                                            audiences=['internal', 'external'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='QC: Coverage',
-                              section_content=all_section_content,
-                              figures=[(figures.coverage_fig.script,
-                                        figures.coverage_fig.div)])
+        if hasattr(figures,'coverage_fig'):
+            section_content = 'Mean Coverage \n\n'
+            lines = [contents.add_line(content=section_content,
+                                                libraries=['WGS', 'Exome'],
+                                                types=['tumor_only', 'paired'],
+                                                audiences=['internal', 'external'])]
+            all_section_content = join_ignore_none(lines)
+            md_content.update_doc(section_header='QC: Coverage',
+                                  section_content=all_section_content,
+                                  figures=[(figures.coverage_fig.script,
+                                            figures.coverage_fig.div)])
 
 
