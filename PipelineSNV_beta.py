@@ -420,18 +420,17 @@ def facets(info, pipeline_steps, sample):
     '''
     pipe.cores = str(info.cores)
     pair_name = sample
-    if info.library == 'Exome':
-        facets_version = info.get_software_version('facets_exome')
-        tool = 'facets'
-        if info.port:
-            tool_v = 'facets'
-        else:
-            tool_v = 'facets_' + facets_version
-        pipe.reference_fa = info.reference_fa
-        facets_version = info.get_software_version('facets_exome')
-        pipe.facets_markers = info.add_to_pipe('facets_markers') # only exists for GRCh37 and GRCh38 now
-        pipe.facets_genome = info.add_to_pipe('facets_genome')[0]
-        if len(pipe.facets_markers[0]) > 0:
+    pipe.facets_markers = info.add_to_pipe('facets_markers') # only exists for GRCh37 and GRCh38 now
+    if info.library == 'Exome' and len(pipe.facets_markers[0]) > 0:
+            facets_version = info.get_software_version('facets_exome')
+            tool = 'facets'
+            if info.port:
+                tool_v = 'facets'
+            else:
+                tool_v = 'facets_' + facets_version
+            pipe.reference_fa = info.reference_fa
+            facets_version = info.get_software_version('facets_exome')
+            pipe.facets_genome = info.add_to_pipe('facets_genome')[0]
             pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
             pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
             tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/tmp'
