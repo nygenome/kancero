@@ -259,7 +259,8 @@ def deliver(info, pipeline_steps, sample):
         pipe.bicseq2_png = [pipe.bicseq2_txt[0].replace('.txt', '.png')]
         pipe.lumpy_vcf = [info.results.final_vcfs['lumpy'][''][pair_name]]
         pipe.svaba_sv_vcf = [info.results.final_vcfs['svaba']['sv'][pair_name]]
-    if info.library == 'Exome':
+    if info.library == 'Exome' and \
+            info.genome_templates[info.reference]['organism'] == 'Human':
         pipe.facets_txt = [info.results.final_vcfs['facets']['cnv'][pair_name]]
         pipe.facets_png = [pipe.facets_txt[0].replace('.txt', '.png')]
     pipe.lancet_vcf = [info.results.final_vcfs['lancet'][''][pair_name]]
@@ -988,7 +989,7 @@ def run_pipeline(info):
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipeline_steps = pipeline_steps
-        prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype']
+        prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype', 'annotate', 'merge_chroms', 'annotate_sv_cnv', 'deconstructsig', 'merge_callers', 'prep']
         info.pipe_name = 'deliver'
         info.cores = 1
         info.h_vmem = '4G'
