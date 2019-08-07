@@ -249,23 +249,29 @@ def plot_quality(data, tumor_list, normal_list):
 
 def plot_flagstat(data):
     data_list = []
+    layout = {
+        'yaxis': {'title': 'Percent'},
+        'paper_bgcolor':'rgba(0,0,0,0)',
+        'plot_bgcolor':'rgba(0,0,0,0)'
+    }
     for value in data.index:
         data_list.append(
             go.Box(y=data.loc[value], name = value, hoverinfo = "all", showlegend=False)
         )
-    fig = go.Figure(data = data_list)
+    fig = go.Figure(data=data_list, layout=layout)
     return(fig)
 
 def plot_coverage(data):
     layout = {
         'barmode':'group',
-        'bargroupgap': '0'
+        'bargroupgap': 0,
+        'xaxis': {'title': 'Mean coverage'}
     }
     data_list = [
-        go.Bar(name='Tumor', x=data.columns, y=data.iloc[0]),
-        go.Bar(name='Normal', x=data.columns, y=data.iloc[1])
+        go.Bar(name='Tumor', y=data.columns, x=data.iloc[0], orientation='h'),
+        go.Bar(name='Normal', y=data.columns, x=data.iloc[1], orientation='h')
     ]
-    fig = go.Figure(data = data_list)
+    fig = go.Figure(data = data_list, layout=layout)
     return(fig)
 
 def main():
