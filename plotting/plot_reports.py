@@ -218,21 +218,16 @@ def plot_tool(data, bad_callers, sample_ids):
     return fig
 
 def plot_insert_size(data, tumor_list, normal_list):
-    layout = {
-        'xaxis': {'title': 'Insert Size (bp)'},
-        'yaxis': {'title': 'Distribution'},
-        'template': 'plotly_white'
-    }
-    data_list = []
-    for sample in data.columns:
-        if sample in tumor_list:
-            color = 'rgb(102,194,165)'
-        if sample in normal_list:
-            color = 'rgb(253,174,97)'
-        data_list.append(
-            go.Scatter(x=data.index,y=data[sample], name=sample, marker={'color':color})
-        )
-    fig = go.Figure(data = data_list, layout = layout)
+    plot_colors = plot.Colors()
+    fig = px.line(data, x='insert_size', y='All_Reads.fr_count',
+                  template='plotly_white',
+                  line_group='sample_id',
+                  hover_name='sample_id',
+                  hover_data=['median'],
+                  color='sample_type',
+                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
+                  labels={'insert_size': 'Insert size (bp)', 'All_Reads.fr_count': 'Density'}
+                 )
     return(fig)
 
 def plot_quality(data, tumor_list, normal_list):
@@ -272,7 +267,7 @@ def plot_coverage(data, sample_ids):
                  category_orders={'sample_id': sample_ids},
                  orientation='h',
                  template='plotly_white',
-                 color='type',
+                 color='sample_type',
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )

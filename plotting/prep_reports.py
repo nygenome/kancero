@@ -769,11 +769,13 @@ def prep_signatures(signatures, sample_id):
     signatures_data['sample_id'] = [sample_id] * len(signatures_data.index)
     return signatures_data.sort_values(by=signatures_data.columns[0], ascending=False)
 
-def prep_insert_size(insert_size, sample_id):
+def prep_insert_size(insert_size, sample_id, sample_type):
     try:
-        insert_size_data = pd.read_csv(insert_size, sep = '\t', comment='#', skiprows=8, index_col=0)
-        insert_size_data.columns = [sample_id]
-        insert_size_data[sample_id] = insert_size_data[sample_id] / insert_size_data[sample_id].sum()
+        insert_size_data = pd.read_csv(insert_size, sep = '\t', comment='#', skiprows=8)
+        insert_size_data['All_Reads.fr_count'] = insert_size_data['All_Reads.fr_count'] / insert_size_data['All_Reads.fr_count'].sum()
+        insert_size_data['sample_id'] = sample_id
+        insert_size_data['sample_type'] = sample_type
+        insert_size_data['median'] = pd.read_csv(insert_size, sep = '\t', comment='#', usecols=[0])['MEDIAN_INSERT_SIZE'].iloc[0]
         return insert_size_data
     except:
         print('ERROR: missing insert_size QC file. passing for sample ' + sample_id)
@@ -782,7 +784,7 @@ def prep_insert_size(insert_size, sample_id):
 def prep_coverage(coverage, sample_id, sample_type):
     try:
         coverage_data = pd.read_csv(coverage, sep='\t', usecols=[1],comment='#')
-        mean_coverage = pd.DataFrame({'mean_cov':coverage_data.iloc[0], 'sample_id':sample_id, 'type': sample_type})
+        mean_coverage = pd.DataFrame({'mean_cov':coverage_data.iloc[0], 'sample_id':sample_id, 'sample_type': sample_type})
         return mean_coverage
     except:
         print('ERROR: missing coverage QC file. passing for sample ' + sample_id)
