@@ -217,10 +217,10 @@ class Data():
         self.tool_data_indel = self.concat_samples(self.tool_cols_indel, axis=0)
         # DeconstructSigs data
         self.signatures_data = self.concat_samples(self.signatures_cols, axis=0)
-        self.insert_size_data = self.concat_samples(self.insert_size_cols, paired=False, removeDupes=True)
+        self.insert_size_data = self.concat_samples(self.insert_size_cols, paired=False, axis=0)
         self.quality_data = self.concat_samples(self.quality_cols, paired=False, removeDupes=True)
         self.flagstat_data = self.concat_samples(self.flagstat_cols, paired=False, removeDupes=True)
-        self.coverage_data = self.concat_samples(self.coverage_cols, paired=False, removeDupes=True)
+        self.coverage_data = self.concat_samples(self.coverage_cols, paired=False, axis=0)
 
     def general_prep(self, sample_id):
         '''Read in main files for a sample_id'''
@@ -246,10 +246,10 @@ class Data():
         self.confidence_cols_indel[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['INS', 'DEL'])
         self.tool_cols_indel[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['INS', 'DEL'])
         self.signatures_cols[sample_id] = prep_reports.prep_signatures(signatures, sample_id)
-        self.insert_size_cols[tumor] = prep_reports.prep_insert_size(insert_size, tumor)
-        self.insert_size_cols[normal] = prep_reports.prep_insert_size(insert_size_normal, normal)
-        self.coverage_cols[tumor] = prep_reports.prep_coverage(coverage,tumor)
-        self.coverage_cols[normal] = prep_reports.prep_coverage(coverage_normal, normal)
+        self.insert_size_cols[tumor] = prep_reports.prep_insert_size(insert_size, tumor, 'tumor')
+        self.insert_size_cols[normal] = prep_reports.prep_insert_size(insert_size_normal, normal, 'normal')
+        self.coverage_cols[tumor] = prep_reports.prep_coverage(coverage, tumor, 'tumor')
+        self.coverage_cols[normal] = prep_reports.prep_coverage(coverage_normal, normal, 'normal')
         self.quality_cols[tumor] = prep_reports.prep_quality(quality, tumor)
         self.quality_cols[normal] = prep_reports.prep_quality(quality_normal, normal)
         self.flagstat_cols[tumor] = prep_reports.prep_flagstat(flagstat, tumor)
@@ -338,7 +338,7 @@ class Figs(Data):
         signatures_fig = plot_reports.plot_signatures(self.signatures_data,
                                                       sample_ids=self.pair_names)
         if self.insert_size_data is not None:
-            insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data)
+            insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data, self.tumor_list, self.normal_list)
             self.insert_size_fig = Fig(insert_size_fig)
         if self.quality_data is not None:  
             quality_fig = plot_reports.plot_quality(self.quality_data, self.tumor_list, self.normal_list)
@@ -347,7 +347,7 @@ class Figs(Data):
             flagstat_fig = plot_reports.plot_flagstat(self.flagstat_data)
             self.flagstat_fig = Fig(flagstat_fig)
         if self.coverage_data is not None:
-            coverage_fig = plot_reports.plot_coverage(self.coverage_data)
+            coverage_fig = plot_reports.plot_coverage(self.coverage_data, sample_ids=self.sample_list)
             self.coverage_fig = Fig(coverage_fig)
         self.vaf_fig = Fig(vaf_fig)
         self.confidence_fig_snv = Fig(confidence_fig_snv)

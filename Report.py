@@ -429,20 +429,35 @@ def make_manifest(info, pair_name):
     report_info['karyotype'] = [info.genome_templates[info.reference]['karyotype']]
 #    info.json_templates_file = original_json_templates_file
     #files for QC figures
-    coverage_file = resolve(info,
-                          older_dir=info.sample_info[tumor].sample_dir_in[0],
-                          newer_dir=info.sample_info[tumor].sample_dir[0],
-                          path='/qc/' + tumor + '.DepthOfCoverage.sample_summary',
-                          steps=[])
-    report_info['coverage_file'] = [coverage_file]
-    
-    coverage_file_normal = resolve(info,
-                          older_dir=info.sample_info[normal].sample_dir_in[0],
-                          newer_dir=info.sample_info[normal].sample_dir[0],
-                          path='/qc/' + normal + '.DepthOfCoverage.sample_summary',
-                          steps=[])
-    report_info['coverage_file_normal'] = [coverage_file_normal]
-    
+    if info.library == 'WGS':
+        coverage_file = resolve(info,
+                              older_dir=info.sample_info[tumor].sample_dir_in[0],
+                              newer_dir=info.sample_info[tumor].sample_dir[0],
+                              path='/qc/' + tumor + '.CollectWgsMetrics.txt',
+                              steps=[])
+        report_info['coverage_file'] = [coverage_file]
+
+        coverage_file_normal = resolve(info,
+                              older_dir=info.sample_info[normal].sample_dir_in[0],
+                              newer_dir=info.sample_info[normal].sample_dir[0],
+                              path='/qc/' + normal + '.CollectWgsMetrics.txt',
+                              steps=[])
+        report_info['coverage_file_normal'] = [coverage_file_normal]
+    else:
+        coverage_file = resolve(info,
+                              older_dir=info.sample_info[tumor].sample_dir_in[0],
+                              newer_dir=info.sample_info[tumor].sample_dir[0],
+                              path='/qc/' + tumor + '.CollectWgsMetrics.txt',
+                              steps=[])
+        report_info['coverage_file'] = [coverage_file]
+
+        coverage_file_normal = resolve(info,
+                              older_dir=info.sample_info[normal].sample_dir_in[0],
+                              newer_dir=info.sample_info[normal].sample_dir[0],
+                              path='/qc/' + normal + '.CollectWgsMetrics.txt',
+                              steps=[])
+        report_info['coverage_file_normal'] = [coverage_file_normal]
+        
     insert_dist_file = resolve(info,
                           older_dir=info.sample_info[tumor].sample_dir_in[0],
                           newer_dir=info.sample_info[tumor].sample_dir[0],

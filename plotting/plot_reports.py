@@ -217,23 +217,24 @@ def plot_tool(data, bad_callers, sample_ids):
     fig = style_hover(fig, hovermode='closest')
     return fig
 
-def plot_insert_size(data):
-    layout = {
-        'xaxis': {'title': 'Insert Size (bp)'},
-        'yaxis': {'title': 'Distribution'},
-    }
-    data_list = []
-    for sample in data.columns:
-        data_list.append(
-            go.Scatter(x=data.index,y=data[sample], name=sample)
-        )
-    fig = go.Figure(data = data_list, layout = layout)
+def plot_insert_size(data, tumor_list, normal_list):
+    plot_colors = plot.Colors()
+    fig = px.line(data, x='insert_size', y='All_Reads.fr_count',
+                  template='plotly_white',
+                  line_group='sample_id',
+                  hover_name='sample_id',
+                  hover_data=['median'],
+                  color='sample_type',
+                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
+                  labels={'insert_size': 'Insert size (bp)', 'All_Reads.fr_count': 'Density'}
+                 )
     return(fig)
 
 def plot_quality(data, tumor_list, normal_list):
     layout = {
         'xaxis': {'title': 'Cycle'},
         'yaxis': {'title': 'Quality'},
+        'template': 'plotly_white'
     }
     data_list = []
     for sample in data.columns:
@@ -251,27 +252,27 @@ def plot_flagstat(data):
     data_list = []
     layout = {
         'yaxis': {'title': 'Percent'},
-        'paper_bgcolor':'rgba(0,0,0,0)',
-        'plot_bgcolor':'rgba(0,0,0,0)'
+        'template': 'plotly_white'
     }
     for value in data.index:
         data_list.append(
-            go.Box(y=data.loc[value], name = value, hoverinfo = "all", showlegend=False)
+            go.Box(y=data.loc[value], name=value, hoverinfo = "all", showlegend=False)
         )
     fig = go.Figure(data=data_list, layout=layout)
     return(fig)
 
-def plot_coverage(data):
-    layout = {
-        'barmode':'group',
-        'bargroupgap': 0,
-        'xaxis': {'title': 'Mean coverage'}
-    }
-    data_list = [
-        go.Bar(name='Tumor', y=data.columns, x=data.iloc[0], orientation='h'),
-        go.Bar(name='Normal', y=data.columns, x=data.iloc[1], orientation='h')
-    ]
-    fig = go.Figure(data = data_list, layout=layout)
+def plot_coverage(data, sample_ids):
+    plot_colors = plot.Colors()
+    fig = px.bar(data, x='mean_cov', y='sample_id',
+                 category_orders={'sample_id': sample_ids},
+                 orientation='h',
+                 template='plotly_white',
+                 color='sample_type',
+                 color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
+                 labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
+                )
+    fig.update_yaxes(title_text='')
+
     return(fig)
 
 def main():
