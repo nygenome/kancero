@@ -70,6 +70,8 @@ class Content(object):
                 and self.audience in self.audiences \
                 and self.baf in self.bafs:
             return self.content
+        else:
+            return []
 
 
 class Md(object):
@@ -1199,13 +1201,13 @@ def make_files(results, appendix=False):
         #  Cov by chrom
         #  =======================
         if results.internal:
-            section_content = ['Density plots of normalized coverage for exome intervals on chromosomes\n']
+            all_section_content = ['Density plots of normalized coverage for exome intervals on chromosomes\n']
             lines = contents.add_line(content=all_section_content,
                                       libraries=['Exome'],
                                       types=['tumor_only', 'paired'],
                                       bafs=['baf', 'bafless'],
                                       audiences=['internal'])
-            section_content = ['Density plots of normalized coverage for each chromosome\n']
+            all_section_content = ['Density plots of normalized coverage for each chromosome\n']
             lines += contents.add_line(content=all_section_content,
                                        libraries=['WGS'],
                                        types=['tumor_only', 'paired'],
