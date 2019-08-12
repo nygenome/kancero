@@ -231,21 +231,14 @@ def plot_insert_size(data, tumor_list, normal_list):
     return(fig)
 
 def plot_quality(data, tumor_list, normal_list):
-    layout = {
-        'xaxis': {'title': 'Cycle'},
-        'yaxis': {'title': 'Quality'},
-        'template': 'plotly_white'
-    }
-    data_list = []
-    for sample in data.columns:
-        if sample in tumor_list:
-            color = 'rgb(102,194,165)'
-        if sample in normal_list:
-            color = 'rgb(253,174,97)'
-        data_list.append(
-            go.Scatter(x=data.index,y=data[sample], name=sample, marker={'color':color})
-        )
-    fig = go.Figure(data = data_list, layout = layout)
+    plot_colors = plot.Colors()
+    fig = px.line(data, x='CYCLE', y='MEAN_QUALITY',
+                  template='plotly_white',
+                  line_group='sample_id',
+                  color='sample_type',
+                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
+                  labels={'CYCLE': 'Cycle', 'MEAN_QUALITY': 'Quality'}
+                 )
     return(fig)
 
 def plot_flagstat(data):
@@ -256,7 +249,13 @@ def plot_flagstat(data):
     }
     for value in data.index:
         data_list.append(
-            go.Box(y=data.loc[value], name=value, hoverinfo = "all", showlegend=False)
+            go.Box(y=data.loc[value], 
+                   name=value, 
+                   hoverinfo = "all", 
+                   showlegend=False, 
+                   boxpoints='all',
+                   pointpos=0
+                  )
         )
     fig = go.Figure(data=data_list, layout=layout)
     return(fig)

@@ -447,14 +447,14 @@ def make_manifest(info, pair_name):
         coverage_file = resolve(info,
                               older_dir=info.sample_info[tumor].sample_dir_in[0],
                               newer_dir=info.sample_info[tumor].sample_dir[0],
-                              path='/qc/' + tumor + '.CollectWgsMetrics.txt',
+                              path='/qc/' + tumor + '.HsMetrics.txt',
                               steps=[])
         report_info['coverage_file'] = [coverage_file]
 
         coverage_file_normal = resolve(info,
                               older_dir=info.sample_info[normal].sample_dir_in[0],
                               newer_dir=info.sample_info[normal].sample_dir[0],
-                              path='/qc/' + normal + '.CollectWgsMetrics.txt',
+                              path='/qc/' + normal + '.HsMetrics.txt',
                               steps=[])
         report_info['coverage_file_normal'] = [coverage_file_normal]
         

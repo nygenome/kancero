@@ -218,7 +218,7 @@ class Data():
         # DeconstructSigs data
         self.signatures_data = self.concat_samples(self.signatures_cols, axis=0)
         self.insert_size_data = self.concat_samples(self.insert_size_cols, paired=False, axis=0)
-        self.quality_data = self.concat_samples(self.quality_cols, paired=False, removeDupes=True)
+        self.quality_data = self.concat_samples(self.quality_cols, paired=False, axis=0)
         self.flagstat_data = self.concat_samples(self.flagstat_cols, paired=False, removeDupes=True)
         self.coverage_data = self.concat_samples(self.coverage_cols, paired=False, axis=0)
 
@@ -248,10 +248,10 @@ class Data():
         self.signatures_cols[sample_id] = prep_reports.prep_signatures(signatures, sample_id)
         self.insert_size_cols[tumor] = prep_reports.prep_insert_size(insert_size, tumor, 'tumor')
         self.insert_size_cols[normal] = prep_reports.prep_insert_size(insert_size_normal, normal, 'normal')
-        self.coverage_cols[tumor] = prep_reports.prep_coverage(coverage, tumor, 'tumor')
-        self.coverage_cols[normal] = prep_reports.prep_coverage(coverage_normal, normal, 'normal')
-        self.quality_cols[tumor] = prep_reports.prep_quality(quality, tumor)
-        self.quality_cols[normal] = prep_reports.prep_quality(quality_normal, normal)
+        self.coverage_cols[tumor] = prep_reports.prep_coverage(coverage, tumor, 'tumor', self.project_info['library'])
+        self.coverage_cols[normal] = prep_reports.prep_coverage(coverage_normal, normal, 'normal', self.project_info['library'])
+        self.quality_cols[tumor] = prep_reports.prep_quality(quality, tumor, 'tumor')
+        self.quality_cols[normal] = prep_reports.prep_quality(quality_normal, normal, 'normal')
         self.flagstat_cols[tumor] = prep_reports.prep_flagstat(flagstat, tumor)
         self.flagstat_cols[normal] = prep_reports.prep_flagstat(flagstat_normal, normal)
 
