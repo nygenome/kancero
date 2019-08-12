@@ -270,7 +270,7 @@ def plot_coverage(data, sample_ids):
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )
-    fig.update_yaxes(title_text='')
+    fig.update_yaxes(title_text='', type='category')
 
     return(fig)
 
