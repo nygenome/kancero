@@ -241,12 +241,12 @@ def prep_meta(meta_file, sample_ids, mafs, main_row=1):
         data.index = data.pair_name.to_list() # useful for quick lookup
         main_class_types = data[main_class].unique()
     else:
-        main_class = 'Tumor'
+        main_class = 'default'
         main_class_types = ['Tumor']
         data = pd.DataFrame({'pair_name' : sample_ids,
                             'maf' : mafs,
                             'default' : ['Tumor'] * len(sample_ids)})
-        data = data.set_index(Index(sample_ids)) # useful for quick lookup
+        data = data.set_index(pd.Index(sample_ids)) # useful for quick lookup
     data = data[pd.notna(data['maf'])].copy()
     return data, main_class, main_class_types
     
@@ -375,7 +375,7 @@ class Onco():
             try:
                 current_class = self.meta.loc[sample_id, self.main_class]
             except:
-                current_class = 'Tumor'
+                current_class = 'default'
             heat_map[sample_id] = heat_map.apply(lambda row: self.finish_row(row, current_class,
                                                                              sample_id), axis=1)
         return heat_map
@@ -763,6 +763,11 @@ def prep_signatures(signatures, sample_id):
     signatures_data = signatures_data.round(2).transpose()
     signatures_data = signatures_data.reset_index()
     signatures_data = signatures_data.rename(columns={tumor: 'contribution'})
+    try:
+        numeric_tumor = int(tumor)
+        signatures_data = signatures_data.rename(columns={numeric_tumor: 'contribution'})
+    except ValueError:
+        pass
     signatures_data['contribution'] *= 100
     signatures_data['index'] = signatures_data['index'].str.replace('Signature.','signature ')
     signatures_data = signatures_data.rename(columns={'index': 'signature'})
