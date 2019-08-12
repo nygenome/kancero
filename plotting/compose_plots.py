@@ -70,9 +70,6 @@ class Content(object):
                 and self.audience in self.audiences \
                 and self.baf in self.bafs:
             return self.content
-        else:
-            return []
-
 
 class Md(object):
     '''
@@ -1208,11 +1205,12 @@ def make_files(results, appendix=False):
                                       bafs=['baf', 'bafless'],
                                       audiences=['internal'])
             all_section_content = ['Density plots of normalized coverage for each chromosome\n']
-            lines += contents.add_line(content=all_section_content,
-                                       libraries=['WGS'],
-                                       types=['tumor_only', 'paired'],
-                                       bafs=['baf', 'bafless'],
-                                       audiences=['internal'])
+            if lines is None:
+                lines = contents.add_line(content=all_section_content,
+                                           libraries=['WGS'],
+                                           types=['tumor_only', 'paired'],
+                                           bafs=['baf', 'bafless'],
+                                           audiences=['internal'])
             all_section_content = join_ignore_none(lines)
             md_content.update_doc(section_header='Coverage',
                                  section_content=all_section_content,
