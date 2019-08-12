@@ -27,7 +27,7 @@ def set_height(axis_len):
     return height
 
 
-def style_hover(fig, template='%{x}', hovermode='y'):
+def style_hover(fig, template='%{x}', hovermode='y', textposition='outside'):
     '''
         change hover style to earlier version of hover.
         'hoverlabel': {'namelength': 0},
@@ -40,7 +40,7 @@ def style_hover(fig, template='%{x}', hovermode='y'):
         trace.name = trace.name.split('=')[-1]
         trace.hoverlabel['namelength'] = -1
         trace.hovertemplate = template # hover text
-        trace.textposition = 'outside'
+        trace.textposition = textposition
         fig.layout.hovermode = hovermode
     return fig
 
@@ -228,6 +228,7 @@ def plot_insert_size(data, tumor_list, normal_list):
                   color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                   labels={'insert_size': 'Insert size (bp)', 'All_Reads.fr_count': 'Density'}
                  )
+    fig = style_hover(fig, template='<b>%{hovertext}</b><br>Median: %{customdata[0]}', textposition='middle right',hovermode='closest')
     return(fig)
 
 def plot_quality(data, tumor_list, normal_list):
@@ -235,10 +236,12 @@ def plot_quality(data, tumor_list, normal_list):
     fig = px.line(data, x='CYCLE', y='MEAN_QUALITY',
                   template='plotly_white',
                   line_group='sample_id',
+                  hover_name='sample_id',
                   color='sample_type',
                   color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                   labels={'CYCLE': 'Cycle', 'MEAN_QUALITY': 'Quality'}
                  )
+    fig = style_hover(fig, template='<b>%{hovertext}</b>', textposition='middle right',hovermode='closest')
     return(fig)
 
 def plot_flagstat(data):
@@ -271,7 +274,7 @@ def plot_coverage(data, sample_ids):
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )
     fig.update_yaxes(title_text='', type='category')
-
+    fig = style_hover(fig)
     return(fig)
 
 def main():
