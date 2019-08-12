@@ -228,7 +228,7 @@ def plot_insert_size(data, tumor_list, normal_list):
                   color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                   labels={'insert_size': 'Insert size (bp)', 'All_Reads.fr_count': 'Density'}
                  )
-    fig = style_hover(fig, template='<b>%{hovertext}</b><br>Median: %{customdata[0]}', textposition='middle right',hovermode='closest')
+    fig = style_hover(fig, template='<b>%{hovertext}</b><br>Median: %{customdata[0]}', textposition='middle right', hovermode='closest')
     return(fig)
 
 def plot_quality(data, tumor_list, normal_list):
@@ -241,7 +241,7 @@ def plot_quality(data, tumor_list, normal_list):
                   color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                   labels={'CYCLE': 'Cycle', 'MEAN_QUALITY': 'Quality'}
                  )
-    fig = style_hover(fig, template='<b>%{hovertext}</b>', textposition='middle right',hovermode='closest')
+    fig = style_hover(fig, template='<b>%{hovertext}</b>', textposition='middle right', hovermode='closest')
     return(fig)
 
 def plot_flagstat(data):
@@ -250,17 +250,32 @@ def plot_flagstat(data):
         'yaxis': {'title': 'Percent'},
         'template': 'plotly_white'
     }
-    for value in data.index:
-        data_list.append(
-            go.Box(y=data.loc[value], 
-                   name=value, 
-                   hoverinfo = "all", 
-                   showlegend=False, 
-                   boxpoints='all',
-                   pointpos=0
-                  )
-        )
-    fig = go.Figure(data=data_list, layout=layout)
+    if len(data.columns) > 5:
+        for value in data.index:
+            data_list.append(
+                go.Box(y=data.loc[value], 
+                       name=value, 
+                       hoverinfo = "all", 
+                       showlegend=False
+                      )
+            )
+        fig = go.Figure(data=data_list, layout=layout)
+    else:
+        for value in data.index:
+            data_list.append(
+                go.Box(y=data.loc[value], 
+                       name=value, 
+                       hoverinfo = "all", 
+                       showlegend=False, 
+                       boxpoints='all',
+                       pointpos=0,
+                       line={'color': 'rgba(255, 255, 255, 0)'},
+                       fillcolor='rgba(255, 255, 255, 0)',
+                       selectedpoints=list(range(len(data.columns))),
+                       selected={'marker':{'color':'dodgerblue','opacity':1}}
+                      )
+            )
+        fig = go.Figure(data=data_list, layout=layout)
     return(fig)
 
 def plot_coverage(data, sample_ids):
@@ -274,7 +289,7 @@ def plot_coverage(data, sample_ids):
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )
     fig.update_yaxes(title_text='', type='category')
-    fig = style_hover(fig)
+    fig = style_hover(fig, hovermode='closest')
     return(fig)
 
 def main():
