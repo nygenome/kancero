@@ -71,7 +71,7 @@ if(customfasta!='' && !is.na(customfasta)){
 inputName <- basename(inputFile);
 print(inputFile)
 dir <- dirname(inputFile);
-input <- read.table(inputFile,header = TRUE)
+input <- read.table(inputFile, colClasses=c("Sample"="character", "chr"="character"),header=TRUE, sep='\t')
 
 if (bsgenome=="BSgenome.Hsapiens.UCSC.hg19"){
 	bsg <- BSgenome.Hsapiens.UCSC.hg19

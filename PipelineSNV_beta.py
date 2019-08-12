@@ -1649,7 +1649,7 @@ def optitype(info, pipeline_steps, sample):
             tool_v = tool
         else:
             tool_v = tool + '_' + optitype_version
-        tmp_out_prefix = info.sample_info[normal].sample_dir[0] + '/' + tool_v + '/tmp'
+        tmp_out_prefix = info.sample_info[normal].sample_dir[0] + '/analysis/' + tool_v + '/tmp'
         pipe.temp_dir = [tmp_out_prefix]
         pipe.normal_final_bam = info.sample_info[normal].final_bam
         bam_basename = re.sub('.bam', '', os.path.basename(pipe.normal_final_bam[0]))
@@ -1697,8 +1697,8 @@ def optitype(info, pipeline_steps, sample):
         pipe.optitype_config = ['/gpfs/commons/datasets/old-nygc-resources/RNASeqPipelineResources/optitype_config.txt']
         pipe.optitype_log = [tmp_out_prefix + '/' + normal + '_OptiType_error.log']
         pipe.optitype_prefix = normal + '_' + tool + '.v' + optitype_version
-        pipe.final_optitype_dir = [info.sample_info[normal].sample_dir[0] + '/' + tool_v ]
-        out_prefix = info.sample_info[normal].sample_dir[0] + '/' + tool_v + '/' + normal
+        pipe.final_optitype_dir = [info.sample_info[normal].sample_dir[0] + '/analysis/' + tool_v ]
+        out_prefix = info.sample_info[normal].sample_dir[0] + '/analysis/' + tool_v + '/' + normal
         pipe.optitype_final_out = [out_prefix + '_' + tool + '.v' + optitype_version + '_result.tsv']
         step_names += ['optitype']
         # =================================

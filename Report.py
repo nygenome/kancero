@@ -227,9 +227,6 @@ def make_manifest(info, pair_name):
     # ========================
     # VCF files
     # ========================
-#    original_json_templates_file = info.json_templates_file
-#    info.json_templates_file = 'config/Pipeline_plus.json'
-#    pipe.sample_dir_in = list(sample_dir_in)
     report_info['reports_out_dir'] = info.out_dir + '/compbio/Reports'
     report_info['chroms'] = info.chroms
     report_info['out_dir'] = info.out_dir + '/compbio/Reports/tmp/' + pair_name + '/'
@@ -342,12 +339,8 @@ def make_manifest(info, pair_name):
                            path_post_tool=['/' + normal + '.result'],
                            json_templates_file='config/PipelineSNV_beta.json',
                            steps=['kourami'])
-#    kourami_file = pipe.sample_dir_in[0] + '/' + tool_v + '/' + normal + '.result'
-#    kourami_file = resolve(kourami_file, info)
     report_info['kourami_file'] = [kourami_file]
     tool = 'haplotypecaller'
-#    haplotypecaller_version = info.get_software_version('haplotypecaller')
-#    haplotypecaller_dir = [normal_dir_in + '/variants/']
     if normal in ['NA12878']:
         baf_txt = 'NA' # placeholder file for tumor-only projects
     else:
@@ -355,29 +348,17 @@ def make_manifest(info, pair_name):
         version = info.get_software_version('haplotypecaller',
                                             json_templates_file='config/Pipeline_plus.json')
         baf_txt = resolve(info,
-                               older_dir=info.pair_info[pair_name].sample_dir_in[0],
-                               newer_dir=info.pair_info[pair_name].sample_dir[0],
-                               path='/baf',
-                               path_post_tool=['/' + pair_name + '.haplotypecaller.v' + version + '.baf.txt'],
-                               json_templates_file='config/Pipeline_plus.json',
-                               steps=['calc_baf'])
-
-#        baf_txt = haplotypecaller_dir[0] + '/' + normal + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt'
-#        if info.resolve_baf:
-#            baf_txt = resolve(baf_txt, info)
-#            if baf_txt == 'NA':
-#        baf_txt = pipe.sample_dir_in[0] + '/' + tool_v + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.baf.txt' # BAF file
-#        if info.resolve_baf:
-#            baf_txt = resolve(baf_txt, info, override_resolve=True) # resolve old files
+                          older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                          newer_dir=info.pair_info[pair_name].sample_dir[0],
+                          path='/baf/' + pair_name + '.haplotypecaller.v' + version + '.baf.txt',
+                          json_templates_file='config/Pipeline_plus.json',
+                          steps=['calc_baf'])
     report_info['baf_file'] = [baf_txt]
     hc_vcf = resolve(info,
                       older_dir=info.sample_info[normal].sample_dir_in[0],
                       newer_dir=info.sample_info[normal].sample_dir[0],
                       path='/variants/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf',
                       steps=['haplotypecaller'])
-#    hc_vcf = haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf'
-#    if info.resolve_hc:
-#        hc_vcf = resolve(hc_vcf, info, override_resolve=True) # resolve old files
     report_info['hc_vcf'] = [hc_vcf]
     if info.library == 'WGS':
         sv_bedpe = resolve(info,
@@ -385,41 +366,25 @@ def make_manifest(info, pair_name):
                            newer_dir=info.pair_info[pair_name].sample_dir[0],
                            path='/SVAnnotation/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.supplemental.bedpe',
                            steps=['annotate_sv_wgs', 'annotate_cnv_exome'])
-#        sv_bedpe = [pipe.sample_dir_in[0] + '/SVAnnotation/' +
-#                    pair_name + '.sv.annotated.v' + info.pipeline_version +
-#                    '.somatic.supplemental.bedpe']
-#        sv_bedpe = resolve(sv_bedpe[0], info)
         report_info['sv_bedpe'] = [sv_bedpe]
         sv_bedpe_high = resolve(info,
                            older_dir=info.pair_info[pair_name].sample_dir_in[0],
                            newer_dir=info.pair_info[pair_name].sample_dir[0],
                            path='/SVAnnotation/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.supplemental.bedpe',
                            steps=['annotate_sv_wgs', 'annotate_cnv_exome'])
-#        sv_bedpe_high = [pipe.sample_dir_in[0] + '/SVAnnotation/' +
-#                         pair_name + '.sv.annotated.v' + info.pipeline_version +
-#                         '.somatic.high_confidence.supplemental.bedpe']
-#        sv_bedpe_high = resolve(sv_bedpe_high[0], info)
         report_info['sv_bedpe_high'] = [sv_bedpe_high]
     cnv_file = resolve(info,
                        older_dir=info.pair_info[pair_name].sample_dir_in[0],
                        newer_dir=info.pair_info[pair_name].sample_dir[0],
                        path='/SVAnnotation/CNV/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.supplemental.bed',
                        steps=['annotate_sv_wgs', 'annotate_cnv_exome'])
-#    cnv_file = [pipe.sample_dir_in[0] + '/SVAnnotation/CNV/' +
-#                pair_name + '.cnv.annotated.v' + info.pipeline_version +
-#                '.supplemental.bed']
-#    cnv_file = resolve(cnv_file[0], info)
     report_info['cnv_file'] = [cnv_file]
-#    exome_cov_n = normal_dir_in + '/qc/' + normal + '.DepthOfCoverage.sample_interval_summary'
-#    exome_cov_n = resolve(exome_cov_n, info, override_resolve=True) # resolve pre-existing QC files
     exome_cov_n = resolve(info,
                        older_dir=info.sample_info[normal].sample_dir_in[0],
                        newer_dir=info.sample_info[normal].sample_dir[0],
                        path='/qc/' + normal + '.DepthOfCoverage.sample_interval_summary',
                        steps=[])
     report_info['exome_cov_n'] = [exome_cov_n]
-#    exome_cov_t = tumor_dir_in + '/qc/' + tumor + '.DepthOfCoverage.sample_interval_summary'
-#    exome_cov_t = resolve(exome_cov_t, info, override_resolve=True) # resolve pre-existing QC files
     exome_cov_t = resolve(info,
                           older_dir=info.sample_info[tumor].sample_dir_in[0],
                           newer_dir=info.sample_info[tumor].sample_dir[0],
@@ -427,7 +392,6 @@ def make_manifest(info, pair_name):
                           steps=[])
     report_info['exome_cov_t'] = [exome_cov_t]
     report_info['karyotype'] = [info.genome_templates[info.reference]['karyotype']]
-#    info.json_templates_file = original_json_templates_file
     #files for QC figures
     if info.library == 'WGS':
         coverage_file = resolve(info,

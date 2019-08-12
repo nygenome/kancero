@@ -289,8 +289,8 @@ class Prep(object):
             mod_cgc_baf_data = plot.round_table(self.mod_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
             self.p_mod_cgc_baf_table = plot.make_html_table(mod_cgc_baf_data,
                                                             name='mod_cgc_baf_table',
-                                                            col_widths=['10%','10%','10%','10%',
-                                                                        '20%','10%','10%','10%','10%'],
+                                                            col_widths=['10%','10%','10%','10%','5%',
+                                                                        '20%','5%','10%','10%','10%'],
                                                             links=True,
                                                             searching=True,
                                                             scroll=True)

@@ -389,6 +389,7 @@ def prep_sig(tri_nuc_file, reconstructed, diff_txt):
         Pre tables for mutSig plot
     '''
     tri_nuc = pd.read_csv(tri_nuc_file, sep='\t')
+    tri_nuc.index = [str(x) for x in tri_nuc.index]
     reconstructed_data = pd.read_csv(reconstructed, sep='\t')
     mp_v_reconstructed_mp = pd.read_csv(diff_txt, sep='\t')
     return tri_nuc, reconstructed_data, mp_v_reconstructed_mp
