@@ -474,13 +474,14 @@ class Onco():
 
     def prep_onco(self, heat_map):
         '''
-            Select and order data for oncoplot.
+            Select and order and filter data for oncoplot.
         '''
         self.sample_groups = prep_sample_group(self.meta,
                                                self.main_class,
                                                self.sample_ids)
         group_uniq = list(set(self.sample_groups.keys()))
         complex_heatmaps = []
+        heat_map = heat_map[heat_map.apply(lambda x: x.str.contains('MODERATE|HIGH')).any(axis=1)]
         # no group sort yet
         for complex_heatmap, group in oncoprep_order.order_data(heat_map,
                                                                 self.sample_groups,
