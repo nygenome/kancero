@@ -349,7 +349,7 @@ class Onco():
         data['heat_map'] = data.apply(lambda row: self.join_row(row), axis=1)
         data['sample_id'] = sample_id
         if cgc:
-            data_cgc = data[data.tier.isin(['1','2'])].copy()
+            data_cgc = data[data.tier.isin(['1'])].copy()
             self.heat_maps_cgc.append(pd.DataFrame({sample_id : data_cgc.heat_map.to_list()},
                                                    index=data_cgc.gene))
             self.full_list_cgc.append(data_cgc)
@@ -554,7 +554,7 @@ class Onco_plot_components():
                             'DEL' : '#3373FF', #light blue
                             'DEEP DEL' : '#133786', #dark blue
                             'MODERATE' : '#A2ED1B', #light green
-                            'HIGH' : '#05E52D', #dark green
+                            'HIGH' : 'black', #black
                             'MODIFIER' : '#05E5D1', #aqua
                             'non-coding' : '#707B7C', # grey
                             'germ line' : '#DAF7A6', # pale yellow-green
@@ -562,8 +562,8 @@ class Onco_plot_components():
                             }
         self.onco_types = collections.OrderedDict([('MODERATE', {'color' : '#A2ED1B',
                                                     'start' : 0.00, 'end' : 0.10}),#light green
-                                                   ('HIGH', {'color' : '#05E52D',
-                                                    'start' : 0.10, 'end' : 0.20}),#dark green
+                                                   ('HIGH', {'color' : 'black',
+                                                    'start' : 0.10, 'end' : 0.20}),#black
                                                    ('MODIFIER', {'color' : '#05E5D1',
                                                     'start' : 0.20, 'end' : 0.30}),#aqua
                                                    ('AMP' , {'color' : '#FF5733',
@@ -663,16 +663,23 @@ class Onco_plot_components():
         return meta_values_dict
 
                                                              
-    def make_color_range(self):
+    def make_color_range(self, max_val):
         '''
         Generate a color scheme for the heatmap.
         MUST: be cropped to last color used or the heat
         plot will stretch colors to match ranges.
         '''
         variants = []
+        startends = []
+        colors = []
         for var in self.onco_types:
-            variants.append([self.onco_types[var]['start'], self.onco_types[var]['color']])
-            variants.append([self.onco_types[var]['end'], self.onco_types[var]['color']])
+            if self.onco_types[var]['start'] <= max_val:
+                startends.append(self.onco_types[var]['start'])
+                startends.append(self.onco_types[var]['end'])
+                colors.append(self.onco_types[var]['color'])
+                colors.append(self.onco_types[var]['color'])
+        for i in range(len(startends)):
+            variants.append([startends[i] * len(self.onco_types)/(len(startends)/2), colors[i]])
         return variants
 
 

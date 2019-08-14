@@ -457,7 +457,7 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
     #  ===============================
     #  Central plots
     #  ===============================
-    heat_map = make_heat_map(data, meta_data, onco.make_color_range(), ys)
+    heat_map = make_heat_map(data, meta_data, onco.make_color_range(data.max().max()), ys)
     over_lay_amp = make_overlay_amp(onco.amp_coodinates.sample_id,
                                     onco.amp_coodinates.gene, ys,
                                     onco.onco_colors['AMP'], meta_data)
@@ -472,7 +472,7 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
             if not len(var.split(';')[1:]) == 0:
                 vars += var.split(';')[1:]
     for var in set(vars):
-       mutation_burdens.append(make_mutation_burden(data, sorted_complex_heatmap, var, onco.onco_types, ys))
+        mutation_burdens.append(make_mutation_burden(data, sorted_complex_heatmap, var, onco.onco_types, ys))
     gene_prevalences = []
     for var in set(vars):
         gene_prevalences.append(make_gene_prevalences(data, sorted_complex_heatmap, var, onco.onco_types, ys))
