@@ -104,37 +104,7 @@ def get_custom(patient_meta_data, kind, category):
 #  ===============================
 
 
-def make_hover_cnv(xs, ys, meta_data, kind='AMP'):
-    '''
-        Add custom caption to heatplot
-        self.impact = impact
-        self.tier = tier
-        self.consequence = consequence
-        self.HGVSp = HGVSp
-        self.log2 = log2
-        self.custom = {}
-    '''
-#    x = meta_data.columns # patients
-#    y = meta_data.index # genes
-    hovertext = []
-    for sample_id in xs:
-        for gene in ys:
-            cell = meta_data.loc[gene][sample_id]
-            text = []
-            if cell.tier != '':
-                text.append('Tier: {}'.format(cell.tier))
-            if kind == 'AMP':
-                if cell.log2_amp != '':
-                    text.append('log2: {}'.format(cell.log2_amp))
-            if kind == 'DEL':
-                if cell.log2_del != '':
-                    text.append('log2: {}'.format(cell.log2_del))
-            text = '<br />'.join(text)
-            hovertext.append(text)
-    return hovertext
-
-
-def make_hover(meta_data):
+def make_hover_cnv(meta_data):
     '''
         Add custom caption to heatplot
         self.impact = impact
@@ -152,6 +122,35 @@ def make_hover(meta_data):
         for patient in x:
             cell = meta_data.loc[gene][patient]
             text = []
+            if cell.tier != '':
+                text.append('Tier: {}'.format(cell.tier))
+            if cell.log2_amp != '':
+                text.append('log2: {}'.format(cell.log2_amp))
+            if cell.log2_del != '':
+                text.append('log2: {}'.format(cell.log2_del))
+            text = '<br />'.join(text)
+            #hovertext.append(text)
+            hovertext[-1].append(text)
+    return hovertext
+
+
+def make_hover(xs, ys, meta_data):
+    '''
+        Add custom caption to heatplot
+        self.impact = impact
+        self.tier = tier
+        self.consequence = consequence
+        self.HGVSp = HGVSp
+        self.log2 = log2
+        self.custom = {}
+    '''
+#    x = meta_data.columns # patients
+#    y = meta_data.index # genes
+    hovertext = []
+    for patient in xs:
+        for gene in ys:
+            cell = meta_data.loc[gene][patient]
+            text = []
             if cell.consequence != '':
                 text.append('Consequence: {}'.format(cell.consequence))
             if cell.tier != '':
@@ -159,7 +158,7 @@ def make_hover(meta_data):
             if cell.HGVSp != '':
                 text.append('HGVSp: {}'.format(cell.HGVSp))
             text = '<br />'.join(text)
-            hovertext[-1].append(text)
+            hovertext.append(text)
     return hovertext
 
 
@@ -186,8 +185,8 @@ def make_heat_map(data, meta_data, colorscale, ys):
         'y': data.index,
         'z': data.values,
         'hoverinfo' : 'text',
-        'name' : 'SNV/INDEL',
-        'text' : make_hover(meta_data),
+        'name' : 'CNV',
+        'text' : make_hover_cnv(meta_data),
         'xaxis': 'x1',
         'yaxis': 'y' + str(ys[-2]),
         'hoverlabel' : {'namelength' : -1},
@@ -199,27 +198,29 @@ def make_heat_map(data, meta_data, colorscale, ys):
         },
         'colorscale': colorscale,
         'showscale' : False,
-        'type': 'heatmap'
+        'type': 'heatmap',
+        'xgap': 2,
+        'ygap': 2
         }
     return trace1
 
 
-def make_overlay_del(del_xs, del_ys, ys, color, meta_data):
+def make_overlay_moderate(mod_xs, mod_ys, ys, color, meta_data):
     '''
-        Make heatmap for center of plot
+        Make overlay for moderate impact snv/indel
     '''
     traceZ = {
-        'x': del_xs,
-        'y': del_ys,
+        'x': mod_xs,
+        'y': mod_ys,
         'mode' : 'markers',
-        'marker' : {"size": 20,
+        'marker' : {"size": 14,
                     'color' : color,
                     'symbol' : 'square-cross'},
         'fillcolor' : color,
         'hoverlabel' : {'namelength' : -1},
         'hoverinfo' : 'text',
-        'text' : make_hover_cnv(del_xs, del_ys, meta_data, kind='DEL'),
-        'name' : 'DEL',
+        'text' : make_hover(mod_xs, mod_ys, meta_data),
+        'name' : 'MODERATE',
         'xaxis': 'x1',
         'showlegend' : False,
         'yaxis': 'y' + str(ys[-2]),
@@ -228,23 +229,23 @@ def make_overlay_del(del_xs, del_ys, ys, color, meta_data):
     return traceZ
 
 
-def make_overlay_amp(amp_xs, amp_ys, ys, color, meta_data):
+def make_overlay_high(high_xs, high_ys, ys, color, meta_data):
     '''
-        Make heatmap for center of plot
+        Make overlay for high impact snv/indel
     '''
     traceZ = {
-        'x': amp_xs,
-        'y': amp_ys,
+        'x': high_xs,
+        'y': high_ys,
         'mode' : 'markers',
-        'marker' : {'size': 10,
+        'marker' : {'size': 14,
                     'color' : color,
                     'symbol' : 'square-cross'
         },
         'hoverlabel' : {'namelength' : -1},
         'fillcolor' : color,
-        'name' : 'AMP',
+        'name' : 'HIGH',
         'hoverinfo' : 'text',
-        'text' : make_hover_cnv(amp_xs, amp_ys, meta_data, kind='AMP'),
+        'text' : make_hover(high_xs, high_ys, meta_data),
         'xaxis': 'x1',
         'showlegend' : False,
         'yaxis': 'y' + str(ys[-2]),
@@ -378,16 +379,17 @@ def draft_layout(patient_meta_data, onco):
     #  Layout X-axis for Central plots and Cancer gene census
     #  ===============================
     heatmap_len = 0.75
-    if len(onco.patients) < 10:
-        heatmap_len = heatmap_len * (1/ (10 - len(onco.patients)))
-    heatmap_gap_len = 0.05
-    gene_count_len = 0.05
-    gene_count_gap_len = 0.02
+    #if len(onco.patients) < 10:
+    #    heatmap_len = heatmap_len * len(onco.patients)
+    heatmap_gap_len = 0.01
+    gene_count_len = 0.1
+    gene_count_gap_len = 0.01
     tier_bar_len = 0.03
     height = onco.set_height(len(onco.genes))
     layout = {
         'bargap' : 0.0,
         'height' : height,
+        'width': (28 * len(onco.patients)) / heatmap_len ,
         'paper_bgcolor' : 'rgba(255,255,255,1)',
         'plot_bgcolor' : 'rgba(255,255,255,1)',
         'legend' : {'traceorder' : 'grouped'},
@@ -457,13 +459,13 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
     #  ===============================
     #  Central plots
     #  ===============================
-    heat_map = make_heat_map(data, meta_data, onco.make_color_range(data.max().max()), ys)
-    over_lay_amp = make_overlay_amp(onco.amp_coodinates.sample_id,
-                                    onco.amp_coodinates.gene, ys,
-                                    onco.onco_colors['AMP'], meta_data)
-    over_lay_del = make_overlay_del(onco.del_coodinates.sample_id,
-                                    onco.del_coodinates.gene, ys,
-                                    onco.onco_colors['DEL'], meta_data)
+    heat_map = make_heat_map(data, meta_data, onco.make_color_range(data), ys)
+    over_lay_moderate = make_overlay_moderate(onco.moderate_coordinates.sample_id,
+                                    onco.moderate_coordinates.gene, ys,
+                                    onco.onco_colors['MODERATE'], meta_data)
+    over_lay_high = make_overlay_high(onco.high_coordinates.sample_id,
+                                    onco.high_coordinates.gene, ys,
+                                    onco.onco_colors['HIGH'], meta_data)
     mutation_burdens = []
     vars = []
     for sample_id in sorted_complex_heatmap.columns:
@@ -476,7 +478,7 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
     gene_prevalences = []
     for var in set(vars):
         gene_prevalences.append(make_gene_prevalences(data, sorted_complex_heatmap, var, onco.onco_types, ys))
-    fig_data = [heat_map, over_lay_del, over_lay_amp] + mutation_burdens + gene_prevalences
+    fig_data = [heat_map, over_lay_moderate, over_lay_high] + mutation_burdens + gene_prevalences
     #  ===============================
     #  Draw Cancer gene census Tier and Custom tracks
     #  ===============================
