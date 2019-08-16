@@ -387,7 +387,7 @@ def draft_layout(patient_meta_data, onco):
     tier_bar_len = 0.03
     height = onco.set_height(len(onco.genes))
     layout = {
-        'bargap' : 0.0,
+        'bargap' : 0.05,
         'height' : height,
         'width': (28 * len(onco.patients)) / heatmap_len ,
         'paper_bgcolor' : 'rgba(255,255,255,1)',
