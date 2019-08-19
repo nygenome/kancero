@@ -27,13 +27,13 @@ def order_by_common_genes(complex_heatmap, group=False):
                     if 'HIGH' in alt_list:
                         tmp_heatmap.loc[gene, 'gene_count'] += 8
                         common_genes[gene] += 8
-                    if 'DEL' in alt_list:
+                    if 'MODERATE' in alt_list:
                         tmp_heatmap.loc[gene, 'gene_count'] += 4
                         common_genes[gene] += 4
-                    if 'AMP' in alt_list:
+                    if 'DEL' in alt_list:
                         tmp_heatmap.loc[gene, 'gene_count'] += 2
                         common_genes[gene] += 2
-                    if 'MODERATE' in alt_list:
+                    if 'AMP' in alt_list:
                         tmp_heatmap.loc[gene, 'gene_count'] += 1
                         common_genes[gene] += 1
     # order by most occurances in patients
@@ -55,11 +55,20 @@ def binary_sort_patients(complex_heatmap, sample_groups, gene_order, group_uniq=
         binary_prep = ''
         for gene in gene_order:
             tumor_mutated = 0
-            current_group = complex_heatmap.loc[gene, sample_id].split(';')[0]
+            alt_list = complex_heatmap.loc[gene, sample_id].split(';')
+            current_group = alt_list[0]
             variant_counts = len(complex_heatmap.loc[gene, sample_id].split(';')) - 1
             if variant_counts > 0:
-                tumor_mutated = 1
-            binary_prep += str(tumor_mutated)
+                #tumor_mutated = 1
+                if 'HIGH' in alt_list:
+                    tumor_mutated += 1000
+                if 'MODERATE' in alt_list:
+                    tumor_mutated += 100
+                if 'DEL' in alt_list:
+                    tumor_mutated += 10
+                if 'AMP' in alt_list:
+                    tumor_mutated += 1
+            binary_prep += str(tumor_mutated).zfill(4)
         binary_preps[sample_id] = int(binary_prep, 2)
     sorted_sample_ids = []
     for group in group_uniq:
