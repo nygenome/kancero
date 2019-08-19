@@ -177,7 +177,7 @@ class Data():
         # Small onco plot of all variants
         self.onco_plot_components = prep_reports.Onco_plot_components(self.meta,
                                                                       self.main_class,
-                                                                      self.onco.sorted_complex_heatmap.head(20),
+                                                                      self.onco.sorted_complex_heatmap.head(15),
                                                                       self.onco.full_data)
         # plot oncoplot
         data = self.onco_plot_components.cnv_heatmap
@@ -195,7 +195,7 @@ class Data():
         # Small onco plot of all variants
         self.onco_plot_components_cgc = prep_reports.Onco_plot_components(self.meta,
                                                                           self.main_class,
-                                                                          self.onco.sorted_complex_heatmap_cgc.head(20),
+                                                                          self.onco.sorted_complex_heatmap_cgc.head(15),
                                                                           self.onco.full_data_cgc,
                                                                           cgc=True)
         # plot oncoplot
@@ -219,7 +219,7 @@ class Data():
         self.signatures_data = self.concat_samples(self.signatures_cols, axis=0)
         self.insert_size_data = self.concat_samples(self.insert_size_cols, paired=False, axis=0)
         self.quality_data = self.concat_samples(self.quality_cols, paired=False, axis=0)
-        self.flagstat_data = self.concat_samples(self.flagstat_cols, paired=False, removeDupes=True)
+        self.flagstat_data = self.concat_samples(self.flagstat_cols, paired=False, axis=0)
         self.coverage_data = self.concat_samples(self.coverage_cols, paired=False, axis=0)
 
     def general_prep(self, sample_id):

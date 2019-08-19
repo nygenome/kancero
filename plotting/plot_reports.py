@@ -245,36 +245,17 @@ def plot_quality(data, tumor_list, normal_list):
     return(fig)
 
 def plot_flagstat(data):
-    data_list = []
-    layout = {
-        'yaxis': {'title': 'Percent'},
-        'template': 'plotly_white'
-    }
-    if len(data.columns) > 5:
-        for value in data.index:
-            data_list.append(
-                go.Box(y=data.loc[value], 
-                       name=value, 
-                       hoverinfo = "all", 
-                       showlegend=False
-                      )
-            )
-    else:
-        for value in data.index:
-            data_list.append(
-                go.Box(y=data.loc[value], 
-                       name=value, 
-                       hoverinfo = "all", 
-                       showlegend=False, 
-                       boxpoints='all',
-                       pointpos=0,
-                       line={'color': 'rgba(255, 255, 255, 0)'},
-                       fillcolor='rgba(255, 255, 255, 0)',
-                       selectedpoints=list(range(len(data.columns))),
-                       selected={'marker':{'color':'dodgerblue','opacity':1}}
-                      )
-            )
-    fig = go.Figure(data=data_list, layout=layout)
+    fig = px.box(data, x='flagstat',y='value',
+                 points='all',
+                 template='plotly_white',
+                 hover_name='sample_ids'
+                )
+    for trace in fig.data:
+        trace.hovertemplate = '<b>%{hovertext}</b><br>Value: %{y}' # hover text  
+        fig.layout.hovermode = 'closest'
+        trace.hoveron = 'points'
+        trace.pointpos = 0
+        trace.jitter = 0.8
     return(fig)
 
 def plot_coverage(data, sample_ids):

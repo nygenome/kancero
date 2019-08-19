@@ -842,15 +842,16 @@ def prep_flagstat(flagstat, sample_id):
             mod = 1
         else:
             mod = 0
+     
         output = pd.DataFrame([
-            int(flagstat_data[2+mod])/int(flagstat_data[0+mod]),
-            (int(flagstat_data[10+mod]) + int(flagstat_data[11+mod])) / int(flagstat_data[0+mod]),
-            (int(flagstat_data[0+mod]) - int(flagstat_data[7+mod])) / int(flagstat_data[0+mod]),
-            int(flagstat_data[9+mod]) / int(flagstat_data[0+mod]),
-            (int(flagstat_data[0+mod]) - int(flagstat_data[3+mod])) / int(flagstat_data[0+mod])
+            ['duplicates',int(flagstat_data[2+mod])/int(flagstat_data[0+mod])],
+            ['mate_diff_chr', (int(flagstat_data[10+mod]) + int(flagstat_data[11+mod])) / int(flagstat_data[0+mod])],
+            ['not_paired', (int(flagstat_data[0+mod]) - int(flagstat_data[7+mod])) / int(flagstat_data[0+mod])],
+            ['singletons', int(flagstat_data[9+mod]) / int(flagstat_data[0+mod])],
+            ['unmapped', (int(flagstat_data[0+mod]) - int(flagstat_data[3+mod])) / int(flagstat_data[0+mod])]
         ])
-        output.columns = [sample_id]
-        output.index = ['duplicates','mate_diff_chr','not_paired','singletons','unmapped']
+        output.columns = ['flagstat','value']
+        output['sample_ids'] = sample_id
         return output
     
 
