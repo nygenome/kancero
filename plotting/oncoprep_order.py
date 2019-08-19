@@ -54,21 +54,13 @@ def binary_sort_patients(complex_heatmap, sample_groups, gene_order, group_uniq=
     for sample_id in sample_ids:
         binary_prep = ''
         for gene in gene_order:
-            tumor_mutated = 0
-            alt_list = complex_heatmap.loc[gene, sample_id].split(';')
-            current_group = alt_list[0]
-            variant_counts = len(complex_heatmap.loc[gene, sample_id].split(';')) - 1
-            if variant_counts > 0:
-                #tumor_mutated = 1
-                if 'HIGH' in alt_list:
-                    tumor_mutated += 1000
-                if 'MODERATE' in alt_list:
-                    tumor_mutated += 100
-                if 'DEL' in alt_list:
-                    tumor_mutated += 10
-                if 'AMP' in alt_list:
-                    tumor_mutated += 1
-            binary_prep += str(tumor_mutated).zfill(4)
+            current_group = complex_heatmap.loc[gene, sample_id].split(';')[0]
+            vars = complex_heatmap.loc[gene, sample_id].split(';')[1:]
+            for var in ['HIGH', 'MODERATE', 'DEL', 'AMP']:
+                tumor_mutated = 0
+                if var in vars:
+                    tumor_mutated = 1
+                binary_prep += str(tumor_mutated)
         binary_preps[sample_id] = int(binary_prep, 2)
     sorted_sample_ids = []
     for group in group_uniq:
@@ -77,6 +69,41 @@ def binary_sort_patients(complex_heatmap, sample_groups, gene_order, group_uniq=
                                                                    key=operator.itemgetter(1),
                                                                    reverse=True) if sample_id[0] in current_sample_ids]
     return sorted_sample_ids
+
+#def binary_sort_patients(complex_heatmap, sample_groups, gene_order, group_uniq=False):
+#    '''
+#        Sort by patients by number of genes varied in greatest number of patients.
+#    '''
+#    sample_ids = list(complex_heatmap.columns)
+#    if not group_uniq:
+#        group_uniq = sample_groups.keys()
+#    binary_preps = {}
+#    for sample_id in sample_ids:
+#        binary_prep = ''
+#        for gene in gene_order:
+#            tumor_mutated = 0
+#            alt_list = complex_heatmap.loc[gene, sample_id].split(';')
+#            current_group = alt_list[0]
+#            variant_counts = len(complex_heatmap.loc[gene, sample_id].split(';')) - 1
+#            if variant_counts > 0:
+#                #tumor_mutated = 1
+#                if 'HIGH' in alt_list:
+#                    tumor_mutated += 1000
+#                if 'MODERATE' in alt_list:
+#                    tumor_mutated += 100
+#                if 'DEL' in alt_list:
+#                    tumor_mutated += 10
+#                if 'AMP' in alt_list:
+#                    tumor_mutated += 1
+#            binary_prep += str(tumor_mutated).zfill(4)
+#        binary_preps[sample_id] = int(binary_prep, 2)
+#    sorted_sample_ids = []
+#    for group in group_uniq:
+#        current_sample_ids = sample_groups[group]
+#        sorted_sample_ids += [sample_id[0] for sample_id in sorted(binary_preps.items(),
+#                                                                   key=operator.itemgetter(1),
+#                                                                   reverse=True) if sample_id[0] in current_sample_ids]
+#    return sorted_sample_ids
 
 
 def order_data(complex_heatmap, sample_groups, group_uniq, group=False):
