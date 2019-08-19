@@ -283,13 +283,16 @@ def get_wait_for(pipeline_steps, id=False, info=False, prior_segments=False, sam
         normal = info.pair_info[sample].normal
         tumor = info.pair_info[sample].tumor
         pipeline_steps_sample = list(set([pipeline_step for pipeline_step in
-                                                   pipeline_steps
-                                                   if pipeline_step.sample in [tumor, normal, sample] or
-                                                   sample == False]))
+                                           pipeline_steps
+                                           if pipeline_step.sample in [tumor, normal, sample] or
+                                           sample == False]))
+    elif sample:
+        pipeline_steps_sample = list(set([pipeline_step for pipeline_step in
+                                           pipeline_steps if pipeline_step.sample == sample or
+                                           sample == False]))
     else:
         pipeline_steps_sample = list(set([pipeline_step for pipeline_step in
-                                                   pipeline_steps if pipeline_step.sample == sample or
-                                                   sample == False]))
+                                          pipeline_steps]))
     # filter non-job_id steps and match job to prior segments for this step
     old_pipeline_steps = list(set([pipeline_step for pipeline_step in
                                    pipeline_steps_sample if pipeline_step.job_id != '' and

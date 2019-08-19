@@ -2077,6 +2077,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                     getpass.getuser()[2:]])
         default_name = {'name': default_name}
         info.analyst = analysts.get(getpass.getuser(), default_name)['name']
+        info.run_steps = ['dna_qc','calculate_contamination', 'reformat_qc', 'create_reports']
         info = QC_report.run_reports(info)
         # ========================
         # Arange porting requirments doc

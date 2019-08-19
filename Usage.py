@@ -70,8 +70,10 @@ def run_usage(info):
     info.pipe_name = 'usage'
     info.cores = 1
     info.h_vmem = '1G'
-    prior_segments = [pipeline_step.step_name for pipeline_step in
+    prior_segments = [pipeline_step.chain_name for pipeline_step in
                        info.pipeline_steps if pipeline_step.job_id != '']
+#    prior_segments = [pipeline_step.chain_name for pipeline_step in
+#                     info.pipeline_steps]
     pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                          filenamer=usage,
                                          prior_segments=prior_segments,
