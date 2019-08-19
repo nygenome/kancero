@@ -177,10 +177,10 @@ class Data():
         # Small onco plot of all variants
         self.onco_plot_components = prep_reports.Onco_plot_components(self.meta,
                                                                       self.main_class,
-                                                                      self.onco.sorted_complex_heatmap.head(50),
+                                                                      self.onco.sorted_complex_heatmap.head(20),
                                                                       self.onco.full_data)
         # plot oncoplot
-        data = self.onco_plot_components.snv_indel_types
+        data = self.onco_plot_components.cnv_heatmap
 #        filename = self.onco_plot_components.filename
         meta_data = self.onco_plot_components.meta_data
         patient_meta_data = self.onco_plot_components.patient_meta_data
@@ -195,11 +195,11 @@ class Data():
         # Small onco plot of all variants
         self.onco_plot_components_cgc = prep_reports.Onco_plot_components(self.meta,
                                                                           self.main_class,
-                                                                          self.onco.sorted_complex_heatmap_cgc.head(50),
+                                                                          self.onco.sorted_complex_heatmap_cgc.head(20),
                                                                           self.onco.full_data_cgc,
                                                                           cgc=True)
         # plot oncoplot
-        data = self.onco_plot_components_cgc.snv_indel_types
+        data = self.onco_plot_components_cgc.cnv_heatmap
 #        filename = self.onco_plot_components_cgc.filename
         meta_data = self.onco_plot_components_cgc.meta_data
         patient_meta_data = self.onco_plot_components_cgc.patient_meta_data

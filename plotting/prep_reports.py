@@ -349,7 +349,7 @@ class Onco():
         data['heat_map'] = data.apply(lambda row: self.join_row(row), axis=1)
         data['sample_id'] = sample_id
         if cgc:
-            data_cgc = data[data.tier.isin(['1','2'])].copy()
+            data_cgc = data[data.tier.isin(['1'])].copy()
             self.heat_maps_cgc.append(pd.DataFrame({sample_id : data_cgc.heat_map.to_list()},
                                                    index=data_cgc.gene))
             self.full_list_cgc.append(data_cgc)
@@ -474,13 +474,14 @@ class Onco():
 
     def prep_onco(self, heat_map):
         '''
-            Select and order data for oncoplot.
+            Select and order and filter data for oncoplot.
         '''
         self.sample_groups = prep_sample_group(self.meta,
                                                self.main_class,
                                                self.sample_ids)
         group_uniq = list(set(self.sample_groups.keys()))
         complex_heatmaps = []
+        heat_map = heat_map[heat_map.apply(lambda x: x.str.contains('MODERATE|HIGH')).any(axis=1)]
         # no group sort yet
         for complex_heatmap, group in oncoprep_order.order_data(heat_map,
                                                                 self.sample_groups,
@@ -548,36 +549,36 @@ class Onco_plot_components():
         self.meta = meta.drop(['maf'], axis=1)
         self.full_data = full_data
         self.sorted_complex_heatmap = sorted_complex_heatmap
-        self.onco_colors = {'AMP' : '#FF5733', #light red
+        self.onco_colors = {'AMP' : '#ef2c2c', #light red
                             'HIGH AMP' : '#900C3F', #dark red
-                            'DEL' : '#3373FF', #light blue
+                            'DEL' : '#346be5', #light blue
                             'DEEP DEL' : '#133786', #dark blue
-                            'MODERATE' : '#A2ED1B', #light green
-                            'HIGH' : '#05E52D', #dark green
+                            'MODERATE' : '#006400', #dark green
+                            'HIGH' : 'black', #black
                             'MODIFIER' : '#05E5D1', #aqua
                             'non-coding' : '#707B7C', # grey
                             'germ line' : '#DAF7A6', # pale yellow-green
-                            'wild type' : 'white'
+                            'wild type' : '#D3D3D3' #light gray
                             }
-        self.onco_types = collections.OrderedDict([('MODERATE', {'color' : '#A2ED1B',
-                                                    'start' : 0.00, 'end' : 0.10}),#light green
-                                                   ('HIGH', {'color' : '#05E52D',
-                                                    'start' : 0.10, 'end' : 0.20}),#dark green
+        self.onco_types = collections.OrderedDict([('AMP', {'color' : '#ef2c2c',
+                                                    'start' : 0.00, 'end' : 0.10}),#light red
+                                                   ('DEL', {'color' : '#346be5',
+                                                    'start' : 0.10, 'end' : 0.20}),#light blue
                                                    ('MODIFIER', {'color' : '#05E5D1',
                                                     'start' : 0.20, 'end' : 0.30}),#aqua
-                                                   ('AMP' , {'color' : '#FF5733',
-                                                    'start' : 0.3, 'end' : 0.40}),#light red
+                                                   ('MODERATE' , {'color' : '#006400',
+                                                    'start' : 0.3, 'end' : 0.40}),#dark green
                                                    ('HIGH AMP', {'color' : '#900C3F',
                                                     'start' : 0.40, 'end' : 0.50}),#dark red
-                                                   ('DEL', {'color' : '#3373FF',
-                                                    'start' : 0.50, 'end' : 0.60}),#light blue
+                                                   ('HIGH', {'color' : 'black',
+                                                    'start' : 0.50, 'end' : 0.60}),#black
                                                     ('DEEP DEL', {'color' : '#133786',
                                                     'start' : 0.60, 'end' : 0.70}),#dark blue
                                                     ('non-coding', {'color' : '#707B7C',
                                                     'start' : 0.70, 'end' : 0.80}),# grey
                                                     ('germ line', {'color' : '#DAF7A6',
                                                     'start' : 0.80, 'end' : 0.90}), # pale yellow-green
-                                                    ('wild type', {'color' : 'white',
+                                                    ('wild type', {'color' : '#D3D3D3',
                                                     'start' : 0.90, 'end' : 1.00})])
         self.tier_colors = {'1' : {'color' : '#FF00FF', 'name' : 'Tier 1'},
                             '2': {'color' : '#ccff00', 'name' : 'Tier 2'},
@@ -587,9 +588,9 @@ class Onco_plot_components():
         # data
         self.genes = self.sorted_complex_heatmap.index
         self.patients = list(self.sorted_complex_heatmap.columns)
-        self.snv_indel_types = self.prep_snv_indel_types()
-        self.amp_coodinates = self.prep_cnvs(kind='AMP')
-        self.del_coodinates = self.prep_cnvs(kind='DEL')
+        self.moderate_coordinates = self.prep_snv_indel_coordinates('MODERATE')
+        self.high_coordinates = self.prep_snv_indel_coordinates('HIGH')
+        self.cnv_heatmap = self.prep_cnvs()
         self.meta_values = self.prep_meta_values()
         self.meta_data = pd.DataFrame(self.meta_values, index=self.genes)
         self.patient_meta_data = self.meta.drop(['pair_name'], axis=1)
@@ -609,35 +610,37 @@ class Onco_plot_components():
         if height < 500:
             return 500
         return height
-
-    def prep_snv_indel_types(self):
-        '''
-        convert to numeric value for central heatmap
-        '''
-        snv_indel_types_dict = {}
-        for sample_id in self.patients:
-            snv_indel_types_dict[sample_id] = [1.0] * len(self.genes)
-            for i, gene in enumerate(self.genes):
-                for attribute in self.sorted_complex_heatmap.loc[gene, sample_id].split(';'):
-                    if attribute in ['HIGH', 'MODERATE']:
-                        snv_indel_types_dict[sample_id][i] = self.onco_types[attribute]['start']
-        snv_indel_types = pd.DataFrame(snv_indel_types_dict, index=self.genes)
-        return snv_indel_types
-
-    def prep_cnvs(self, kind='AMP'):
+    
+    def prep_snv_indel_coordinates(self, kind):
+            '''
+                Prep coordinates for INDELs
+            '''
+            indels = {'gene' : [],
+                      'sample_id' : []}
+            for sample_id in self.patients:
+                for gene in self.genes:
+                    for attribute in self.sorted_complex_heatmap.loc[gene, sample_id].split(';'):
+                        if attribute in [kind]:
+                            indels['gene'].append(gene)
+                            indels['sample_id'].append(sample_id)
+            indel_coodinates = pd.DataFrame(indels)
+            return indel_coodinates
+        
+    def prep_cnvs(self):
         '''
             Prep coordinates for Amplifications or Deletions
         '''
-        cnvs = {'gene' : [],
-                'sample_id' : []}
+        cnvs = {}
         for sample_id in self.patients:
-            for gene in self.genes:
+            cnvs[sample_id] = [1.0] * len(self.genes)
+            for i,gene in enumerate(self.genes):
                 for attribute in self.sorted_complex_heatmap.loc[gene, sample_id].split(';'):
-                    if attribute in [kind]:
-                        cnvs['gene'].append(gene)
-                        cnvs['sample_id'].append(sample_id)
-        cnv_coodinates = pd.DataFrame(cnvs)
-        return cnv_coodinates
+                    if attribute in ['DEL']:
+                        cnvs[sample_id][i] = self.onco_types[attribute]['start']
+                    elif attribute in ['AMP']:
+                        cnvs[sample_id][i] = self.onco_types[attribute]['start']
+        cnv_heatmap = pd.DataFrame(cnvs, index=self.genes)
+        return cnv_heatmap
 
     def prep_meta_values(self):
         '''
@@ -662,16 +665,25 @@ class Onco_plot_components():
         return meta_values_dict
 
                                                              
-    def make_color_range(self):
+    def make_color_range(self, data):
         '''
         Generate a color scheme for the heatmap.
         MUST: be cropped to last color used or the heat
         plot will stretch colors to match ranges.
         '''
+        max_val = data.max().max()
+        min_val = data.min().min()
         variants = []
+        startends = []
+        colors = []
         for var in self.onco_types:
-            variants.append([self.onco_types[var]['start'], self.onco_types[var]['color']])
-            variants.append([self.onco_types[var]['end'], self.onco_types[var]['color']])
+            if self.onco_types[var]['start'] <= max_val:
+                startends.append(self.onco_types[var]['start'])
+                startends.append(self.onco_types[var]['end'])
+                colors.append(self.onco_types[var]['color'])
+                colors.append(self.onco_types[var]['color'])
+        for i in range(len(startends)):
+            variants.append([startends[i] * len(self.onco_types)/(len(startends)/2), colors[i]])
         return variants
 
 

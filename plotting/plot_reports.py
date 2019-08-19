@@ -259,7 +259,6 @@ def plot_flagstat(data):
                        showlegend=False
                       )
             )
-        fig = go.Figure(data=data_list, layout=layout)
     else:
         for value in data.index:
             data_list.append(
@@ -275,20 +274,20 @@ def plot_flagstat(data):
                        selected={'marker':{'color':'dodgerblue','opacity':1}}
                       )
             )
-        fig = go.Figure(data=data_list, layout=layout)
+    fig = go.Figure(data=data_list, layout=layout)
     return(fig)
 
 def plot_coverage(data, sample_ids):
     plot_colors = plot.Colors()
     fig = px.bar(data, x='mean_cov', y='sample_id',
-                 category_orders={'sample_id': sample_ids},
+                 #category_orders={'sample_id': data['sample_id']},
                  orientation='h',
                  template='plotly_white',
                  color='sample_type',
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )
-    fig.update_yaxes(title_text='', type='category')
+    fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
     fig = style_hover(fig, hovermode='closest')
     return(fig)
 
