@@ -700,7 +700,7 @@ def make_files(figures):
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],
-                                            audiences=['internal', 'external'])]
+                                            audiences=['internal'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='Caller contribution SNV',
                               section_content=all_section_content,
@@ -726,7 +726,7 @@ def make_files(figures):
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],
-                                            audiences=['internal', 'external'])]
+                                            audiences=['internal'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='Caller contribution INDEL',
                               section_content=all_section_content,

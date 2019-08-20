@@ -25,14 +25,14 @@ def order_by_common_genes(complex_heatmap, group=False):
             if not group or current_group == group:
                 if (variant_counts) > 0:
                     if 'HIGH' in alt_list:
-                        tmp_heatmap.loc[gene, 'gene_count'] += 8
-                        common_genes[gene] += 8
+                        tmp_heatmap.loc[gene, 'gene_count'] += 1000
+                        common_genes[gene] += 1000
                     if 'MODERATE' in alt_list:
-                        tmp_heatmap.loc[gene, 'gene_count'] += 4
-                        common_genes[gene] += 4
+                        tmp_heatmap.loc[gene, 'gene_count'] += 100
+                        common_genes[gene] += 100
                     if 'DEL' in alt_list:
-                        tmp_heatmap.loc[gene, 'gene_count'] += 2
-                        common_genes[gene] += 2
+                        tmp_heatmap.loc[gene, 'gene_count'] += 10
+                        common_genes[gene] += 10
                     if 'AMP' in alt_list:
                         tmp_heatmap.loc[gene, 'gene_count'] += 1
                         common_genes[gene] += 1
