@@ -265,11 +265,12 @@ def plot_coverage(data, sample_ids):
                  orientation='h',
                  template='plotly_white',
                  color='sample_type',
+                 hover_name='sample_id',
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )
     fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
-    fig = style_hover(fig, hovermode='closest')
+    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x}')
     return(fig)
 
 def main():
