@@ -79,6 +79,28 @@ if (bsgenome=="BSgenome.Hsapiens.UCSC.hg19"){
 	bsg <- BSgenome.Hsapiens.UCSC.hg38
 }
 
+##Generating trinucleotide count from the appropriate BSgenome
+# note that BSgenome adjusts for any chr/no-chr prefix issues
+chr <- c("chr1", "chr2", "chr3", "chr4", "chr5", "chr6", "chr7", "chr8", "chr9", "chr10", "chr11", "chr12", "chr13", "chr14", "chr15", "chr16", "chr17", "chr18", "chr19", "chr20", "chr21", "chr22", "chrX", "chrY")
+ref_seq <- getSeq(bsg, chr)
+custom.genome <- data.frame(rowSums(t(trinucleotideFrequency(ref_seq))))
+names <- row.names(custom.genome)
+for(i in names){
+	if(strsplit(i,"")[[1]][2]=='A' || strsplit(i,"")[[1]][2]=='G'){
+		tmp <- toString(reverseComplement(DNAString(i)))
+		names[names==i] <- tmp
+	}
+}
+row.names(custom.genome) <- NULL
+for(i in 1:length(row.names(tri.counts.genome))){
+	indices <- which(names == row.names(tri.counts.genome)[i])
+	count=0
+	for(j in indices){
+		count=count+custom.genome[j,]
+	}
+	tri.counts.genome[row.names(tri.counts.genome)[i],] <- count
+}
+
 sigs.input <- mut.to.sigs.input(mut.ref = input, sample.id = "Sample", chr = "chr", pos = "pos", ref = "ref", alt = "alt", bsg = bsg)
 
 if(customfasta!='' && !is.na(customfasta)){
