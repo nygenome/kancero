@@ -125,7 +125,7 @@
             ["'--input'", "haplotypecaller_geno_vcf[0]"],
             ["'-recalFile'", "recal_snp[0]"],
             ["'-tranchesFile'", "tranches_snp[0]"],
-            ["'-rscriptFile'", "'recalibrate_plots[0]'"],
+            ["'-rscriptFile'", "recalibrate_plots[0]"],
             ["'-resource:dbsnp,known=true,training=false,truth=false,prior=2.0'", "dbsnp[0]"],
             ["'-resource:hapmap,known=false,training=true,truth=true,prior=15.0'", "hapmap[0]"],
             ["'-resource:omni,known=false,training=true,truth=true,prior=12.0'", "omni[0]"],
