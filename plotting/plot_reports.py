@@ -84,7 +84,7 @@ def plot_vaf(data):
                          orientation='h',
                          line_color=colors[i],
                          hoverinfo='x+name',
-                         hovertemplate = '%{x} %',
+                         hovertemplate = '%{x:.2f} %',
                          showlegend=False,
                          hoveron='kde')
         data_list.append(band)
@@ -318,7 +318,7 @@ def plot_coverage(data, sample_ids):
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )
     fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
-    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x}')
+    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
     return(fig)
 
 def main():
