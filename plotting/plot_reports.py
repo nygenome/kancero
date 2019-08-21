@@ -99,10 +99,16 @@ def plot_signatures(data, sample_ids):
         contribution of a signature to the variants
         for each sample_id
     '''
-    colors = ['#D4CB92', '#50C9CE',
-              '#72A1E5', '#9883E5',
-              '#FCD3DE', '#E6E1C5',
-              '#BCD3F2', '#554640'] * 2
+    colors = ["#32af2a","#7e25a7","#8eba00",
+              "#b578ff","#01db79","#d94fd1",
+              "#70dba1","#ff2b80","#018e72",
+              "#ff59c6","#ffb62b","#036ee7",
+              "#807800","#8398ff","#d21c25",
+              "#00abc1","#ce003c","#c5cc7e",
+              "#970f83","#59541d","#b599ff",
+              "#885200","#424b9b","#ff8d6c",
+              "#723d85","#8f3610","#ff8fd8",
+              "#aa004d","#de99b5","#ff7486"]
     color_discrete_map = dict(zip(data.signature.unique(), colors))
     fig = px.bar(data, x='contribution', y='sample_id',
                  category_orders={'sample_id': sample_ids},
