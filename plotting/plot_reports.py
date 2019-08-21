@@ -14,6 +14,7 @@ import plotly.offline as po
 import plotly.graph_objects as go
 import plotly.express as px
 from plotly import tools
+from plotly.subplots import make_subplots
 import colorlover as cl
 
 
@@ -42,6 +43,7 @@ def style_hover(fig, template='%{x}', hovermode='y', textposition='outside'):
         trace.hovertemplate = template # hover text
         trace.textposition = textposition
         fig.layout.hovermode = hovermode
+        fig.layout.margin =dict(t=5,b=5)
     return fig
 
 
@@ -248,6 +250,46 @@ def plot_quality(data, tumor_list, normal_list):
                   labels={'CYCLE': 'Cycle', 'MEAN_QUALITY': 'Quality'}
                  )
     fig = style_hover(fig, template='<b>%{hovertext}</b>', textposition='middle right', hovermode='closest')
+    return(fig)
+
+def plot_insert_quality(insert_data, quality_data, tumor_list, normal_list):
+    plot_colors = plot.Colors()
+    fig = make_subplots(rows=1, cols=2)
+    for sample in insert_data.sample_id.unique():
+        data = insert_data[insert_data.sample_id == sample]
+        if sample in tumor_list:
+            color = plot_colors.tumor
+        if sample in normal_list:
+            color = plot_colors.normal
+        fig.add_trace(
+            go.Scatter(x=data.insert_size,
+                       y=data['All_Reads.fr_count'],
+                       marker={'color':color},
+                       showlegend=False,
+                       hovertext=data['median'],
+                       name=sample,
+                       hovertemplate='Median: %{hovertext}'
+                      )
+            ,row=1, col=1
+        )
+    for sample in quality_data.sample_id.unique():
+        data = quality_data[quality_data.sample_id == sample]
+        if sample in tumor_list:
+            color = plot_colors.tumor
+        if sample in normal_list:
+            color = plot_colors.normal
+        fig.add_trace(
+            go.Scatter(x=data.CYCLE,
+                       y=data.MEAN_QUALITY,
+                       marker={'color':color},
+                       showlegend=False,
+                       hovertext=sample,
+                       name=sample,
+                       hoverinfo='text'
+                      )
+            ,row=1, col=2
+        )
+    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=5,b=5))
     return(fig)
 
 def plot_flagstat(data):

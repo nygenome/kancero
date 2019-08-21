@@ -625,6 +625,20 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
+        if hasattr(figures,'insert_and_quality_fig'):
+            section_content = 'insert and quality \n\n'
+            lines = [contents.add_line(content=section_content,
+                                       libraries=['WGS', 'Exome'],
+                                       types=['tumor_only', 'paired'],
+                                       audiences=['internal', 'external'])]
+            all_section_content = join_ignore_none(lines)
+            md_content.update_doc(section_header='QC: Insert Size Distribution & Quality by cycle',
+                                  section_content=all_section_content,
+                                  figures=[(figures.insert_and_quality_fig.script,
+                                            figures.insert_and_quality_fig.div)])
+        #  =======================
+        #  Section
+        #  =======================
         if hasattr(figures,'insert_size_fig'):
             section_content = 'Insert Size Distribution\n\n'
             lines = [contents.add_line(content=section_content,
@@ -650,7 +664,7 @@ def make_files(figures):
                                   section_content=all_section_content,
                                   figures=[(figures.quality_fig.script,
                                             figures.quality_fig.div)])
-        
+    
         #  =======================
         #  Section
         #  =======================

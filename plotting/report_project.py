@@ -337,10 +337,14 @@ class Figs(Data):
                                                 sample_ids=self.pair_names)
         signatures_fig = plot_reports.plot_signatures(self.signatures_data,
                                                       sample_ids=self.pair_names)
-        if self.insert_size_data is not None:
+        
+        if self.insert_size_data is not None and self.quality_data is not None:
+            insert_and_quality_fig = plot_reports.plot_insert_quality(self.insert_size_data, self.quality_data, self.tumor_list, self.normal_list)
+            self.insert_and_quality_fig = Fig(insert_and_quality_fig)
+        elif self.insert_size_data is not None:
             insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data, self.tumor_list, self.normal_list)
             self.insert_size_fig = Fig(insert_size_fig)
-        if self.quality_data is not None:  
+        elif self.quality_data is not None:  
             quality_fig = plot_reports.plot_quality(self.quality_data, self.tumor_list, self.normal_list)
             self.quality_fig = Fig(quality_fig)
         if self.flagstat_data is not None:
