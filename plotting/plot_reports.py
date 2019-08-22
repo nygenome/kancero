@@ -14,6 +14,7 @@ import plotly.offline as po
 import plotly.graph_objects as go
 import plotly.express as px
 from plotly import tools
+from plotly.subplots import make_subplots
 import colorlover as cl
 
 
@@ -42,6 +43,7 @@ def style_hover(fig, template='%{x}', hovermode='y', textposition='outside'):
         trace.hovertemplate = template # hover text
         trace.textposition = textposition
         fig.layout.hovermode = hovermode
+        fig.layout.margin =dict(t=10,b=10)
     return fig
 
 
@@ -82,7 +84,7 @@ def plot_vaf(data):
                          orientation='h',
                          line_color=colors[i],
                          hoverinfo='x+name',
-                         hovertemplate = '%{x} %',
+                         hovertemplate = '%{x:.2f} %',
                          showlegend=False,
                          hoveron='kde')
         data_list.append(band)
@@ -99,10 +101,16 @@ def plot_signatures(data, sample_ids):
         contribution of a signature to the variants
         for each sample_id
     '''
-    colors = ['#D4CB92', '#50C9CE',
-              '#72A1E5', '#9883E5',
-              '#FCD3DE', '#E6E1C5',
-              '#BCD3F2', '#554640'] * 2
+    colors = ["#32af2a","#7e25a7","#8eba00",
+              "#b578ff","#01db79","#d94fd1",
+              "#70dba1","#ff2b80","#018e72",
+              "#ff59c6","#ffb62b","#036ee7",
+              "#807800","#8398ff","#d21c25",
+              "#00abc1","#ce003c","#c5cc7e",
+              "#970f83","#59541d","#b599ff",
+              "#885200","#424b9b","#ff8d6c",
+              "#723d85","#8f3610","#ff8fd8",
+              "#aa004d","#de99b5","#ff7486"]
     color_discrete_map = dict(zip(data.signature.unique(), colors))
     fig = px.bar(data, x='contribution', y='sample_id',
                  category_orders={'sample_id': sample_ids},
@@ -181,19 +189,60 @@ def create_html(fig, remove_buttons=['sendDataToCloud',
 
 def plot_confidence(data, sample_ids):
     plot_colors = plot.Colors()
-    fig = px.bar(data, x='count', y='sample_id',
-                 category_orders={'sample_id': sample_ids},
-                 orientation='h',
+#    fig = px.bar(data, x='count', y='sample_id',
+#                 facet_col='call_type',
+#                 category_orders={'sample_id': sample_ids},
+#                 orientation='h',
 #                 hover_data=['LowConfidence'],
-                 color='confidence',
-                 template='plotly_white',
-                 hover_name='confidence',
-                 hover_data=['count'],
-                 color_discrete_map={'HighConfidence': plot_colors.high_overall,
-                    'LowConfidence':plot_colors.low_overall},
-                 labels={'count' : 'Variant count'})
-    fig = style_hover(fig)
+#                 color='confidence',
+#                 template='plotly_white',
+#                 hover_name='confidence',
+#                 hover_data=['count'],
+#                 color_discrete_map={'HighConfidence': plot_colors.high_overall,
+#                    'LowConfidence':plot_colors.low_overall},
+#                 labels={'count' : 'Variant count'})
+    fig = make_subplots(rows=1, cols=2, shared_yaxes=True, subplot_titles=('INDEL','SNV'))
+    indel_data = data[data.call_type == 'INDEL']
+    samples = data['sample_id'].unique()
+    high_indel_data = indel_data[indel_data.confidence=='HighConfidence']
+    fig.add_trace(
+        go.Bar(name='HighConfidence', 
+               x=high_indel_data['count'], 
+               y=samples, orientation='h', 
+               marker_color=plot_colors.high_overall, 
+               showlegend=False),
+        row=1, col=1
+    )
+    low_indel_data = indel_data[indel_data.confidence=='LowConfidence']
+    fig.add_trace(
+        go.Bar(name='LowConfidence', 
+               x=low_indel_data['count'], 
+               y=samples, 
+               orientation='h', 
+               marker_color=plot_colors.low_overall, 
+               showlegend=False),
+        row=1, col=1
+    )
+    snv_data = data[data.call_type == 'SNV']
+    high_snv_data = snv_data[snv_data.confidence=='HighConfidence']
+    fig.add_trace(
+        go.Bar(name='HighConfidence', 
+               x=high_snv_data['count'], 
+               y=samples, orientation='h', 
+               marker_color=plot_colors.high_overall),
+        row=1, col=2
+    )
+    low_snv_data = snv_data[snv_data.confidence=='LowConfidence']
+    fig.add_trace(
+        go.Bar(name='LowConfidence', 
+               x=low_snv_data['count'], 
+               y=samples, 
+               orientation='h', 
+               marker_color=plot_colors.low_overall),
+        row=1, col=2
+    )
     fig.update_yaxes(title_text='')
+    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5))
     return fig
 
 
@@ -244,6 +293,48 @@ def plot_quality(data, tumor_list, normal_list):
     fig = style_hover(fig, template='<b>%{hovertext}</b>', textposition='middle right', hovermode='closest')
     return(fig)
 
+def plot_insert_quality(insert_data, quality_data, tumor_list, normal_list):
+    plot_colors = plot.Colors()
+    fig = make_subplots(rows=1, cols=2, subplot_titles=('Insert Size Distribution','Quality by Cycle'))
+    for sample in insert_data.sample_id.unique():
+        data = insert_data[insert_data.sample_id == sample]
+        if sample in tumor_list:
+            color = plot_colors.tumor
+        if sample in normal_list:
+            color = plot_colors.normal
+        fig.add_trace(
+            go.Scatter(x=data.insert_size,
+                       y=data['All_Reads.fr_count'],
+                       marker={'color':color},
+                       showlegend=False,
+                       hovertext=data['median'],
+                       name=sample,
+                       hovertemplate='Median: %{hovertext}',
+                       line=dict(width=1)
+                      )
+            ,row=1, col=1
+        )
+    for sample in quality_data.sample_id.unique():
+        data = quality_data[quality_data.sample_id == sample]
+        if sample in tumor_list:
+            color = plot_colors.tumor
+        if sample in normal_list:
+            color = plot_colors.normal
+        fig.add_trace(
+            go.Scatter(x=data.CYCLE,
+                       y=data.MEAN_QUALITY,
+                       marker={'color':color},
+                       showlegend=False,
+                       hovertext=sample,
+                       name=sample,
+                       hoverinfo='text',
+                       line=dict(width=1)
+                      )
+            ,row=1, col=2
+        )
+    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5))
+    return(fig)
+
 def plot_flagstat(data):
     fig = px.box(data, x='flagstat',y='value',
                  points='all',
@@ -270,7 +361,7 @@ def plot_coverage(data, sample_ids):
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )
     fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
-    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x}')
+    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
     return(fig)
 
 def main():
