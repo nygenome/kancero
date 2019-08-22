@@ -43,7 +43,7 @@ def style_hover(fig, template='%{x}', hovermode='y', textposition='outside'):
         trace.hovertemplate = template # hover text
         trace.textposition = textposition
         fig.layout.hovermode = hovermode
-        fig.layout.margin =dict(t=5,b=5)
+        fig.layout.margin =dict(t=10,b=10)
     return fig
 
 
@@ -189,19 +189,60 @@ def create_html(fig, remove_buttons=['sendDataToCloud',
 
 def plot_confidence(data, sample_ids):
     plot_colors = plot.Colors()
-    fig = px.bar(data, x='count', y='sample_id',
-                 category_orders={'sample_id': sample_ids},
-                 orientation='h',
+#    fig = px.bar(data, x='count', y='sample_id',
+#                 facet_col='call_type',
+#                 category_orders={'sample_id': sample_ids},
+#                 orientation='h',
 #                 hover_data=['LowConfidence'],
-                 color='confidence',
-                 template='plotly_white',
-                 hover_name='confidence',
-                 hover_data=['count'],
-                 color_discrete_map={'HighConfidence': plot_colors.high_overall,
-                    'LowConfidence':plot_colors.low_overall},
-                 labels={'count' : 'Variant count'})
-    fig = style_hover(fig)
+#                 color='confidence',
+#                 template='plotly_white',
+#                 hover_name='confidence',
+#                 hover_data=['count'],
+#                 color_discrete_map={'HighConfidence': plot_colors.high_overall,
+#                    'LowConfidence':plot_colors.low_overall},
+#                 labels={'count' : 'Variant count'})
+    fig = make_subplots(rows=1, cols=2, shared_yaxes=True, subplot_titles=('INDEL','SNV'))
+    indel_data = data[data.call_type == 'INDEL']
+    samples = data['sample_id'].unique()
+    high_indel_data = indel_data[indel_data.confidence=='HighConfidence']
+    fig.add_trace(
+        go.Bar(name='HighConfidence', 
+               x=high_indel_data['count'], 
+               y=samples, orientation='h', 
+               marker_color=plot_colors.high_overall, 
+               showlegend=False),
+        row=1, col=1
+    )
+    low_indel_data = indel_data[indel_data.confidence=='LowConfidence']
+    fig.add_trace(
+        go.Bar(name='LowConfidence', 
+               x=low_indel_data['count'], 
+               y=samples, 
+               orientation='h', 
+               marker_color=plot_colors.low_overall, 
+               showlegend=False),
+        row=1, col=1
+    )
+    snv_data = data[data.call_type == 'SNV']
+    high_snv_data = snv_data[snv_data.confidence=='HighConfidence']
+    fig.add_trace(
+        go.Bar(name='HighConfidence', 
+               x=high_snv_data['count'], 
+               y=samples, orientation='h', 
+               marker_color=plot_colors.high_overall),
+        row=1, col=2
+    )
+    low_snv_data = snv_data[snv_data.confidence=='LowConfidence']
+    fig.add_trace(
+        go.Bar(name='LowConfidence', 
+               x=low_snv_data['count'], 
+               y=samples, 
+               orientation='h', 
+               marker_color=plot_colors.low_overall),
+        row=1, col=2
+    )
     fig.update_yaxes(title_text='')
+    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5))
     return fig
 
 
@@ -254,7 +295,7 @@ def plot_quality(data, tumor_list, normal_list):
 
 def plot_insert_quality(insert_data, quality_data, tumor_list, normal_list):
     plot_colors = plot.Colors()
-    fig = make_subplots(rows=1, cols=2)
+    fig = make_subplots(rows=1, cols=2, subplot_titles=('Insert Size Distribution','Quality by Cycle'))
     for sample in insert_data.sample_id.unique():
         data = insert_data[insert_data.sample_id == sample]
         if sample in tumor_list:
@@ -268,7 +309,8 @@ def plot_insert_quality(insert_data, quality_data, tumor_list, normal_list):
                        showlegend=False,
                        hovertext=data['median'],
                        name=sample,
-                       hovertemplate='Median: %{hovertext}'
+                       hovertemplate='Median: %{hovertext}',
+                       line=dict(width=1)
                       )
             ,row=1, col=1
         )
@@ -285,11 +327,12 @@ def plot_insert_quality(insert_data, quality_data, tumor_list, normal_list):
                        showlegend=False,
                        hovertext=sample,
                        name=sample,
-                       hoverinfo='text'
+                       hoverinfo='text',
+                       line=dict(width=1)
                       )
             ,row=1, col=2
         )
-    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=5,b=5))
+    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5))
     return(fig)
 
 def plot_flagstat(data):

@@ -729,7 +729,7 @@ def prep_tool(data, sample_id, call_types = ['SNV', 'MNV']):
 
 def prep_confidenceplots(data, sample_id,
                          bad_callers=['manta', 'strelka2_SNVs', 'svaba'],
-                         call_types = ['SNV', 'MNV']):
+                         call_type = 'INDEL'):
     '''
         Return a column for each patient. The table columns will be
         ['confidence', 'count', 'sample_id']
@@ -742,11 +742,16 @@ def prep_confidenceplots(data, sample_id,
     #  =======================
     # exclude support callers to have similar counts to the sample reports
     #bad_callers = ['manta', 'strelka2_SNVs', 'svaba']
+    if call_type == 'INDEL':
+        call_types = ['INS', 'DEL']
+    elif call_type == 'SNV':
+        call_types = ['SNV', 'MNV']
     data = data[(~data.tool.isin(bad_callers))].copy()
     data = data[(data.call_type.isin(call_types))].copy()
     data_uniq = data[(data.uniq_call == True)].copy()
     confidence_data = data_uniq.confidence.value_counts().to_frame(name='count')
     confidence_data['sample_id'] = [sample_id] * len(confidence_data.index)
+    confidence_data['call_type'] = call_type
     confidence_data = confidence_data.reset_index()
     confidence_data = confidence_data.rename(columns={'index': 'confidence'})
     mask = confidence_data['confidence'].isin(['NYGCfiltered'])

@@ -697,16 +697,16 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Overlap between callers SNV\n\n'
+        section_content = 'Overlap between callers for INDEL and SNV\n\n'
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],
                                             audiences=['internal', 'external'])]
         all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='Caller overlap SNV',
+        md_content.update_doc(section_header='Caller overlap',
                               section_content=all_section_content,
-                              figures=[(figures.confidence_fig_snv.script,
-                                        figures.confidence_fig_snv.div)])
+                              figures=[(figures.confidence_fig.script,
+                                        figures.confidence_fig.div)])
         #  =======================
         #  Section
         #  =======================
@@ -721,19 +721,6 @@ def make_files(figures):
                                   section_content=all_section_content,
                                   figures=[(figures.tool_fig_snv.script,
                                             figures.tool_fig_snv.div)])
-        #  =======================
-        #  Section
-        #  =======================
-        section_content = 'Overlap between callers INDEL\n\n'
-        lines = [contents.add_line(content=section_content,
-                                            libraries=['WGS', 'Exome'],
-                                            types=['tumor_only', 'paired'],
-                                            audiences=['internal', 'external'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='Caller overlap INDEL',
-                              section_content=all_section_content,
-                              figures=[(figures.confidence_fig_indel.script,
-                                        figures.confidence_fig_indel.div)])
         #  =======================
         #  Section
         #  =======================

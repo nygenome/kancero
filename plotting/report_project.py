@@ -211,9 +211,10 @@ class Data():
         #  caller bar plots
         #  ==================================
         self.vaf_data = self.concat_samples(self.vaf_cols)
-        self.confidence_data_snv = self.concat_samples(self.confidence_cols_snv, axis=0)
         self.tool_data_snv = self.concat_samples(self.tool_cols_snv, axis=0)
+        self.confidence_data_snv = self.concat_samples(self.confidence_cols_snv, axis=0)
         self.confidence_data_indel = self.concat_samples(self.confidence_cols_indel, axis=0)
+        self.confidence_data = pd.concat([self.confidence_data_snv, self.confidence_data_indel], axis=0)
         self.tool_data_indel = self.concat_samples(self.tool_cols_indel, axis=0)
         # DeconstructSigs data
         self.signatures_data = self.concat_samples(self.signatures_cols, axis=0)
@@ -241,9 +242,9 @@ class Data():
         data = prep_reports.prep_data(supplemental_vcf)
         self.onco.add_sample(data, cnv_file, sample_id)
         self.vaf_cols[sample_id] = prep_reports.prep_vafs(data, sample_id)
-        self.confidence_cols_snv[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['SNV', 'MNV'])
+        self.confidence_cols_snv[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_type = 'SNV')
         self.tool_cols_snv[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['SNV', 'MNV'])
-        self.confidence_cols_indel[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_types = ['INS', 'DEL'])
+        self.confidence_cols_indel[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_type = 'INDEL')
         self.tool_cols_indel[sample_id] = prep_reports.prep_tool(data, sample_id, call_types = ['INS', 'DEL'])
         self.signatures_cols[sample_id] = prep_reports.prep_signatures(signatures, sample_id)
         self.insert_size_cols[tumor] = prep_reports.prep_insert_size(insert_size, tumor, 'tumor')
@@ -323,14 +324,15 @@ class Figs(Data):
         self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
         self.library = self.project_info['library']
         vaf_fig = plot_reports.plot_vaf(self.vaf_data)
-        confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv,
-                                                          sample_ids=self.pair_names)
+        #confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv,
+        #                                                  sample_ids=self.pair_names)
+        confidence_fig = plot_reports.plot_confidence(self.confidence_data, sample_ids=self.pair_names)
         snv_bad_callers = ['manta', 'strelka2_SNVs', 'svaba']
         tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv,
                                               bad_callers=snv_bad_callers,
                                               sample_ids=self.pair_names)
-        confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel,
-                                                          sample_ids=self.pair_names)
+        #confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel,
+        #                                                  sample_ids=self.pair_names)
         indel_bad_callers = ['manta', 'strelka2_SNVs']
         tool_fig_indel = plot_reports.plot_tool(self.tool_data_indel,
                                                 bad_callers=indel_bad_callers,
@@ -354,9 +356,10 @@ class Figs(Data):
             coverage_fig = plot_reports.plot_coverage(self.coverage_data, sample_ids=self.sample_list)
             self.coverage_fig = Fig(coverage_fig)
         self.vaf_fig = Fig(vaf_fig)
-        self.confidence_fig_snv = Fig(confidence_fig_snv)
+        #self.confidence_fig_snv = Fig(confidence_fig_snv)
         self.tool_fig_snv = Fig(tool_fig_snv)
-        self.confidence_fig_indel = Fig(confidence_fig_indel)
+        #self.confidence_fig_indel = Fig(confidence_fig_indel)
+        self.confidence_fig = Fig(confidence_fig)
         self.tool_fig_indel = Fig(tool_fig_indel)
         self.signatures_fig = Fig(signatures_fig)
         self.onco_cgc_fig = Fig(self.onco_fig_cgc)
