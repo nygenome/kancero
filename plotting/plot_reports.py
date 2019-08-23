@@ -91,7 +91,7 @@ def plot_vaf(data):
     fig = go.Figure(data=data_list, layout=layout)
     fig.update_xaxes(range=[0, 101])
     fig.update_traces(side='positive', width=1.9, points=False) # turn off to create violin plots
-#    fig.update_layout(showlegend=False)
+    fig.update_layout(margin=dict(t=10,b=10))
     return fig
 
 
