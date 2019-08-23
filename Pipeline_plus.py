@@ -77,7 +77,8 @@ def baf(info, pipeline_steps, sample):
     step_names.append('filter_for_het_snps')
     pipe.normal = normal
     pipe.het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.het.vcf']
-    if info.library == 'WGS':
+    if info.library == 'WGS' and \
+            info.genome_templates[info.reference]['organism'] == 'Human':
         # filter for known variants
         step_names.append('filter_baf')
         pipe.filter_baf = info.parent_dir + '/postprocess/filter_baf.py'
