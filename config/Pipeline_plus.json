@@ -187,7 +187,7 @@
         "input_exist": [["reference_fa", "txt"],
             ["dbsnp_nonvalid", "txt"],
             ["dbsnp_valid", "txt"],
-            ["mpg", "txt"]
+            ["mgp", "txt"]
         ],
         "input_runtime": [["haplotypecaller_geno_vcf", "vcf_formatless_germ"]],
         "program": "'/nfs/sw/gatk/gatk-3.5-0/GenomeAnalysisTK.jar'",
@@ -222,7 +222,7 @@
             ["'-rscriptFile'", "'recalibrate_plots[0]'"],
             ["'-resource:dbsnpnonvalid,known=true,training=false,truth=false,prior=2.0'", "dbsnp_nonvalid[0]"],
             ["'-resource:dbsnpvalid,known=true,training=true,truth=true,prior=10.0'", "dbsnp_valid[0]"],
-            ["'-resource:mgp,known=false,training=true,truth=false,prior=10.0'", "mpg[0]"]],
+            ["'-resource:mgp,known=false,training=true,truth=false,prior=10.0'", "mgp[0]"]],
         "output": [["recal_snp", "txt"],
             ["tranches_snp", "txt"],
         ["recalibrate_plots", "txt"]]
@@ -236,7 +236,7 @@
         "input_exist": [["reference_fa", "txt"],
             ["dbsnp_nonvalid", "txt"],
             ["dbsnp_valid", "txt"],
-            ["mpg", "txt"]
+            ["mgp", "txt"]
         ],
         "input_runtime": [["haplotypecaller_geno_vcf", "vcf_formatless_germ"]],
         "program": "'/nfs/sw/gatk/gatk-3.5-0/GenomeAnalysisTK.jar'",
@@ -267,7 +267,7 @@
             ["'-rscriptFile'", "'recalibrate_plots_indel[0]'"],
             ["'-resource:dbsnpnonvalid,known=true,training=false,truth=false,prior=2.0'", "dbsnp_nonvalid[0]"],
             ["'-resource:dbsnpvalid,known=true,training=true,truth=true,prior=10.0'", "dbsnp_valid[0]"],
-            ["'-resource:mgp,known=false,training=true,truth=false,prior=10.0'", "mpg[0]"]],
+            ["'-resource:mgp,known=false,training=true,truth=false,prior=10.0'", "mgp[0]"]],
         "output": [["recal_indel", "txt"],
             ["tranches_indel", "txt"],
             ["recalibrate_plots_indel", "txt"]

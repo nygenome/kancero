@@ -529,7 +529,7 @@
         "dbsnp" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/00-All.normalized.vcf.gz",
         "dbsnp_nonvalid" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/00-All.normalized_non_validated.vcf.gz",
         "dbsnp_valid" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/00-All.normalized_validated.vcf.gz",
-        "mpg" : "/gpfs/internal/datasets/old-nygc-resources/Mus_musculus/GRCm38.70/mgp.v3.snps.pass.vcf.gz",
+        "mgp" : "/gpfs/internal/datasets/old-nygc-resources/Mus_musculus/GRCm38.70/mgp.v3.snps.pass.vcf.gz",
         "genomic_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Mus_musculus/GRCm38.70/Mus_musculus.GRCm38.70.dna.intervals",
         "genomic_exclusions" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/mm10_exclude_contigs.bed",
         "genomic_bed" : "",

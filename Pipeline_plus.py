@@ -193,7 +193,7 @@ def haplotypecaller_post(info, pipeline_steps, sample):
         pipe.dbsnp = [info.genome_templates[info.reference]['dbsnp']]
         pipe.dbsnp_nonvalid = [info.genome_templates[info.reference]['dbsnp_nonvalid']]
         pipe.dbsnp_valid = [info.genome_templates[info.reference]['dbsnp_valid']]
-        pipe.mgp = [info.genome_templates[info.reference]['mpg']]
+        pipe.mgp = [info.genome_templates[info.reference]['mgp']]
         step_names.append('recal_vcfs_indel_mouse')
     else:
         log.error('Recalibration is only supported for mouse and human currently')
