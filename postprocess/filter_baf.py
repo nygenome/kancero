@@ -119,7 +119,10 @@ def filter_novel(record, csq_columns, cgc_columns, threshold=0.65):
             in CGC (either tier 1 or 2 is fine)
     '''
     csq_dicts = get_csqs(record, csq_columns)
-    cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus')
+    if cgc_columns:
+        cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus')
+    else:
+        cgc_dicts = False
     for i, alt in enumerate(record.alts):
 #        dbSNP_RSs = get_rsID(csq_dicts[i])
         AF_1000G = get_af(csq_dicts[i]['AF_1000G'])
@@ -129,14 +132,16 @@ def filter_novel(record, csq_columns, cgc_columns, threshold=0.65):
             or test_af(GnomadExomes_AF, threshold=threshold):
             return True
         impact = csq_dicts[i]['IMPACT']
-        tier = cgc_dicts[i]['Tier']
-        if impact in ['HIGH', 'MODERATE'] and \
-                tier in ['1', '2']:
-            return True
+        if cgc_dicts:
+            tier = cgc_dicts[i]['Tier']
+            if impact in ['HIGH', 'MODERATE'] and \
+                    tier in ['1', '2']:
+                return True
     return False
 
 
-def write_file(bcf_in, vcf_out_file, csq_columns, cgc_columns, threshold=0.65):
+def write_file(bcf_in, vcf_out_file, csq_columns, cgc_columns,
+               threshold=0.65):
     '''
         Write out the header
     '''
@@ -173,7 +178,10 @@ def main():
     #  ==========================
     bcf_in = read_vcf(vcf_file)
     csq_columns = get_csq_columns(bcf_in)
-    cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
+    if 'CancerGeneCensus' in bcf_in.header.info:
+        cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
+    else:
+        cgc_columns = False
     write_file(bcf_in, vcf_out_file, csq_columns,
                cgc_columns, threshold=threshold)
 

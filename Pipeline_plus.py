@@ -77,7 +77,8 @@ def baf(info, pipeline_steps, sample):
     step_names.append('filter_for_het_snps')
     pipe.normal = normal
     pipe.het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.het.vcf']
-    if info.library == 'WGS':
+    if info.library == 'WGS' and \
+            info.genome_templates[info.reference]['organism'] == 'Human':
         # filter for known variants
         step_names.append('filter_baf')
         pipe.filter_baf = info.parent_dir + '/postprocess/filter_baf.py'
@@ -188,10 +189,15 @@ def haplotypecaller_post(info, pipeline_steps, sample):
         pipe.hapmap = [info.genome_templates[info.reference]['hc_files']['hapmap']]
         pipe.onekG = [info.genome_templates[info.reference]['hc_files']['onekG']]
         step_names.append('recal_vcfs_indel')
-    else:
+    elif info.genome_templates[info.reference]['organism'] == 'Mouse':
         step_names.append('recal_vcfs_snp_mouse')
         pipe.dbsnp = [info.genome_templates[info.reference]['dbsnp']]
+        pipe.dbsnp_nonvalid = [info.genome_templates[info.reference]['dbsnp_nonvalid']]
+        pipe.dbsnp_valid = [info.genome_templates[info.reference]['dbsnp_valid']]
+        pipe.mgp = [info.genome_templates[info.reference]['mgp']]
         step_names.append('recal_vcfs_indel_mouse')
+    else:
+        log.error('Recalibration is only supported for mouse and human currently')
     pipe.mills = [info.genome_templates[info.reference]['hc_files']['mills']]
     pipe.recal_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.recal']
     pipe.tranches_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.tranches']
