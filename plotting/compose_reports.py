@@ -764,26 +764,27 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Onco plots for 50 variants in genes listed in the CGC\n\n'
+        section_content = 'Oncoprints for 15 variants in genes listed in the CGC\n\n'
         lines = [contents.add_line(content=section_content,
                                    libraries=['WGS', 'Exome'],
                                    types=['tumor_only', 'paired'],
-                                   audiences=['internal', 'external'])]
+                                   audiences=['internal'])]
         all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='Oncoplot: CGC',
+        md_content.update_doc(section_header='Oncoprints: CGC',
                               section_content=all_section_content,
                               figures=[(figures.onco_cgc_fig.script,
                                         figures.onco_cgc_fig.div)])
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Onco plots for 50 variants\n\n'
-        lines = [contents.add_line(content=section_content,
-                                   libraries=['WGS', 'Exome'],
-                                   types=['tumor_only', 'paired'],
-                                   audiences=['internal', 'external'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='Oncoplot',
-                              section_content=all_section_content,
-                              figures=[(figures.onco_fig.script,
-                                        figures.onco_fig.div)])
+        if contents.audience == 'internal':
+            section_content = 'Oncoprints for 15 variants\n\n'
+            lines = [contents.add_line(content=section_content,
+                                       libraries=['WGS', 'Exome'],
+                                       types=['tumor_only', 'paired'],
+                                       audiences=['internal'])]
+            all_section_content = join_ignore_none(lines)
+            md_content.update_doc(section_header='Oncoplot',
+                                  section_content=all_section_content,
+                                  figures=[(figures.onco_fig.script,
+                                            figures.onco_fig.div)])
