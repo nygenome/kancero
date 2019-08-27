@@ -866,6 +866,7 @@ def annotate_sv_cnv(info, pipeline_steps, sample):
         will need to be changed if anything is updated for
         CNV SV pipeline!!!
     '''
+    prep_vcfs(info)
     pair_name = sample
     tool = 'SVAnnotation'
     type = '' # either .snv, .indel or ''
