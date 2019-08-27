@@ -971,7 +971,7 @@ def run_pipeline(info):
         if info.genome_templates[info.reference]['organism'] == 'Human':
             info.pipe_name = 'deconstructsig'
             info.cores = 1
-            info.h_vmem = '4G'
+            info.h_vmem = '8G'
             prior_run_steps=['annotate']
             pipeline_steps = pipe.make_pipelines(info, pipe_segment='deconstructsig',
                                               filenamer=deconstructsig,
