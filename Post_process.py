@@ -872,6 +872,8 @@ def annotate_sv_cnv(info, pipeline_steps, sample):
     pipe.reference_fa = info.reference_fa
     pipe.VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
     pipe.read_length = info.read_length
+    pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
+    pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
     #  =================
     #  Get filenames
     #  =================
