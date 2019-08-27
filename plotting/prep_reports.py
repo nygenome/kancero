@@ -411,18 +411,22 @@ class Onco():
         #          'kind'] = 'Amplification'
         #cnv_data.loc[(cnv_data['log2'] < -0.235),
         #          'kind'] = 'Deletion'
-        cnv_data.loc[cnv_data['type'] == 'DUP', 'kind'] = 'AMP'
-        cnv_data.loc[cnv_data['type'] == 'DEL', 'kind'] = 'DEL'
+        #cnv_data.loc[cnv_data['type'] == 'DUP', 'kind'] = 'AMP'
+        #cnv_data.loc[cnv_data['type'] == 'DEL', 'kind'] = 'DEL'
+        cnv_data.loc[cnv_data['log2'] <= -0.2375, 'kind'] = 'DEL'
+        cnv_data.loc[cnv_data['log2'] <= -1, 'kind'] = 'DEEP DEL'
+        cnv_data.loc[cnv_data['log2'] >= 0.2, 'kind'] = 'AMP'
+        cnv_data.loc[cnv_data['log2'] >= 0.584, 'kind'] = 'HIGH AMP'
         cnv_data['Cancer_census'] = cnv_data.apply(lambda row: self.get_genes(row), axis=1)
         for row in cnv_data.iterrows():
-            if row[1].kind in ['AMP', 'DEL']:
+            if row[1].kind in ['AMP', 'DEL','HIGH AMP', 'DEEP DEL']:
                 for gene in row[1].Cancer_census:
                     tiers[gene.split('|')[0]] = gene.split('|')[1]
                     types[gene.split('|')[0]] = row[1].kind
-                    if row[1].kind == 'AMP':
+                    if row[1].kind == 'AMP' or row[1].kind == 'HIGH AMP':
                         log2_amps[gene.split('|')[0]] = str(round(row[1].log2, 2))
                         log2_dels[gene.split('|')[0]] = np.nan
-                    elif row[1].kind == 'DEL':
+                    elif row[1].kind == 'DEL' or row[1].kind == 'DEEP DEL':
                         log2_dels[gene.split('|')[0]] = str(round(row[1].log2, 2))
                         log2_amps[gene.split('|')[0]] = np.nan
         genes = types.keys()
@@ -550,7 +554,7 @@ class Onco_plot_components():
         self.full_data = full_data
         self.sorted_complex_heatmap = sorted_complex_heatmap
         self.onco_colors = {'AMP' : '#ef2c2c', #light red
-                            'HIGH AMP' : '#900C3F', #dark red
+                            'HIGH AMP' : '#77000e', #dark red
                             'DEL' : '#346be5', #light blue
                             'DEEP DEL' : '#133786', #dark blue
                             'MODERATE' : '#006400', #dark green
@@ -568,7 +572,7 @@ class Onco_plot_components():
                                                     'start' : 0.20, 'end' : 0.30}),#aqua
                                                    ('MODERATE' , {'color' : '#006400',
                                                     'start' : 0.3, 'end' : 0.40}),#dark green
-                                                   ('HIGH AMP', {'color' : '#900C3F',
+                                                   ('HIGH AMP', {'color' : '#77000e',
                                                     'start' : 0.40, 'end' : 0.50}),#dark red
                                                    ('HIGH', {'color' : 'black',
                                                     'start' : 0.50, 'end' : 0.60}),#black
@@ -635,9 +639,7 @@ class Onco_plot_components():
             cnvs[sample_id] = [1.0] * len(self.genes)
             for i,gene in enumerate(self.genes):
                 for attribute in self.sorted_complex_heatmap.loc[gene, sample_id].split(';'):
-                    if attribute in ['DEL']:
-                        cnvs[sample_id][i] = self.onco_types[attribute]['start']
-                    elif attribute in ['AMP']:
+                    if attribute in ['DEL','AMP','HIGH AMP','DEEP DEL']:
                         cnvs[sample_id][i] = self.onco_types[attribute]['start']
         cnv_heatmap = pd.DataFrame(cnvs, index=self.genes)
         return cnv_heatmap

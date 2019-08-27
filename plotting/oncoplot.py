@@ -147,18 +147,17 @@ def make_hover(xs, ys, meta_data):
 #    x = meta_data.columns # patients
 #    y = meta_data.index # genes
     hovertext = []
-    for patient in xs:
-        for gene in ys:
-            cell = meta_data.loc[gene][patient]
-            text = []
-            if cell.consequence != '':
-                text.append('Consequence: {}'.format(cell.consequence))
-            if cell.tier != '':
-                text.append('Tier: {}'.format(cell.tier))
-            if cell.HGVSp != '':
-                text.append('HGVSp: {}'.format(cell.HGVSp))
-            text = '<br />'.join(text)
-            hovertext.append(text)
+    for i in range(len(xs)):
+        cell = meta_data.loc[ys[i]][xs[i]]
+        text = []
+        if cell.consequence != '':
+            text.append('Consequence: {}'.format(cell.consequence))
+        if cell.tier != '':
+            text.append('Tier: {}'.format(cell.tier))
+        if cell.HGVSp != '':
+            text.append('HGVSp: {}'.format(cell.HGVSp))
+        text = '<br />'.join(text)
+        hovertext.append(text)
     return hovertext
 
 
@@ -381,10 +380,10 @@ def draft_layout(patient_meta_data, onco):
     heatmap_len = 0.75
     #if len(onco.patients) < 10:
     #    heatmap_len = heatmap_len * len(onco.patients)
-    heatmap_gap_len = 0.01
-    gene_count_len = 0.1
-    gene_count_gap_len = 0.01
-    tier_bar_len = 0.03
+    heatmap_gap_len = 0.005
+    #gene_count_len = 0.1
+    #gene_count_gap_len = 0.01
+    #tier_bar_len = 0.03
     height = onco.set_height(len(onco.genes))
     layout = {
         'bargap' : 0.05,
@@ -405,15 +404,15 @@ def draft_layout(patient_meta_data, onco):
             'zeroline': True,
             'tickangle' : 90,
             'automargin' : True
-        },
-        'xaxis2': {'domain': [heatmap_len + heatmap_gap_len,
-                              heatmap_len + heatmap_gap_len + gene_count_len],
-                    'title': '<b>Count</b>'},
-        'xaxis3': {'domain': [heatmap_len + heatmap_gap_len + gene_count_len + gene_count_gap_len,
-                              heatmap_len + heatmap_gap_len + gene_count_len + gene_count_gap_len + tier_bar_len],
-                    'title': '<b>Tier</b>',
-                    'ticks' : '',
-                    'showticklabels' : False}
+        }
+#        'xaxis2': {'domain': [heatmap_len + heatmap_gap_len,
+#                              heatmap_len + heatmap_gap_len + gene_count_len],
+#                    'title': '<b>Count</b>'},
+#        'xaxis3': {'domain': [heatmap_len + heatmap_gap_len + gene_count_len + gene_count_gap_len,
+#                              heatmap_len + heatmap_gap_len + gene_count_len + gene_count_gap_len + tier_bar_len],
+#                    'title': '<b>Tier</b>',
+#                    'ticks' : '',
+#                    'showticklabels' : False}
     }
     #  ===============================
     #  Layout custom tracks
@@ -434,7 +433,7 @@ def draft_layout(patient_meta_data, onco):
                             'title': ' '}
         start += increment
     #  standard_y_layout
-    heatmap_start = start + 0.01
+    heatmap_start = start + 0.005
     heatmap_end = heatmap_start + 0.88
     layout['yaxis' + str(num + 2)] = {
                 'dtick' : 1,
@@ -444,7 +443,7 @@ def draft_layout(patient_meta_data, onco):
                 'zeroline': True,
                 'automargin' : True
             }
-    burden_start = heatmap_end + 0.01
+    burden_start = heatmap_end
     burden_end = 1
     layout['yaxis' + str(num + 3)] = {'domain': [burden_start, burden_end],
                                         'title': '<b>Count</b>'}
@@ -475,20 +474,21 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
                 vars += var.split(';')[1:]
     for var in set(vars):
         mutation_burdens.append(make_mutation_burden(data, sorted_complex_heatmap, var, onco.onco_types, ys))
-    gene_prevalences = []
-    for var in set(vars):
-        gene_prevalences.append(make_gene_prevalences(data, sorted_complex_heatmap, var, onco.onco_types, ys))
-    fig_data = [heat_map, over_lay_moderate, over_lay_high] + mutation_burdens + gene_prevalences
+#    gene_prevalences = []
+#    for var in set(vars):
+#        gene_prevalences.append(make_gene_prevalences(data, sorted_complex_heatmap, var, onco.onco_types, ys))
+#    fig_data = [heat_map, over_lay_moderate, over_lay_high] + mutation_burdens + gene_prevalences
+    fig_data = [heat_map, over_lay_moderate, over_lay_high] + mutation_burdens
     #  ===============================
     #  Draw Cancer gene census Tier and Custom tracks
     #  ===============================
-    cancer_gene_censuses = []
-    tiers = ['1', '2']
-    for tier in tiers:
-        cancer_gene_censuses.append(make_cancer_gene_census(meta_data,
-                                                            tier,
-                                                            onco.tier_colors, ys))
-    fig_data += cancer_gene_censuses
+#    cancer_gene_censuses = []
+#    tiers = ['1', '2']
+#    for tier in tiers:
+#        cancer_gene_censuses.append(make_cancer_gene_census(meta_data,
+#                                                            tier,
+#                                                            onco.tier_colors, ys))
+#    fig_data += cancer_gene_censuses
     customs = []
     for y_num, category in enumerate(patient_meta_data.columns):
         kinds = set([kind for kind in patient_meta_data[category] if not kind == ''])
@@ -510,6 +510,8 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
     #  Make figure
     #  ===============================
     fig = go.Figure(data=fig_data, layout=layout)
+    fig.update_xaxes(tickangle=45)
+    fig.update_layout(margin = dict(t=20,r=5,b=5,l=5))
     return fig
 
 
