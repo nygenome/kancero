@@ -90,7 +90,6 @@
         "version": "'2.0'",
         "arguments":[["'/nfs/sw/perl/perl-5.26.0/bin/perl'"],
             ["program"],
-            ["'--stop_flag'"],
             ["'--bicseq2'", "bicseq2_txt[0]"],
             ["'--lumpy'", "lumpy_vcf[0]"],
             ["'--svaba'", "svaba_sv_vcf[0]"],
