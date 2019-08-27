@@ -333,8 +333,8 @@ def make_manifest(info, pair_name):
     # kourami
     tool = 'kourami'
     kourami_file = resolve(info,
-                           older_dir=info.pair_info[pair_name].sample_dir_in[0],
-                           newer_dir=info.pair_info[pair_name].sample_dir[0],
+                           older_dir=info.sample_info[normal].sample_dir_in[0],
+                           newer_dir=info.sample_info[normal].sample_dir[0],
                            path='/' + tool,
                            path_post_tool=['/' + normal + '.result'],
                            json_templates_file='config/PipelineSNV_beta.json',
