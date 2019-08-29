@@ -899,10 +899,20 @@ def annotate_sv_cnv(info, pipeline_steps, sample):
     pipe.SVAnnotation_dir = [info.pair_info[pair_name].sample_dir[0] + '/SVAnnotation/']
     final_dir = info.pair_info[pair_name].sample_dir[0]
     tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
+    # input
+    pipe.main_cnv = [tool_dir + '/CNV/' + pair_name + '/' + pair_name + '.meta.merged.anno.genes.main.bed']
+    pipe.supplemental_cnv = [tool_dir + '/CNV/' + pair_name + '/' + pair_name + '.meta.merged.anno.genes.gFeatures.supplemental.bed']
+    pipe.genes_splazers3 = [tool_dir + '/' + pair_name + '/' + pair_name + '.meta.merged.anno.genes.splazers3.tumor.normal.bedpe']
+    pipe.main_splazers3_somatic = [tool_dir + '/' + pair_name + '/' + pair_name + '.meta.merged.anno.genes.splazers3.tumor.normal.somatic.main.bedpe']
+    pipe.supplemental_gFeatures = [tool_dir + '/' + pair_name + '/' + pair_name + '.meta.merged.anno.genes.gFeatures.splazers3.tumor.normal.somatic.supplemental.bedpe']
+    pipe.main_high_conf_main = [tool_dir + '/' + pair_name + '/' + pair_name + '.meta.merged.anno.genes.splazers3.tumor.normal.somatic.high.conf.main.bedpe']
+    pipe.supplemental_high_conf = [tool_dir + '/' + pair_name + '/' + pair_name + '.meta.merged.anno.genes.gFeatures.splazers3.tumor.normal.somatic.high.conf.supplemental.bedpe']
+    pipe.genes_log2 = [tool_dir + '/CNV/' + pair_name + '/qc/CA-0103T-D-W--CA-0103N-D-W.cnv.genes.log2']
+    # output
+    pipe.deliv_final_bedpe = [info.pair_info[pair_name].sample_dir[0] + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.final.bedpe']
+    pipe.deliv_high_final_bedpe = [info.pair_info[pair_name].sample_dir[0] + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.final.bedpe']
     pipe.supplemental_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.supplemental.bedpe']
     pipe.high_supplemental_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.supplemental.bedpe']
-    pipe.final_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.final.bedpe']
-    pipe.high_final_bedpe = [tool_dir + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.final.bedpe']
     step_names.append('annotate_cnv_exome')
     pipe.supplemental_bed = [tool_dir + '/CNV/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.supplemental.bed']
     pipe.final_bed = [final_dir + '/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.final.bed']
