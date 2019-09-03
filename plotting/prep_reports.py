@@ -353,6 +353,7 @@ class Onco():
             self.heat_maps_cgc.append(pd.DataFrame({sample_id : data_cgc.heat_map.to_list()},
                                                    index=data_cgc.gene))
             self.full_list_cgc.append(data_cgc)
+            #append gene function to gene here
         self.heat_maps.append(pd.DataFrame({sample_id : data.heat_map.to_list()},
                                            index=data.gene))
         self.full_list.append(data)
@@ -554,7 +555,7 @@ class Onco_plot_components():
         self.full_data = full_data
         self.sorted_complex_heatmap = sorted_complex_heatmap
         self.onco_colors = {'AMP' : '#ef2c2c', #light red
-                            'HIGH AMP' : '#77000e', #dark red
+                            'HIGH AMP' : '#9d0000', #dark red
                             'DEL' : '#346be5', #light blue
                             'DEEP DEL' : '#133786', #dark blue
                             'MODERATE' : '#006400', #dark green
@@ -572,7 +573,7 @@ class Onco_plot_components():
                                                     'start' : 0.20, 'end' : 0.30}),#aqua
                                                    ('MODERATE' , {'color' : '#006400',
                                                     'start' : 0.3, 'end' : 0.40}),#dark green
-                                                   ('HIGH AMP', {'color' : '#77000e',
+                                                   ('HIGH AMP', {'color' : '#9d0000',
                                                     'start' : 0.40, 'end' : 0.50}),#dark red
                                                    ('HIGH', {'color' : 'black',
                                                     'start' : 0.50, 'end' : 0.60}),#black
@@ -862,4 +863,10 @@ def prep_flagstat(flagstat, sample_id):
         return output
     
 
+def prep_mantis(mantis, sample_id):
+    mantis_data = pd.read_csv(mantis, sep='\t')
+    mantis_data = pd.DataFrame(mantis_data.iloc[0])
+    mantis_data = mantis_data.T
+    mantis_data['sample_id'] = sample_id
+    return mantis_data
 

@@ -342,7 +342,7 @@ def plot_flagstat(data):
                  hover_name='sample_ids'
                 )
     for trace in fig.data:
-        trace.hovertemplate = '<b>%{hovertext}</b><br>Value: %{y}' # hover text  
+        trace.hovertemplate = '<b>%{hovertext}</b><br>Value: %{y:.2f}' # hover text  
         fig.layout.hovermode = 'closest'
         trace.hoveron = 'points'
         trace.pointpos = 0
@@ -362,6 +362,16 @@ def plot_coverage(data, sample_ids):
                 )
     fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
     fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
+    return(fig)
+
+def plot_mantis(data):
+    data['Value'] = data['Value'].astype(float)
+    data = data.round(2)
+    fig = go.Figure(data=[go.Table(
+        header=dict(values=['Sample', 'Value', 'MSI status']),
+        cells=dict(values=[data.sample_id, data.Value, data.Status])
+    )])
+    fig.layout.margin =dict(t=10,b=10)
     return(fig)
 
 def main():

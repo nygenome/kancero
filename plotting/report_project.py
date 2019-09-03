@@ -150,6 +150,7 @@ class Data():
         self.quality_cols = {}
         self.flagstat_cols = {}
         self.coverage_cols = {}
+        self.mantis_cols = {}
         self.mafs = []
         for sample_id in self.pair_names:
             maf = self.project_info['sample_ids'][sample_id]['maf'][0]
@@ -222,6 +223,7 @@ class Data():
         self.quality_data = self.concat_samples(self.quality_cols, paired=False, axis=0)
         self.flagstat_data = self.concat_samples(self.flagstat_cols, paired=False, axis=0)
         self.coverage_data = self.concat_samples(self.coverage_cols, paired=False, axis=0)
+        self.mantis_data = self.concat_samples(self.mantis_cols, axis=0)
 
     def general_prep(self, sample_id):
         '''Read in main files for a sample_id'''
@@ -238,6 +240,7 @@ class Data():
         flagstat_normal = self.project_info['sample_ids'][sample_id]['flagstat_file_normal'][0]
         tumor = self.project_info['sample_ids'][sample_id]['tumor']
         normal = self.project_info['sample_ids'][sample_id]['normal']
+        mantis = self.project_info['sample_ids'][sample_id]['mantis'][0]
         supplemental_vcf = Vcf(vcf=vcf_file)
         data = prep_reports.prep_data(supplemental_vcf)
         self.onco.add_sample(data, cnv_file, sample_id)
@@ -255,6 +258,7 @@ class Data():
         self.quality_cols[normal] = prep_reports.prep_quality(quality_normal, normal, 'normal')
         self.flagstat_cols[tumor] = prep_reports.prep_flagstat(flagstat, tumor)
         self.flagstat_cols[normal] = prep_reports.prep_flagstat(flagstat_normal, normal)
+        self.mantis_cols[sample_id] = prep_reports.prep_mantis(mantis, sample_id)
 
     def concat_samples(self, data_dict, axis=1, paired = True, removeDupes = False):
         ''' Join data into one data frame including all samples'''
@@ -339,6 +343,7 @@ class Figs(Data):
                                                 sample_ids=self.pair_names)
         signatures_fig = plot_reports.plot_signatures(self.signatures_data,
                                                       sample_ids=self.pair_names)
+        mantis_fig = plot_reports.plot_mantis(self.mantis_data)
         
         if self.insert_size_data is not None and self.quality_data is not None:
             insert_and_quality_fig = plot_reports.plot_insert_quality(self.insert_size_data, self.quality_data, self.tumor_list, self.normal_list)
@@ -364,6 +369,7 @@ class Figs(Data):
         self.signatures_fig = Fig(signatures_fig)
         self.onco_cgc_fig = Fig(self.onco_fig_cgc)
         self.onco_fig = Fig(self.onco_fig)
+        self.mantis_fig = Fig(mantis_fig)
         compose_reports.make_files(self)
 
 

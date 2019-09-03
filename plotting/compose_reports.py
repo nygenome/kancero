@@ -788,3 +788,17 @@ def make_files(figures):
                                   section_content=all_section_content,
                                   figures=[(figures.onco_fig.script,
                                             figures.onco_fig.div)])
+            
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = 'MANTIS results\n\n'
+        lines = [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='MSI status',
+                              section_content=all_section_content,
+                              figures=[(figures.mantis_fig.script,
+                                        figures.mantis_fig.div)])
