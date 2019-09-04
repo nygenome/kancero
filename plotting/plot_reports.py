@@ -53,7 +53,7 @@ def plot_vaf(data):
     '''
         Plot VAF distribution for each sample_id
     '''
-    height = set_height(len(list(data.columns)))
+    height = len(list(data.columns)) * 30
     layout = go.Layout(
                        barmode='group',
                        paper_bgcolor='rgba(0,0,0,0)',
@@ -90,8 +90,8 @@ def plot_vaf(data):
         data_list.append(band)
     fig = go.Figure(data=data_list, layout=layout)
     fig.update_xaxes(range=[0, 101])
-    fig.update_traces(side='positive', width=1.9, points=False) # turn off to create violin plots
-    fig.update_layout(margin=dict(t=10,b=10))
+    fig.update_traces(side='positive', width=3, points=False) # turn off to create violin plots
+    fig.update_layout(margin=dict(t=10,b=10,r=200),xaxis_zeroline=False)
     return fig
 
 
@@ -123,6 +123,7 @@ def plot_signatures(data, sample_ids):
                  labels={'contribution' : 'Contribution'})
     fig = style_hover(fig, template='%{x} %')
     fig.update_yaxes(title_text='')
+    fig.update_layout(height=len(data.sample_id.unique())*20)
     return fig
 
 
@@ -242,7 +243,7 @@ def plot_confidence(data, sample_ids):
         row=1, col=2
     )
     fig.update_yaxes(title_text='')
-    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5))
+    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5), barmode='stack', height=len(samples)*18)
     return fig
 
 
@@ -332,7 +333,7 @@ def plot_insert_quality(insert_data, quality_data, tumor_list, normal_list):
                       )
             ,row=1, col=2
         )
-    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5))
+    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5), height=200)
     return(fig)
 
 def plot_flagstat(data):
@@ -362,6 +363,7 @@ def plot_coverage(data, sample_ids):
                 )
     fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
     fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
+    fig.update_layout(height=len(data.sample_id.unique()) * 20)
     return(fig)
 
 def plot_mantis(data):
