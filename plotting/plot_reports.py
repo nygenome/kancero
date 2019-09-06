@@ -91,7 +91,7 @@ def plot_vaf(data):
     fig = go.Figure(data=data_list, layout=layout)
     fig.update_xaxes(range=[0, 101])
     fig.update_traces(side='positive', width=3, points=False) # turn off to create violin plots
-    fig.update_layout(margin=dict(t=10,b=10,r=200),xaxis_zeroline=False)
+    fig.update_layout(margin=dict(t=10,b=10,r=250),xaxis_zeroline=False)
     return fig
 
 
@@ -348,6 +348,7 @@ def plot_flagstat(data):
         trace.hoveron = 'points'
         trace.pointpos = 0
         trace.jitter = 0.8
+    fig.update_layout(margin=dict(t=10,b=10), height = 350)
     return(fig)
 
 def plot_coverage(data, sample_ids):
@@ -363,7 +364,7 @@ def plot_coverage(data, sample_ids):
                 )
     fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
     fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
-    fig.update_layout(height=len(data.sample_id.unique()) * 20)
+    fig.update_layout(height=len(data.sample_id.unique()) * 17)
     return(fig)
 
 def plot_mantis(data):
