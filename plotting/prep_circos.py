@@ -41,23 +41,37 @@ class Prep(object):
             os.makedirs(self.out_dir)
         self.library = info['library']
         self.chroms = info['chroms']
+        self.organism = info['organism']
         self.circos_plot_file = self.reports_out_dir + '/' +  self.sample_id + '.v6.circos.high-conf.html'
         self.union_annotated_vaf = info['union_annotated_vaf'][0]
         self.sv_bedpe_high = info['sv_bedpe_high'][0]
         self.cnv_file = info['cnv_file'][0] # file is like biqsec2 but with annotations
         self.karyotype = info['karyotype'][0]
+        self.cosmic_census_file = info['cosmic_census'][0]
         self.internal = internal
+        if self.organism in ['Human']:
+            self.cgc = True
+        else:
+            self.cgc = False
+        if self.cosmic_census_file != '':
+            self.cosmic_census = pd.read_csv(self.cosmic_census_file, dtype={'Tier': str})
+        else:
+            self.cosmic_census_file = False
+            self.cosmic_census = False
         log.info('DATA PREP: genome features')
         self.lengths, self.running_lengths = prep.describe_genome(self.union_annotated_vaf,
                                                                   self.chroms)
         log.info('DATA PREP: small variants')
         self.data, self.tools_list = prep.get_vaf(self.union_annotated_vaf,
                                                   self.chroms,
-                                                  self.running_lengths)
+                                                  self.running_lengths,
+                                                  cosmic_census_file=self.cosmic_census_file)
         log.info('DATA PREP: Copy Number')
         self.cnv_data = prep.prep_annotated_cnv(self.cnv_file,
                                                 self.chroms,
-                                                self.running_lengths)
+                                                self.running_lengths,
+                                                organism=self.organism,
+                                                cosmic_census_file=self.cosmic_census_file)
         self.pass_data = prep.filter_non_pass(self.data)
         self.high_confidence_data = prep.filter_low_confidence(self.data)
         self.data_severe_all = prep.filter_for_severe(self.data)
@@ -108,7 +122,6 @@ class Prep(object):
          #  Make ideograms
          #  ======================
         log.info('making chrom ideogram...')
-        print(self.ideo_intervals)
         ideograms, self.layout = circos.make_ring(self.ideo_intervals,
                                                   self.ideo.chrom_color_dict,
                                                   self.layout,
@@ -203,14 +216,41 @@ class Prep(object):
             end = self.ideo.adjust_for_gap(row[1].end, row[1].chr)
             ideo_del_starts = circos.loc_on_unit_circle([start], self.ideo.genome_length)
             ideo_del_ends = circos.loc_on_unit_circle([end], self.ideo.genome_length)
+            #  ======================================
+            #  Get annotation for CNV
+            #  ======================================
             annotations = {result.split('=')[0]: result.split('=')[-1] for result in row[1]['info'].split(';')}
             if 'Cancer_census' in annotations:
-                cgc = annotations['Cancer_census'].split(',')
+                cgc_annotations = annotations['Cancer_census'].split(',')
+                if any(['|' in possible for possible in cgc_annotations]):
+                    cgc = [hit.split('|')[0] for hit in cgc_annotations]
+                    tiers = [hit.split('|')[1] for hit in cgc_annotations]
+                else:
+                    cgc = annotations['Cancer_census'].split(',')
+                    tiers = ''
+            elif not self.cgc:
+                genes = []
+                cgc = []
+                tiers = []
+                for field in ['Contained', 'DisruptR', 'DisruptL']:
+                    if field in row[1]['info']:
+                        for gene in row[1]['info'].split(field + '=')[1].split(';')[0].split(','):
+                            genes.append(gene)
+                for gene in list(set(genes)):
+                    if gene in self.cosmic_census['Gene Symbol'].values:
+                        current_tier = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                                              'Tier'].values[0]
+                        cgc.append(gene)
+                        tiers.append(current_tier)
             else:
                 cgc = ''
+                tiers = ''
             annotation = {'type' : 'DEL',
                             'log2' : str(round(row[1].log2, 2)),
+                            'tier' : tiers,
                             'CGC' : cgc}
+            if 'COSMIC' in annotations:
+                annotation['COSMIC'] = 'True'
             ideo_del, self.layout = circos.make_cnv([[ideo_del_starts[0], ideo_del_ends[0]]],
                                                     [plot_colors.deletion],
                                                     self.layout,
@@ -231,16 +271,49 @@ class Prep(object):
             end = self.ideo.adjust_for_gap(row[1].end, row[1].chr)
             ideo_amp_starts =  circos.loc_on_unit_circle([start], self.ideo.genome_length)
             ideo_amp_ends =  circos.loc_on_unit_circle([end], self.ideo.genome_length)
+            #  ======================================
+            #  Get annotation for CNV
+            #  ======================================
             annotations = {result.split('=')[0]: result.split('=')[-1] for result in row[1]['info'].split(';')}
-            disrupted = annotations['DisruptL'].split(',')
-            disrupted += annotations['DisruptR'].split(',')
+            if 'Cancer_census' in annotations:
+                cgc_annotations = annotations['Cancer_census'].split(',')
+                if any(['|' in possible for possible in cgc_annotations]):
+                    cgc = [hit.split('|')[0] for hit in cgc_annotations]
+                    tiers = [hit.split('|')[1] for hit in cgc_annotations]
+                else:
+                    cgc = annotations['Cancer_census'].split(',')
+                    tiers = ''
+            elif not self.cgc:
+                genes = []
+                cgc = []
+                tiers = []
+                for field in ['Contained', 'DisruptR', 'DisruptL']:
+                    if field in row[1]['info']:
+                        for gene in row[1]['info'].split(field + '=')[1].split(';')[0].split(','):
+                            genes.append(gene)
+                for gene in list(set(genes)):
+                    if gene in self.cosmic_census['Gene Symbol'].values:
+                        current_tier = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                                              'Tier'].values[0]
+                        cgc.append(gene)
+                        tiers.append(current_tier)
+            else:
+                cgc = ''
+                tiers = ''
             annotation = {'type' : 'AMP',
                             'log2' : str(round(row[1].log2, 2)),
-                            'disrupted' : disrupted}
+                            'tier' : tiers,
+                            'CGC' : cgc}
+#            annotations = {result.split('=')[0]: result.split('=')[-1] for result in row[1]['info'].split(';')}
+#            disrupted = annotations['DisruptL'].split(',')
+#            disrupted += annotations['DisruptR'].split(',')
+#            annotation = {'type' : 'AMP',
+#                            'log2' : str(round(row[1].log2, 2)),
+#                            'disrupted' : disrupted}
             if 'COSMIC' in annotations:
                 annotation['COSMIC'] = 'True'
-            if 'Cancer_census' in annotations:
-                annotation['CGC'] = annotations['Cancer_census'].split(',')
+#            if 'Cancer_census' in annotations:
+#                annotation['CGC'] = annotations['Cancer_census'].split(',')
             ideo_amp, self.layout = circos.make_cnv([[ideo_amp_starts[0],
                                                       ideo_amp_ends[0]]],
                                                     [plot_colors.amplification],
