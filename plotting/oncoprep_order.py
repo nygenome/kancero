@@ -24,18 +24,21 @@ def order_by_common_genes(complex_heatmap, group=False):
             variant_counts = len(alt_list) - 1
             if not group or current_group == group:
                 if (variant_counts) > 0:
-                    if 'HIGH' in alt_list:
-                        tmp_heatmap.loc[gene, 'gene_count'] += 1000
-                        common_genes[gene] += 1000
-                    if 'MODERATE' in alt_list:
-                        tmp_heatmap.loc[gene, 'gene_count'] += 100
-                        common_genes[gene] += 100
-                    if 'DEL' in alt_list:
-                        tmp_heatmap.loc[gene, 'gene_count'] += 10
-                        common_genes[gene] += 10
-                    if 'AMP' in alt_list:
-                        tmp_heatmap.loc[gene, 'gene_count'] += 1
-                        common_genes[gene] += 1
+                    tmp_heatmap.loc[gene, 'gene_count'] += 1
+                    common_genes[gene] += 1
+#                if (variant_counts) > 0:
+#                    if 'HIGH' in alt_list:
+#                        tmp_heatmap.loc[gene, 'gene_count'] += 1000
+#                        common_genes[gene] += 1000
+#                    if 'MODERATE' in alt_list:
+#                        tmp_heatmap.loc[gene, 'gene_count'] += 100
+#                        common_genes[gene] += 100
+#                    if 'DEL' in alt_list:
+#                        tmp_heatmap.loc[gene, 'gene_count'] += 10
+#                        common_genes[gene] += 10
+#                    if 'AMP' in alt_list:
+#                        tmp_heatmap.loc[gene, 'gene_count'] += 1
+#                        common_genes[gene] += 1
     # order by most occurances in patients
     ordered_common_genes_list = sorted(common_genes.items(),
                                        key=operator.itemgetter(1), reverse=True)
@@ -51,16 +54,28 @@ def binary_sort_patients(complex_heatmap, sample_groups, gene_order, group_uniq=
     if not group_uniq:
         group_uniq = sample_groups.keys()
     binary_preps = {}
+    large_vars = set(['DEL', 'AMP'])
     for sample_id in sample_ids:
         binary_prep = ''
         for gene in gene_order:
             current_group = complex_heatmap.loc[gene, sample_id].split(';')[0]
             vars = complex_heatmap.loc[gene, sample_id].split(';')[1:]
-            for var in ['HIGH', 'MODERATE', 'DEL', 'AMP']:
-                tumor_mutated = 0
-                if var in vars:
-                    tumor_mutated = 1
-                binary_prep += str(tumor_mutated)
+            tumor_mutateds = ['0'] * 3
+            # check for double hits
+            if len(vars) > 1:
+                tumor_mutateds[0] = '1'
+            # check for large variants
+            elif len(set(vars).intersection(large_vars)) > 0:
+                tumor_mutateds[1] = '1'
+            # check for any single hit small var
+            elif len(vars) == 1:
+                tumor_mutateds[2] = '1'
+            binary_prep += ''.join(tumor_mutateds)
+#            for var in ['HIGH', 'MODERATE', 'DEL', 'AMP']:
+#                tumor_mutated = 0
+#                if var in vars:
+#                    tumor_mutated = 1
+#                binary_prep += str(tumor_mutated)
         binary_preps[sample_id] = int(binary_prep, 2)
     sorted_sample_ids = []
     for group in group_uniq:
