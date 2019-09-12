@@ -199,7 +199,7 @@ def use_about(about, args):
                                 "entire record or explicitly define the flag value "
                                 "at the commandline.".format(flag,
                                                              about.__dict__[flag]))
-                    args[flag] = about.__dict__[flag]	
+                    args[flag] = about.__dict__[flag]
     return(args)
 
 
@@ -207,7 +207,7 @@ def write_about(about):
     '''
         Write a timestamped shelve file to the project's log directory.
         This file can be loaded whenever the project is worked on again.
-        '''	
+        '''
     from time import strftime  # custom module
     from datetime import datetime, timedelta
     time_stamp = strftime("%Y-%m-%dT%H:%M:%S")
@@ -219,7 +219,7 @@ def write_about(about):
         os.remove(shelf_file)
     about_shelf = shelve.open(shelf_file)
     about_shelf[about.project] = about
-    about_shelf.close()	
+    about_shelf.close()
     return(shelf_file)
 # ====================================
 # Sanity check runs
@@ -265,7 +265,7 @@ def yes_no_continue_exit(driverless=False):
     '''
         Simple pre-evaluate/review-before-next step menu. Skipped if driverless
         option is used.
-    '''	
+    '''
     if driverless:
         pass
     else:
@@ -421,7 +421,7 @@ def get_file_time(file):
 
 def parse_args():
     '''
-        When run from commandline this module populates args from the 
+        When run from commandline this module populates args from the
         commandline call.
     '''
     # ====================================
@@ -430,14 +430,11 @@ def parse_args():
     parser = ArgumentParser(prog='kancero6',
                             description='Command line interface for cancer '
                             'analysis.', epilog='')
-    parser.add_argument('--project', help='Project name or directory.')
-    parser.add_argument('--other_projects', help='Additional project name or \
-                        directories for delivered work. This flag must come before \
-                        --project in the command.',
+    parser.add_argument('--project', help='Project directory for input files.')
+    parser.add_argument('--other_projects', help='Additional directories for delivered work. This flag must come before --project in the command.',
                         nargs='*')
     parser.add_argument('-c', '--not-colorized',
-                        help='Undoes default color in log reports. \
-                        Use less -R to view long outputs',
+                        help='Undoes default color in log reports. Use less -R to view long outputs',
                         action='store_true', dest='not_colorized')
     parser.add_argument('--driverless',
                         help='Runs kancero without waiting for user input. '
@@ -472,7 +469,8 @@ def parse_args():
     parent_parser_target_info.add_argument('--interval-list',
                                            help='File basename')
     parent_parser_target_info.add_argument('--padding',
-                                          help='Value will alter padding used by all callers except Lancet and Svaba. Svaba padding must be changed manually by pointing svaba to a different BED file. default(0)')
+                                           default=0,
+                                          help='Value will alter padding used by all callers except Lancet and Svaba. Svaba padding must be changed manually by pointing svaba to a different BED file. Lancet requires padding of 300bp to anchor assembled paths. default(0)')
     # ====================================
     # Quality control menu
     # ====================================
@@ -489,11 +487,11 @@ def parse_args():
     qc_pre_calling.add_argument('--TN_file')
     qc_pre_calling.add_argument('--interval-list',
                                        help='File basename')
-    qc_pre_calling.add_argument('--q_project',
-                                help='Project name for cluster',
+    qc_pre_calling.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                 default='compbio')
     qc_pre_calling.add_argument('--out_dir',
-                                help='Project name for output on cluster',
+                                help='Project directory for output files',
                                 default=False)
     qc_pre_calling.add_argument('--library',
                                 choices=['WGS', 'Exome'],
@@ -515,11 +513,11 @@ def parse_args():
     qc_contamination = qc_sub.add_parser('contamination',
                                       help='Contamination estimate from GATK4.',
                                       parents=[])
-    qc_contamination.add_argument('--q_project',
-                                help='Project name for cluster',
+    qc_contamination.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                 default='compbio')
     qc_contamination.add_argument('--out_dir',
-                                   help='Project name for output on cluster',
+                                   help='Project directory for output files',
                                    default=False)
     qc_contamination.add_argument('--genome',
                                   choices=['Human_GRCh37',
@@ -541,8 +539,8 @@ def parse_args():
                                         parents=[parent_parser_project_info,
                                                  parent_parser_pipeline_script,
                                                  parent_parser_target_info])
-    qc_post_calling.add_argument('--q_project',
-                                 help='Project name for cluster',
+    qc_post_calling.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                  default='compbio')
     qc_post_calling.add_argument('--two-plus',
                                  help='Two or more callers required for a call',
@@ -572,11 +570,11 @@ def parse_args():
                                    action='store_true', dest='port')
     pipeline_run_beta.add_argument('--two-plus', help='Two or more callers required for a call',
                                default='False', dest='two_plus')
-    pipeline_run_beta.add_argument('--q_project',
-                              help='Project name for input on cluster',
+    pipeline_run_beta.add_argument('--qsub_project',
+                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                               default='compbio')
     pipeline_run_beta.add_argument('--out_dir',
-                                   help='Project name for output on cluster',
+                                   help='Project directory for output files',
                                    default=False)
     pipeline_run_beta.add_argument('--run_steps', help='Callers to run',
                                    nargs='*',
@@ -588,7 +586,7 @@ def parse_args():
                                             'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'],
                                    dest='run_steps',
                                    choices=['strelka2', 'lancet',  'lancet_post',
-                                            'manta', 'facets', 'excavator2', 
+                                            'manta', 'facets', 'excavator2',
                                             'lancet_wgs',  'lancet_post_wgs',
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
@@ -642,11 +640,11 @@ def parse_args():
                                    default=['create_reports', 'create_project_level'],
                                    dest='report_run_steps',
                                    choices=['create_reports', 'create_project_level']),
-    pipeline_post_process.add_argument('--q_project',
-                              help='Project name for input on cluster',
+    pipeline_post_process.add_argument('--qsub_project',
+                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                               default='compbio')
     pipeline_post_process.add_argument('--out_dir',
-                                   help='Project name for output on cluster',
+                                   help='Project directory for output files',
                                    default=False)
     pipeline_post_process.add_argument('--meta',
                                 help=''.join(['CSV file with a header line.',
@@ -663,11 +661,11 @@ def parse_args():
     pipeline_usage = pipeline_sub.add_parser('usage',
                                              help='Summarize v6+ usage for a pipeline run.',
                                              parents=[])
-    pipeline_usage.add_argument('--q_project',
-                             help='Project name for input on cluster',
+    pipeline_usage.add_argument('--qsub_project',
+                             help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                              default='compbio')
     pipeline_usage.add_argument('--out_dir',
-                             help='Project name for output on cluster',
+                             help='Project directory for output files',
                              default=False)
     pipeline_usage.add_argument('--TN_file')
     # ====================================
@@ -710,11 +708,11 @@ def parse_args():
     pipeline_slide_deck.add_argument('--cbc',
                                     help='Plot chrom by coverage plots',
                                     default='False', dest='cbc')
-    pipeline_slide_deck.add_argument('--q_project',
-                                     help='Project name for input on cluster',
+    pipeline_slide_deck.add_argument('--qsub_project',
+                                     help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                                      default='compbio')
     pipeline_slide_deck.add_argument('--out_dir',
-                                     help='Project name for output on cluster',
+                                     help='Project directory for output files',
                                      default=False)
     # ====================================
     # Create reports for the v6 pipeline
@@ -729,11 +727,11 @@ def parse_args():
     pipeline_create_reports.add_argument('--project_name',
                                          help='Project name',
                                          required=True, dest='project_name')
-    pipeline_create_reports.add_argument('--q_project',
-                                         help='Project name for input on cluster',
+    pipeline_create_reports.add_argument('--qsub_project',
+                                         help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                                          default='compbio')
     pipeline_create_reports.add_argument('--out_dir',
-                                         help='Project name for output on cluster',
+                                         help='Project directory for output files',
                                          default=False)
     pipeline_create_reports.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                        action='store_true',
@@ -779,11 +777,11 @@ def parse_args():
     pipeline_create_qc_reports.add_argument('--project_name',
                                          help='Project name',
                                          required=True, dest='project_name')
-    pipeline_create_qc_reports.add_argument('--q_project',
-                                         help='Project name for input on cluster',
+    pipeline_create_qc_reports.add_argument('--qsub_project',
+                                         help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                                          default='compbio')
     pipeline_create_qc_reports.add_argument('--out_dir',
-                                         help='Project name for output on cluster',
+                                         help='Project directory for output files',
                                          default=False)
     pipeline_create_qc_reports.add_argument('--no-autocorrelation',
                                          help='Project has no autocorrelation \
@@ -835,7 +833,7 @@ def parse_args():
                               help='Interval padding [default=200]',
                               default=200)
     pipeline_pre.add_argument('--out_dir',
-                              help='Project name for output on cluster',
+                              help='Project directory for output files',
                               default=False)
     pipeline_pre.add_argument('--read_length')
     pipeline_pre.add_argument('--substr',
@@ -858,8 +856,8 @@ def parse_args():
                             'FASTQ. Use for patient derived xenographs '
                             '(PDX) projects. [default=False]',
                               default=False)
-    pipeline_pre.add_argument('--q_project',
-                              help='Project name for cluster',
+    pipeline_pre.add_argument('--qsub_project',
+                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                               default='compbio')
     # ====================================
     # Filter variants menu
@@ -870,8 +868,8 @@ def parse_args():
                                               'CALLER.filtered.vcf',
                                               parents=[parent_parser_project_info,
                                                        parent_parser_pipeline_script])
-    pipeline_filter.add_argument('--q_project',
-                                 help='Project name for cluster',
+    pipeline_filter.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                  default='compbio')
     pipeline_filter.add_argument('--pipeline', help='Pipeline name.')
     # ====================================
@@ -886,22 +884,22 @@ def parse_args():
                                              help='Run Conpair on a project.',
                                              parents=[parent_parser_project])
     conpair_project.add_argument('--out_dir',
-                             help='Project name for output on cluster',
+                             help='Project directory for output files',
                              default=False)
     conpair_project.add_argument('--genome')
     conpair_project.add_argument('--TN_file')
-    conpair_project.add_argument('--q_project',
-                                 help='Project name for cluster',
+    conpair_project.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                  default='compbio')
 
     conpair_summary = conpair_sub.add_parser('summary',
                                              help='Generate a summary report',
                                              parents=[parent_parser_project])
-    conpair_summary.add_argument('--q_project',
-                                 help='Project name for cluster',
+    conpair_summary.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                  default='compbio')
     conpair_summary.add_argument('--out_dir',
-                              help='Project name for output on cluster',
+                              help='Project directory for output files',
                               default=False)
     conpair_summary.add_argument('--genome')
     conpair_summary.add_argument('--TN_file')
@@ -934,11 +932,11 @@ def parse_args():
                                          'RNA'],
                                 required=True)
     conpair_sample.add_argument('--out_dir',
-                             help='Project name for output on cluster',
+                             help='Project directory for output files',
                              default=False)
     conpair_sample.add_argument('--rna_genome')
-    conpair_sample.add_argument('--q_project',
-                                help='Project name for cluster',
+    conpair_sample.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                                 default='compbio')
     conpair_sample.add_argument('--concordance_only', default=False,
                                 action='store_true')
@@ -949,12 +947,12 @@ def parse_args():
                                         parents=[parent_parser_project])
     conpair_CA.add_argument('--sample_name')
     conpair_CA.add_argument('--out_dir',
-                            help='Project name for output on cluster',
+                            help='Project directory for output files',
                             default=False)
     conpair_CA.add_argument('--genome')
     conpair_CA.add_argument('--rna_genome')
-    conpair_CA.add_argument('--q_project',
-                            help='Project name for cluster',
+    conpair_CA.add_argument('--qsub_project',
+                            help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                             default='compbio')
     try:
         args_namespace = parser.parse_args()
@@ -2154,4 +2152,5 @@ if __name__ == '__main__':
     args_namespace, all_flags, store_true_flags = parse_args()
     (args, about) = sync_args_about(args_namespace)
     main(args, about, all_flags, store_true_flags)
+
 
