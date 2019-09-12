@@ -8,6 +8,7 @@ from collections import defaultdict
 
 
 
+
 #  =================================
 #  consequences to class (MAF-like) Processing
 #  =================================
@@ -355,7 +356,7 @@ def prep_mantis(mantis, normal):
     mantis_data = pd.read_csv(mantis, sep='\t')
     mantis_data = mantis_data[(mantis_data['Average Metric Value (Abbr)'] == 'Step-Wise Difference (DIF)')]
     mantis_table_data = mantis_data[['Status', 'Value', 'Threshold']].copy()
-    if normal in ['NA12878']:
+    if normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
         mantis_table_data['Threshold'] = 0.62
         mantis_table_data.loc[(mantis_table_data.Value > mantis_table_data.Threshold), 'Status'] = 'Unstable'
         mantis_table_data.loc[(mantis_table_data.Value <= mantis_table_data.Threshold), 'Status'] = 'Stable'
@@ -424,20 +425,20 @@ def get_af(af):
         sys.exit(1)
 
 
-def filter_baf_for_cgc(record, var_filter, csq_columns, cgc_columns, vcf_backup):
+def filter_baf_for_cgc(record, csq_dicts, cgc_dicts):
     '''
-        Returns true if they PASS the QC filters:
+        Returns true if they PASS the QC filters (only PASS variants are sent to be filtered):
         'HIGH' or 'MODERATE' impact and
         AF_1000G < 1% and
         GnomadGenomes < 1%  and
         GnomadExomes < 1% and
         in CGC (tier 1)
+        
+        For mouse sample test if PASSING and in Tier 1
     '''
-    if var_filter == 'PASS':
-        csq_dicts = get_csqs(record, csq_columns, vcf_backup=vcf_backup)
-        cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus', vcf_backup=vcf_backup)
-        for i, alt in enumerate(record.alts):
-            impact = csq_dicts[i]['IMPACT']
+    for i, alt in enumerate(record.alts):
+        impact = csq_dicts[i]['IMPACT']
+        if 'AF_1000G' in csq_dicts.keys():
             AF_1000G = get_af(csq_dicts[i]['AF_1000G'])
             GnomadGenomes_AF = get_af(csq_dicts[i]['GnomadGenomes_AF'])
             GnomadExomes_AF = get_af(csq_dicts[i]['GnomadExomes_AF'])
@@ -447,6 +448,11 @@ def filter_baf_for_cgc(record, var_filter, csq_columns, cgc_columns, vcf_backup)
                 test_af(GnomadGenomes_AF) and \
                 test_af(GnomadExomes_AF) and \
                 tier in ['1']:
+                return True
+        else:
+            tier = cgc_dicts[i]['Tier']
+            if impact in ['HIGH', 'MODERATE'] and \
+                    tier in ['1']:
                 return True
     return False
 
@@ -462,14 +468,12 @@ def get_baf(baf_data, chrom, pos):
     return baf_sub.BAF.values.tolist()[0]
 
 
-def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths):
+def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, cosmic_census_file=False):
     '''
-        Find the BAF for variants that are rare.
+        Find the BAF for variants that are rare. Excludes variants that don't pass filters
     '''
-    bcf_in = read_vcf(hc_vcf)
-    vcf_backup = load_utf_backup(hc_vcf)
-    csq_columns = get_csq_columns(bcf_in)
-    cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
+    variants = VCF(hc_vcf,
+                   cosmic_census_file=cosmic_census_file)
     # make some lists...
     genes, HGVSps, impacts, variant_effects = ([] for i in range(4))
     positions, vcf_chroms, bafs = ([] for i in range(3))
@@ -477,62 +481,77 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths):
     fathmm_somatics, fathmm_classs, fathmm_preds, polyphens = ([] for i in range(4))
     normal_vafs, call_types = ([] for i in range(2))
     color_substitutions, substitutions, fathmms = ([] for i in range(3))
-    for record in bcf_in.fetch():
+    for record in variants.bcf_in.fetch():
         var_filter = record.filter.keys()[0]
-        csq_dicts = get_csqs(record, csq_columns, vcf_backup=vcf_backup)
-        cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus', vcf_backup=vcf_backup)
-        normal_vaf = get_normal_vaf(record)
-        for i, alt in enumerate(record.alts):
-            if filter_baf_for_cgc(record, var_filter, csq_columns, cgc_columns, vcf_backup=vcf_backup):
-                call_type = get_type(record)
-                na_substitution = complement_sub(str(record.ref) + '>' + str(alt))
-                color_substitution = color_sub(na_substitution)
-                gene = csq_dicts[i]['SYMBOL']
-                HGVSp = csq_dicts[i]['HGVSp']
-                impact = csq_dicts[i]['IMPACT']
-                effect = csq_dicts[i]['Consequence']
-                cosmic = csq_dicts[i]['CosmicCoding']
-                #if gene != '':
-                #    gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
-                #else:
-                #    gene_link = 'https://www.genecards.org'
-                #if cosmic != '':
-                #    link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
-                #else:
-                #    link = 'https://cancer.sanger.ac.uk/cosmic'
-                cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
-                baf = get_baf(baf_data, record.chrom, record.pos)
-                polyphen = csq_dicts[i]['PolyPhen']
-                fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
-                fathmm = csq_dicts[i]['FATHMM']
-                fathmm_class = fathmm.split('(')[0]
-                try:
-                    fathmm_pred = float(fathmm_somatic.split('(')[-1].split(')')[0])
-                except ValueError:
-                    fathmm_pred = 1000
-                sift = csq_dicts[i]['SIFT']
-                # appending...
-                normal_vafs.append(normal_vaf)
-                genes.append(gene)
-                call_types.append(call_type)
-                HGVSps.append(HGVSp.split(':')[-1])
-                impacts.append(impact)
-                variant_effects.append(effect)
-                positions.append(record.pos)
-                vcf_chroms.append(record.chrom)
-                #gene_links.append(gene_link)
-                bafs.append(baf)
-                cosmics.append(cosmic)
-                cosmic_counts.append(cosmic_count)
-                #links.append(link)
-                sifts.append(sift)
-                fathmm_somatics.append(fathmm_somatic)
-                fathmms.append(fathmm)
-                fathmm_classs.append(fathmm_class)
-                fathmm_preds.append(fathmm_pred)
-                polyphens.append(polyphen)
-                substitutions.append(na_substitution)
-                color_substitutions.append(color_substitution)
+        if var_filter == 'PASS':
+            variants.set_cgc_dicts(record)
+            cgc_dicts = variants.cgc_dicts
+            csq_dicts = get_csqs(record, variants.csq_columns, vcf_backup=variants.vcf_backup)
+            normal_vaf = get_normal_vaf(record)
+            for i, alt in enumerate(record.alts):
+                if filter_baf_for_cgc(record, csq_dicts, cgc_dicts):
+                    call_type = get_type(record)
+                    na_substitution = complement_sub(str(record.ref) + '>' + str(alt))
+                    color_substitution = color_sub(na_substitution)
+                    gene = csq_dicts[i]['SYMBOL']
+                    HGVSp = csq_dicts[i]['HGVSp']
+                    impact = csq_dicts[i]['IMPACT']
+                    effect = csq_dicts[i]['Consequence']
+                    if 'CosmicCoding' in csq_dicts[i]:
+                        cosmic = csq_dicts[i]['CosmicCoding']
+                        #if gene != '':
+                        #    gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
+                        #else:
+                        #    gene_link = 'https://www.genecards.org'
+                        #if cosmic != '':
+                        #    link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
+                        #else:
+                        #    link = 'https://cancer.sanger.ac.uk/cosmic'
+                        cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
+                    else:
+                        cosmic = ''
+                        cosmic_count = ''
+                    baf = get_baf(baf_data, record.chrom, record.pos)
+                    if 'PolyPhen' in csq_dicts[i]:
+                        polyphen = csq_dicts[i]['PolyPhen']
+                    else:
+                        polyphen = ''
+                    if 'FATHMM_SOMATIC' in csq_dicts[i]:
+                        fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
+                        fathmm = csq_dicts[i]['FATHMM']
+                        fathmm_class = fathmm.split('(')[0]
+                        try:
+                            fathmm_pred = float(fathmm_somatic.split('(')[-1].split(')')[0])
+                        except ValueError:
+                            fathmm_pred = 1000
+                    else:
+                        fathmm_somatic = ''
+                        fathmm = ''
+                        fathmm_class = ''
+                        fathmm_pred = ''
+                    sift = csq_dicts[i]['SIFT']
+                    # appending...
+                    normal_vafs.append(normal_vaf)
+                    genes.append(gene)
+                    call_types.append(call_type)
+                    HGVSps.append(HGVSp.split(':')[-1])
+                    impacts.append(impact)
+                    variant_effects.append(effect)
+                    positions.append(record.pos)
+                    vcf_chroms.append(record.chrom)
+                    #gene_links.append(gene_link)
+                    bafs.append(baf)
+                    cosmics.append(cosmic)
+                    cosmic_counts.append(cosmic_count)
+                    #links.append(link)
+                    sifts.append(sift)
+                    fathmm_somatics.append(fathmm_somatic)
+                    fathmms.append(fathmm)
+                    fathmm_classs.append(fathmm_class)
+                    fathmm_preds.append(fathmm_pred)
+                    polyphens.append(polyphen)
+                    substitutions.append(na_substitution)
+                    color_substitutions.append(color_substitution)
     data = pd.DataFrame({'baf' : bafs,
                 'normal_vaf' : normal_vafs,
                 'variant_effect' : variant_effects,
@@ -555,12 +574,12 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths):
                 'polyphen' : polyphens,
                 'substitution' : substitutions,
                 'color_substitution' : color_substitutions})
+    pd.set_option('display.max_columns', 500)
     data['coordinates'] = data.apply(lambda row: '{}:{}'.format(row.chrom,
                                                                 row.position), axis=1)
     earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
     data['cumulative_position'] = data.apply(lambda row: row.position + earlier_bases[str(row.chrom)], axis=1)
     return data
-
 
 
 def get_normal_vaf(record):
@@ -615,32 +634,7 @@ def prep_baf_by_position(baf_data, chroms, running_lengths):
     return baf_data
 
 
-def get_genes(row, field='Cancer_census'):
-    '''
-        Retrieve from inconsistantly annotated fields.
-    '''
-    if field in row['info']:
-        return row['info'].split(field + '=')[1].split(';')[0].split(',')
-    return []
-
-
-def get_tier(row, field, tier):
-    '''
-        Retrieve from inconsistantly annotated fields.
-        '''
-    if 'Cancer_census' in row['info']:
-        cancer_census = row['info'].split(field + '=')[1].split(';')[0].split(',')
-        if any(['|' in possible for possible in row.Cancer_census]):
-            tier_dict = defaultdict(list)
-            for hit in row.Cancer_census:
-                tier_dict[hit.split('|')[1]].append(hit.split('|')[0])
-            if tier in tier_dict:
-                return ', '.join(tier_dict[tier])
-        #return row.Cancer_census # temp return all genes for bith cols while testing
-    return ''
-
-
-def prep_annotated_cnv(cnv_file, chroms, running_lengths):
+def prep_annotated_cnv(cnv_file, chroms, running_lengths, organism, cosmic_census_file):
     '''
         Prep CNV data for CNV plot. WARNING: uses TYPE to determine amplification and deletion.
     '''
@@ -659,6 +653,8 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths):
                                    xs=None, kind=None, Cancer_census=None,
                                    DisruptL=None, DisruptR=None)
     else:
+        cnvs = CNV_SV(organism=organism,
+                      cosmic_census_file=cosmic_census_file)
         cnv_data['cumulative_start_pos'] = cnv_data.apply(lambda row: row.start + earlier_bases[str(row.chr)], axis=1)
         cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
         cnv_data['xs'] = cnv_data.apply(lambda row: [row.cumulative_start_pos, row.cumulative_end_pos], axis=1)
@@ -669,9 +665,9 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths):
         #          'kind'] = 'Deletion'
         cnv_data.loc[cnv_data['type'] == 'DUP', 'kind'] = 'Amplification'
         cnv_data.loc[cnv_data['type'] == 'DEL', 'kind'] = 'Deletion'
-        cnv_data['Cancer_census'] = cnv_data.apply(lambda row: get_genes(row), axis=1)
-        cnv_data['Cancer_census_tier1'] = cnv_data.apply(lambda row: get_tier(row, 'Cancer_census', 'Tier1'), axis=1)
-        cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: get_tier(row, 'Cancer_census', 'Tier2'), axis=1)
+        cnv_data['Cancer_census'] = cnv_data.apply(lambda row: cnvs.get_genes(row), axis=1)
+        cnv_data['Cancer_census_tier1'] = cnv_data.apply(lambda row: cnvs.get_tier(row, 'Tier1'), axis=1)
+        cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: cnvs.get_tier(row, 'Tier2'), axis=1)
     return cnv_data
 
 
@@ -831,46 +827,6 @@ def get_distance(data, chroms, running_lengths):
 #  =======================
 
 
-def get_csq_columns(bcf_in, source='CSQ', vcf_backup=False):
-    '''
-        get column names from the bar
-        separated CSQ VEP annotation
-        results. CSQ are Consequence
-        annotations from Ensembl VEP.
-        '''
-    if source == 'CSQ':
-        csq_columns = bcf_in.header.info[source].description.split()[-1].split('|') # grab the definitions
-    else:
-        csq_columns = bcf_in.header.info[source].description.split('Format: ')[-1].lstrip().split('|') # grab the definitions
-    return csq_columns
-
-
-#def get_csqs(record, csq_columns, source='CSQ', vcf_backup=False):
-#    '''
-#        Get new INFO field results. Works with (python2)
-#    '''
-#    alt_count = len(record.alts)
-#    csq_values = []
-#    csq_dicts = {}
-#    for i in range(alt_count):
-#        try:
-#            csq_line = record.info[source][i]
-#        except UnicodeDecodeError: # for names with accents and other unexpected characters (rare)
-#            line = str(record)
-#            csq_line = line.split('\t')[7].split(source + '=')[1]
-#            csq_line = csq_line.split(';')[0]
-#        csq_line = csq_line.split(',')[i]
-#        csq_values = csq_line.split('|')
-#        try:
-#            # Works with (python2)
-#            csq_dict = dict(itertools.izip(csq_columns, csq_values))
-#        except AttributeError:
-#            # Works with (python3)
-#            csq_dict = dict(zip(csq_columns, csq_values))
-#        csq_dicts[i] = csq_dict
-#    return csq_dicts
-
-
 def get_csqs(record, csq_columns, source='CSQ', vcf_backup=False):
     '''
         Get new INFO field results. Works with (python3). Skip lines starting with '#' for vcf backup.
@@ -978,7 +934,8 @@ def get_max_af(csq_dicts, Gnomad_afs):
         return max_af[0]
     else:
         return 'ambiguous'
-    
+
+
 def get_metadata(union_annotated_vaf, pipeline_version, platform, library):
     bcf_in = read_vcf(union_annotated_vaf)
     for record in bcf_in.header.records:
@@ -995,12 +952,180 @@ def get_metadata(union_annotated_vaf, pipeline_version, platform, library):
             df = pd.DataFrame({'Resource':keys, 'Version':values}, columns=['Resource','Version'])
             return df.loc[df['Resource'] != 'cache']
 
+
 def make_tool_table(tables):
     df = pd.concat(tables)
     return df.loc[df['Version'] != False].applymap(lambda x: x.replace("'", ""))
 
 
-def get_vaf(union_annotated_vaf, chroms, running_lengths):
+class CNV_SV():
+    '''
+        Get CGC annotations from CNV or SV bed file.
+    '''
+    def __init__(self, organism,
+                 cosmic_census_file=False):
+        '''
+            Set sample-wide values.
+        '''
+        if organism in ['Human']:
+            self.cgc = True
+        else:
+            self.cgc = False
+        if cosmic_census_file:
+            self.cosmic_census = pd.read_csv(cosmic_census_file, dtype={'Tier': str})
+    
+    def get_genes(self, row, field='Cancer_census'):
+        '''
+            Retrieve from inconsistantly annotated fields.
+            For bar separated list in CNV and SV files
+        '''
+        if field in row['info']:
+            return row['info'].split(field + '=')[1].split(';')[0].split(',')
+        return []
+
+    def get_tier(self, row, tier='Tier1', other_fields=['Contained', 'DisruptR', 'DisruptL']):
+        '''
+            Retrieve from inconsistantly annotated fields.
+            For bar separated list in CNV and SV files.
+            
+            Can also lookup Tier from ortholog CGC list for mouse.
+        '''
+        tier_map = {'Tier1' : '1', 'Tier2' : '2'}
+        if self.cgc:
+            if 'Cancer_census' in row['info']:
+                if any(['|' in possible for possible in row.Cancer_census]):
+                    tier_dict = defaultdict(list)
+                    for hit in row.Cancer_census:
+                        tier_dict[hit.split('|')[1]].append(hit.split('|')[0])
+                    if tier in tier_dict:
+                        return ', '.join(tier_dict[tier])
+                #return row.Cancer_census # temp return all genes for both cols while testing
+        else:
+            # lookup for mouse
+            genes = []
+            for field in other_fields:
+                genes += self.get_genes(row, field=field)
+            tier_dict = {'1' : [], '2' : []}
+            for gene in set(genes):
+                if gene in self.cosmic_census['Gene Symbol'].values:
+                    current_tier = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                                       'Tier'].values[0]
+                    tier_dict[current_tier].append(gene)
+            return ', '.join(tier_dict[tier_map[tier]])
+        return ''
+
+    def get_sv_cgc(self, row):
+        '''
+            Grab rows with CGC genes that are Tier1 (for old BED files any GCG
+            gene will be accepted). Only take if CGC in disrupted.
+        '''
+        if self.cgc:
+            try:
+                if 'DisruptL' in row:
+                    disrupted = row.DisruptL + row.DisruptR
+                    if any(['|' in possible for possible in row.Cancer_census]):
+                        if any(['Tier1' in possible for possible in row.Cancer_census]):
+                            genes = [hit.split('|')[0] for hit in row.Cancer_census if hit.split('|')[1] == 'Tier1']
+                            if bool(set(genes) & set(disrupted)):
+                                return True
+            except AttributeError:
+                pass
+        else:
+            if 'DisruptL' in row:
+                disrupted = row.DisruptL + row.DisruptR
+            for gene in disrupted:
+                if gene in self.cosmic_census['Gene Symbol'].values:
+                    tier = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                                  'Tier'].values[0]
+                    if tier == '1':
+                        return True
+        return False
+
+
+class CGC():
+    '''
+        Get GCG annotation from VCF or from lookup table made from orthologs
+        to human CGC genes
+    '''
+    def __init__(self, bcf_in=False,
+                 csq_columns=False,
+                 cosmic_census_file=False,
+                 vcf_backup=False):
+        '''
+            Set sample-wide values.
+        '''
+        if 'CancerGeneCensus' in bcf_in.header.info:
+            cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
+        else:
+            cgc_columns = False
+        if cosmic_census_file:
+            self.cosmic_census = pd.read_csv(cosmic_census_file, dtype={'Tier': str})
+        self.cgc_columns = cgc_columns
+        self.csq_columns = csq_columns
+        self.vcf_backup = vcf_backup
+
+
+    def set_annotation(self, i, record):
+        '''
+            Get annotations from VCF INFO for human.
+            Get CGC annotation from lookup in CGC ortholog list for
+            mouse.
+        '''
+        if self.cgc_columns:
+            self.cgc_dicts = get_csqs(record, self.cgc_columns,
+                                      source='CancerGeneCensus',
+                                      vcf_backup=self.vcf_backup)
+            self.tier = self.cgc_dicts[i]['Tier']
+        else:
+            csq_dicts = get_csqs(record, self.csq_columns,
+                                 vcf_backup=self.vcf_backup)
+            gene = csq_dicts[i]['SYMBOL']
+            self.tier = ''
+            if gene in self.cosmic_census['Gene Symbol'].values:
+                self.tier = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                                   'Tier'].values[0]
+
+    def set_cgc_dicts(self, record):
+        if self.cgc_columns:
+            self.cgc_dicts = get_csqs(record, self.cgc_columns, source='CancerGeneCensus',
+                                      vcf_backup=self.vcf_backup)
+        else:
+            self.cgc_dicts = {i : {'Tier' : ''} for i, alt in enumerate(record.alts)}
+            for i, alt in enumerate(record.alts):
+                self.set_annotation(i, record)
+                self.cgc_dicts[i]['Tier'] = self.tier
+
+
+class VCF(CGC):
+    
+    def __init__(self, union_annotated_vaf,
+                 cosmic_census_file=False):
+        '''
+            Load VCF and backup
+        '''
+        self.cosmic_census_file = cosmic_census_file
+        self.vcf_backup = load_utf_backup(union_annotated_vaf)
+        self.bcf_in = read_vcf(union_annotated_vaf)
+        self.set_csq_columns()
+        super().__init__(bcf_in=self.bcf_in,
+                         csq_columns=self.csq_columns,
+                         cosmic_census_file=self.cosmic_census_file,
+                         vcf_backup=self.vcf_backup)
+
+    def set_csq_columns(self, source='CSQ'):
+        '''
+            get column names from the bar
+            separated CSQ VEP annotation
+            results. CSQ are Consequence
+            annotations from Ensembl VEP.
+            '''
+        if source == 'CSQ':
+            self.csq_columns = self.bcf_in.header.info[source].description.split()[-1].split('|') # grab the definitions
+        else:
+            self.csq_columns = self.bcf_in.header.info[source].description.split('Format: ')[-1].lstrip().split('|') # grab the definitions
+
+
+def get_vaf(union_annotated_vaf, chroms, running_lengths, cosmic_census_file=False):
     '''
     Calculates VAF from VCF UAC results.
     gnomAD_AMR    gnomAD Latino population
@@ -1050,24 +1175,18 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
     HighConfidences = []
     var_filters = []
     HGVSps = []
-    vcf_backup = load_utf_backup(union_annotated_vaf)
-    bcf_in = read_vcf(union_annotated_vaf)
-    csq_columns = get_csq_columns(bcf_in)
-    cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
-    for record in bcf_in.fetch():
+    variants = VCF(union_annotated_vaf,
+                   cosmic_census_file=cosmic_census_file)
+    for record in variants.bcf_in.fetch():
+        variants.set_cgc_dicts(record)
+        cgc_dicts = variants.cgc_dicts
         var_filter = record.filter.keys()[0] # 'PASS', 'SUPPORT' are passing values
-        csq_dicts = get_csqs(record, csq_columns, vcf_backup=vcf_backup)
-        cgc_dicts = get_csqs(record, cgc_columns, source='CancerGeneCensus', vcf_backup=vcf_backup)
+        csq_dicts = get_csqs(record, variants.csq_columns, vcf_backup=variants.vcf_backup)
         for i, alt in enumerate(record.alts):
             if 'called_by' in record.info:
                 current_tools = tuple(record.info['called_by'])
             else:
                 current_tools = ()
-#            if 'called_by' in record.info:
-#                current_tools = record.info['called_by']
-#            if 'supported_by' in record.info:
-#                current_tools += record.info['supported_by']
-#            effect = 'NA'
             HighConfidence = record.info['HighConfidence']
             call_type = record.info['TYPE']
             effect = csq_dicts[i]['Consequence']
@@ -1077,25 +1196,40 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
             clin_sig = csq_dicts[i]['CLIN_SIG']
             sift = csq_dicts[i]['SIFT']
             HGVSp = csq_dicts[i]['HGVSp']
-            fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
-            fathmm_class = fathmm_somatic.split('(')[0]
-            try:
-                fathmm_pred = float(fathmm_somatic.split('(')[-1].split(')')[0])
-            except ValueError:
-                fathmm_pred = 1000
+            if 'FATHMM_SOMATIC' in csq_dicts[i]:
+                fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
+                fathmm_class = fathmm_somatic.split('(')[0]
+                try:
+                    fathmm_pred = float(fathmm_somatic.split('(')[-1].split(')')[0])
+                except ValueError:
+                    fathmm_pred = 1000
+            else:
+                fathmm_somatic = ''
+                fathmm_class = ''
+                fathmm_pred = ''
             tier = cgc_dicts[i]['Tier']
-            polyphen = csq_dicts[i]['PolyPhen']
-            cosmic = csq_dicts[i]['CosmicCoding']
-            #if gene != '':
-            #    gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
-            #else:
-            #    gene_link = 'https://www.genecards.org'
-            #if cosmic != '':
-            #    link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
-            #else:
-            #    link = 'https://cancer.sanger.ac.uk/cosmic'
-            cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
-            hallmark = cgc_dicts[i]['Hallmark']
+            if 'PolyPhen' in csq_dicts[i]:
+                polyphen = csq_dicts[i]['PolyPhen']
+            else:
+                polyphen = ''
+            if 'CosmicCoding' in csq_dicts[i]:
+                cosmic = csq_dicts[i]['CosmicCoding']
+                #if gene != '':
+                #    gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
+                #else:
+                #    gene_link = 'https://www.genecards.org'
+                #if cosmic != '':
+                #    link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
+                #else:
+                #    link = 'https://cancer.sanger.ac.uk/cosmic'
+                cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
+            else:
+                cosmic = ''
+                cosmic_count = ''
+            if 'Hallmark' in cgc_dicts.keys():
+                hallmark = cgc_dicts[i]['Hallmark']
+            else:
+                hallmark = ''
             GnomadEx_afs = ['GnomadExomes_AF_AFR', 'GnomadExomes_AF_AMR',
                             'GnomadExomes_AF_ASJ', 'GnomadExomes_AF_EAS',
                             'GnomadExomes_AF_FIN', 'GnomadExomes_AF_NFE',
@@ -1104,16 +1238,22 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths):
                             'GnomadGenomes_AF_ASJ', 'GnomadGenomes_AF_EAS',
                             'GnomadGenomes_AF_FIN', 'GnomadGenomes_AF_NFE',
                             'GnomadGenomes_AF_OTH']
-            max_GnomadEx_af = get_max_af(csq_dicts[i], GnomadEx_afs)
-            max_GnomadGe_af = get_max_af(csq_dicts[i], GnomadGe_afs)
-            GnomadEx_af = csq_dicts[i]['GnomadExomes_AF']
-            GnomadGe_af = csq_dicts[i]['GnomadGenomes_AF']
-            if 'AD' in record.samples[bcf_in.header.samples[1]].keys() \
-                    and 'AD' in record.samples[bcf_in.header.samples[0]].keys():
-                t_alt_count = int(record.samples[bcf_in.header.samples[1]]['AD'][1])
-                t_ref_count = int(record.samples[bcf_in.header.samples[1]]['AD'][0])
-                n_alt_count = int(record.samples[bcf_in.header.samples[0]]['AD'][1])
-                n_ref_count = int(record.samples[bcf_in.header.samples[0]]['AD'][0])
+            if 'GnomadExomes_AF' in csq_dicts[i]:
+                max_GnomadEx_af = get_max_af(csq_dicts[i], GnomadEx_afs)
+                max_GnomadGe_af = get_max_af(csq_dicts[i], GnomadGe_afs)
+                GnomadEx_af = csq_dicts[i]['GnomadExomes_AF']
+                GnomadGe_af = csq_dicts[i]['GnomadGenomes_AF']
+            else:
+                max_GnomadEx_af = ''
+                max_GnomadGe_af = ''
+                GnomadEx_af = ''
+                GnomadGe_af = ''
+            if 'AD' in record.samples[variants.bcf_in.header.samples[1]].keys() \
+                    and 'AD' in record.samples[variants.bcf_in.header.samples[0]].keys():
+                t_alt_count = int(record.samples[variants.bcf_in.header.samples[1]]['AD'][1])
+                t_ref_count = int(record.samples[variants.bcf_in.header.samples[1]]['AD'][0])
+                n_alt_count = int(record.samples[variants.bcf_in.header.samples[0]]['AD'][1])
+                n_ref_count = int(record.samples[variants.bcf_in.header.samples[0]]['AD'][0])
             else:
                 t_alt_count = False
                 t_ref_count = False
@@ -1417,33 +1557,17 @@ def wrap_row(values, n=3):
     return wrapped
 
 
-def get_sv_cgc(row):
-    '''
-        Grab rows with CGC genes that are Tier1 (for old BED files any GCG
-        gene will be accepted). Only take if CGC in disrupted.
-    '''
-    try:
-        if 'DisruptL' in row:
-            disrupted = row.DisruptL + row.DisruptR
-            if any(['|' in possible for possible in row.Cancer_census]):
-                if any(['Tier1' in possible for possible in row.Cancer_census]):
-                    genes = [hit.split('|')[0] for hit in row.Cancer_census if hit.split('|')[1] == 'Tier1']
-                    if bool(set(genes) & set(disrupted)):
-                        return True
-    except AttributeError:
-        pass
-    return False
-
-
-def clean_sv_table(sv_data):
+def clean_sv_table(sv_data, organism, cosmic_census_file):
     '''
         Filter for Tier1 in one GCG gene if DisruptL or DisruptR cross a tier1 gene
     '''
     if not sv_data.empty:
-        sv_data['Cancer_census'] = sv_data.apply(lambda row: get_genes(row), axis=1)
-        sv_data['DisruptL'] = sv_data.apply(lambda row: get_genes(row, field='DisruptL'), axis=1)
-        sv_data['DisruptR'] = sv_data.apply(lambda row: get_genes(row, field='DisruptR'), axis=1)
-        sv_data['qualify'] = sv_data.apply(lambda row: get_sv_cgc(row), axis=1)
+        svs = CNV_SV(organism=organism,
+                     cosmic_census_file=cosmic_census_file)
+        sv_data['Cancer_census'] = sv_data.apply(lambda row: svs.get_genes(row), axis=1)
+        sv_data['DisruptL'] = sv_data.apply(lambda row: svs.get_genes(row, field='DisruptL'), axis=1)
+        sv_data['DisruptR'] = sv_data.apply(lambda row: svs.get_genes(row, field='DisruptR'), axis=1)
+        sv_data['qualify'] = sv_data.apply(lambda row: svs.get_sv_cgc(row), axis=1)
         sv_data = sv_data[(sv_data.qualify)].copy()
         if not sv_data.empty:
             sv_data['pos1'] = sv_data.apply(lambda row: '{}:{}-{}'.format(row.chr1,
@@ -1542,7 +1666,7 @@ def clean_var_table(data_cgc, impact='HIGH', germ=False):
         Prep data for CGC tables in report.
     '''
     data_cgc['coordinates'] = data_cgc.apply(lambda row: '{}:{}'.format(row.vcf_chrom,
-                                                                           row.position), axis=1)
+                                                                        row.position), axis=1)
     data_cgc.loc[(data_cgc.fathmm_pred == 1000), 'fathmm_pred'] = '' # clean fake value used for sort
     if germ:
         data_cgc.loc[(data_cgc.baf == 'MISSING'), 'baf'] = np.nan # leave baf blank for non het SNPs

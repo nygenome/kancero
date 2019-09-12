@@ -341,7 +341,7 @@ def make_manifest(info, pair_name):
                            steps=['kourami'])
     report_info['kourami_file'] = [kourami_file]
     tool = 'haplotypecaller'
-    if normal in ['NA12878']:
+    if normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
         baf_txt = 'NA' # placeholder file for tumor-only projects
     else:
         tool = 'haplotypecaller' # needs haplotype caller version
@@ -392,6 +392,7 @@ def make_manifest(info, pair_name):
                           steps=[])
     report_info['exome_cov_t'] = [exome_cov_t]
     report_info['karyotype'] = [info.genome_templates[info.reference]['karyotype']]
+    report_info['cosmic_census'] = [info.genome_templates[info.reference]['cosmic_census']]
     #files for QC figures
     if info.library == 'WGS':
         coverage_file = resolve(info,

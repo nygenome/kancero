@@ -32,9 +32,11 @@ class Content(object):
                  tumor_only,
                  baf_file,
                  internal,
-                 library):
+                 library,
+                 organism='Human'):
         # set doc top
         self.library = library
+        self.organism = organism
         if baf_file:
             self.baf = 'baf'
         else:
@@ -53,11 +55,13 @@ class Content(object):
                  libraries=['WGS', 'Exome'],
                  types=['tumor_only', 'paired'],
                  audiences=['internal', 'external'],
-                 bafs=['baf', 'bafless']):
+                 bafs=['baf', 'bafless'],
+                 organisms=['Human', 'Mouse']):
         self.libraries = libraries
         self.types = types
         self.audiences = audiences
         self.bafs = bafs
+        self.organisms = organisms
         self.content = content
         return self.check_lines()
     
@@ -68,7 +72,8 @@ class Content(object):
         if self.library in self.libraries \
                 and self.type in self.types \
                 and self.audience in self.audiences \
-                and self.baf in self.bafs:
+                and self.baf in self.bafs \
+                and self.organism in self.organisms:
             return self.content
 
 class Md(object):
@@ -789,11 +794,12 @@ def make_files(results, appendix=False):
         all_upset = Plot_bokeh(p=p, name='upset_all',
                               dir=results.out_dir,
                               title='All Upset Plots')
-    mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs]],
-                                   sizing_mode=sizing_mode,
-                                   toolbar_options={'logo': None}),
-                              name='mut_profile',
-                              dir=results.out_dir)
+    if results.tri_nuc_file:
+        mut_sigs = Plot_bokeh(gridplot([[results.mut_sigs]],
+                                       sizing_mode=sizing_mode,
+                                       toolbar_options={'logo': None}),
+                                  name='mut_profile',
+                                  dir=results.out_dir)
     # BAF
     if not results.tumor_only and results.baf_file:
         if results.internal:
@@ -854,7 +860,8 @@ def make_files(results, appendix=False):
         contents = Content(tumor_only=results.tumor_only,
                            baf_file=results.baf_file,
                            library=results.library,
-                           internal=results.internal)
+                           internal=results.internal,
+                           organism=results.organism)
         #  =======================
         #  Section Logo and basic info
         #  =======================
@@ -919,7 +926,8 @@ def make_files(results, appendix=False):
                                     libraries=['WGS', 'Exome'],
                                     types=['paired'],
                                     bafs=['baf'],
-                                    audiences=['internal', 'external'])]
+                                    audiences=['internal', 'external'],
+                                    organisms=['Human'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='Key terms',
                               section_content=all_section_content,
@@ -1000,7 +1008,7 @@ def make_files(results, appendix=False):
         md_content.update_doc(section_header='Variant Profile',
                               section_content=all_section_content,
                               figures=[(variants_all_plots.script, variants_all_plots.div)])
-        if results.library == 'WGS':
+        if results.library == 'WGS' and results.karyotype:
             #  =======================
             #  Circos diagram
             #  =======================
@@ -1138,19 +1146,20 @@ def make_files(results, appendix=False):
                                   figures=[(self.p_severe_table.script,
                                             self.p_severe_table.div)])
         if not results.tumor_only:
-            #  =======================
-            #  HLA predictions
-            #  =======================
-            all_section_content = 'HLA class I allele (see [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html)) prediction from OptiType run on normal samples.'
-            all_section_content = contents.add_line(content=all_section_content,
-                                                    libraries=['WGS', 'Exome'],
-                                                    types=['tumor_only', 'paired'],
-                                                    bafs=['baf', 'bafless'],
-                                                    audiences=['internal', 'external'])
-            md_content.update_doc(section_header='HLA-typing : OptiType',
-                                  section_content=all_section_content,
-                                  figures=[(results.hla_table.script,
-                                            results.hla_table.div)])
+            if results.hla_file != 'NA':
+                #  =======================
+                #  HLA predictions
+                #  =======================
+                all_section_content = 'HLA class I allele (see [HLA nomenclature](http://hla.alleles.org/nomenclature/naming.html)) prediction from OptiType run on normal samples.'
+                all_section_content = contents.add_line(content=all_section_content,
+                                                        libraries=['WGS', 'Exome'],
+                                                        types=['tumor_only', 'paired'],
+                                                        bafs=['baf', 'bafless'],
+                                                        audiences=['internal', 'external'])
+                md_content.update_doc(section_header='HLA-typing : OptiType',
+                                      section_content=all_section_content,
+                                      figures=[(results.hla_table.script,
+                                                results.hla_table.div)])
             #  =======================
             #  HLA predictions
             #  =======================
@@ -1170,30 +1179,32 @@ def make_files(results, appendix=False):
         #  =======================
         #  Mantis
         #  =======================
-        all_section_content = 'MSI status derived using Step-Wise Difference metrics from MANTIS\n'
-        all_section_content = contents.add_line(content=all_section_content,
-                                                libraries=['WGS', 'Exome'],
-                                                types=['tumor_only', 'paired'],
-                                                bafs=['baf', 'bafless'],
-                                                audiences=['internal', 'external'])
-        md_content.update_doc(section_header='MSI status',
-                            section_content=all_section_content,
-                            figures=[(results.mantis_table.script,
-                                      results.mantis_table.div)])
+        if results.mantis:
+            all_section_content = 'MSI status derived using Step-Wise Difference metrics from MANTIS\n'
+            all_section_content = contents.add_line(content=all_section_content,
+                                                    libraries=['WGS', 'Exome'],
+                                                    types=['tumor_only', 'paired'],
+                                                    bafs=['baf', 'bafless'],
+                                                    audiences=['internal', 'external'])
+            md_content.update_doc(section_header='MSI status',
+                                section_content=all_section_content,
+                                figures=[(results.mantis_table.script,
+                                          results.mantis_table.div)])
         #  =======================
         #  Mutational Signatures
         #  =======================
-        all_section_content = 'Mutational profile and [COSMIC signatures v2](https://cancer.sanger.ac.uk/cosmic/signatures_v2) for the tumor sample as determined by deconstructSigs\n'
-        all_section_content = contents.add_line(content=all_section_content,
-                                                libraries=['WGS', 'Exome'],
-                                                types=['tumor_only', 'paired'],
-                                                bafs=['baf', 'bafless'],
-                                                audiences=['internal', 'external'])
-        md_content.update_doc(section_header='Mutational signatures',
-                              section_content=all_section_content,
-                              figures=[(mut_sigs.script, mut_sigs.div),
-                                       (results.signatures_table.script,
-                                        results.signatures_table.div)])
+        if results.tri_nuc_file:
+            all_section_content = 'Mutational profile and [COSMIC signatures v2](https://cancer.sanger.ac.uk/cosmic/signatures_v2) for the tumor sample as determined by deconstructSigs\n'
+            all_section_content = contents.add_line(content=all_section_content,
+                                                    libraries=['WGS', 'Exome'],
+                                                    types=['tumor_only', 'paired'],
+                                                    bafs=['baf', 'bafless'],
+                                                    audiences=['internal', 'external'])
+            md_content.update_doc(section_header='Mutational signatures',
+                                  section_content=all_section_content,
+                                  figures=[(mut_sigs.script, mut_sigs.div),
+                                           (results.signatures_table.script,
+                                            results.signatures_table.div)])
         #  =======================
         #  Cov by chrom
         #  =======================
