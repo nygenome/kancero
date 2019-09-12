@@ -539,9 +539,6 @@ def parse_args():
     qc_post_calling.add_argument('--qsub_project',
                                 help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                  default='compbio')
-    qc_post_calling.add_argument('--two-plus',
-                                 help='Two or more callers required for a call',
-                                 default='False', dest='two_plus')
     # ====================================
     # Pipelines menu
     # ====================================
@@ -565,8 +562,6 @@ def parse_args():
     pipeline_run_beta.add_argument('-p', '--port',
                                    help='Create a log to using when porting',
                                    action='store_true', dest='port')
-    pipeline_run_beta.add_argument('--two-plus', help='Two or more callers required for a call',
-                               default='False', dest='two_plus')
     pipeline_run_beta.add_argument('--qsub_project',
                               help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                               default='compbio')
