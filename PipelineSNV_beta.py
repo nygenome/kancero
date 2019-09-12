@@ -449,7 +449,7 @@ def facets(info, pipeline_steps, sample):
             #  ============================
             #  Check if match normal exists
             #  ============================
-            if info.pair_info[pair_name].normal == 'NA12878':
+            if info.pair_info[pair_name].normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
                 pipe.run_FACETS_R = parent_dir + '/callers/facets/run_FACETS_unmatched.R'
             else:
                 pipe.run_FACETS_R = parent_dir + '/callers/facets/run_FACETS.R'
