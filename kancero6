@@ -348,7 +348,7 @@ def choose(options_keys, args, flag, driverless=False):
                                      'Which {0}?'.format(flag))
             args[flag] = choice
     else:
-        if commandline_choice not in options_keys and flag != 'q_project':
+        if commandline_choice not in options_keys and flag != 'qsub_project':
             log.error('Unknown {0} : {1}.'.format(flag, commandline_choice))
             log.error('Options are:'
                       '\n {0}'.format('\n'.join(list(options_keys))))
@@ -468,9 +468,6 @@ def parse_args():
     parent_parser_target_info = argparse.ArgumentParser(add_help=False)
     parent_parser_target_info.add_argument('--interval-list',
                                            help='File basename')
-    parent_parser_target_info.add_argument('--padding',
-                                           default=0,
-                                          help='Value will alter padding used by all callers except Lancet and Svaba. Svaba padding must be changed manually by pointing svaba to a different BED file. Lancet requires padding of 300bp to anchor assembled paths. default(0)')
     # ====================================
     # Quality control menu
     # ====================================
@@ -829,9 +826,6 @@ def parse_args():
                                             required=True
                               )
     pipeline_pre.add_argument('--interval-list', help='File basename')
-    pipeline_pre.add_argument('--padding',
-                              help='Interval padding [default=200]',
-                              default=200)
     pipeline_pre.add_argument('--out_dir',
                               help='Project directory for output files',
                               default=False)
@@ -1117,7 +1111,7 @@ def qc_command(args, about, genomes):
                                     TN_file=about.TN_file,
                                     job_type='array',
                                     parent_dir=parent_dir,
-                                    q_project=args['q_project'],
+                                    q_project=args['qsub_project'],
                                     run_steps=run_steps,
                                     dry_run=False,
                                     port=args['port'],
@@ -1174,7 +1168,7 @@ def qc_command(args, about, genomes):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1275,7 +1269,7 @@ def conpair_command(args, about, genomes, rna_genomes):
     if about.genome not in ["Human_GRCh37", "Human_GRCh37_decoy", "Human_GRCh38_no_alt",  "Human_GRCh38_full_analysis_set_plus_decoy_hla", "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty", "Mouse_GRCm38_mm10"]:
         log.error('Sorry! This reference genome is not supported yet.\n')
         sys.exit(1)
-    args['q_project'], args = choose(available_projects, args, 'q_project',
+    args['qsub_project'], args = choose(available_projects, args, 'qsub_project',
                                      driverless=args['driverless'])
     #about.TN_file = get_TN_file(args, about.project)
     if args['conpair_menu'] == "sample":
@@ -1323,7 +1317,7 @@ def conpair_command(args, about, genomes, rna_genomes):
                            TN_file=about.TN_file,
                            job_type='array',
                            parent_dir=parent_dir,
-                           q_project=args['q_project'],
+                           q_project=args['qsub_project'],
                            run_steps=run_steps,
                            dry_run=False,
                            testing=False)
@@ -1355,7 +1349,7 @@ def conpair_command(args, about, genomes, rna_genomes):
                            TN_file=about.TN_file,
                            job_type='array',
                            parent_dir=parent_dir,
-                           q_project=args['q_project'],
+                           q_project=args['qsub_project'],
                            run_steps=run_steps,
                            dry_run=False,
                            testing=False)
@@ -1503,7 +1497,7 @@ def pipeline_command(args, about, genomes, pipelines):
                                 TN_file=about.TN_file,
                                 job_type='array',
                                 parent_dir=parent_dir,
-                                q_project=args['q_project'],
+                                q_project=args['qsub_project'],
                                 run_steps=['place_holder'],
                                 dry_run=False,
                                 testing=False)
@@ -1512,7 +1506,7 @@ def pipeline_command(args, about, genomes, pipelines):
     #        samples = about.get_samples()
     #        test_bam = about.project + '/Sample_' + samples[0] + '/analysis/' + samples[0] + '.final.bam'
             observed_read_length = observe_read_length_bam(test_bam, testing=False)
-            args['read_length'] = str(observed_read_length)
+            about.read_length = str(observed_read_length)
     if 'ls' == args['pipeline_menu']:
         output = list()
         for pipeline in pipelines.keys():
@@ -1572,14 +1566,14 @@ def pipeline_command(args, about, genomes, pipelines):
         # ========================
         # Select cluster q_project
         # ========================
-        args['q_project'], args = choose(available_projects, args, 'q_project',
+        args['qsub_project'], args = choose(available_projects, args, 'qsub_project',
                                      driverless=args['driverless'])
 
         # ========================
         # Select cluster q_project
         # ========================
         if 'request' != args['pipeline_menu']:
-            args['q_project'], args = choose(available_projects, args, 'q_project',
+            args['qsub_project'], args = choose(available_projects, args, 'qsub_project',
                                          driverless=args['driverless'])
         else:
             # ========================
@@ -1600,14 +1594,14 @@ def pipeline_command(args, about, genomes, pipelines):
                                 TN_file=about.TN_file,
                                 job_type='array',
                                 parent_dir=parent_dir,
-                                q_project=args['q_project'],
+                                q_project=args['qsub_project'],
                                 run_steps=run_steps,
                                 dry_run=False,
                                 testing=False)
             test_pair_name = info.pair_names[0]
             test_bam = info.pair_info[test_pair_name].tumor_final_bam[0]
             observed_read_length = observe_read_length_bam(test_bam, testing=False)
-            args['read_length'] = observed_read_length
+            about.read_length = observed_read_length
     if args['pipeline_menu'] == 'pre-process' and \
             about.library == "WGS":
         args['padding'] = None
@@ -1643,35 +1637,8 @@ def pipeline_command(args, about, genomes, pipelines):
             # ========================
             # Padding
             # ========================
-            if args['padding'] is not None:
-                about.padding = int(args['padding'])
-            else:
-                try:
-                    print(pipelines[about.pipeline_name]['padding'])
-                    about.padding = int(pipelines[about.pipeline_name]['padding'])
-                    question = ''.join(['The default padding for ',
-                                        about.pipeline_name, ' is: ',
-                                        str(about.padding),
-                                        '\n Are you ok with that?',
-                                        ' NOTE: changes padding will not apply to svaba (see bed file for svaba padding)',
-                                        ])
-                    answers = ['NO (I want to use a different value)',
-                               'YES (I want to use the default ({0}) value)'.format(str(about.padding))]
-                    HAPPY_WITH_PADDING = multiple_choice(answers, question,
-                                                         'Change it or not?',
-                                                         return_boolean=True)
-                    if HAPPY_WITH_PADDING is False:
-                        interval_padding_list = ['0', '25', '50', '75', '100', '200']
-                        about.padding = int(multiple_choice(interval_padding_list,
-                                                      'Interval padding',
-                                                      'Which interval padding?'
-                                                      ))
-                except:  # WARNING: exception not clear! Guessing a KeyError?
-                    interval_padding_list = ['0', '25', '50', '75', '100', '200']
-                    about.padding = int(multiple_choice(interval_padding_list,
-                                                  'Interval padding',
-                                                  'Which interval padding?'))
-                args['padding'] = about.padding
+            args['padding'] = 0
+            about.padding = 0
     if 'pre-process' == args['pipeline_menu']:
         log.info('verifying pipeline...')
         samples = about.get_samples()
@@ -1688,7 +1655,7 @@ def pipeline_command(args, about, genomes, pipelines):
         fastqs = filter(lambda fastq: 'mmu_filtered' not in fastq, fastqs) # remove processed reads from list
         fastqs = filter(lambda fastq: 'trimmed' not in fastq, fastqs) # remove processed reads from list
         observed_read_length = observe_read_length_fastq(fastqs[0], testing=False)
-        args['read_length'] = observed_read_length
+        about.read_length = observed_read_length
         # ========================
         # Use FASTQ header (rather than filename)
         # ========================
@@ -1722,7 +1689,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1757,7 +1724,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1791,7 +1758,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1835,7 +1802,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
@@ -1843,8 +1810,8 @@ def pipeline_execute(args, about, genomes, pipelines):
                             testing=False)
         info.meta = args['meta']
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
-        info.read_length = str(args['read_length'])
-        info.padding = str(about.padding)
+        info.read_length = str(about.read_length)
+        info.padding = '0'
         info = PipelineSNV_beta.run_pipeline(info)
         caller_info = info
         info.json_templates_file = 'config/Pipeline_plus.json'
@@ -1874,14 +1841,14 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
                             cwl=args['port'],
                             need_bams=True,
                             testing=False)
-        info.read_length = str(args['read_length'])
+        info.read_length = str(about.read_length)
         for pair_name in info.pair_names:
             info.pair_info[pair_name].tumor_final_bam = caller_info.pair_info[pair_name].tumor_final_bam
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
@@ -1937,7 +1904,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
@@ -1945,7 +1912,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             need_bams=True,
                             testing=False)
         info.meta = args['meta']
-        info.read_length = str(args['read_length'])
+        info.read_length = str(about.read_length)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info = Post_process.run_pipeline(info)
         info.record_job_ids('Post_process')
@@ -1984,7 +1951,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                          run_sv_cnv=run_sv_cnv,
                          interval_list=about.interval_list_file,
                          interval_padding=about.padding,
-                         read_length=args['read_length'],
+                         read_length=about.read_length,
                          library=about.library)
         sys.exit(0)
     elif 'pre-process' == args['pipeline_menu']:
@@ -2018,13 +1985,13 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
                             cwl=args['port'],
                             testing=False)
-        info.read_length = str(args['read_length'])
+        info.read_length = str(about.read_length)
         info.read1_substring = args['substr']
         info.use_header = args['header']
         info.trim = about.trim
@@ -2032,7 +1999,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.gatk = gatk
         if args['library'] == 'Exome':
             info.interval_list = about.interval_list_file
-            info.padding = str(about.padding)
+            info.padding = '200'
         info = Pre_process.run_alignment(info)# start Preprocess
         if args['gatk3']:
             info.json_templates_file = 'config/dna_qc.json' # GATK3.5
