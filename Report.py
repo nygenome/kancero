@@ -463,7 +463,35 @@ def make_manifest(info, pair_name):
                           path='/qc/' + normal + '.FlagStat.txt',
                           steps=[])
     report_info['flagstat_file_normal'] = [flagstat_file_normal]
-
+    
+    autocorr_file_normal = resolve(info,
+                          older_dir=info.sample_info[normal].sample_dir_in[0],
+                          newer_dir=info.sample_info[normal].sample_dir[0],
+                          path='/qc/' + normal + '.autocorroutput.1.100.txt',
+                          steps=[])
+    report_info['autocorr_file_normal'] = [autocorr_file_normal]
+    
+    autocorr_file_tumor = resolve(info,
+                          older_dir=info.sample_info[tumor].sample_dir_in[0],
+                          newer_dir=info.sample_info[tumor].sample_dir[0],
+                          path='/qc/' + tumor + '.autocorroutput.1.100.txt',
+                          steps=[])
+    report_info['autocorr_file_tumor'] = [autocorr_file_tumor]
+    
+    conpair_contamination_file = resolve(info,
+                          older_dir=info.sample_info[tumor].sample_dir_in[0],
+                          newer_dir=info.sample_info[tumor].sample_dir[0],
+                          path='/qc/' + pair_name + '.contamination.conpair-0.1.txt',
+                          steps=[])
+    report_info['conpair_contamination_file'] = [conpair_contamination_file]
+    
+    conpair_concordance_file = resolve(info,
+                          older_dir=info.sample_info[tumor].sample_dir_in[0],
+                          newer_dir=info.sample_info[tumor].sample_dir[0],
+                          path='/qc/' + pair_name + '.concordance.all.conpair-0.1.txt',
+                          steps=[])
+    report_info['conpair_concordance_file'] = [conpair_concordance_file]
+    
     return report_info
 
 
