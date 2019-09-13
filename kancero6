@@ -41,7 +41,7 @@ import sys
 import re
 import time
 #import Delivery
-import Conpair_beta
+import Conpair
 import Request
 from util import general
 import shelve
@@ -52,7 +52,7 @@ import Pre_process
 import Post_process
 import DNA_qc
 import gzip
-import PipelineSNV_beta
+import Pipeline_calling
 import Pipeline_plus
 import SlideDeck
 import Report
@@ -562,22 +562,22 @@ def parse_args():
     # ====================================
     # Run a pipeline menu (v6 beta)
     # ====================================
-    pipeline_run_beta = pipeline_sub.add_parser('run_beta',
+    pipeline_run = pipeline_sub.add_parser('run',
                                            help='Run v6 pipeline on a project.',
                                            parents=[parent_parser_project_info,
                                                     parent_parser_target_info])
-    pipeline_run_beta.add_argument('-p', '--port',
+    pipeline_run.add_argument('-p', '--port',
                                    help='Create a log to using when porting. Creates an md '
                                    'file to edit for HTML or a gitlab page. Also writes a '
                                    'CWL draft of commands [default=False]',
                                    action='store_true', dest='port')
-    pipeline_run_beta.add_argument('--qsub_project',
+    pipeline_run.add_argument('--qsub_project',
                               help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                               default='compbio')
-    pipeline_run_beta.add_argument('--out_dir',
+    pipeline_run.add_argument('--out_dir',
                                    help='Project directory for output files. The default is the input project directory',
                                    default=False)
-    pipeline_run_beta.add_argument('--run_steps', help='Callers to run. '
+    pipeline_run.add_argument('--run_steps', help='Callers to run. '
                                    'Leave blank space beside flag to skip all steps. '
                                    'Default is to run all steps except lancet_wgs and lancet_post_wgs.',
                                    nargs='*',
@@ -595,7 +595,7 @@ def parse_args():
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
                                             'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'])
-    pipeline_run_beta.add_argument('--post_run_steps',
+    pipeline_run.add_argument('--post_run_steps',
                                    help='Final steps to run'
                                        'Leave blank space beside flag to skip all steps. '
                                        'Default is to run all steps.',
@@ -607,20 +607,20 @@ def parse_args():
                                    choices=['prep', 'merge_callers',  'merge_chroms',
                                             'annotate', 'deconstructsig', 'annotate_sv_cnv',
                                             'deliver'])
-    pipeline_run_beta.add_argument('--report_run_steps', help='Report steps to run'
+    pipeline_run.add_argument('--report_run_steps', help='Report steps to run'
                                    'Leave blank space beside flag to skip all steps. '
                                    'Default is to run all steps.',
                                    nargs='*',
                                    default=['create_reports', 'create_project_level'],
                                    dest='report_run_steps',
                                    choices=['create_reports', 'create_project_level'])
-    pipeline_run_beta.add_argument('--meta',
+    pipeline_run.add_argument('--meta',
                                       help=''.join(['CSV file with a header line.',
                                                     'Header line should start with "pair_name" ',
                                                     'and go on to list any other groups that ',
                                                     'can be used to classify the pairs.']),
                                       default=False)
-    pipeline_run_beta.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
+    pipeline_run.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                    action='store_true',
                                    dest='severe')
     # ====================================
@@ -729,7 +729,7 @@ def parse_args():
     # ====================================
     # Create reports for the v6 pipeline
     # ====================================
-    pipeline_create_reports = pipeline_sub.add_parser('create-reports-beta',
+    pipeline_create_reports = pipeline_sub.add_parser('create-reports',
                                            help='Create reports for a v6 project.',
                                            parents=[parent_parser_project_info])
     pipeline_create_reports.add_argument('--project_name',
@@ -760,7 +760,7 @@ def parse_args():
     # ====================================
     # Create QC reports for the v6 pipeline
     # ====================================
-    pipeline_create_qc_reports = pipeline_sub.add_parser('create-qc-reports-beta',
+    pipeline_create_qc_reports = pipeline_sub.add_parser('create-qc-reports',
                                            help='Create QC reports for a v6 project.',
                                            parents=[])
                                            
@@ -1018,7 +1018,7 @@ def parse_args():
     #
     # =================================================
     menus = [qc, qc_pre_calling, qc_contamination, pipeline,
-             pipeline_run_beta, pipeline_run_beta, pipeline_usage,
+             pipeline_run, pipeline_run, pipeline_usage,
              pipeline_slide_deck, pipeline_create_reports,
              pipeline_create_qc_reports, pipeline_request, pipeline_pre,
              conpair, conpair_project, conpair_summary,
@@ -1322,11 +1322,11 @@ def conpair_command(args, about, genomes, rna_genomes):
         # Launch runs
         # ========================
         run_steps = ['pileup', 'conpair']
-        info = Conpair_beta.Conpair_sample(about, args, run_steps)
+        info = Conpair.Conpair_sample(about, args, run_steps)
         log.info("Sample processed as tumor: {0}".format(info.sample))
         log.info("Sample processed as normal: {0}".format(info.sample2))
-        info = Conpair_beta.run_conpair(info)
-        info.record_job_ids('Conpair_beta')
+        info = Conpair.run_conpair(info)
+        info.record_job_ids('Conpair')
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
@@ -1357,8 +1357,8 @@ def conpair_command(args, about, genomes, rna_genomes):
                            run_steps=run_steps,
                            dry_run=False,
                            testing=False)
-        info = Conpair_beta.run_conpair(info)
-        info.record_job_ids('Conpair_beta')
+        info = Conpair.run_conpair(info)
+        info.record_job_ids('Conpair')
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
@@ -1389,8 +1389,8 @@ def conpair_command(args, about, genomes, rna_genomes):
                            run_steps=run_steps,
                            dry_run=False,
                            testing=False)
-        info = Conpair_beta.run_conpair(info)
-        info.record_job_ids('Conpair_beta')
+        info = Conpair.run_conpair(info)
+        info.record_job_ids('Conpair')
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
@@ -1431,7 +1431,7 @@ def conpair_command(args, about, genomes, rna_genomes):
         args['sample2_library'] = 'WGS'
         alternate_project_dirs = list(args['other_projects'])
         args['other_projects'].append(exome_project_dir)
-        info = Conpair_beta.Conpair_sample(about, args, run_steps)
+        info = Conpair.Conpair_sample(about, args, run_steps)
         info.out_dir = info.out_dir + '/compbio/CA/Exome_WGS'
         info.log_dir = info.out_dir + '/compbio/logs/'
         info.script_dir = info.out_dir + '/compbio/scripts/'
@@ -1439,8 +1439,8 @@ def conpair_command(args, about, genomes, rna_genomes):
             os.makedirs(info.log_dir)
         if not os.path.isdir(info.script_dir):
             os.makedirs(info.script_dir)
-        info = Conpair_beta.run_conpair(info)
-        info.record_job_ids('Conpair_beta')
+        info = Conpair.run_conpair(info)
+        info.record_job_ids('Conpair')
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
@@ -1451,7 +1451,7 @@ def conpair_command(args, about, genomes, rna_genomes):
         args['sample_library'] = 'RNA'
         args['sample2_library'] = 'WGS'
         args['other_projects'] = alternate_project_dirs + [rna_project_dir]
-        info = Conpair_beta.Conpair_sample(about, args, run_steps)
+        info = Conpair.Conpair_sample(about, args, run_steps)
         info.out_dir = info.out_dir + '/compbio/CA/RNA_WGS'
         info.log_dir = info.out_dir + '/compbio/logs/'
         info.script_dir = info.out_dir + '/compbio/scripts/'
@@ -1459,8 +1459,8 @@ def conpair_command(args, about, genomes, rna_genomes):
             os.makedirs(info.log_dir)
         if not os.path.isdir(info.script_dir):
             os.makedirs(info.script_dir)
-        info = Conpair_beta.run_conpair(info)
-        info.record_job_ids('Conpair_beta')
+        info = Conpair.run_conpair(info)
+        info.record_job_ids('Conpair')
         info.json_templates_file = 'config/Usage.json'
     info.run_steps = ['usage']
     info = Usage.run_usage(info)
@@ -1492,7 +1492,7 @@ def pipeline_command(args, about, genomes, pipelines):
                 uge_resource_summary.run_analysis(results_file,
                                                   out_prefix,
                                                   samples)
-    if args['pipeline_menu'] in ['create-qc-reports-beta']:
+    if args['pipeline_menu'] in ['create-qc-reports']:
         # ========================
         # Genome references
         # ========================
@@ -1502,7 +1502,7 @@ def pipeline_command(args, about, genomes, pipelines):
             genomes_keys += [genome for genome in genomes.keys() if genome in pipelines[pipeline]['supported_genomes']]
         about.genome, args = choose(genomes_keys, args, 'genome',
                                     driverless=args['driverless'])
-    if args['pipeline_menu'] in ['slide_deck', 'run_beta', 'create-reports-beta',
+    if args['pipeline_menu'] in ['slide_deck', 'run', 'create-reports',
                                  'post-process']:
         about.pipeline_name = about.possible_pipelines()
         # ========================
@@ -1515,7 +1515,7 @@ def pipeline_command(args, about, genomes, pipelines):
         # Select read length for request
         # ========================
 #        set up _to resolve BAM path...
-        if args['pipeline_menu'] in ['run_beta', 'post-process']:
+        if args['pipeline_menu'] in ['run', 'post-process']:
             info = pipe.Project(pipeline_steps=[],
                                 pipe_name='',
                                 out_dir=about.out_dir,
@@ -1523,7 +1523,7 @@ def pipeline_command(args, about, genomes, pipelines):
                                 alternate_project_dirs=args['other_projects'],
                                 library=about.library,
                                 genome_templates_file='config/dna_genome_references.json',
-                                json_templates_file = 'config/PipelineSNV_beta.json',
+                                json_templates_file = 'config/Pipeline_calling.json',
                                 interval_list=about.interval_list,
                                 resolve=True, # resolve input BAMs in case from ER
                                 reference=about.genome,
@@ -1618,7 +1618,7 @@ def pipeline_command(args, about, genomes, pipelines):
                                 alternate_project_dirs=args['other_projects'],
                                 library=about.library,
                                 genome_templates_file='config/dna_genome_references.json',
-                                json_templates_file = 'config/PipelineSNV_beta.json',
+                                json_templates_file = 'config/Pipeline_calling.json',
                                 interval_list=about.interval_list,
                                 resolve=True, # resolve input BAMs in case from ER
                                 reference=about.genome,
@@ -1641,8 +1641,8 @@ def pipeline_command(args, about, genomes, pipelines):
     # ==============================================================
     if 'library' in args:
         if args['pipeline_menu'] not in ['slide_deck',
-                                         'create-reports-beta',
-                                         'create-qc-reports-beta'] and \
+                                         'create-reports',
+                                         'create-qc-reports'] and \
                 about.library in ["Exome"]:
             # ========================
             # Interval lists
@@ -1707,7 +1707,7 @@ def pipeline_execute(args, about, genomes, pipelines):
     '''
        Start pipeline runs.
     '''
-    if 'create-reports-beta' == args['pipeline_menu']:
+    if 'create-reports' == args['pipeline_menu']:
         run_steps = args['report_run_steps']
         info = pipe.Project(pipeline_steps=[],
                             pipe_name='',
@@ -1741,7 +1741,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         # ========================
         info.finish_and_port()
         sys.exit(0)
-    elif 'create-qc-reports-beta' == args['pipeline_menu']:
+    elif 'create-qc-reports' == args['pipeline_menu']:
         run_steps = ['reformat_qc', 'create_reports']
         info = pipe.Project(pipeline_steps=[],
                             pipe_name='',
@@ -1814,7 +1814,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         # ========================
         info.finish_and_port()
         sys.exit(0)
-    elif 'run_beta' == args['pipeline_menu']:
+    elif 'run' == args['pipeline_menu']:
         run_steps = args['run_steps']
         # Interval list
         if about.library == 'WGS':
@@ -1826,7 +1826,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             alternate_project_dirs=args['other_projects'],
                             library=about.library,
                             genome_templates_file='config/dna_genome_references.json',
-                            json_templates_file = 'config/PipelineSNV_beta.json',
+                            json_templates_file = 'config/Pipeline_calling.json',
                             interval_templates_file = 'config/interval_lists_references.json',
                             interval_list=about.interval_list,
                             resolve=True, # resolve input BAMs in case from ER
@@ -1844,7 +1844,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.read_length = str(about.read_length)
         info.padding = '0'
-        info = PipelineSNV_beta.run_pipeline(info)
+        info = Pipeline_calling.run_pipeline(info)
         caller_info = info
         info.json_templates_file = 'config/Pipeline_plus.json'
         info = Pipeline_plus.run_pipeline(info)
@@ -1891,7 +1891,7 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.no_autocorrelation = True
         else:
             info.no_autocorrelation = False
-        info.record_job_ids('PipelineSNV_beta')
+        info.record_job_ids('Pipeline_calling')
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)

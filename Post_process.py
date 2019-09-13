@@ -59,7 +59,7 @@ class Tool_basics(object):
             Return the caller software version
         '''
         version = self.info.get_software_version(self.step_name,
-                                                 json_templates_file='config/PipelineSNV_beta.json')
+                                                 json_templates_file='config/Pipeline_calling.json')
         return version
 
 
@@ -81,7 +81,7 @@ class Tool_result(object):
         '''
         final_vcfs = {}
         svtyper_version = self.info.get_software_version('svtyper',
-                                                         json_templates_file='config/PipelineSNV_beta.json')
+                                                         json_templates_file='config/Pipeline_calling.json')
         for tool_name in self.tool_metadata:
             tool_info = self.tool_metadata[tool_name]
             if self.info.port:

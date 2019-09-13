@@ -52,7 +52,7 @@ class Input(object):
                            alternate_project_dirs=[],
                            library=self.library,
                            genome_templates_file = 'config/dna_genome_references.json',
-                           json_templates_file = 'config/PipelineSNV_beta.json',
+                           json_templates_file = 'config/Pipeline_calling.json',
                            interval_list=self.interval_list,
                            resolve=False, # resolve input BAMs in case from ER
                            reference=self.reference,
@@ -92,11 +92,11 @@ def test_file_read():
     '''
         Test reading of a file.
     '''
-    import PipelineSNV_beta
+    import Pipeline_calling
     import pickle
     insert_size_file = parent_dir + '/data/CA-0103N-D-W.dedup.MultipleMetrics.insert_size_metrics'
     insert_size_correct_file = parent_dir + '/data/CA-0103N-D-W.dedup.MultipleMetrics.insert_size_metrics.pkl'
-    multiple_metrics_out = PipelineSNV_beta.read_file(insert_size_file)
+    multiple_metrics_out = Pipeline_calling.read_file(insert_size_file)
     with open(insert_size_correct_file, 'rb') as correct_list:
         correct = pickle.load(correct_list)
     print(multiple_metrics_out)
@@ -108,11 +108,11 @@ def test_reformat_multiple_metrics():
     '''
         Test getting of the MEAN insert size from Multiple Metrics output.
         '''
-    import PipelineSNV_beta
+    import Pipeline_calling
     insert_size_file = parent_dir + '/data/CA-0103N-D-W.dedup.MultipleMetrics.insert_size_metrics'
-    multiple_metrics_out = PipelineSNV_beta.read_file(insert_size_file)
+    multiple_metrics_out = Pipeline_calling.read_file(insert_size_file)
     # get the median
-    median_insert_size = PipelineSNV_beta.reformat_multiple_metrics(multiple_metrics_out=multiple_metrics_out,
+    median_insert_size = Pipeline_calling.reformat_multiple_metrics(multiple_metrics_out=multiple_metrics_out,
                                                                     start_text='MEDIAN_INSERT_SIZE',
                                                                     value_column='MEDIAN_INSERT_SIZE')
     print('median_insert_size', median_insert_size)
@@ -123,11 +123,11 @@ def test_get_insert_size():
     '''
         Test getting of the MEAN insert size from Multiple Metrics output.
     '''
-    import PipelineSNV_beta
+    import Pipeline_calling
     input = Input()
     insert_size_file = parent_dir + '/data/CA-0103N-D-W.dedup.MultipleMetrics.insert_size_metrics'
     # get the median
-    median_insert_size = PipelineSNV_beta.get_insert_size(insert_size_file, input.info)
+    median_insert_size = Pipeline_calling.get_insert_size(insert_size_file, input.info)
     print('median_insert_size', median_insert_size)
     assert median_insert_size == '392', 'median_insert_size not the correct value'
 
@@ -137,7 +137,7 @@ def test_biqseq2_config():
         paths of the example FASTQ files. No paths will be resolved (they will
         just be recorded as fake_path.txt)
         '''
-    import PipelineSNV_beta
+    import Pipeline_calling
     import pickle
     project_dir = '/nfs/sweng/validation/data/analysis/NYGC/Project_preprocess_somatic_GRCh37'
     out_dir = '/gpfs/commons/groups/compbio/jshelton/unit_test/Project_preprocess_somatic_GRCh37'
@@ -157,7 +157,7 @@ def test_biqseq2_config():
                        alternate_project_dirs=[],
                        library=library,
                        genome_templates_file = 'config/dna_genome_references.json',
-                       json_templates_file = 'config/PipelineSNV_beta.json',
+                       json_templates_file = 'config/Pipeline_calling.json',
                        interval_list=interval_list,
                        resolve=False, # resolve input BAMs in case from ER
                        reference=reference,
@@ -173,7 +173,7 @@ def test_biqseq2_config():
     tumor = 'CA-0105T-D-W'
     normal = 'CA-0105N-D-W'
     tmp_out_prefix = parent_dir + '/data'
-    tumor_configs, normal_configs, uniq_coord_dir, tumor_norms, normal_norms = PipelineSNV_beta.write_bicseq2_config(info,
+    tumor_configs, normal_configs, uniq_coord_dir, tumor_norms, normal_norms = Pipeline_calling.write_bicseq2_config(info,
                                                                                                                      tumor,
                                                                                                                      normal,
                                                                                                                      tmp_out_prefix)

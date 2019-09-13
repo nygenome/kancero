@@ -149,7 +149,7 @@ def reconcile(dict_a, dict_b):
 
 
 
-def get_version(step_name, info, json_templates_file='config/PipelineSNV_beta.json'):
+def get_version(step_name, info, json_templates_file='config/Pipeline_calling.json'):
     '''
     Return the caller software version
     '''
@@ -201,7 +201,7 @@ def make_manifest(info, pair_name):
                      'svtyper', 'bicseq2_wgs', 'optitype',
                      'kourami', 'haplotypecaller']
     calling_versions = [get_version(step_name, info,
-                                    json_templates_file='config/PipelineSNV_beta.json')
+                                    json_templates_file='config/Pipeline_calling.json')
                         for step_name in calling_tools]
     report_info['calling_refs'] = {'Tool' : calling_names,
                                     'Version' : calling_versions}
@@ -287,7 +287,7 @@ def make_manifest(info, pair_name):
                           path='/' + tool,
                           path_post_tool=['/' + pair_name + '.' + tool + '.v',
                                           '.'  + library + '.txt.status'],
-                          json_templates_file='config/PipelineSNV_beta.json',
+                          json_templates_file='config/Pipeline_calling.json',
                           steps=['mantis_exome', 'mantis_wgs'])
     # try old output name
     if mantis_file == 'NA':
@@ -297,7 +297,7 @@ def make_manifest(info, pair_name):
                               path='/' + tool,
                               path_post_tool=['/' + pair_name + '.' + tool + '.v',
                                               '.'  + library + '-targeted.txt.status'],
-                              json_templates_file='config/PipelineSNV_beta.json',
+                              json_templates_file='config/Pipeline_calling.json',
                               steps=['mantis_exome', 'mantis_wgs'])
     report_info['mantis'] = [mantis_file]
     tool = 'optitype'
@@ -307,7 +307,7 @@ def make_manifest(info, pair_name):
                        path='/analysis/' + tool,
                        path_post_tool=['/' + normal + '_' + tool + '.v',
                                        '_result.tsv'],
-                       json_templates_file='config/PipelineSNV_beta.json',
+                       json_templates_file='config/Pipeline_calling.json',
                        steps=['optitype'])
     # get old HLA filename
     if hla_file == 'NA':
@@ -317,7 +317,7 @@ def make_manifest(info, pair_name):
                            path='/' + tool,
                            path_post_tool=['/' + pair_name + '_' + tool + '.v',
                                            '_result.tsv'],
-                           json_templates_file='config/PipelineSNV_beta.json',
+                           json_templates_file='config/Pipeline_calling.json',
                            steps=['optitype'])
     report_info['hla_file'] = [hla_file]
     # kourami
@@ -327,7 +327,7 @@ def make_manifest(info, pair_name):
                            newer_dir=info.sample_info[normal].sample_dir[0],
                            path='/' + tool,
                            path_post_tool=['/' + normal + '.result'],
-                           json_templates_file='config/PipelineSNV_beta.json',
+                           json_templates_file='config/Pipeline_calling.json',
                            steps=['kourami'])
     report_info['kourami_file'] = [kourami_file]
     tool = 'haplotypecaller'

@@ -25,7 +25,7 @@ class Workflows(object):
                                    run_steps=['calculate_contamination'])]
         self.workflows += [Workflow(name='SlideDeck',
                                    run_steps=['slide_deck'])]
-        self.workflows += [Workflow(name='Conpair_beta',
+        self.workflows += [Workflow(name='Conpair',
                                    run_steps=['pileup', 'conpair', 'summary'])]
         self.workflows += [Workflow(name='Pre_process',
                                     run_steps=['prep_flowcell', 'merge'])]
@@ -35,7 +35,7 @@ class Workflows(object):
                                                'reformat_qc'])]
         self.workflows += [Workflow(name='QC_report',
                                     run_steps=['reformat_qc', 'create_reports'])]
-        self.workflows += [Workflow(name='PipelineSNV_beta',
+        self.workflows += [Workflow(name='Pipeline_calling',
                                     run_steps=['strelka2', 'lancet',  'lancet_post',
                                                'manta', 'facets', 'excavator2',
                                                'lancet_wgs',  'lancet_post_wgs',
