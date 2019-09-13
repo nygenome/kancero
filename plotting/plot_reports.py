@@ -53,7 +53,8 @@ def plot_vaf(data):
     '''
         Plot VAF distribution for each sample_id
     '''
-    height = len(list(data.columns)) * 30
+    data = data.sample(n=30000, random_state=1)
+    height = len(list(data.columns)) * 30 + 25
     layout = go.Layout(
                        barmode='group',
                        paper_bgcolor='rgba(0,0,0,0)',
@@ -123,7 +124,7 @@ def plot_signatures(data, sample_ids):
                  labels={'contribution' : 'Contribution'})
     fig = style_hover(fig, template='%{x} %')
     fig.update_yaxes(title_text='')
-    fig.update_layout(height=len(data.sample_id.unique())*20)
+    fig.update_layout(height=len(data.sample_id.unique())* 25 + 30)
     return fig
 
 
@@ -243,7 +244,7 @@ def plot_confidence(data, sample_ids):
         row=1, col=2
     )
     fig.update_yaxes(title_text='')
-    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5), barmode='stack', height=len(samples)*18)
+    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5), barmode='stack', height=len(samples)* 20 + 25)
     return fig
 
 
@@ -296,6 +297,8 @@ def plot_quality(data, tumor_list, normal_list):
 
 def plot_insert_quality(insert_data, quality_data, tumor_list, normal_list):
     plot_colors = plot.Colors()
+    insert_data = insert_data.drop_duplicates()
+    quality_data = quality_data.drop_duplicates()
     fig = make_subplots(rows=1, cols=2, subplot_titles=('Insert Size Distribution','Quality by Cycle'))
     for sample in insert_data.sample_id.unique():
         data = insert_data[insert_data.sample_id == sample]
@@ -337,6 +340,7 @@ def plot_insert_quality(insert_data, quality_data, tumor_list, normal_list):
     return(fig)
 
 def plot_flagstat(data):
+    data = data.drop_duplicates()
     fig = px.box(data, x='flagstat',y='value',
                  points='all',
                  template='plotly_white',
@@ -351,8 +355,9 @@ def plot_flagstat(data):
     fig.update_layout(margin=dict(t=10,b=10), height = 350)
     return(fig)
 
-def plot_coverage(data, sample_ids):
+def plot_coverage(data):
     plot_colors = plot.Colors()
+    data = data.drop_duplicates(subset=['sample_id'])
     fig = px.bar(data, x='mean_cov', y='sample_id',
                  #category_orders={'sample_id': data['sample_id']},
                  orientation='h',
@@ -364,7 +369,7 @@ def plot_coverage(data, sample_ids):
                 )
     fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
     fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
-    fig.update_layout(height=len(data.sample_id.unique()) * 17)
+    fig.update_layout(height=len(data.sample_id.unique()) * 20 + 25)
     return(fig)
 
 def plot_mantis(data):
@@ -375,6 +380,38 @@ def plot_mantis(data):
         cells=dict(values=[data.sample_id, data.Value, data.Status])
     )])
     fig.layout.margin =dict(t=10,b=10)
+    fig.update_layout(height=data.shape[0] * 25 + 40)
+    return(fig)
+
+def plot_autocorr(data):
+    plot_colors = plot.Colors()
+    data = data.drop_duplicates(subset=['sample_id'])
+    fig = px.bar(data, x='autocorrelation', y='sample_id',
+                 #category_orders={'sample_id': data['sample_id']},
+                 orientation='h',
+                 template='plotly_white',
+                 color='sample_type',
+                 hover_name='sample_id',
+                 color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
+                 labels={'sample_id':'Sample', 'autocorrelation':'Autocorrelation'}
+                )
+    fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
+    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
+    fig.update_layout(height=len(data.sample_id.unique()) * 20 + 25)
+    return(fig)
+
+def plot_contamination(data):
+    fig = go.Figure(data=[go.Table(
+        header=dict(values=['Tumor', 'Sample contamination', 'Normal', 'Sample contamination']),
+        cells=dict(values=[data.Tumor, data.Tumor_contamination, data.Normal, data.Normal_contamination],
+                   fill_color=[np.repeat('#ebf0f8',data.shape[0]),
+                               data.Tumor_color,
+                               np.repeat('#ebf0f8',data.shape[0]),
+                               data.Normal_color
+                              ])
+    )])
+    fig.layout.margin =dict(t=10,b=10)
+    fig.update_layout(height=data.shape[0] * 25 + 40)
     return(fig)
 
 def main():

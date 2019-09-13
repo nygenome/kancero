@@ -151,6 +151,9 @@ class Data():
         self.flagstat_cols = {}
         self.coverage_cols = {}
         self.mantis_cols = {}
+        self.autocorr_cols = {}
+        self.contamination_cols = {}
+        self.concordance_cols = {}
         self.mafs = []
         for sample_id in self.pair_names:
             maf = self.project_info['sample_ids'][sample_id]['maf'][0]
@@ -224,6 +227,9 @@ class Data():
         self.flagstat_data = self.concat_samples(self.flagstat_cols, paired=False, axis=0)
         self.coverage_data = self.concat_samples(self.coverage_cols, paired=False, axis=0)
         self.mantis_data = self.concat_samples(self.mantis_cols, axis=0)
+        self.autocorr_data = self.concat_samples(self.autocorr_cols, paired=False, axis=0)
+        self.contamination_data = self.concat_samples(self.contamination_cols, axis=0)
+        
 
     def general_prep(self, sample_id):
         '''Read in main files for a sample_id'''
@@ -238,6 +244,10 @@ class Data():
         quality_normal = self.project_info['sample_ids'][sample_id]['quality_cycle_file_normal'][0]
         flagstat = self.project_info['sample_ids'][sample_id]['flagstat_file'][0]
         flagstat_normal = self.project_info['sample_ids'][sample_id]['flagstat_file_normal'][0]
+        autocorr_tumor = self.project_info['sample_ids'][sample_id]['autocorr_file_tumor'][0]
+        autocorr_normal = self.project_info['sample_ids'][sample_id]['autocorr_file_normal'][0]
+        contamination = self.project_info['sample_ids'][sample_id]['conpair_contamination_file'][0]
+        concordance = self.project_info['sample_ids'][sample_id]['conpair_concordance_file'][0]
         tumor = self.project_info['sample_ids'][sample_id]['tumor']
         normal = self.project_info['sample_ids'][sample_id]['normal']
         mantis = self.project_info['sample_ids'][sample_id]['mantis'][0]
@@ -259,6 +269,9 @@ class Data():
         self.flagstat_cols[tumor] = prep_reports.prep_flagstat(flagstat, tumor)
         self.flagstat_cols[normal] = prep_reports.prep_flagstat(flagstat_normal, normal)
         self.mantis_cols[sample_id] = prep_reports.prep_mantis(mantis, sample_id)
+        self.autocorr_cols[tumor] = prep_reports.prep_autocorr(autocorr_tumor, tumor, 'tumor')
+        self.autocorr_cols[normal] = prep_reports.prep_autocorr(autocorr_normal, normal, 'normal')
+        self.contamination_cols[sample_id] = prep_reports.prep_contamination(contamination, tumor, normal, sample_id)
 
     def concat_samples(self, data_dict, axis=1, paired = True, removeDupes = False):
         ''' Join data into one data frame including all samples'''
@@ -344,6 +357,8 @@ class Figs(Data):
         signatures_fig = plot_reports.plot_signatures(self.signatures_data,
                                                       sample_ids=self.pair_names)
         mantis_fig = plot_reports.plot_mantis(self.mantis_data)
+        autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data)
+        contamination_fig = plot_reports.plot_contamination(self.contamination_data)
         
         if self.insert_size_data is not None and self.quality_data is not None:
             insert_and_quality_fig = plot_reports.plot_insert_quality(self.insert_size_data, self.quality_data, self.tumor_list, self.normal_list)
@@ -358,7 +373,7 @@ class Figs(Data):
             flagstat_fig = plot_reports.plot_flagstat(self.flagstat_data)
             self.flagstat_fig = Fig(flagstat_fig)
         if self.coverage_data is not None:
-            coverage_fig = plot_reports.plot_coverage(self.coverage_data, sample_ids=self.sample_list)
+            coverage_fig = plot_reports.plot_coverage(self.coverage_data)
             self.coverage_fig = Fig(coverage_fig)
         self.vaf_fig = Fig(vaf_fig)
         #self.confidence_fig_snv = Fig(confidence_fig_snv)
@@ -370,6 +385,8 @@ class Figs(Data):
         self.onco_cgc_fig = Fig(self.onco_fig_cgc)
         self.onco_fig = Fig(self.onco_fig)
         self.mantis_fig = Fig(mantis_fig)
+        self.autocorr_fig = Fig(autocorr_fig)
+        self.contamination_fig = Fig(contamination_fig)
         compose_reports.make_files(self)
 
 

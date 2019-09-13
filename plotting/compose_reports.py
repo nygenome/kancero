@@ -802,3 +802,31 @@ def make_files(figures):
                               section_content=all_section_content,
                               figures=[(figures.mantis_fig.script,
                                         figures.mantis_fig.div)])
+        
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = 'autocorrelation\n\n'
+        lines = [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='QC: Autocorrelation',
+                              section_content=all_section_content,
+                              figures=[(figures.autocorr_fig.script,
+                                        figures.autocorr_fig.div)])
+        
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = 'conpair contamination\n\n'
+        lines = [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='QC: Contamination',
+                              section_content=all_section_content,
+                              figures=[(figures.contamination_fig.script,
+                                        figures.contamination_fig.div)])

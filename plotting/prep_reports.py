@@ -798,7 +798,7 @@ def prep_insert_size(insert_size, sample_id, sample_type):
     try:
         insert_size_data = pd.read_csv(insert_size, sep = '\t', comment='#', skiprows=8)
     except:
-        print('ERROR: missing insert_size QC file. passing for sample ' + sample_id)
+        print('WARNING: missing insert_size QC file. passing for sample ' + sample_id)
     else:
         insert_size_data['All_Reads.fr_count'] = insert_size_data['All_Reads.fr_count'] / insert_size_data['All_Reads.fr_count'].sum()
         insert_size_data['sample_id'] = sample_id
@@ -812,7 +812,7 @@ def prep_coverage(coverage, sample_id, sample_type, library):
         try:
             coverage_data = pd.read_csv(coverage, sep='\t', usecols=[1],comment='#')
         except:
-            print('ERROR: missing coverage QC file. passing for sample ' + sample_id)
+            print('WARNING: missing coverage QC file. passing for sample ' + sample_id)
             mean_coverage = pd.DataFrame({'mean_cov':[0], 'sample_id':sample_id, 'sample_type': sample_type})
             return mean_coverage
         else:
@@ -822,7 +822,7 @@ def prep_coverage(coverage, sample_id, sample_type, library):
         try:
             coverage_data = pd.read_csv(coverage, sep='\t', usecols=[22],comment='#')
         except:
-            print('ERROR: missing coverage QC file. passing for sample ' + sample_id)
+            print('WARNING: missing coverage QC file. passing for sample ' + sample_id)
             mean_coverage = pd.DataFrame({'mean_cov':[0], 'sample_id':sample_id, 'sample_type': sample_type})
             return mean_coverage
         else:
@@ -833,7 +833,7 @@ def prep_quality(quality, sample_id, sample_type):
     try:
         quality_data = pd.read_csv(quality, sep = '\t', comment='#')
     except:
-        print('ERROR: missing quality QC file. passing for sample ' + sample_id)
+        print('WARNING: missing quality QC file. passing for sample ' + sample_id)
     else:
         quality_data['sample_id'] = sample_id
         quality_data['sample_type'] = sample_type
@@ -844,7 +844,7 @@ def prep_flagstat(flagstat, sample_id):
     try:
         flagstat_data = pd.read_csv(flagstat,sep = " ", usecols=[0], index_col=False, squeeze=True, header=None)
     except:
-        print('ERROR: missing flagstat QC file. passing for sample ' + sample_id)
+        print('WARNING: missing flagstat QC file. passing for sample ' + sample_id)
     else:
         if flagstat_data[0] == 'Tool':
             mod = 1
@@ -869,4 +869,36 @@ def prep_mantis(mantis, sample_id):
     mantis_data = mantis_data.T
     mantis_data['sample_id'] = sample_id
     return mantis_data
+
+def prep_autocorr(autocorr, sample_id, sample_type):
+    try:
+        autocorr_data = pd.read_csv(autocorr, sep='\t', header=None)
+    except:
+        print('WARNING: missing autocorrelation QC file. passing for sample ' + sample_id)
+        return pd.DataFrame({'autocorrelation':[0], 'sample_id':sample_id, 'sample_type':sample_type})
+    else:
+        return pd.DataFrame({'autocorrelation':[autocorr_data.iloc[0,0]], 'sample_id':sample_id, 'sample_type':sample_type})
+    
+def prep_contamination(contamination, tumor, normal, sample_id):
+    try:
+        contamination_data = pd.read_csv(contamination, sep=':', header=None)
+    except:
+        print('WARNING: missing contamination QC file. passing for sample ' + sample_id)
+    else:
+        t_color = '#ebf0f8'
+        n_color = '#ebf0f8'
+        t_contamination = contamination_data.iloc[1,1]
+        n_contamination = contamination_data.iloc[0,1]
+        if float(t_contamination.strip('%')) > 1.0:
+            t_color = '#f55555'
+        if float(n_contamination.strip('%')) > 1.0:
+            n_color = '#f55555'   
+        return pd.DataFrame({'Tumor': tumor,
+                             'Tumor_contamination': [t_contamination],
+                             'Normal': normal,
+                             'Normal_contamination': [n_contamination],
+                             'Tumor_color': t_color,
+                             'Normal_color': n_color
+                            })
+    
 
