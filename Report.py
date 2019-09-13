@@ -214,16 +214,6 @@ def make_manifest(info, pair_name):
     report_info['VEP_version'] = info.genome_templates[info.reference]['annotation']['VEP_version']
     report_info['pipeline_version'] = info.pipeline_version
     report_info['platform'] = 'platform'
-    if info.analyst == 'False':
-        analysts = pipe.read_template(info.parent_dir,
-                                      'config/analysts.json')
-        info.analyst = getpass.getuser()
-        try:
-            info.analyst = analysts[analyst]['name']
-        except KeyError:
-            log.error('Unknown analyst. Pleas use --analyst flag')
-            sys.exit(0)
-    report_info['analyst'] = info.analyst
     # ========================
     # VCF files
     # ========================

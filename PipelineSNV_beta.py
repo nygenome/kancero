@@ -1155,7 +1155,8 @@ def mantis(info, pipeline_steps, sample):
         if info.library == 'Exome':
             pipe.interval_list_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed']]
         elif info.library == 'WGS':
-            pipe.interval_list_bed = [info.interval_list_templates[info.reference]['default_interval_list']['bed']]
+            interval_list_name = info.interval_list_templates[info.reference]['default_interval_list']['name']
+            pipe.interval_list_bed = [info.interval_list_templates[info.reference][interval_list_name]['bed']]
         pipe.mantis_bed_by_interval_list = [mantis_dir + '/' + os.path.basename(pipe.interval_list_bed[0].replace('.bed', '')) + '_by_' + os.path.basename(pipe.mantis_bed[0]) + '.bed']
         #  =================
         #  Mantis Exome

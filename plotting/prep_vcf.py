@@ -55,7 +55,6 @@ class Prep(object):
         if not os.path.exists(self.out_dir):
             os.makedirs(self.out_dir)
         self.library = info['library']
-        self.analyst = info['analyst']
         self.severe = info['severe']
         self.project_name = info['project_name']
         self.report_name = self.sample_id + '.v6.final.report.md'

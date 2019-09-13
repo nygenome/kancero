@@ -72,7 +72,6 @@ log.basicConfig(format='%(levelname)s:  %(message)s', level=log.INFO)
 # Fixed variable
 # =============================================================================
 
-INTERVAL_LISTS = 'data/interval_lists/*.interval_list'
 
 R = '/data/NYGC/Software/R/R-3.0.2/bin/R'
 
@@ -166,13 +165,10 @@ def populate_about(about, args):
     # ONLY one pipeline of each type can be run using commandline option!!
 #    if 'conpair_menu' not in args:  # conpair is basicaly 5th analysis
     if 'library' in args:
+        overwrite_warning('library', about.library, args['library'])
         about.update_library(args['library'])
     if 'out_dir' in args:
         about.out_dir = args['out_dir']
-    if 'pipeline_name' in args and args['pipeline_name'] is not None:
-        overwrite_warning('pipeline_name', about.pipeline_name,
-                          args['pipeline_name'])
-        about.update_pipelines(args['pipeline_name'])
     if 'genome' in args and args['genome'] is not None:
         overwrite_warning('genome', about.genome, args['genome'])
         about.genome = args['genome']
@@ -431,7 +427,7 @@ def parse_args():
                             description='Command line interface for cancer '
                             'analysis.', epilog='')
     parser.add_argument('--project', help='Project directory for input files.')
-    parser.add_argument('--other_projects', help='Additional directories for delivered work. This flag must come before --project in the command.',
+    parser.add_argument('--other_projects', help='Additional directories input data may be in (will be searched last after the project directory and the output directory). This flag must come before --project in the command.',
                         nargs='*')
     parser.add_argument('-c', '--not-colorized',
                         help='Undoes default color in log reports. Use less -R to view long outputs',
@@ -451,23 +447,34 @@ def parse_args():
     # ====================================
     parent_parser_project = argparse.ArgumentParser(add_help=False)
     parent_parser_project_info = argparse.ArgumentParser(add_help=False)
-    parent_parser_project_info.add_argument('--genome')
+    parent_parser_project_info.add_argument('--genome',
+                                            help='Genome key to use for pipeline. If not supplied '
+                                             'kancero will check the record of any previous kancero '
+                                             'runs in your out directory.',
+                                            choices=['Human_GRCh37',
+                                                     'Human_GRCh37_decoy',
+                                                     'Human_GRCh37_external',
+                                                     'Human_GRCh38_external',
+                                                     'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                                     'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
+                                                     'Mouse_GRCm38_mm10'])
     parent_parser_project_info.add_argument('--TN_file')
-    parent_parser_project_info.add_argument('--library', choices=['WGS',
-                                                                  'Exome',
-                                                                  'RNA',
-                                                                  'Targeted'],
-                                            required=True
+    parent_parser_project_info.add_argument('--library',
+                                            help='Sequence library type. If not supplied '
+                                            'kancero will check the record of any previous kancero '
+                                            'runs in your out directory.',
+                                            choices=['WGS',
+                                                     'Exome'],
+                                            required=False
                                             )
     parent_parser_pipeline_script = argparse.ArgumentParser(add_help=False)
-    parent_parser_pipeline_script.add_argument('--pipeline-name')
-    
-    parent_parser_pipeline_beta = argparse.ArgumentParser(add_help=False)
-    parent_parser_pipeline_beta.add_argument('--pipeline-name')
+    parent_parser_pipeline_script.add_argument('--pipeline-name',
+                                               choices = ['Snv_Indel_CNV_SV_WGS_v6',
+                                                          'Snv_Indel_CNV_SV_Exome_v6'])
 
     parent_parser_target_info = argparse.ArgumentParser(add_help=False)
     parent_parser_target_info.add_argument('--interval-list',
-                                           help='File basename')
+                                           help='File basename for interval list. If not supplied the default (the SureSelect interval list for your genome) will be used')
     # ====================================
     # Quality control menu
     # ====================================
@@ -479,21 +486,27 @@ def parse_args():
     # ====================================
     qc_pre_calling = qc_sub.add_parser('pre-calling',
                                        help='BAM file QC metrics and \
-                                       Contamination checks.',
+                                       Contamination checks. Runs Conpair and Contamination estimate from GATK4.',
                                        parents=[parent_parser_project])
     qc_pre_calling.add_argument('--TN_file')
     qc_pre_calling.add_argument('--interval-list',
-                                       help='File basename')
+                                       help='File basename for interval list. If not supplied the default (the SureSelect interval list for your genome) will be used')
     qc_pre_calling.add_argument('--qsub_project',
-                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
+                                help='Sets the -P flag for qsubs (e.g. compbio, dllab).  [compbio]',
                                 default='compbio')
     qc_pre_calling.add_argument('--out_dir',
-                                help='Project directory for output files',
+                                help='Project directory for output files. The default is the input project directory',
                                 default=False)
     qc_pre_calling.add_argument('--library',
+                                help='Sequence library type. If not supplied '
+                                'kancero will check the record of any previous kancero '
+                                'runs in your out directory.',
                                 choices=['WGS', 'Exome'],
-                                required=True)
+                                required=False)
     qc_pre_calling.add_argument('--genome',
+                                help='Genome key to use for pipeline. If not supplied '
+                                     'kancero will check the record of any previous kancero '
+                                     'runs in your out directory.',
                                 choices=['Human_GRCh37',
                                          'Human_GRCh37_decoy',
                                          'Human_GRCh37_external',
@@ -502,7 +515,9 @@ def parse_args():
                                          'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                          'Mouse_GRCm38_mm10'])
     qc_pre_calling.add_argument('-p', '--port',
-                                help='Create a log to using when porting',
+                                help='Create a log to using when porting. Creates an md '
+                                'file to edit for HTML or a gitlab page. Also writes a '
+                                'CWL draft of commands [default=False]',
                                 action='store_true', dest='port')
     # ====================================
     # Contamination estimation
@@ -511,34 +526,29 @@ def parse_args():
                                       help='Contamination estimate from GATK4.',
                                       parents=[])
     qc_contamination.add_argument('--qsub_project',
-                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
+                                help='Sets the -P flag for qsubs (e.g. compbio, dllab).  [compbio]',
                                 default='compbio')
     qc_contamination.add_argument('--out_dir',
-                                   help='Project directory for output files',
+                                   help='Project directory for output files. The default is the input project directory',
                                    default=False)
     qc_contamination.add_argument('--genome',
+                                  help='Genome key to use for pipeline. If not supplied '
+                                     'kancero will check the record of any previous kancero '
+                                     'runs in your out directory.',
                                   choices=['Human_GRCh37',
                                            'Human_GRCh37_decoy',
                                            'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                            'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                            'Mouse_GRCm38_mm10'])
     qc_contamination.add_argument('--TN_file')
-    qc_contamination.add_argument('--library', choices=['WGS',
-                                                        'Exome',
-                                                        'RNA',
-                                                        'Targeted'],
-                                  required=True)
-    # ====================================
-    # post-call menus
-    # ====================================
-    qc_post_calling = qc_sub.add_parser('post-calling',
-                                        help='MISSING: Variant call QC metrics.',
-                                        parents=[parent_parser_project_info,
-                                                 parent_parser_pipeline_script,
-                                                 parent_parser_target_info])
-    qc_post_calling.add_argument('--qsub_project',
-                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
-                                 default='compbio')
+    qc_contamination.add_argument('--library',
+                                  help='Sequence library type. If not supplied '
+                                  'kancero will check the record of any previous kancero '
+                                  'runs in your out directory.',
+                                  choices=['WGS',
+                                           'Exome'],
+                                  required=False)
+
     # ====================================
     # Pipelines menu
     # ====================================
@@ -548,25 +558,24 @@ def parse_args():
     # ====================================
     # Generate help menu
     # ====================================
-    pipeline_sub.add_parser('genomes', help='List all available genomes.')
-    pipeline_sub.add_parser('intervals',
-                            help='List all available interval files.')
+    pipeline_sub.add_parser('genomes', help='List all available genome FASTA files.')
     # ====================================
     # Run a pipeline menu (v6 beta)
     # ====================================
     pipeline_run_beta = pipeline_sub.add_parser('run_beta',
                                            help='Run v6 pipeline on a project.',
                                            parents=[parent_parser_project_info,
-                                                    parent_parser_pipeline_beta,
                                                     parent_parser_target_info])
     pipeline_run_beta.add_argument('-p', '--port',
-                                   help='Create a log to using when porting',
+                                   help='Create a log to using when porting. Creates an md '
+                                   'file to edit for HTML or a gitlab page. Also writes a '
+                                   'CWL draft of commands [default=False]',
                                    action='store_true', dest='port')
     pipeline_run_beta.add_argument('--qsub_project',
-                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
+                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                               default='compbio')
     pipeline_run_beta.add_argument('--out_dir',
-                                   help='Project directory for output files',
+                                   help='Project directory for output files. The default is the input project directory',
                                    default=False)
     pipeline_run_beta.add_argument('--run_steps', help='Callers to run',
                                    nargs='*',
@@ -613,10 +622,11 @@ def parse_args():
     pipeline_post_process = pipeline_sub.add_parser('post-process',
                                            help='Run filtering and merging.',
                                            parents=[parent_parser_project_info,
-                                                    parent_parser_pipeline_beta,
                                                     parent_parser_target_info])
     pipeline_post_process.add_argument('-p', '--port',
-                                   help='Create a log to using when porting',
+                                   help='Create a log to using when porting. Creates an md '
+                                       'file to edit for HTML or a gitlab page. Also writes a '
+                                       'CWL draft of commands [default=False]',
                                    action='store_true', dest='port')
     pipeline_post_process.add_argument('--post_run_steps', help='Final steps to run',
                               nargs='*',
@@ -633,10 +643,10 @@ def parse_args():
                                    dest='report_run_steps',
                                    choices=['create_reports', 'create_project_level']),
     pipeline_post_process.add_argument('--qsub_project',
-                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
+                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                               default='compbio')
     pipeline_post_process.add_argument('--out_dir',
-                                   help='Project directory for output files',
+                                   help='Project directory for output files. The default is the input project directory',
                                    default=False)
     pipeline_post_process.add_argument('--meta',
                                 help=''.join(['CSV file with a header line.',
@@ -651,13 +661,13 @@ def parse_args():
     # Summarize pipeline usage (v6 beta)
     # ====================================
     pipeline_usage = pipeline_sub.add_parser('usage',
-                                             help='Summarize v6+ usage for a pipeline run.',
+                                             help='Summarize pipeline resource usage from job ids.',
                                              parents=[])
     pipeline_usage.add_argument('--qsub_project',
-                             help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
+                             help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                              default='compbio')
     pipeline_usage.add_argument('--out_dir',
-                             help='Project directory for output files',
+                             help='Project directory for output files. The default is the input project directory',
                              default=False)
     pipeline_usage.add_argument('--TN_file')
     # ====================================
@@ -666,7 +676,6 @@ def parse_args():
     pipeline_slide_deck = pipeline_sub.add_parser('slide_deck',
                                            help='Make a slide deck for a v5B project.',
                                            parents=[parent_parser_project_info,
-                                                    parent_parser_pipeline_beta,
                                                     parent_parser_target_info])
     pipeline_slide_deck.add_argument('--two-plus',
                                      help='Two or more callers required for a call',
@@ -701,29 +710,25 @@ def parse_args():
                                     help='Plot chrom by coverage plots',
                                     default='False', dest='cbc')
     pipeline_slide_deck.add_argument('--qsub_project',
-                                     help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
+                                     help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                                      default='compbio')
     pipeline_slide_deck.add_argument('--out_dir',
-                                     help='Project directory for output files',
+                                     help='Project directory for output files. The default is the input project directory',
                                      default=False)
     # ====================================
     # Create reports for the v6 pipeline
     # ====================================
     pipeline_create_reports = pipeline_sub.add_parser('create-reports-beta',
-                                           help='Create reports for a v6+ project.',
-                                           parents=[parent_parser_project_info,
-                                                    parent_parser_pipeline_beta])
-    pipeline_create_reports.add_argument('--analyst',
-                                         help='Analyst name',
-                                         default='False', dest='analyst')
+                                           help='Create reports for a v6 project.',
+                                           parents=[parent_parser_project_info])
     pipeline_create_reports.add_argument('--project_name',
-                                         help='Project name',
+                                         help='Project name for report text',
                                          required=True, dest='project_name')
     pipeline_create_reports.add_argument('--qsub_project',
-                                         help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
+                                         help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                                          default='compbio')
     pipeline_create_reports.add_argument('--out_dir',
-                                         help='Project directory for output files',
+                                         help='Project directory for output files. The default is the input project directory',
                                          default=False)
     pipeline_create_reports.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                        action='store_true',
@@ -743,18 +748,21 @@ def parse_args():
     # Create QC reports for the v6 pipeline
     # ====================================
     pipeline_create_qc_reports = pipeline_sub.add_parser('create-qc-reports-beta',
-                                           help='Create QC reports for a v6+ project.',
+                                           help='Create QC reports for a v6 project.',
                                            parents=[])
                                            
     pipeline_create_qc_reports.add_argument('--TN_file')
-    pipeline_create_qc_reports.add_argument('--library', choices=['WGS',
-                                                                  'Exome',
-                                                                  'RNA',
-                                                                  'Targeted',
-                                                                  'Methylome'
-                                                                  ],
-                                            required=True)
+    pipeline_create_qc_reports.add_argument('--library',
+                                            help='Sequence library type. If not supplied '
+                                            'kancero will check the record of any previous kancero '
+                                            'runs in your out directory.',
+                                            choices=['WGS',
+                                                     'Exome'],
+                                            required=False)
     pipeline_create_qc_reports.add_argument('--genome',
+                                            help='Genome key to use for pipeline. If not supplied '
+                                                 'kancero will check the record of any previous kancero '
+                                                 'runs in your out directory.',
                                             choices=['Human_GRCh37',
                                                      'Human_GRCh37_decoy',
                                                      'Human_GRCh37_external',
@@ -763,17 +771,14 @@ def parse_args():
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                                      'Mouse_GRCm38_mm10',
                                                      'Rat_Rnor_6_0'])
-    pipeline_create_qc_reports.add_argument('--analyst',
-                                         help='Analyst name',
-                                         default='False', dest='analyst')
     pipeline_create_qc_reports.add_argument('--project_name',
-                                         help='Project name',
+                                         help='Project name for report text',
                                          required=True, dest='project_name')
     pipeline_create_qc_reports.add_argument('--qsub_project',
-                                         help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
+                                         help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                                          default='compbio')
     pipeline_create_qc_reports.add_argument('--out_dir',
-                                         help='Project directory for output files',
+                                         help='Project directory for output files. The default is the input project directory',
                                          default=False)
     pipeline_create_qc_reports.add_argument('--no-autocorrelation',
                                          help='Project has no autocorrelation \
@@ -789,7 +794,6 @@ def parse_args():
                                                 parents=[parent_parser_project_info,
                                                         parent_parser_pipeline_script,
                                                         parent_parser_target_info])
-    pipeline_request.add_argument('--read_length')
 #    pipeline_request.add_argument('--pipeline', help='Pipeline name.')
     # ====================================
     # Pre process menu
@@ -799,7 +803,10 @@ def parse_args():
                                             parents=[]
                                             )
     pipeline_pre.add_argument('-p', '--port',
-                              help='Create a log to using when porting',
+                              help='Create a log to using when porting. '
+                              'Creates an md file to edit for HTML or a '
+                              'gitlab page. Also writes a CWL draft of '
+                              'commands [default=False]',
                               action='store_true', dest='port')
     pipeline_pre.add_argument('-s', '--spark',
                               help='Run GATK4 with Spark where possible',
@@ -808,7 +815,12 @@ def parse_args():
                               help='Run GATK3.5 with where possible',
                               action='store_true', dest='gatk3')
     pipeline_pre.add_argument('--TN_file')
-    pipeline_pre.add_argument('--genome', choices=['Human_GRCh37',
+    pipeline_pre.add_argument('--genome',
+                              help='Genome key to use for pipeline. '
+                                  'If not supplied kancero will check the '
+                                  'record of any previous kancero runs in '
+                                  'your out directory.',
+                              choices=['Human_GRCh37',
                                                    'Human_GRCh37_external',
                                                    'Human_GRCh38_external',
                                                    'Human_GRCh37_decoy',
@@ -816,17 +828,23 @@ def parse_args():
                                                    'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                                    'Mouse_GRCm38_mm10',
                                                    'Rat_Rnor_6_0'])
-    pipeline_pre.add_argument('--library', choices=['WGS',
-                                                    'Exome'],
-                                            required=True
+    pipeline_pre.add_argument('--library',
+                             help='Sequence library type. If not supplied '
+                             'kancero will check the record of any previous kancero '
+                             'runs in your out directory.',
+                              choices=['WGS',
+                                       'Exome'],
+                              required=False
                               )
-    pipeline_pre.add_argument('--interval-list', help='File basename')
+    pipeline_pre.add_argument('--interval-list',
+                              help='File basename for interval list. If not '
+                              'supplied the default (the SureSelect interval list '
+                              'for your genome) will be used')
     pipeline_pre.add_argument('--out_dir',
-                              help='Project directory for output files',
+                              help='Project directory for output files. The default is the input project directory',
                               default=False)
-    pipeline_pre.add_argument('--read_length')
     pipeline_pre.add_argument('--substr',
-                              help='Substring indicating read one vs 2.'
+                              help='Substring indicating read one vs two. '
                               'Must use 1 or 2 once to indicate read pair. '
                               'Must also exist in the last section of the '
                               'filename after spliting the filename at '
@@ -835,32 +853,21 @@ def parse_args():
                               default='.R1')
     pipeline_pre.add_argument('--header',
                               help='Use the header rather than filename '
-                              'for lane and flowcell information [default=False]',
+                              'for lane and flowcell information [default="False"]',
+                              choices=['True', 'False'],
                               default='False')
     pipeline_pre.add_argument('--trim',
                               help='Trim adapters from FASTQ files '
-                              'standard from Exome []')
+                              '"True" by default for Exomes from Exome',
+                              choices=['True', 'False'])
     pipeline_pre.add_argument('--pdx',
                             help='Remove mouse reads from  '
                             'FASTQ. Use for patient derived xenographs '
                             '(PDX) projects. [default=False]',
                               default=False)
     pipeline_pre.add_argument('--qsub_project',
-                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
+                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                               default='compbio')
-    # ====================================
-    # Filter variants menu
-    # ====================================
-    pipeline_filter = pipeline_sub.add_parser('filter-variants',
-                                              help='MISSING: Run postprocess_CALLER '
-                                              'scripts: CALLER.vcf -> '
-                                              'CALLER.filtered.vcf',
-                                              parents=[parent_parser_project_info,
-                                                       parent_parser_pipeline_script])
-    pipeline_filter.add_argument('--qsub_project',
-                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
-                                 default='compbio')
-    pipeline_filter.add_argument('--pipeline', help='Pipeline name.')
     # ====================================
     # T/N concordance and contamination (Conpair)
     # ====================================
@@ -873,29 +880,51 @@ def parse_args():
                                              help='Run Conpair on a project.',
                                              parents=[parent_parser_project])
     conpair_project.add_argument('--out_dir',
-                             help='Project directory for output files',
+                             help='Project directory for output files. The default is the input project directory',
                              default=False)
-    conpair_project.add_argument('--genome')
+    conpair_project.add_argument('--genome',
+                              help='Genome key to use for pipeline. If not '
+                                 'supplied kancero will check the record of '
+                                 'any previous kancero runs in your out directory.',
+                              choices=['Human_GRCh37',
+                                       'Human_GRCh37_decoy',
+                                       'Human_GRCh37_external',
+                                       'Human_GRCh38_external',
+                                       'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                       'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_project.add_argument('--TN_file')
     conpair_project.add_argument('--qsub_project',
-                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
+                                help='Sets the -P flag for qsubs (e.g. compbio, dllab).  [compbio]',
                                  default='compbio')
 
     conpair_summary = conpair_sub.add_parser('summary',
                                              help='Generate a summary report',
                                              parents=[parent_parser_project])
     conpair_summary.add_argument('--qsub_project',
-                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
+                                help='Sets the -P flag for qsubs (e.g. compbio, dllab).  [compbio]',
                                  default='compbio')
     conpair_summary.add_argument('--out_dir',
-                              help='Project directory for output files',
+                              help='Project directory for output files. The default is the '
+                                 'input project directory',
                               default=False)
-    conpair_summary.add_argument('--genome')
+    conpair_summary.add_argument('--genome',
+                               help='Genome key to use for pipeline. If not supplied '
+                                 'kancero will check the record of any previous kancero '
+                                 'runs in your out directory.',
+                               choices=['Human_GRCh37',
+                                        'Human_GRCh37_decoy',
+                                        'Human_GRCh37_external',
+                                        'Human_GRCh38_external',
+                                        'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                        'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_summary.add_argument('--TN_file')
     conpair_sample = conpair_sub.add_parser('sample',
                                             help='Run Conpair on a RNA or DNA '
                                             'sample')
     conpair_sample.add_argument('--genome',
+                                help='Genome key to use for pipeline. If not supplied '
+                                 'kancero will check the record of any previous kancero '
+                                 'runs in your out directory.',
                                 choices=['Human_GRCh37',
                                          'Human_GRCh37_decoy',
                                          'Human_GRCh37_external',
@@ -921,11 +950,11 @@ def parse_args():
                                          'RNA'],
                                 required=True)
     conpair_sample.add_argument('--out_dir',
-                             help='Project directory for output files',
+                             help='Project directory for output files. The default is the input project directory',
                              default=False)
     conpair_sample.add_argument('--rna_genome')
     conpair_sample.add_argument('--qsub_project',
-                                help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
+                                help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                                 default='compbio')
     conpair_sample.add_argument('--concordance_only', default=False,
                                 action='store_true')
@@ -936,12 +965,21 @@ def parse_args():
                                         parents=[parent_parser_project])
     conpair_CA.add_argument('--sample_name')
     conpair_CA.add_argument('--out_dir',
-                            help='Project directory for output files',
+                            help='Project directory for output files. The default is the input project directory',
                             default=False)
-    conpair_CA.add_argument('--genome')
+    conpair_CA.add_argument('--genome',
+                            help='Genome key to use for pipeline. If not supplied '
+                                 'kancero will check the record of any previous kancero '
+                                 'runs in your out directory.',
+                            choices=['Human_GRCh37',
+                                     'Human_GRCh37_decoy',
+                                     'Human_GRCh37_external',
+                                     'Human_GRCh38_external',
+                                     'Human_GRCh38_full_analysis_set_plus_decoy_hla',
+                                     'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_CA.add_argument('--rna_genome')
     conpair_CA.add_argument('--qsub_project',
-                            help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
+                            help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                             default='compbio')
     try:
         args_namespace = parser.parse_args()
@@ -966,15 +1004,15 @@ def parse_args():
     # grep "add_parser" somatic/kancero | grep -v "^#" | cut -f 1 -d ' '
     #
     # =================================================
-    menus = [qc, qc_pre_calling, qc_contamination, qc_post_calling, pipeline,
+    menus = [qc, qc_pre_calling, qc_contamination, pipeline,
              pipeline_run_beta, pipeline_run_beta, pipeline_usage,
              pipeline_slide_deck, pipeline_create_reports,
              pipeline_create_qc_reports, pipeline_request, pipeline_pre,
-             pipeline_filter, conpair, conpair_project, conpair_summary,
+             conpair, conpair_project, conpair_summary,
              conpair_sample, conpair_CA]
     all_flags = set()
-    store_true_flags = set(['--driverless', '--recordless', '--spark',
-                            '--gatk3', '--port'])
+    store_true_flags = set(['--driverless', '--recordless', '--spark', '--severe',
+                            '--gatk3', '--port', '--pdx', '--concordance_only'])
     # match store_true_flags with util/general reconstruct_commandline()
     # parent_parser_keys
     for menu in menus:
@@ -997,8 +1035,7 @@ def sync_args_about(args):
         Sync about persistant record with args dictionary.
     '''
     class_name = Class.Kancero2
-    if 'pipeline_menu' in args and ('genomes' == args['pipeline_menu'] or
-                                      'intervals' == args['pipeline_menu']):
+    if 'pipeline_menu' in args and ('genomes' == args['pipeline_menu']):
         return(args, '')
     elif 'project' not in args or args['project'] is None:
         log.error('missing project dir!')
@@ -1061,7 +1098,7 @@ def qc_command(args, about, genomes):
         # Settings for WXS and Targeted (remove option to call "Panel")
         # ==============================================================
         if 'library' in args and \
-                about.library in ["Exome", "Targeted", "Panel"]:
+                about.library in ["Exome"]:
             # ========================
             # Interval lists
             # ========================
@@ -1071,12 +1108,15 @@ def qc_command(args, about, genomes):
                 genomes_options = [genome for genome in interval_list_templates]
                 log.error('Available  genomes:' + '\n'.join(genomes_options))
                 sys.exit(0)
+            if 'interval_list' not in args or args['interval_list'] is None:
+                args['interval_list'] = interval_list_templates[about.genome]['default_interval_list']['name'] # use genome default if not otherwise specified
             interval_lists = [interval_list for interval_list in
                               interval_list_templates[about.genome]
-                              if not interval_list in ['random_interval_list',
+                              if not interval_list in ['default_interval_list',
+                                                       'random_interval_list',
                                                        'knownGene_intervals_bed',
                                                        'organism',
-                                                       'production_key']]
+                                                       'production_key']] # offer all possible interval lists
             INTERVAL_LIST_BASENAME, args = choose(interval_lists, args,
                                             'interval_list',
                                             driverless=args['driverless'])
@@ -1122,15 +1162,6 @@ def qc_command(args, about, genomes):
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
         info.project_name = os.path.basename(about.project)
-        analysts_file = os.path.join(parent_dir, 'config/analysts.json')
-        with open(analysts_file) as analysts_json:
-            analysts = json.load(analysts_json)
-        default_name = ''.join([getpass.getuser()[0].upper(),
-                    ' ',
-                    getpass.getuser()[1].upper(),
-                    getpass.getuser()[2:]])
-        default_name = {'name': default_name}
-        info.analyst = analysts.get(getpass.getuser(), default_name)['name']
         if info.genome_templates[info.reference]['organism'] != 'Human':
                 info.no_autocorrelation = True
         else:
@@ -1172,9 +1203,6 @@ def qc_command(args, about, genomes):
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
-    elif 'post-calling' == args['qc_menu']:
-        log.error('Step from old kancero does not exist. run pipeline post-process instead')
-        pass
 
     return(True)
 
@@ -1463,10 +1491,7 @@ def pipeline_command(args, about, genomes, pipelines):
                                     driverless=args['driverless'])
     if args['pipeline_menu'] in ['slide_deck', 'run_beta', 'create-reports-beta',
                                  'post-process']:
-        pipeline_keys = about.possible_pipelines()
-        about.pipeline_name, args = choose(pipeline_keys, args,
-                                           'pipeline_name',
-                                           driverless=args['driverless'])
+        about.pipeline_name = about.possible_pipelines()
         # ========================
         # Genome references
         # ========================
@@ -1514,13 +1539,6 @@ def pipeline_command(args, about, genomes, pipelines):
             output.append('{0}\t{1}\t{2}'.format(genomes[g]["organism"], g,
                                                  genomes[g]["reference"]))
         print('\n'.join(sorted(output)))
-    elif 'intervals' == args['pipeline_menu']:
-        interval_lists = glob.glob(os.path.join(parent_dir,
-                                                INTERVAL_LISTS))
-        if len(interval_lists) > 0:
-            print('\n'.join(sorted([re.sub('.interval_list', '',
-                                           os.path.basename(f)) for f in
-                                    interval_lists])))
     elif args['pipeline_menu'] in ['pre-process']:
         header_options = ['Get sample info from FASTQ filename (standard)',
                          'Get sample info from FASTQ headers']
@@ -1530,6 +1548,11 @@ def pipeline_command(args, about, genomes, pipelines):
                                            'header',
                                            header_question,
                                            driverless=args['driverless'])
+        if args['trim'] is None:
+            if about.library == 'Exome':
+                args['trim'] = 'True'
+            elif about.library == 'WGS':
+                args['trim'] = 'False'
         trim_options = ['Don\'t trim adapters from FASTQ file',
                          'Trim adapters from FASTQ file (standard for Exome)']
         trim_question = ['Trim adapters from FASTQ file?']
@@ -1607,7 +1630,7 @@ def pipeline_command(args, about, genomes, pipelines):
         if args['pipeline_menu'] not in ['slide_deck',
                                          'create-reports-beta',
                                          'create-qc-reports-beta'] and \
-                about.library in ["Exome", "Targeted", "Panel"]:
+                about.library in ["Exome"]:
             # ========================
             # Interval lists
             # ========================
@@ -1617,12 +1640,15 @@ def pipeline_command(args, about, genomes, pipelines):
                 genomes_options = [genome for genome in interval_list_templates]
                 log.error('Available  genomes:' + '\n'.join(genomes_options))
                 sys.exit(0)
+            if 'interval_list' not in args or args['interval_list'] is None:
+                args['interval_list'] = interval_list_templates[about.genome]['default_interval_list']['name'] # use genome default if not otherwise specified
             interval_lists = [interval_list for interval_list in
                               interval_list_templates[about.genome]
-                              if not interval_list in ['random_interval_list',
+                              if not interval_list in ['default_interval_list',
+                                                       'random_interval_list',
                                                        'knownGene_intervals_bed',
                                                        'organism',
-                                                       'production_key']]
+                                                       'production_key']] # offer all possible interval lists
             INTERVAL_LIST_BASENAME, args = choose(interval_lists, args,
                                             'interval_list',
                                             driverless=args['driverless'])
@@ -1691,7 +1717,6 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.meta = args['meta']
         info.project_name = args['project_name']
-        info.analyst = args['analyst']
         info.severe = args['severe']
         info = Report.run_reports(info)
         info.record_job_ids('Report')
@@ -1724,7 +1749,6 @@ def pipeline_execute(args, about, genomes, pipelines):
                             dry_run=False,
                             testing=False)
         info.project_name = args['project_name']
-        info.analyst = args['analyst']
         info.no_autocorrelation = args['no_autocorrelation']
         info.run_steps = ['reformat_qc', 'create_reports']
         info = QC_report.run_reports(info)
@@ -1850,15 +1874,6 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info = Post_process.run_pipeline(info)
         info.project_name = os.path.basename(about.project)
-        analysts_file = os.path.join(parent_dir, 'config/analysts.json')
-        with open(analysts_file) as analysts_json:
-            analysts = json.load(analysts_json)
-        default_name = ''.join([getpass.getuser()[0].upper(),
-                    ' ',
-                    getpass.getuser()[1].upper(),
-                    getpass.getuser()[2:]])
-        default_name = {'name': default_name}
-        info.analyst = analysts.get(getpass.getuser(), default_name)['name']
         if info.genome_templates[info.reference]['organism'] != 'Human':
             info.no_autocorrelation = True
         else:
@@ -1916,15 +1931,6 @@ def pipeline_execute(args, about, genomes, pipelines):
         info = Usage.run_usage(info)
         info.run_steps = args['report_run_steps']
         info.project_name = os.path.basename(about.project)
-        analysts_file = os.path.join(parent_dir, 'config/analysts.json')
-        with open(analysts_file) as analysts_json:
-            analysts = json.load(analysts_json)
-        default_name = ''.join([getpass.getuser()[0].upper(),
-                    ' ',
-                    getpass.getuser()[1].upper(),
-                    getpass.getuser()[2:]])
-        default_name = {'name': default_name}
-        info.analyst = analysts.get(getpass.getuser(), default_name)['name']
         if info.genome_templates[info.reference]['organism'] != 'Human':
                 info.no_autocorrelation = True
         else:
@@ -2013,30 +2019,12 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
         info.project_name = os.path.basename(about.project)
-        analysts_file = os.path.join(parent_dir, 'config/analysts.json')
-        with open(analysts_file) as analysts_json:
-            analysts = json.load(analysts_json)
-        default_name = ''.join([getpass.getuser()[0].upper(),
-                    ' ',
-                    getpass.getuser()[1].upper(),
-                    getpass.getuser()[2:]])
-        default_name = {'name': default_name}
-        info.analyst = analysts.get(getpass.getuser(), default_name)['name']
         if info.genome_templates[info.reference]['organism'] != 'Human':
                 info.no_autocorrelation = True
         else:
             info.no_autocorrelation = False
         info.json_templates_file = 'config/QC_report.json'
         info.project_name = os.path.basename(about.project)
-        analysts_file = os.path.join(parent_dir, 'config/analysts.json')
-        with open(analysts_file) as analysts_json:
-            analysts = json.load(analysts_json)
-        default_name = ''.join([getpass.getuser()[0].upper(),
-                    ' ',
-                    getpass.getuser()[1].upper(),
-                    getpass.getuser()[2:]])
-        default_name = {'name': default_name}
-        info.analyst = analysts.get(getpass.getuser(), default_name)['name']
         info.run_steps = ['dna_qc','calculate_contamination', 'reformat_qc', 'create_reports']
         info = QC_report.run_reports(info)
         # ========================
