@@ -35,6 +35,10 @@ class Prep(object):
         self.hc_vcf = info['hc_vcf'][0]
         self.exome_cov_n = info['exome_cov_n'][0]
         self.exome_cov_t = info['exome_cov_t'][0]
+        self.cosmic_census = info['cosmic_census'][0]
+        self.karyotype = info['karyotype'][0]
+        if self.karyotype == '':
+            self.karyotype = False
         self.resource_versions = prep.get_metadata(info['union_annotated_vaf'][0],
                                                   info['pipeline_version'],
                                                   info['platform'],
@@ -57,7 +61,7 @@ class Prep(object):
         self.report_name = self.sample_id + '.v6.final.report.md'
         self.report_supplemental_name = self.sample_id + '.v6.supplemental.report.md'
         self.tumor_only = False
-        if self.normal in 'NA12878':
+        if self.normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
             self.tumor_only = True
         if self.internal:
             self.out_md = self.out_dir + '/' + self.report_supplemental_name
@@ -67,6 +71,8 @@ class Prep(object):
         self.header_supplemental_file = self.out_dir + '/' + self.sample_id + '.v6.supplemental.report_header.txt'
         self.union_annotated_vaf = info['union_annotated_vaf'][0]
         self.tri_nuc_file = info['tri_nuc_file'][0]
+        if self.tri_nuc_file == 'NA':
+            self.tri_nuc_file = False
         self.reconstructed = info['reconstructed'][0]
         self.signatures = info['signatures'][0]
         self.diff_txt = info['diff_txt'][0]
@@ -75,6 +81,8 @@ class Prep(object):
         if self.kourami_file == 'NA':
             self.kourami_file = False
         self.mantis = info['mantis'][0]
+        if self.mantis == 'NA':
+            self.mantis = False
         if not self.tumor_only:
             self.baf_file = info['baf_file'][0]
             if self.baf_file == 'NA':
@@ -96,13 +104,16 @@ class Prep(object):
         self.plot_chroms = [chrom.replace('chr', '') for chrom in self.chroms]
 #        knownGene_intervals = prep.get_features(self.knownGene_intervals_bed)
         log.info('DATA PREP: small variants')
-        self.data, self.tools_list = prep.get_vaf(self.union_annotated_vaf,
-                                                  self.chroms,
-                                                  self.running_lengths)
+        self.data, self.tools_list = prep.get_vaf(union_annotated_vaf=self.union_annotated_vaf,
+                                                  chroms=self.chroms,
+                                                  running_lengths=self.running_lengths,
+                                                  cosmic_census_file=self.cosmic_census)
         log.info('DATA PREP: Copy Number')
         self.cnv_data = prep.prep_annotated_cnv(self.cnv_file,
                                                 self.chroms,
-                                                self.running_lengths)
+                                                self.running_lengths,
+                                                self.organism,
+                                                self.cosmic_census)
         self.pass_data = prep.filter_non_pass(self.data)
 #        self.support_data = prep.filter_non_support(self.pass_data)
 #        self.unsupport_data = prep.filter_supported(self.pass_data)
@@ -119,9 +130,12 @@ class Prep(object):
 #                                                       self.chroms,
 #                                                       self.running_lengths) # add cummulative coordinates
         log.info('DATA PREP: MUT Profile')
-        self.tri_nuc, self.reconstructed_data, self.mp_v_reconstructed_mp = prep.prep_sig(self.tri_nuc_file,
-                      self.reconstructed,
-                      self.diff_txt)
+        if self.tri_nuc_file:
+            self.tri_nuc, self.reconstructed_data, self.mp_v_reconstructed_mp = prep.prep_sig(self.tri_nuc_file,
+                          self.reconstructed,
+                          self.diff_txt)
+        else:
+            self.tri_nuc, self.reconstructed_data, self.mp_v_reconstructed_mp = (False, False, False)
         if not self.tumor_only and self.baf_file:
             log.info('DATA PREP: BAF')
             self.baf_data = prep.read_baf(self.baf_file)
@@ -129,7 +143,8 @@ class Prep(object):
                                                       self.chroms,
                                                       self.running_lengths)
             self.cgc_baf_data = prep.read_cgc_baf(self.baf_data, self.hc_vcf,
-                                                  self.chroms, self.running_lengths)
+                                                  self.chroms, self.running_lengths,
+                                                  self.cosmic_census)
         else:
             self.baf_file = False
         if self.library == 'WGS':
@@ -298,7 +313,9 @@ class Prep(object):
         #  add SV tables
         #  ==============================
         if self.library == 'WGS':
-            self.sv_table_data = prep.clean_sv_table(self.sv_data)
+            self.sv_table_data = prep.clean_sv_table(self.sv_data,
+                                                     self.organism,
+                                                     self.cosmic_census)
             sv_table_data = plot.round_table(self.sv_table_data, to_round=False)
             self.p_sv_table = plot.make_html_table(sv_table_data,
                                                    name='sv_table',
@@ -367,26 +384,20 @@ class Prep(object):
             self.kourami_table  = plot.make_html_table(kourami_data_table,
                                                        name='kourami_table',
                                                        col_widths=['16%','14%','14%','14%','14%','14%'])
-#            self.kourami_button = plot.get_download_button(table_data=self.kourami_data_table,
-#                                                           label='Download Kourami HLA allele calls',
-#                                                           filename='hla_kourami.csv',
-#                                                           count=2)
         if not self.tumor_only:
-            self.hla_data_table  = prep.prep_hla(self.hla_file)
-            hla_data_table = plot.round_table(self.hla_data_table, to_round=False)
-            self.hla_table  = plot.make_html_table(hla_data_table,
-                                             name='hla_table',
-                                             col_widths=['20%','20%','20%'])
-#            self.hla_button = plot.get_download_button(table_data=self.hla_data_table,
-#                                                       label='Download Optitype HLA allele calls',
-#                                                       filename='hla_optitype.csv',
-#                                                       count=2)
+            if self.hla_file != 'NA':
+                self.hla_data_table  = prep.prep_hla(self.hla_file)
+                hla_data_table = plot.round_table(self.hla_data_table, to_round=False)
+                self.hla_table  = plot.make_html_table(hla_data_table,
+                                                 name='hla_table',
+                                                 col_widths=['20%','20%','20%'])
         # Mantis
-        self.mantis_data  = prep.prep_mantis(self.mantis, self.normal)
-        mantis_data = plot.round_table(self.mantis_data, to_round=False)
-        self.mantis_table  = plot.make_html_table(mantis_data,
-                                         name='mantis_table',
-                                         col_widths=['33%','33%','33%'])
+        if self.mantis:
+            self.mantis_data  = prep.prep_mantis(self.mantis, self.normal)
+            mantis_data = plot.round_table(self.mantis_data, to_round=False)
+            self.mantis_table  = plot.make_html_table(mantis_data,
+                                             name='mantis_table',
+                                             col_widths=['33%','33%','33%'])
 
 
     def plot_cov_by_chrom(self):
@@ -414,19 +425,20 @@ class Prep(object):
         '''
             Plot mutational signatures.
         '''
-        self.signatures_data = prep.prep_signatures(self.signatures)
-        signatures_data = plot.round_table(self.signatures_data, to_round=False)
-        self.signatures_table  = plot.make_html_table(signatures_data,
-                                         name='mut_sigs_table',
-                                         col_widths=['50%','50%'])
-        self.mut_sigs = plot.plot_sigs(sample=self.tumor,
-                                       tri_nuc=self.tri_nuc,
-                                       reconstructed_data=self.reconstructed_data,
-                                       mp_v_reconstructed_mp=self.mp_v_reconstructed_mp,
-                                       sizing_mode=self.sizing_mode)
-#        self.mut_sigs_button = plot.get_download_button(table_data=self.signatures_data,
-#                                                  label='Download mutational signatures table',
-#                                                  filename='mutational_signatures.csv')
+        if self.tri_nuc_file:
+            self.signatures_data = prep.prep_signatures(self.signatures)
+            signatures_data = plot.round_table(self.signatures_data, to_round=False)
+            self.signatures_table  = plot.make_html_table(signatures_data,
+                                             name='mut_sigs_table',
+                                             col_widths=['50%','50%'])
+            self.mut_sigs = plot.plot_sigs(sample=self.tumor,
+                                           tri_nuc=self.tri_nuc,
+                                           reconstructed_data=self.reconstructed_data,
+                                           mp_v_reconstructed_mp=self.mp_v_reconstructed_mp,
+                                           sizing_mode=self.sizing_mode)
+    #        self.mut_sigs_button = plot.get_download_button(table_data=self.signatures_data,
+    #                                                  label='Download mutational signatures table',
+    #                                                  filename='mutational_signatures.csv')
 
 
     def plot_vaf_baf(self, linked=False, internal=True):
@@ -651,7 +663,8 @@ def __main__():
     results.plot_mut_sig(internal=internal)
     if results.library == 'WGS':
         results.plot_fusions(linked=True)
-        results.plot_circos()
+        if results.karyotype:
+            results.plot_circos()
     # make files
     compose_plots.make_files(results, appendix=appendix)
 

@@ -199,7 +199,7 @@ def use_about(about, args):
                                 "entire record or explicitly define the flag value "
                                 "at the commandline.".format(flag,
                                                              about.__dict__[flag]))
-                    args[flag] = about.__dict__[flag]	
+                    args[flag] = about.__dict__[flag]
     return(args)
 
 
@@ -207,7 +207,7 @@ def write_about(about):
     '''
         Write a timestamped shelve file to the project's log directory.
         This file can be loaded whenever the project is worked on again.
-        '''	
+        '''
     from time import strftime  # custom module
     from datetime import datetime, timedelta
     time_stamp = strftime("%Y-%m-%dT%H:%M:%S")
@@ -219,7 +219,7 @@ def write_about(about):
         os.remove(shelf_file)
     about_shelf = shelve.open(shelf_file)
     about_shelf[about.project] = about
-    about_shelf.close()	
+    about_shelf.close()
     return(shelf_file)
 # ====================================
 # Sanity check runs
@@ -265,7 +265,7 @@ def yes_no_continue_exit(driverless=False):
     '''
         Simple pre-evaluate/review-before-next step menu. Skipped if driverless
         option is used.
-    '''	
+    '''
     if driverless:
         pass
     else:
@@ -348,7 +348,7 @@ def choose(options_keys, args, flag, driverless=False):
                                      'Which {0}?'.format(flag))
             args[flag] = choice
     else:
-        if commandline_choice not in options_keys and flag != 'q_project':
+        if commandline_choice not in options_keys and flag != 'qsub_project':
             log.error('Unknown {0} : {1}.'.format(flag, commandline_choice))
             log.error('Options are:'
                       '\n {0}'.format('\n'.join(list(options_keys))))
@@ -421,7 +421,7 @@ def get_file_time(file):
 
 def parse_args():
     '''
-        When run from commandline this module populates args from the 
+        When run from commandline this module populates args from the
         commandline call.
     '''
     # ====================================
@@ -430,14 +430,11 @@ def parse_args():
     parser = ArgumentParser(prog='kancero6',
                             description='Command line interface for cancer '
                             'analysis.', epilog='')
-    parser.add_argument('--project', help='Project name or directory.')
-    parser.add_argument('--other_projects', help='Additional project name or \
-                        directories for delivered work. This flag must come before \
-                        --project in the command.',
+    parser.add_argument('--project', help='Project directory for input files.')
+    parser.add_argument('--other_projects', help='Additional directories for delivered work. This flag must come before --project in the command.',
                         nargs='*')
     parser.add_argument('-c', '--not-colorized',
-                        help='Undoes default color in log reports. \
-                        Use less -R to view long outputs',
+                        help='Undoes default color in log reports. Use less -R to view long outputs',
                         action='store_true', dest='not_colorized')
     parser.add_argument('--driverless',
                         help='Runs kancero without waiting for user input. '
@@ -471,8 +468,6 @@ def parse_args():
     parent_parser_target_info = argparse.ArgumentParser(add_help=False)
     parent_parser_target_info.add_argument('--interval-list',
                                            help='File basename')
-    parent_parser_target_info.add_argument('--padding',
-                                          help='Value will alter padding used by all callers except Lancet and Svaba. Svaba padding must be changed manually by pointing svaba to a different BED file. default(0)')
     # ====================================
     # Quality control menu
     # ====================================
@@ -489,11 +484,11 @@ def parse_args():
     qc_pre_calling.add_argument('--TN_file')
     qc_pre_calling.add_argument('--interval-list',
                                        help='File basename')
-    qc_pre_calling.add_argument('--q_project',
-                                help='Project name for cluster',
+    qc_pre_calling.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                 default='compbio')
     qc_pre_calling.add_argument('--out_dir',
-                                help='Project name for output on cluster',
+                                help='Project directory for output files',
                                 default=False)
     qc_pre_calling.add_argument('--library',
                                 choices=['WGS', 'Exome'],
@@ -515,11 +510,11 @@ def parse_args():
     qc_contamination = qc_sub.add_parser('contamination',
                                       help='Contamination estimate from GATK4.',
                                       parents=[])
-    qc_contamination.add_argument('--q_project',
-                                help='Project name for cluster',
+    qc_contamination.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                 default='compbio')
     qc_contamination.add_argument('--out_dir',
-                                   help='Project name for output on cluster',
+                                   help='Project directory for output files',
                                    default=False)
     qc_contamination.add_argument('--genome',
                                   choices=['Human_GRCh37',
@@ -541,12 +536,9 @@ def parse_args():
                                         parents=[parent_parser_project_info,
                                                  parent_parser_pipeline_script,
                                                  parent_parser_target_info])
-    qc_post_calling.add_argument('--q_project',
-                                 help='Project name for cluster',
+    qc_post_calling.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                  default='compbio')
-    qc_post_calling.add_argument('--two-plus',
-                                 help='Two or more callers required for a call',
-                                 default='False', dest='two_plus')
     # ====================================
     # Pipelines menu
     # ====================================
@@ -570,13 +562,11 @@ def parse_args():
     pipeline_run_beta.add_argument('-p', '--port',
                                    help='Create a log to using when porting',
                                    action='store_true', dest='port')
-    pipeline_run_beta.add_argument('--two-plus', help='Two or more callers required for a call',
-                               default='False', dest='two_plus')
-    pipeline_run_beta.add_argument('--q_project',
-                              help='Project name for input on cluster',
+    pipeline_run_beta.add_argument('--qsub_project',
+                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                               default='compbio')
     pipeline_run_beta.add_argument('--out_dir',
-                                   help='Project name for output on cluster',
+                                   help='Project directory for output files',
                                    default=False)
     pipeline_run_beta.add_argument('--run_steps', help='Callers to run',
                                    nargs='*',
@@ -588,7 +578,7 @@ def parse_args():
                                             'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'],
                                    dest='run_steps',
                                    choices=['strelka2', 'lancet',  'lancet_post',
-                                            'manta', 'facets', 'excavator2', 
+                                            'manta', 'facets', 'excavator2',
                                             'lancet_wgs',  'lancet_post_wgs',
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
@@ -642,11 +632,11 @@ def parse_args():
                                    default=['create_reports', 'create_project_level'],
                                    dest='report_run_steps',
                                    choices=['create_reports', 'create_project_level']),
-    pipeline_post_process.add_argument('--q_project',
-                              help='Project name for input on cluster',
+    pipeline_post_process.add_argument('--qsub_project',
+                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                               default='compbio')
     pipeline_post_process.add_argument('--out_dir',
-                                   help='Project name for output on cluster',
+                                   help='Project directory for output files',
                                    default=False)
     pipeline_post_process.add_argument('--meta',
                                 help=''.join(['CSV file with a header line.',
@@ -663,11 +653,11 @@ def parse_args():
     pipeline_usage = pipeline_sub.add_parser('usage',
                                              help='Summarize v6+ usage for a pipeline run.',
                                              parents=[])
-    pipeline_usage.add_argument('--q_project',
-                             help='Project name for input on cluster',
+    pipeline_usage.add_argument('--qsub_project',
+                             help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                              default='compbio')
     pipeline_usage.add_argument('--out_dir',
-                             help='Project name for output on cluster',
+                             help='Project directory for output files',
                              default=False)
     pipeline_usage.add_argument('--TN_file')
     # ====================================
@@ -710,11 +700,11 @@ def parse_args():
     pipeline_slide_deck.add_argument('--cbc',
                                     help='Plot chrom by coverage plots',
                                     default='False', dest='cbc')
-    pipeline_slide_deck.add_argument('--q_project',
-                                     help='Project name for input on cluster',
+    pipeline_slide_deck.add_argument('--qsub_project',
+                                     help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                                      default='compbio')
     pipeline_slide_deck.add_argument('--out_dir',
-                                     help='Project name for output on cluster',
+                                     help='Project directory for output files',
                                      default=False)
     # ====================================
     # Create reports for the v6 pipeline
@@ -729,11 +719,11 @@ def parse_args():
     pipeline_create_reports.add_argument('--project_name',
                                          help='Project name',
                                          required=True, dest='project_name')
-    pipeline_create_reports.add_argument('--q_project',
-                                         help='Project name for input on cluster',
+    pipeline_create_reports.add_argument('--qsub_project',
+                                         help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                                          default='compbio')
     pipeline_create_reports.add_argument('--out_dir',
-                                         help='Project name for output on cluster',
+                                         help='Project directory for output files',
                                          default=False)
     pipeline_create_reports.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                        action='store_true',
@@ -779,11 +769,11 @@ def parse_args():
     pipeline_create_qc_reports.add_argument('--project_name',
                                          help='Project name',
                                          required=True, dest='project_name')
-    pipeline_create_qc_reports.add_argument('--q_project',
-                                         help='Project name for input on cluster',
+    pipeline_create_qc_reports.add_argument('--qsub_project',
+                                         help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                                          default='compbio')
     pipeline_create_qc_reports.add_argument('--out_dir',
-                                         help='Project name for output on cluster',
+                                         help='Project directory for output files',
                                          default=False)
     pipeline_create_qc_reports.add_argument('--no-autocorrelation',
                                          help='Project has no autocorrelation \
@@ -831,11 +821,8 @@ def parse_args():
                                             required=True
                               )
     pipeline_pre.add_argument('--interval-list', help='File basename')
-    pipeline_pre.add_argument('--padding',
-                              help='Interval padding [default=200]',
-                              default=200)
     pipeline_pre.add_argument('--out_dir',
-                              help='Project name for output on cluster',
+                              help='Project directory for output files',
                               default=False)
     pipeline_pre.add_argument('--read_length')
     pipeline_pre.add_argument('--substr',
@@ -858,8 +845,8 @@ def parse_args():
                             'FASTQ. Use for patient derived xenographs '
                             '(PDX) projects. [default=False]',
                               default=False)
-    pipeline_pre.add_argument('--q_project',
-                              help='Project name for cluster',
+    pipeline_pre.add_argument('--qsub_project',
+                              help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                               default='compbio')
     # ====================================
     # Filter variants menu
@@ -870,8 +857,8 @@ def parse_args():
                                               'CALLER.filtered.vcf',
                                               parents=[parent_parser_project_info,
                                                        parent_parser_pipeline_script])
-    pipeline_filter.add_argument('--q_project',
-                                 help='Project name for cluster',
+    pipeline_filter.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                  default='compbio')
     pipeline_filter.add_argument('--pipeline', help='Pipeline name.')
     # ====================================
@@ -886,22 +873,22 @@ def parse_args():
                                              help='Run Conpair on a project.',
                                              parents=[parent_parser_project])
     conpair_project.add_argument('--out_dir',
-                             help='Project name for output on cluster',
+                             help='Project directory for output files',
                              default=False)
     conpair_project.add_argument('--genome')
     conpair_project.add_argument('--TN_file')
-    conpair_project.add_argument('--q_project',
-                                 help='Project name for cluster',
+    conpair_project.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                  default='compbio')
 
     conpair_summary = conpair_sub.add_parser('summary',
                                              help='Generate a summary report',
                                              parents=[parent_parser_project])
-    conpair_summary.add_argument('--q_project',
-                                 help='Project name for cluster',
+    conpair_summary.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (project/queue name). This flag indicates the priority to be used for all jobs. [compbio]',
                                  default='compbio')
     conpair_summary.add_argument('--out_dir',
-                              help='Project name for output on cluster',
+                              help='Project directory for output files',
                               default=False)
     conpair_summary.add_argument('--genome')
     conpair_summary.add_argument('--TN_file')
@@ -934,11 +921,11 @@ def parse_args():
                                          'RNA'],
                                 required=True)
     conpair_sample.add_argument('--out_dir',
-                             help='Project name for output on cluster',
+                             help='Project directory for output files',
                              default=False)
     conpair_sample.add_argument('--rna_genome')
-    conpair_sample.add_argument('--q_project',
-                                help='Project name for cluster',
+    conpair_sample.add_argument('--qsub_project',
+                                help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                                 default='compbio')
     conpair_sample.add_argument('--concordance_only', default=False,
                                 action='store_true')
@@ -949,12 +936,12 @@ def parse_args():
                                         parents=[parent_parser_project])
     conpair_CA.add_argument('--sample_name')
     conpair_CA.add_argument('--out_dir',
-                            help='Project name for output on cluster',
+                            help='Project directory for output files',
                             default=False)
     conpair_CA.add_argument('--genome')
     conpair_CA.add_argument('--rna_genome')
-    conpair_CA.add_argument('--q_project',
-                            help='Project name for cluster',
+    conpair_CA.add_argument('--qsub_project',
+                            help='Sets the -P flag for qsubs (e.g. compbio, dllab). [compbio]',
                             default='compbio')
     try:
         args_namespace = parser.parse_args()
@@ -1119,7 +1106,7 @@ def qc_command(args, about, genomes):
                                     TN_file=about.TN_file,
                                     job_type='array',
                                     parent_dir=parent_dir,
-                                    q_project=args['q_project'],
+                                    q_project=args['qsub_project'],
                                     run_steps=run_steps,
                                     dry_run=False,
                                     port=args['port'],
@@ -1176,7 +1163,7 @@ def qc_command(args, about, genomes):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1277,7 +1264,7 @@ def conpair_command(args, about, genomes, rna_genomes):
     if about.genome not in ["Human_GRCh37", "Human_GRCh37_decoy", "Human_GRCh38_no_alt",  "Human_GRCh38_full_analysis_set_plus_decoy_hla", "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty", "Mouse_GRCm38_mm10"]:
         log.error('Sorry! This reference genome is not supported yet.\n')
         sys.exit(1)
-    args['q_project'], args = choose(available_projects, args, 'q_project',
+    args['qsub_project'], args = choose(available_projects, args, 'qsub_project',
                                      driverless=args['driverless'])
     #about.TN_file = get_TN_file(args, about.project)
     if args['conpair_menu'] == "sample":
@@ -1325,7 +1312,7 @@ def conpair_command(args, about, genomes, rna_genomes):
                            TN_file=about.TN_file,
                            job_type='array',
                            parent_dir=parent_dir,
-                           q_project=args['q_project'],
+                           q_project=args['qsub_project'],
                            run_steps=run_steps,
                            dry_run=False,
                            testing=False)
@@ -1357,7 +1344,7 @@ def conpair_command(args, about, genomes, rna_genomes):
                            TN_file=about.TN_file,
                            job_type='array',
                            parent_dir=parent_dir,
-                           q_project=args['q_project'],
+                           q_project=args['qsub_project'],
                            run_steps=run_steps,
                            dry_run=False,
                            testing=False)
@@ -1505,7 +1492,7 @@ def pipeline_command(args, about, genomes, pipelines):
                                 TN_file=about.TN_file,
                                 job_type='array',
                                 parent_dir=parent_dir,
-                                q_project=args['q_project'],
+                                q_project=args['qsub_project'],
                                 run_steps=['place_holder'],
                                 dry_run=False,
                                 testing=False)
@@ -1514,7 +1501,7 @@ def pipeline_command(args, about, genomes, pipelines):
     #        samples = about.get_samples()
     #        test_bam = about.project + '/Sample_' + samples[0] + '/analysis/' + samples[0] + '.final.bam'
             observed_read_length = observe_read_length_bam(test_bam, testing=False)
-            args['read_length'] = str(observed_read_length)
+            about.read_length = str(observed_read_length)
     if 'ls' == args['pipeline_menu']:
         output = list()
         for pipeline in pipelines.keys():
@@ -1574,14 +1561,14 @@ def pipeline_command(args, about, genomes, pipelines):
         # ========================
         # Select cluster q_project
         # ========================
-        args['q_project'], args = choose(available_projects, args, 'q_project',
+        args['qsub_project'], args = choose(available_projects, args, 'qsub_project',
                                      driverless=args['driverless'])
 
         # ========================
         # Select cluster q_project
         # ========================
         if 'request' != args['pipeline_menu']:
-            args['q_project'], args = choose(available_projects, args, 'q_project',
+            args['qsub_project'], args = choose(available_projects, args, 'qsub_project',
                                          driverless=args['driverless'])
         else:
             # ========================
@@ -1602,14 +1589,14 @@ def pipeline_command(args, about, genomes, pipelines):
                                 TN_file=about.TN_file,
                                 job_type='array',
                                 parent_dir=parent_dir,
-                                q_project=args['q_project'],
+                                q_project=args['qsub_project'],
                                 run_steps=run_steps,
                                 dry_run=False,
                                 testing=False)
             test_pair_name = info.pair_names[0]
             test_bam = info.pair_info[test_pair_name].tumor_final_bam[0]
             observed_read_length = observe_read_length_bam(test_bam, testing=False)
-            args['read_length'] = observed_read_length
+            about.read_length = observed_read_length
     if args['pipeline_menu'] == 'pre-process' and \
             about.library == "WGS":
         args['padding'] = None
@@ -1645,35 +1632,8 @@ def pipeline_command(args, about, genomes, pipelines):
             # ========================
             # Padding
             # ========================
-            if args['padding'] is not None:
-                about.padding = int(args['padding'])
-            else:
-                try:
-                    print(pipelines[about.pipeline_name]['padding'])
-                    about.padding = int(pipelines[about.pipeline_name]['padding'])
-                    question = ''.join(['The default padding for ',
-                                        about.pipeline_name, ' is: ',
-                                        str(about.padding),
-                                        '\n Are you ok with that?',
-                                        ' NOTE: changes padding will not apply to svaba (see bed file for svaba padding)',
-                                        ])
-                    answers = ['NO (I want to use a different value)',
-                               'YES (I want to use the default ({0}) value)'.format(str(about.padding))]
-                    HAPPY_WITH_PADDING = multiple_choice(answers, question,
-                                                         'Change it or not?',
-                                                         return_boolean=True)
-                    if HAPPY_WITH_PADDING is False:
-                        interval_padding_list = ['0', '25', '50', '75', '100', '200']
-                        about.padding = int(multiple_choice(interval_padding_list,
-                                                      'Interval padding',
-                                                      'Which interval padding?'
-                                                      ))
-                except:  # WARNING: exception not clear! Guessing a KeyError?
-                    interval_padding_list = ['0', '25', '50', '75', '100', '200']
-                    about.padding = int(multiple_choice(interval_padding_list,
-                                                  'Interval padding',
-                                                  'Which interval padding?'))
-                args['padding'] = about.padding
+            args['padding'] = 0
+            about.padding = 0
     if 'pre-process' == args['pipeline_menu']:
         log.info('verifying pipeline...')
         samples = about.get_samples()
@@ -1690,7 +1650,7 @@ def pipeline_command(args, about, genomes, pipelines):
         fastqs = filter(lambda fastq: 'mmu_filtered' not in fastq, fastqs) # remove processed reads from list
         fastqs = filter(lambda fastq: 'trimmed' not in fastq, fastqs) # remove processed reads from list
         observed_read_length = observe_read_length_fastq(fastqs[0], testing=False)
-        args['read_length'] = observed_read_length
+        about.read_length = observed_read_length
         # ========================
         # Use FASTQ header (rather than filename)
         # ========================
@@ -1724,7 +1684,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1759,7 +1719,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1793,7 +1753,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1837,7 +1797,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
@@ -1845,8 +1805,8 @@ def pipeline_execute(args, about, genomes, pipelines):
                             testing=False)
         info.meta = args['meta']
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
-        info.read_length = str(args['read_length'])
-        info.padding = str(about.padding)
+        info.read_length = str(about.read_length)
+        info.padding = '0'
         info = PipelineSNV_beta.run_pipeline(info)
         caller_info = info
         info.json_templates_file = 'config/Pipeline_plus.json'
@@ -1876,14 +1836,14 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
                             cwl=args['port'],
                             need_bams=True,
                             testing=False)
-        info.read_length = str(args['read_length'])
+        info.read_length = str(about.read_length)
         for pair_name in info.pair_names:
             info.pair_info[pair_name].tumor_final_bam = caller_info.pair_info[pair_name].tumor_final_bam
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
@@ -1939,7 +1899,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
@@ -1947,7 +1907,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             need_bams=True,
                             testing=False)
         info.meta = args['meta']
-        info.read_length = str(args['read_length'])
+        info.read_length = str(about.read_length)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info = Post_process.run_pipeline(info)
         info.record_job_ids('Post_process')
@@ -1986,7 +1946,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                          run_sv_cnv=run_sv_cnv,
                          interval_list=about.interval_list_file,
                          interval_padding=about.padding,
-                         read_length=args['read_length'],
+                         read_length=about.read_length,
                          library=about.library)
         sys.exit(0)
     elif 'pre-process' == args['pipeline_menu']:
@@ -2020,13 +1980,13 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['q_project'],
+                            q_project=args['qsub_project'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
                             cwl=args['port'],
                             testing=False)
-        info.read_length = str(args['read_length'])
+        info.read_length = str(about.read_length)
         info.read1_substring = args['substr']
         info.use_header = args['header']
         info.trim = about.trim
@@ -2034,7 +1994,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.gatk = gatk
         if args['library'] == 'Exome':
             info.interval_list = about.interval_list_file
-            info.padding = str(about.padding)
+            info.padding = '200'
         info = Pre_process.run_alignment(info)# start Preprocess
         if args['gatk3']:
             info.json_templates_file = 'config/dna_qc.json' # GATK3.5
@@ -2154,4 +2114,5 @@ if __name__ == '__main__':
     args_namespace, all_flags, store_true_flags = parse_args()
     (args, about) = sync_args_about(args_namespace)
     main(args, about, all_flags, store_true_flags)
+
 

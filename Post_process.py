@@ -907,7 +907,7 @@ def annotate_sv_cnv(info, pipeline_steps, sample):
     pipe.supplemental_gFeatures = [tool_dir + '/' + pair_name + '/' + pair_name + '.meta.merged.anno.genes.gFeatures.splazers3.tumor.normal.somatic.supplemental.bedpe']
     pipe.main_high_conf_main = [tool_dir + '/' + pair_name + '/' + pair_name + '.meta.merged.anno.genes.splazers3.tumor.normal.somatic.high.conf.main.bedpe']
     pipe.supplemental_high_conf = [tool_dir + '/' + pair_name + '/' + pair_name + '.meta.merged.anno.genes.gFeatures.splazers3.tumor.normal.somatic.high.conf.supplemental.bedpe']
-    pipe.genes_log2 = [tool_dir + '/CNV/' + pair_name + '/qc/CA-0103T-D-W--CA-0103N-D-W.cnv.genes.log2']
+    pipe.genes_log2 = [tool_dir + '/CNV/' + pair_name + '/qc/' + pair_name + '.cnv.genes.log2']
     # output
     pipe.deliv_final_bedpe = [info.pair_info[pair_name].sample_dir[0] + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.final.bedpe']
     pipe.deliv_high_final_bedpe = [info.pair_info[pair_name].sample_dir[0] + '/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.final.bedpe']

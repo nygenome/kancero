@@ -476,7 +476,8 @@
         "blacklist_snv" : "",
         "blacklist_indel" : "",
         "ensembl_genes" : "",
-        "karyotype" : "",
+        "cosmic_census" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mouse_mm10_cancer_gene_census.csv",
+        "karyotype" : "/gpfs/commons/groups/nygcfaculty/kancero/data/karyotype.mouse.mm10.txt",
         "call_regions" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/mm10_callregions.bed.gz",
         "hc_files" : {
             "omni" : "",
