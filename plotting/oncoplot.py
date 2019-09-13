@@ -212,7 +212,7 @@ def make_overlay_moderate(mod_xs, mod_ys, ys, color, meta_data):
         'x': mod_xs,
         'y': mod_ys,
         'mode' : 'markers',
-        'marker' : {"size": 14,
+        'marker' : {"size": 10,
                     'color' : color,
                     'symbol' : 'square-cross'},
         'fillcolor' : color,
@@ -236,7 +236,7 @@ def make_overlay_high(high_xs, high_ys, ys, color, meta_data):
         'x': high_xs,
         'y': high_ys,
         'mode' : 'markers',
-        'marker' : {'size': 14,
+        'marker' : {'size': 10,
                     'color' : color,
                     'symbol' : 'square-cross'
         },
@@ -377,18 +377,18 @@ def draft_layout(patient_meta_data, onco):
     #  ===============================
     #  Layout X-axis for Central plots and Cancer gene census
     #  ===============================
-    heatmap_len = 0.75
     #if len(onco.patients) < 10:
     #    heatmap_len = heatmap_len * len(onco.patients)
     heatmap_gap_len = 0.005
     #gene_count_len = 0.1
     #gene_count_gap_len = 0.01
     #tier_bar_len = 0.03
-    height = onco.set_height(len(onco.genes))
+    height = len(onco.genes) * 40
+    width = (20 * len(onco.patients)) + 250
     layout = {
         'bargap' : 0.05,
         'height' : height,
-        'width': (28 * len(onco.patients)) / heatmap_len ,
+        'width': width,
         'paper_bgcolor' : 'rgba(255,255,255,1)',
         'plot_bgcolor' : 'rgba(255,255,255,1)',
         'legend' : {'traceorder' : 'grouped'},
@@ -399,7 +399,7 @@ def draft_layout(patient_meta_data, onco):
         },
         'title': '<b>Oncoplot</b> ',
         'xaxis': {
-            'domain': [0, heatmap_len],
+            'domain': [0,1-(200/width)],
             'title': '<b>Patient</b>',
             'zeroline': True,
             'tickangle' : 90,

@@ -25,14 +25,20 @@ def order_by_common_genes(complex_heatmap, group=False):
             if not group or current_group == group:
                 if (variant_counts) > 0:
                     if 'HIGH' in alt_list:
-                        tmp_heatmap.loc[gene, 'gene_count'] += 1000
-                        common_genes[gene] += 1000
+                        tmp_heatmap.loc[gene, 'gene_count'] += 200
+                        common_genes[gene] += 200
                     if 'MODERATE' in alt_list:
                         tmp_heatmap.loc[gene, 'gene_count'] += 100
                         common_genes[gene] += 100
+                    if 'DEEP DEL' in alt_list:
+                        tmp_heatmap.loc[gene, 'gene_count'] += 20
+                        common_genes[gene] += 20
                     if 'DEL' in alt_list:
                         tmp_heatmap.loc[gene, 'gene_count'] += 10
                         common_genes[gene] += 10
+                    if 'HIGH AMP' in alt_list:
+                        tmp_heatmap.loc[gene, 'gene_count'] += 2
+                        common_genes[gene] += 2
                     if 'AMP' in alt_list:
                         tmp_heatmap.loc[gene, 'gene_count'] += 1
                         common_genes[gene] += 1
@@ -56,7 +62,7 @@ def binary_sort_patients(complex_heatmap, sample_groups, gene_order, group_uniq=
         for gene in gene_order:
             current_group = complex_heatmap.loc[gene, sample_id].split(';')[0]
             vars = complex_heatmap.loc[gene, sample_id].split(';')[1:]
-            for var in ['HIGH', 'MODERATE', 'DEL', 'AMP']:
+            for var in ['HIGH', 'MODERATE', 'DEEP DEL', 'DEL', 'HIGH AMP', 'AMP']:
                 tumor_mutated = 0
                 if var in vars:
                     tumor_mutated = 1
