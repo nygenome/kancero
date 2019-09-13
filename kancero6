@@ -577,7 +577,9 @@ def parse_args():
     pipeline_run_beta.add_argument('--out_dir',
                                    help='Project directory for output files. The default is the input project directory',
                                    default=False)
-    pipeline_run_beta.add_argument('--run_steps', help='Callers to run',
+    pipeline_run_beta.add_argument('--run_steps', help='Callers to run. '
+                                   'Leave blank space beside flag to skip all steps. '
+                                   'Default is to run all steps except lancet_wgs and lancet_post_wgs.',
                                    nargs='*',
                                    default=['strelka2', 'lancet',  'lancet_post',
                                             'manta', 'facets', 'excavator2',
@@ -593,20 +595,25 @@ def parse_args():
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
                                             'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'])
-    pipeline_run_beta.add_argument('--post_run_steps', help='Final steps to run',
-                                       nargs='*',
-                                       default=['prep', 'merge_callers',  'merge_chroms',
-                                                'annotate', 'deconstructsig', 'annotate_sv_cnv',
-                                                'deliver'],
-                                       dest='post_run_steps',
-                                       choices=['prep', 'merge_callers',  'merge_chroms',
-                                                'annotate', 'deconstructsig', 'annotate_sv_cnv',
-                                                'deliver'])
-    pipeline_run_beta.add_argument('--report_run_steps', help='Report steps to run',
-                                       nargs='*',
-                                       default=['create_reports', 'create_project_level'],
-                                       dest='report_run_steps',
-                                       choices=['create_reports', 'create_project_level'])
+    pipeline_run_beta.add_argument('--post_run_steps',
+                                   help='Final steps to run'
+                                       'Leave blank space beside flag to skip all steps. '
+                                       'Default is to run all steps.',
+                                   nargs='*',
+                                   default=['prep', 'merge_callers',  'merge_chroms',
+                                            'annotate', 'deconstructsig', 'annotate_sv_cnv',
+                                            'deliver'],
+                                   dest='post_run_steps',
+                                   choices=['prep', 'merge_callers',  'merge_chroms',
+                                            'annotate', 'deconstructsig', 'annotate_sv_cnv',
+                                            'deliver'])
+    pipeline_run_beta.add_argument('--report_run_steps', help='Report steps to run'
+                                   'Leave blank space beside flag to skip all steps. '
+                                   'Default is to run all steps.',
+                                   nargs='*',
+                                   default=['create_reports', 'create_project_level'],
+                                   dest='report_run_steps',
+                                   choices=['create_reports', 'create_project_level'])
     pipeline_run_beta.add_argument('--meta',
                                       help=''.join(['CSV file with a header line.',
                                                     'Header line should start with "pair_name" ',
@@ -628,7 +635,9 @@ def parse_args():
                                        'file to edit for HTML or a gitlab page. Also writes a '
                                        'CWL draft of commands [default=False]',
                                    action='store_true', dest='port')
-    pipeline_post_process.add_argument('--post_run_steps', help='Final steps to run',
+    pipeline_post_process.add_argument('--post_run_steps', help='Final steps to run'
+                                       'Leave blank space beside flag to skip all steps. '
+                                       'Default is to run all steps.',
                               nargs='*',
                               default=['prep', 'merge_callers',  'merge_chroms',
                                        'annotate', 'deconstructsig', 'annotate_sv_cnv',
@@ -637,7 +646,9 @@ def parse_args():
                                choices=['prep', 'merge_callers',  'merge_chroms',
                                         'annotate', 'deconstructsig', 'annotate_sv_cnv',
                                         'deliver']),
-    pipeline_post_process.add_argument('--report_run_steps', help='Report steps to run',
+    pipeline_post_process.add_argument('--report_run_steps', help='Report steps to run'
+                                       'Leave blank space beside flag to skip all steps. '
+                                       'Default is to run all steps.',
                                    nargs='*',
                                    default=['create_reports', 'create_project_level'],
                                    dest='report_run_steps',
@@ -739,11 +750,13 @@ def parse_args():
                                               'and go on to list any other groups that ',
                                               'can be used to classify the pairs.']),
                                 default=False)
-    pipeline_create_reports.add_argument('--report_run_steps', help='Report steps to run',
-                                  nargs='*',
-                                  default=['create_reports', 'create_project_level'],
-                                  dest='report_run_steps',
-                                  choices=['create_reports', 'create_project_level']),
+    pipeline_create_reports.add_argument('--report_run_steps', help='Report steps to run'
+                                         'Leave blank space beside flag to skip all steps. '
+                                         'Default is to run all steps.',
+                                          nargs='*',
+                                          default=['create_reports', 'create_project_level'],
+                                          dest='report_run_steps',
+                                          choices=['create_reports', 'create_project_level']),
     # ====================================
     # Create QC reports for the v6 pipeline
     # ====================================
