@@ -3,6 +3,7 @@
         "organism" : "Human",
         "production_key": "GRCh37",
         "default_interval_list" : {
+            "name" : "SureSelect_V6plusCOSMIC.target.b37",
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list",
             "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.b37.interval_list.bed",
             "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
@@ -37,6 +38,7 @@
         "organism" : "Human",
         "production_key": "GRCh37_decoy",
         "default_interval_list" : {
+                "name" : "SureSelect_V6plusCOSMIC.target.b37",
                 "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list",
                 "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list.bed",
                 "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
@@ -70,6 +72,7 @@
         "organism" : "Human",
         "production_key": "GRCh38_full_analysis_set_plus_decoy_hla",
         "default_interval_list" : {
+            "name" : "SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla",
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list",
             "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.bed",
             "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.padding50.bed",
@@ -104,6 +107,7 @@
         "organism" : "Human",
         "production_key": "Human_GRCh38_external",
         "default_interval_list" : {
+            "name" : "SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla",
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list",
             "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.bed",
             "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.padding50.bed",
@@ -138,6 +142,7 @@
         "organism" : "Human",
         "production_key": "GRCh37_external",
         "default_interval_list" : {
+            "name" : "SureSelect_V6plusCOSMIC.target.b37",
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list",
             "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target_GRCh37_decoy.interval_list.bed",
             "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37/internal/SureSelect_V6plusCOSMIC.target.b37.interval_list.excavator.padding50.bed",
@@ -198,6 +203,7 @@
             "bed_split_prefix" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mouse_v6_sv_cnv/Annotation/intervals/knownGene_mm10_exons_padding_5_union_bed_splits/knownGene_mm10_exons_padding_5_union."
         },
         "default_interval_list" : {
+            "name" : "SureSelect_Mouse_All_Exon_V1_GRCm38",
             "interval_list" : "/gpfs/commons/groups/nygcfaculty/kancero/data/Annotation/exome_capture_intervals/sureselect/SureSelect_Mouse_All_Exon_V1_GRCm38.interval_list",
             "bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/Annotation/exome_capture_intervals/sureselect/SureSelect_Mouse_All_Exon_V1_GRCm38.bed",
             "bed_50" : "",
@@ -223,6 +229,7 @@
             
         },
         "default_interval_list" : {
+            "name" : "SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla",
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list",
             "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.bed",
             "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.padding50.bed",
