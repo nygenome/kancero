@@ -48,7 +48,7 @@ if REPOSITORY is None:
 
 TUMOR_NORMAL_FILE = opts.tumor_normal_file
 
-CancerIO = imp.load_source('/CancerIO', REPOSITORY + '/CancerIO.py')
+#CancerIO = imp.load_source('/CancerIO', REPOSITORY + '/CancerIO.py')
 LatexSlideDeck = imp.load_source('/LatexSlideDeck', REPOSITORY + '/plotting/LatexSlideDeck.py')
 
 if not os.path.isdir(PROJECT_DIR):
