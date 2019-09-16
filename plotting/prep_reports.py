@@ -6,6 +6,7 @@ import pysam
 import oncoprep_order
 from collections import defaultdict
 import collections
+import logging as log
 
 import plotly.offline as po
 import plotly.graph_objects as go
@@ -859,29 +860,34 @@ def find_header(flagstat):
 def prep_flagstat(flagstat, sample_id):
     n = find_header(flagstat)
     try:
-        flagstat_data = pd.read_csv(flagstat,sep = " ", usecols=[0,1],skiprows=n, header=None)
+        flagstat_data = pd.read_csv(flagstat,sep = " ", usecols=[0,1],skiprows=n, header=None,
+                                    names= ['flagstat','value'])
+        if not flagstat_data['value'][2] == 'duplicates' \
+                or not flagstat_data['value'][3] == 'mapped' \
+                or not flagstat_data['value'][10] == 'with' \
+                or not flagstat_data['value'][11] == 'with':
+            log.error('Flagstat order not recognized')
+            sys.exit(1)
+        flagstat_data['value'] = ['in_total', 'QC', 'duplicates', 'mapped', 'paired', 'read1', 'read2',
+                                     'properly_paired', 'with_itself_and_mate_mapped', 'singletons', 'mate_diff_chr', 'mate_diff_chr_mapq_5']
     except:
-        print('WARNING: missing flagstat QC file. passing for sample ' + sample_id)
+        log.warning('WARNING: missing flagstat QC file. passing for sample ' + sample_id)
     else:
-#        if flagstat_data[0] == 'Tool':
-#            mod = 1
-#        else:
-#            mod = 0
-#
+        total = flagstat_data.loc[flagstat_data['value'] == 'in_total', 'flagstat'].values[0]
+        duplicates = flagstat_data.loc[flagstat_data['value'] == 'duplicates', 'flagstat'].values[0]
+        mate_diff_chr = flagstat_data.loc[flagstat_data['value'] == 'mate_diff_chr', 'flagstat'].values[0]
+        paired = flagstat_data.loc[flagstat_data['value'] == 'properly_paired', 'flagstat'].values[0]
+        not_paired = total - paired
+        singletons = flagstat_data.loc[flagstat_data['value'] == 'singletons', 'flagstat'].values[0]
+        mapped = flagstat_data.loc[flagstat_data['value'] == 'mapped', 'flagstat'].values[0]
+        unmapped = total - mapped
         output = pd.DataFrame([
-                           ['duplicates',int(flagstat_data[2])/int(flagstat_data[0])],
-                           ['mate_diff_chr', (int(flagstat_data[10]) + int(flagstat_data[11])) / int(flagstat_data[0)],
-                           ['not_paired', (int(flagstat_data[0]) - int(flagstat_data[7])) / int(flagstat_data[0])],
-                           ['singletons', int(flagstat_data[9]) / int(flagstat_data[0])],
-                           ['unmapped', (int(flagstat_data[0]) - int(flagstat_data[3])) / int(flagstat_data[0])]
+                           ['duplicates', int(duplicates/float(total))],
+                           ['mate_diff_chr', int(mate_diff_chr/float(total))],
+                           ['not_paired', int(not_paired/float(total))],
+                           ['singletons', int(singletons/float(total))],
+                           ['unmapped', int(unmapped/float(total))]
                            ])
-#        output = pd.DataFrame([
-#            ['duplicates',int(flagstat_data[2+mod])/int(flagstat_data[0+mod])],
-#            ['mate_diff_chr', (int(flagstat_data[10+mod]) + int(flagstat_data[11+mod])) / int(flagstat_data[0+mod])],
-#            ['not_paired', (int(flagstat_data[0+mod]) - int(flagstat_data[7+mod])) / int(flagstat_data[0+mod])],
-#            ['singletons', int(flagstat_data[9+mod]) / int(flagstat_data[0+mod])],
-#            ['unmapped', (int(flagstat_data[0+mod]) - int(flagstat_data[3+mod])) / int(flagstat_data[0+mod])]
-#        ])
         output.columns = ['flagstat','value']
         output['sample_ids'] = sample_id
         return output
