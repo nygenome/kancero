@@ -838,26 +838,50 @@ def prep_quality(quality, sample_id, sample_type):
         quality_data['sample_id'] = sample_id
         quality_data['sample_type'] = sample_type
         return quality_data
-    
+
+
+def find_header(flagstat):
+    ''' Find lines that start after the GATK INFO log is done'''
+    with open(flagstat) as flag:
+        n=0
+        for line in flag:
+            n += 1
+            if 'Tool returned:' in line:
+                return n
+    with open(flagstat) as flag:
+        n=0
+        for line in flag:
+            if 'in total' in line:
+                return n
+            n += 1
+
 
 def prep_flagstat(flagstat, sample_id):
+    n = find_header(flagstat)
     try:
-        flagstat_data = pd.read_csv(flagstat,sep = " ", usecols=[0], index_col=False, squeeze=True, header=None)
+        flagstat_data = pd.read_csv(flagstat,sep = " ", usecols=[0,1],skiprows=n, header=None)
     except:
         print('WARNING: missing flagstat QC file. passing for sample ' + sample_id)
     else:
-        if flagstat_data[0] == 'Tool':
-            mod = 1
-        else:
-            mod = 0
-     
+#        if flagstat_data[0] == 'Tool':
+#            mod = 1
+#        else:
+#            mod = 0
+#
         output = pd.DataFrame([
-            ['duplicates',int(flagstat_data[2+mod])/int(flagstat_data[0+mod])],
-            ['mate_diff_chr', (int(flagstat_data[10+mod]) + int(flagstat_data[11+mod])) / int(flagstat_data[0+mod])],
-            ['not_paired', (int(flagstat_data[0+mod]) - int(flagstat_data[7+mod])) / int(flagstat_data[0+mod])],
-            ['singletons', int(flagstat_data[9+mod]) / int(flagstat_data[0+mod])],
-            ['unmapped', (int(flagstat_data[0+mod]) - int(flagstat_data[3+mod])) / int(flagstat_data[0+mod])]
-        ])
+                           ['duplicates',int(flagstat_data[2])/int(flagstat_data[0])],
+                           ['mate_diff_chr', (int(flagstat_data[10]) + int(flagstat_data[11])) / int(flagstat_data[0)],
+                           ['not_paired', (int(flagstat_data[0]) - int(flagstat_data[7])) / int(flagstat_data[0])],
+                           ['singletons', int(flagstat_data[9]) / int(flagstat_data[0])],
+                           ['unmapped', (int(flagstat_data[0]) - int(flagstat_data[3])) / int(flagstat_data[0])]
+                           ])
+#        output = pd.DataFrame([
+#            ['duplicates',int(flagstat_data[2+mod])/int(flagstat_data[0+mod])],
+#            ['mate_diff_chr', (int(flagstat_data[10+mod]) + int(flagstat_data[11+mod])) / int(flagstat_data[0+mod])],
+#            ['not_paired', (int(flagstat_data[0+mod]) - int(flagstat_data[7+mod])) / int(flagstat_data[0+mod])],
+#            ['singletons', int(flagstat_data[9+mod]) / int(flagstat_data[0+mod])],
+#            ['unmapped', (int(flagstat_data[0+mod]) - int(flagstat_data[3+mod])) / int(flagstat_data[0+mod])]
+#        ])
         output.columns = ['flagstat','value']
         output['sample_ids'] = sample_id
         return output

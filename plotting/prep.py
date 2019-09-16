@@ -1055,7 +1055,8 @@ class CGC():
             Set sample-wide values.
         '''
         if 'CancerGeneCensus' in bcf_in.header.info:
-            cgc_columns = get_csq_columns(bcf_in, source='CancerGeneCensus')
+            source='CancerGeneCensus'
+            cgc_columns = self.bcf_in.header.info[source].description.split('Format: ')[-1].lstrip().split('|') # grab the definitions
         else:
             cgc_columns = False
         if cosmic_census_file:
