@@ -193,6 +193,9 @@ class Kancero(object):
         '''
         if library in ['WGS', 'Exome','RNA','Targeted', 'Methylome']:
             self.library = library
+        elif library == None and self.library != '':
+            if self.library in ['WGS', 'Exome','RNA','Targeted', 'Methylome']:
+                pass
         else:
             print(self.library)
             print(self.about_file)
