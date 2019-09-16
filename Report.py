@@ -281,16 +281,26 @@ def make_manifest(info, pair_name):
         library = info.library
     elif info.library == 'Exome':
         library = 'WXS'
-    mantis_file = resolve(info,
-                          older_dir=info.pair_info[pair_name].sample_dir_in[0],
-                          newer_dir=info.pair_info[pair_name].sample_dir[0],
-                          path='/' + tool,
-                          path_post_tool=['/' + pair_name + '.' + tool + '.v',
-                                          '.'  + library + '.txt.status'],
-                          json_templates_file='config/Pipeline_calling.json',
-                          steps=['mantis_exome', 'mantis_wgs'])
-    # try old output name
-    if mantis_file == 'NA':
+    if info.library == 'Exome':
+        mantis_file = resolve(info,
+                              older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                              newer_dir=info.pair_info[pair_name].sample_dir[0],
+                              path='/' + tool,
+                              path_post_tool=['/' + pair_name + '.' + tool + '.v',
+                                              '.'  + library + '.txt.status'],
+                              json_templates_file='config/Pipeline_calling.json',
+                              steps=['mantis_exome', 'mantis_wgs'])
+        # try old output name
+        if mantis_file == 'NA':
+            mantis_file = resolve(info,
+                                  older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                                  newer_dir=info.pair_info[pair_name].sample_dir[0],
+                                  path='/' + tool,
+                                  path_post_tool=['/' + pair_name + '.' + tool + '.v',
+                                                  '.'  + library + '-targeted.txt.status'],
+                                  json_templates_file='config/Pipeline_calling.json',
+                                  steps=['mantis_exome', 'mantis_wgs'])
+    elif info.library == 'WGS':
         mantis_file = resolve(info,
                               older_dir=info.pair_info[pair_name].sample_dir_in[0],
                               newer_dir=info.pair_info[pair_name].sample_dir[0],
