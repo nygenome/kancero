@@ -187,14 +187,16 @@ class Kancero(object):
             return True
 
 
-    def update_library(self,library):
+    def update_library(self, library):
         '''
             Adds acceptable types to library.
         '''
         if library in ['WGS', 'Exome','RNA','Targeted', 'Methylome']:
             self.library = library
         else:
-            log.error('Error --library must be WGS, Exome, RNA (RNA for conpair only)')
+            print(self.library)
+            print(self.about_file)
+            log.error('Error --library must be WGS, Exome, RNA (RNA for conpair only) : ' + str(library))
             sys.exit(1)
 
 
