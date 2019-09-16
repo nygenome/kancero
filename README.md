@@ -231,7 +231,7 @@ pipeline pre-process \
 <a name="qc_report"/>
 
 
-2.Running QC report generation
+3.Running QC report generation
 ===============================================================================
 
 This automatically runs after pre-processing. You only need this for projects that do not work with outpist. You only need to run if pre-processing was incomplete or you are starting with an external BAM. Run (can be WGS or Exome):
@@ -291,7 +291,7 @@ Results will be generated in `/gpfs/commons/projects/MY_PROJECT/compbio/Reports`
  <a name="concordance_contamination"/>
  
 
-3.Concordance and contamination checking
+4.Concordance and contamination checking
 ========================================
 
 
@@ -435,7 +435,7 @@ conpair sample \
 <a name="additional_steps"/>
 
 
-4.Additional steps for projects with contemporary normal
+5.Additional steps for projects with contemporary normal
 ========================================================
  
 If the project has tumor-only samples and a contemporary normal has not been sequenced along with the samples, create a directory for the contemporary normal and link bam file and qc files from the appropriate contemporary normal sample in `/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/contemporary_normals`
@@ -454,7 +454,7 @@ cp /gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/contemporary_norm
 <a name="pipeline_run"/>
 
 
-7.Running the somatic calling pipeline
+6.Running the somatic calling pipeline
 ===========================================================================================
 
 
@@ -543,7 +543,7 @@ pipeline run \
 <a name="reports"/>
 
 
-8. Running sample and project report generation
+7.Running sample and project report generation
 =========================================================
 
 
@@ -590,7 +590,7 @@ pipeline create-reports \
 <a name="delivery"/>
 
 
-9.Delivering results through kancero
+8.Delivering results through kancero
 =====================================
 
 
