@@ -596,7 +596,7 @@ def parse_args():
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
                                             'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'])
     pipeline_run.add_argument('--post_run_steps',
-                                   help='Final steps to run'
+                                   help='Final steps to run.'
                                        'Leave blank space beside flag to skip all steps. '
                                        'Default is to run all steps.',
                                    nargs='*',
@@ -607,7 +607,7 @@ def parse_args():
                                    choices=['prep', 'merge_callers',  'merge_chroms',
                                             'annotate', 'deconstructsig', 'annotate_sv_cnv',
                                             'deliver'])
-    pipeline_run.add_argument('--report_run_steps', help='Report steps to run'
+    pipeline_run.add_argument('--report_run_steps', help='Report steps to run.'
                                    'Leave blank space beside flag to skip all steps. '
                                    'Default is to run all steps.',
                                    nargs='*',
@@ -635,7 +635,7 @@ def parse_args():
                                        'file to edit for HTML or a gitlab page. Also writes a '
                                        'CWL draft of commands [default=False]',
                                    action='store_true', dest='port')
-    pipeline_post_process.add_argument('--post_run_steps', help='Final steps to run'
+    pipeline_post_process.add_argument('--post_run_steps', help='Final steps to run.'
                                        'Leave blank space beside flag to skip all steps. '
                                        'Default is to run all steps.',
                               nargs='*',
@@ -646,7 +646,7 @@ def parse_args():
                                choices=['prep', 'merge_callers',  'merge_chroms',
                                         'annotate', 'deconstructsig', 'annotate_sv_cnv',
                                         'deliver']),
-    pipeline_post_process.add_argument('--report_run_steps', help='Report steps to run'
+    pipeline_post_process.add_argument('--report_run_steps', help='Report steps to run.'
                                        'Leave blank space beside flag to skip all steps. '
                                        'Default is to run all steps.',
                                    nargs='*',
@@ -750,7 +750,7 @@ def parse_args():
                                               'and go on to list any other groups that ',
                                               'can be used to classify the pairs.']),
                                 default=False)
-    pipeline_create_reports.add_argument('--report_run_steps', help='Report steps to run'
+    pipeline_create_reports.add_argument('--report_run_steps', help='Report steps to run.'
                                          'Leave blank space beside flag to skip all steps. '
                                          'Default is to run all steps.',
                                           nargs='*',
