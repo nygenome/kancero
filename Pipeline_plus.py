@@ -388,7 +388,10 @@ def run_pipeline(info):
         info.pipe_name = 'annotate_hap'
         info.cores = 16
         if info.library == 'WGS':
-            info.h_vmem = '48G' # 32 failed on many cell line WGS projects
+            if info.genome_templates[info.reference]['organism'] == 'Human':
+                info.h_vmem = '48G' # 32 failed on many cell line WGS projects
+            else:
+                info.h_vmem = '80G' # 48 failed on mouse WGS projects
         else:
             info.h_vmem = '32G'
         prior_run_steps = prior_segments + ['haplotypecaller', 'haplotypecaller_post', 'baf']
