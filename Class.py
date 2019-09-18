@@ -54,7 +54,7 @@ class Kancero(object):
         '''
         self.TN_file = '' # tumor/normal pairs full file path
         self.project =  project
-        self.name = self.get_project_name() #project name without Project_
+        self.project_name = self.get_project_name() #project name without Project_
         self.library = '' # data type processed
         self.analyses = [] # All ways project is/will be processed
         self.project_manager = ''# project manager username to get attributes
@@ -89,9 +89,9 @@ class Kancero(object):
         '''
         self.get_project_name()
         if out_dir:
-            self.about_file = out_dir + '/compbio/metadata/' + self.name + '_about'
+            self.about_file = out_dir + '/compbio/metadata/' + self.project_name + '_about'
         else:
-            self.about_file = self.project + '/compbio/metadata/' + self.name + '_about'
+            self.about_file = self.project + '/compbio/metadata/' + self.project_name + '_about'
         return self.about_file
     
     
@@ -255,9 +255,9 @@ class Kancero(object):
             Get standard project name. (Can be directly overwritten if custom
             value needed.)
         '''
-        self.name = re.sub(r'/','',str(self.project))
-        self.name = re.sub(r'.*Project_','',str(self.name))
-        return(self.name)
+        self.project_name = re.sub(r'/','',str(self.project))
+        self.project_name = re.sub(r'.*Project_','',str(self.project_name))
+        return(self.project_name)
     
     
     def get_sample_dir(self,sample):
@@ -285,9 +285,9 @@ class Kancero2(Kancero):
         '''
         self.get_project_name()
         if out_dir:
-            self.about_file = out_dir + '/compbio/metadata/' + self.name + '_about_beta'
+            self.about_file = out_dir + '/compbio/metadata/' + self.project_name + '_about_beta'
         else:
-            self.about_file = self.project + '/compbio/metadata/' + self.name + '_about_beta'
+            self.about_file = self.project + '/compbio/metadata/' + self.project_name + '_about_beta'
         return self.about_file
 
 
