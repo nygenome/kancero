@@ -596,7 +596,7 @@ def parse_args():
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
                                             'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'])
     pipeline_run.add_argument('--post_run_steps',
-                                   help='Final steps to run.'
+                                   help='Final steps to run. '
                                        'Leave blank space beside flag to skip all steps. '
                                        'Default is to run all steps.',
                                    nargs='*',
@@ -607,7 +607,7 @@ def parse_args():
                                    choices=['prep', 'merge_callers',  'merge_chroms',
                                             'annotate', 'deconstructsig', 'annotate_sv_cnv',
                                             'deliver'])
-    pipeline_run.add_argument('--report_run_steps', help='Report steps to run.'
+    pipeline_run.add_argument('--report_run_steps', help='Report steps to run. '
                                    'Leave blank space beside flag to skip all steps. '
                                    'Default is to run all steps.',
                                    nargs='*',
@@ -615,10 +615,11 @@ def parse_args():
                                    dest='report_run_steps',
                                    choices=['create_reports', 'create_project_level'])
     pipeline_run.add_argument('--meta',
-                                      help=''.join(['CSV file with a header line.',
+                                      help=''.join(['CSV file with a header line. ',
                                                     'Header line should start with "pair_name" ',
                                                     'and go on to list any other groups that ',
-                                                    'can be used to classify the pairs.']),
+                                                    'can be used to classify the pairs. '
+                                                    'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
                                       default=False)
     pipeline_run.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                    action='store_true',
@@ -635,7 +636,7 @@ def parse_args():
                                        'file to edit for HTML or a gitlab page. Also writes a '
                                        'CWL draft of commands [default=False]',
                                    action='store_true', dest='port')
-    pipeline_post_process.add_argument('--post_run_steps', help='Final steps to run.'
+    pipeline_post_process.add_argument('--post_run_steps', help='Final steps to run. '
                                        'Leave blank space beside flag to skip all steps. '
                                        'Default is to run all steps.',
                               nargs='*',
@@ -646,7 +647,7 @@ def parse_args():
                                choices=['prep', 'merge_callers',  'merge_chroms',
                                         'annotate', 'deconstructsig', 'annotate_sv_cnv',
                                         'deliver']),
-    pipeline_post_process.add_argument('--report_run_steps', help='Report steps to run.'
+    pipeline_post_process.add_argument('--report_run_steps', help='Report steps to run. '
                                        'Leave blank space beside flag to skip all steps. '
                                        'Default is to run all steps.',
                                    nargs='*',
@@ -660,10 +661,11 @@ def parse_args():
                                    help='Project directory for output files. The default is the input project directory',
                                    default=False)
     pipeline_post_process.add_argument('--meta',
-                                help=''.join(['CSV file with a header line.',
+                                help=''.join(['CSV file with a header line. ',
                                               'Header line should start with "pair_name" ',
                                               'and go on to list any other groups that ',
-                                              'can be used to classify the pairs.']),
+                                              'can be used to classify the pairs. '
+                                              'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
                                 default=False)
     pipeline_post_process.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                       action='store_true',
@@ -745,12 +747,13 @@ def parse_args():
                                        action='store_true',
                                        dest='severe')
     pipeline_create_reports.add_argument('--meta',
-                                help=''.join(['CSV file with a header line.',
+                                help=''.join(['CSV file with a header line. ',
                                               'Header line should start with "pair_name" ',
                                               'and go on to list any other groups that ',
-                                              'can be used to classify the pairs.']),
+                                              'can be used to classify the pairs. '
+                                              'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
                                 default=False)
-    pipeline_create_reports.add_argument('--report_run_steps', help='Report steps to run.'
+    pipeline_create_reports.add_argument('--report_run_steps', help='Report steps to run. '
                                          'Leave blank space beside flag to skip all steps. '
                                          'Default is to run all steps.',
                                           nargs='*',

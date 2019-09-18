@@ -13,6 +13,7 @@ Table of Contents
   * [Running sample and project report generation](#reports)
   * [Delivering results](#delivery)
   * [Appendix](#appendix)
+  	* [File formats: subject_metadata file](#format_subject_meta)
   	* [File formats: tumor_normal_pairs file](#format_tumor_normal_pairs)
 	* [GitHub best practices](#github)
 	* [Use Kancero to plot cluster usage](#kancero_usage)
@@ -608,14 +609,27 @@ Currently manual process
 Appendix 
 ========
 
+<a name="format_subject_meta"/>
+
+#### A. File format : subject metadata file
+
+This file contains information about each pair in a project. It is currently used for figures in reports. It is a CSV file and the first line is the header (the header is required). The first column should always be `pair_name`. The content of this column should be `TUMOR--NORMAL`. The content in the next columns can include be integers, strings or floats. Leave cells with no information blank. An example is shown below and can also be found at `/gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt`. This file can be used with the `--meta` flag.
+
+```
+pair_name,patient,platform,depth
+COLO-829--COLO-829BL,COLO-829,hiseq,high
+COLO-829_80--COLO-829BL_40,COLO-829,hiseq,downsample
+COLO-829-NovaSeq--COLO-829BL-NovaSeq,COLO-829,novaseq,high
+COLO-829-NovaSeq_80--COLO-829BL-NovaSeq_40,COLO-829,novaseq,downsample
+```
 
 <a name="format_tumor_normal_pairs"/>
 
 
-#### A. File format : tumor normal pairs file
+#### B. File format : tumor normal pairs file
 Make sure `$project/compbio/metadata/tumor_normal_pairs.txt` contain correct pairs:
 
-Let’s say we have three tumor--normal pairs, T1--N1, T2--N2, and T3--N3, then the file should look like this (header line optional):
+Let’s say we have three tumor--normal pairs, T1--N1, T2--N2, and T3--N3, then the file should look like this (header line optional but must start with a `#` if included):
 
 
 ```
@@ -632,7 +646,7 @@ Lines with ‘#’ are ignored, so if there are additional pairs that aren’t r
 <a name="github"/>
 
 
-#### B. Github best practices
+#### C. Github best practices
 Before publishing (“pushing”) a new version of kancero to the master branch we may ask you to test our updates using our “staging” branch. Please provide any suggestions or feedback on these changes so that we can make improvements before updating the master branch that we all use.
 
 
@@ -658,7 +672,7 @@ git pull # gets you an updated copy of the master branch once we have pushed the
 <a name="kancero_usage"/>
 
 
-#### Use Kancero to plot cluster usage
+#### D. Use Kancero to plot cluster usage
 Kancero can be used to plot run time, wait time, core hours, exit status and memory usage. The required input is a file named `<project>/compbio/logs/<anything>_job_ids.txt`. This file is automatically created by new kancero steps. You can also create a file of your own to use. Each line of the file should contain a job id and number of component parts represented by that one job id. The number of component parts is typically the number of samples that are processed under that job id because you may want to know how many cores hours are used per sample. The `job_ids.txt` file should be a comma separated CSV file.
 
 Usage automatically runs after kancero steps so you should check this file to see that all exit status values are 0 after any run.
@@ -679,7 +693,7 @@ The output plots and tables will have the same prefix as the input `job_ids.txt`
 <a name="kancero_other_projects"/>
 
 
-#### Use on partly delivered directories
+#### E. Use on partly delivered directories
 
 Kancero can now read input from multiple directories. It will first search for the input BAM or file in the directory for `--project` and second it will search in the additional directories indicated by the `--other_projects` flag. Steps will search in EastRiver and then in compbio output locations. If it still can't find the file it will post a warning and begin recursively searching all given project directories for the filename. Note: because the filename of Fastq files is unknown the recusive search can't be used for pre-processing. For pre-processing all raw FASTQ files (e.g. without `trimmed` or `mmu_filtered`) in the EastRiver(`/PROJECT_DIR/Sample_SAMPLE/fastq`) AND the compbio (`/PROJECT_DIR/Sample_SAMPLE/compbio/fastq`) directories AND in matching sample directories in additional project directories (`/ALT_PROJECT_DIR/Sample_SAMPLE/fastq`) will be used. 
 
@@ -703,7 +717,7 @@ pipeline run \
 <a name="kancero_list"/>
 
 
-#### Use Kancero to list available resources
+#### F. Use Kancero to list available resources
 To get a list of genomes:
 
 
@@ -716,7 +730,7 @@ pipeline genomes
 <a name="kancero_header"/>
 
 
-#### Preprocess outside FASTQs
+#### G. Preprocess outside FASTQs
 When processing outside FASTQ files (e.g. from TCGA) you can get kancero to read run information from several kinds of illumnia headers rather than the filename if needed. Kancero will prompt you if this process fails to find the needed information in the headers. You would then be instructed on how to re-write the headers.
 
 ```
@@ -732,7 +746,7 @@ pipeline pre-process \
 <a name="directory_structure"/>
 
 
-#### Kancero and the new directory structure
+#### H. Kancero and the new directory structure
 All new features of the somatic preprocessing and calling pipeline support the new directory structure. In the case of alignments, they read FASTQs from both EastRiver and compbio FASTQ directories. In the case of steps that start from BAMs they read from the first existing `final.bam` in  EastRiver and then compbio FASTQ dirs. All new pipeline steps will also check for you in other directories using the `--other_projects` flag (see [Use on partly delivered directories](#kancero_other_projects)).
 
 
