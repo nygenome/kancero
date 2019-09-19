@@ -19,6 +19,7 @@
 options(error=traceback)
 options(show.error.locations = TRUE)
 library(facets)
+library(plyr)
 
 # check if .Random.seed exists
 seedexists <- exists(".Random.seed")
@@ -61,13 +62,14 @@ fit=emcncf2(oo)
 write(paste("Sample","dipLogR","Purity","Ploidy", sep ="\t"),file = paste(sampname,"purity_ploidy",suffix,"txt",sep ="."), append = FALSE, sep="\t")
 write(paste(sample, print(fit$dipLogR), print(fit$purity), print(fit$ploidy), sep ="\t"),file = paste(sampname,"purity_ploidy",suffix,"txt",sep ="."), append = TRUE, sep="\t")
 
-#outputFile
-write.table(fit$cncf,file = paste(sampname,suffix,"txt",sep ="."), sep="\t", col.names=TRUE, row.names=FALSE)
-
 #outputplot
 png(filename=paste(sampname,suffix,"png",sep ="."))
 plotSample(x=oo,emfit=fit, plot.type="both")
 dev.off()
+
+# write main deliverable outputFile
+fit$cncf$chrom <- mapvalues(fit$cncf$chrom, from=unique(fit$cncf$chrom), to=oo$chromlevels)
+write.table(fit$cncf,file = paste(sampname,suffix,"txt",sep ="."), sep="\t", col.names=TRUE, row.names=FALSE, quote=FALSE)
 
 # Reset to previous random seed
 if(seedexists) .Random.seed <- oldSeed
