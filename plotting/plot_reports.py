@@ -18,14 +18,32 @@ from plotly.subplots import make_subplots
 import colorlover as cl
 
 
-def set_height(axis_len):
+def set_height(data):
     '''
         Adjust plot height
     '''
-    height = axis_len * 50
-    if height < 500:
-        return 500
+    height = (len(list(data.columns)) * 30) + 25
+#    height = axis_len * 50
+    if height < 100:
+        return 100
     return height
+
+def add_plots(main_fig, sub_fig, row, col):
+    '''
+        Add subplots to plots
+        '''
+    for trace in sub_fig.data:
+        trace['legendgroup'] = 'same'
+        main_fig.add_trace(trace,
+                           row=row, col=col)
+    main_fig_legend = main_fig.layout.legend.to_plotly_json()
+    sub_fig_legend = sub_fig.layout.legend.to_plotly_json()
+    quick_join = {**main_fig_legend, **sub_fig_legend}
+    conflicting = set(main_fig_legend.keys()).intersection(set(sub_fig_legend.keys()))
+    for feature in conflicting:
+        # fig.layout.legend['tracegroupgap']
+        pass
+    return main_fig
 
 
 def style_hover(fig, template='%{x}', hovermode='y', textposition='outside'):
@@ -43,7 +61,8 @@ def style_hover(fig, template='%{x}', hovermode='y', textposition='outside'):
         trace.hovertemplate = template # hover text
         trace.textposition = textposition
         fig.layout.hovermode = hovermode
-        fig.layout.margin =dict(t=10,b=10)
+        fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5))
+#        fig.layout.margin =dict(t=10,b=10)
     return fig
 
 
@@ -54,7 +73,7 @@ def plot_vaf(data):
         Plot VAF distribution for each sample_id
     '''
     data = data.sample(n=30000, random_state=1)
-    height = len(list(data.columns)) * 30 + 25
+    height = set_height(data)
     layout = go.Layout(
                        barmode='group',
                        paper_bgcolor='rgba(0,0,0,0)',
@@ -189,62 +208,88 @@ def create_html(fig, remove_buttons=['sendDataToCloud',
 
 
 
-def plot_confidence(data, sample_ids):
+def plot_confidence(snv_data,
+                    indel_data,
+                    sample_ids):
     plot_colors = plot.Colors()
-#    fig = px.bar(data, x='count', y='sample_id',
-#                 facet_col='call_type',
-#                 category_orders={'sample_id': sample_ids},
-#                 orientation='h',
+    print('sample_ids', sample_ids)
+    main_fig = make_subplots(rows=1, cols=2, shared_yaxes=True,
+                             subplot_titles=('INDEL','SNV'))
+    fig = px.bar(snv_data, x='count', y='sample_id',
+                 facet_col='call_type',
+                 category_orders={'sample_id': sample_ids},
+                 orientation='h',
 #                 hover_data=['LowConfidence'],
-#                 color='confidence',
-#                 template='plotly_white',
-#                 hover_name='confidence',
-#                 hover_data=['count'],
-#                 color_discrete_map={'HighConfidence': plot_colors.high_overall,
-#                    'LowConfidence':plot_colors.low_overall},
-#                 labels={'count' : 'Variant count'})
-    fig = make_subplots(rows=1, cols=2, shared_yaxes=True, subplot_titles=('INDEL','SNV'))
-    indel_data = data[data.call_type == 'INDEL']
-    samples = data['sample_id'].unique()
-    high_indel_data = indel_data[indel_data.confidence=='HighConfidence']
-    fig.add_trace(
-        go.Bar(name='HighConfidence', 
-               x=high_indel_data['count'], 
-               y=samples, orientation='h', 
-               marker_color=plot_colors.high_overall, 
-               showlegend=False),
-        row=1, col=1
-    )
-    low_indel_data = indel_data[indel_data.confidence=='LowConfidence']
-    fig.add_trace(
-        go.Bar(name='LowConfidence', 
-               x=low_indel_data['count'], 
-               y=samples, 
-               orientation='h', 
-               marker_color=plot_colors.low_overall, 
-               showlegend=False),
-        row=1, col=1
-    )
-    snv_data = data[data.call_type == 'SNV']
-    high_snv_data = snv_data[snv_data.confidence=='HighConfidence']
-    fig.add_trace(
-        go.Bar(name='HighConfidence', 
-               x=high_snv_data['count'], 
-               y=samples, orientation='h', 
-               marker_color=plot_colors.high_overall),
-        row=1, col=2
-    )
-    low_snv_data = snv_data[snv_data.confidence=='LowConfidence']
-    fig.add_trace(
-        go.Bar(name='LowConfidence', 
-               x=low_snv_data['count'], 
-               y=samples, 
-               orientation='h', 
-               marker_color=plot_colors.low_overall),
-        row=1, col=2
-    )
-    fig.update_yaxes(title_text='')
-    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=20,b=5), barmode='stack', height=len(samples)* 20 + 25)
+                 color='confidence',
+                 template='plotly_white',
+                 hover_name='confidence',
+                 hover_data=['count'],
+                 color_discrete_map={'HighConfidence': plot_colors.high_overall,
+                 'LowConfidence':plot_colors.low_overall},
+                 labels={'count' : 'Variant count'})
+    fig = add_plots(main_fig, fig, row=1, col=1)
+#    fig = add_plots(main_fig, fig, row=1, col=1)
+    fig2 = px.bar(indel_data, x='count', y='sample_id',
+                 facet_col='call_type',
+                 category_orders={'sample_id': sample_ids},
+                 orientation='h',
+#                 hover_data=['LowConfidence'],
+                 color='confidence',
+                 template='plotly_white',
+                 hover_name='confidence',
+                 hover_data=['count'],
+                 color_discrete_map={'HighConfidence': plot_colors.high_overall,
+                 'LowConfidence':plot_colors.low_overall},
+                 labels={'count' : 'Variant count'})
+    fig = add_plots(main_fig, fig2, row=1, col=2)
+    fig = style_hover(fig, template='<b>count:</b> %{x}')
+#    fig = style_hover(fig, template='<b>count:</b> %{x}<br><b>sample:</b> %{y}',
+#                      hovermode='closest')
+
+#    fig = make_subplots(rows=1, cols=2, shared_yaxes=True, subplot_titles=('INDEL','SNV'))
+#    indel_data = data[data.call_type == 'INDEL']
+#    samples = data['sample_id'].unique()
+#    high_indel_data = indel_data[indel_data.confidence=='HighConfidence']
+#    fig.add_trace(
+#        go.Bar(name='HighConfidence',
+#               x=high_indel_data['count'],
+#               y=samples, orientation='h',
+#               marker_color=plot_colors.high_overall,
+#               showlegend=False),
+#        row=1, col=1
+#    )
+#    low_indel_data = indel_data[indel_data.confidence=='LowConfidence']
+#    fig.add_trace(
+#        go.Bar(name='LowConfidence',
+#               x=low_indel_data['count'],
+#               y=samples,
+#               orientation='h',
+#               marker_color=plot_colors.low_overall,
+#               showlegend=False),
+#        row=1, col=1
+#    )
+#    snv_data = data[data.call_type == 'SNV']
+#    high_snv_data = snv_data[snv_data.confidence=='HighConfidence']
+#    fig.add_trace(
+#        go.Bar(name='HighConfidence',
+#               x=high_snv_data['count'],
+#               y=samples, orientation='h',
+#               marker_color=plot_colors.high_overall),
+#        row=1, col=2
+#    )
+#    low_snv_data = snv_data[snv_data.confidence=='LowConfidence']
+#    fig.add_trace(
+#        go.Bar(name='LowConfidence',
+#               x=low_snv_data['count'],
+#               y=samples,
+#               orientation='h',
+#               marker_color=plot_colors.low_overall),
+#        row=1, col=2
+#    )
+#    fig.update_yaxes(title_text='')
+    height = set_height(snv_data)
+    # len(samples)* 20 + 25
+    fig.update_layout(barmode='stack', height=height)
     return fig
 
 

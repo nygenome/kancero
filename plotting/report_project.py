@@ -343,7 +343,9 @@ class Figs(Data):
         vaf_fig = plot_reports.plot_vaf(self.vaf_data)
         #confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv,
         #                                                  sample_ids=self.pair_names)
-        confidence_fig = plot_reports.plot_confidence(self.confidence_data, sample_ids=self.pair_names)
+        confidence_fig = plot_reports.plot_confidence(self.confidence_data_snv,
+                                                      self.confidence_data_indel,
+                                                      sample_ids=self.pair_names)
         snv_bad_callers = ['manta', 'strelka2_SNVs', 'svaba']
         tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv,
                                               bad_callers=snv_bad_callers,
