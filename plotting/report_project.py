@@ -341,17 +341,17 @@ class Figs(Data):
         self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
         self.library = self.project_info['library']
         vaf_fig = plot_reports.plot_vaf(self.vaf_data)
-        #confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv,
-        #                                                  sample_ids=self.pair_names)
-        confidence_fig = plot_reports.plot_confidence(self.confidence_data_snv,
-                                                      self.confidence_data_indel,
-                                                      sample_ids=self.pair_names)
+        confidence_fig_snv = plot_reports.plot_confidence_snv(self.confidence_data_snv,
+                                                          sample_ids=self.pair_names)
+#        confidence_fig = plot_reports.plot_confidence(self.confidence_data_snv,
+#                                                      self.confidence_data_indel,
+#                                                      sample_ids=self.pair_names)
         snv_bad_callers = ['manta', 'strelka2_SNVs', 'svaba']
         tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv,
                                               bad_callers=snv_bad_callers,
                                               sample_ids=self.pair_names)
-        #confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel,
-        #                                                  sample_ids=self.pair_names)
+        confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel,
+                                                          sample_ids=self.pair_names)
         indel_bad_callers = ['manta', 'strelka2_SNVs']
         tool_fig_indel = plot_reports.plot_tool(self.tool_data_indel,
                                                 bad_callers=indel_bad_callers,
@@ -368,7 +368,7 @@ class Figs(Data):
         elif self.insert_size_data is not None:
             insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data, self.tumor_list, self.normal_list)
             self.insert_size_fig = Fig(insert_size_fig)
-        elif self.quality_data is not None:  
+        elif self.quality_data is not None:
             quality_fig = plot_reports.plot_quality(self.quality_data, self.tumor_list, self.normal_list)
             self.quality_fig = Fig(quality_fig)
         if self.flagstat_data is not None:
@@ -376,12 +376,28 @@ class Figs(Data):
             self.flagstat_fig = Fig(flagstat_fig)
         if self.coverage_data is not None:
             coverage_fig = plot_reports.plot_coverage(self.coverage_data)
-            self.coverage_fig = Fig(coverage_fig)
+#            self.coverage_fig = Fig(coverage_fig)
+        # WGS QC arrangement
+        coverage_fig_join = plot_reports.join_plots([coverage_fig,
+                                                    autocorr_fig],
+                                                    names=['Coverage',
+                                                           'Autocorrelation'],
+                                                    count=len(self.sample_ids),
+                                                    shared_yaxes=False,
+                                                    showlegend_both=False,
+                                                    barmode='stack')
+        self.coverage_fig = Fig(coverage_fig_join)
         self.vaf_fig = Fig(vaf_fig)
-        #self.confidence_fig_snv = Fig(confidence_fig_snv)
         self.tool_fig_snv = Fig(tool_fig_snv)
-        #self.confidence_fig_indel = Fig(confidence_fig_indel)
-        self.confidence_fig = Fig(confidence_fig)
+        confidence_fig_join = plot_reports.join_plots([confidence_fig_snv,
+                                                       confidence_fig_indel],
+                                                      names=['SNV',
+                                                             'INDEL'],
+                                                      count=len(self.sample_ids),
+                                                      shared_yaxes=False,
+                                                      showlegend_both=False,
+                                                      barmode='stack')
+        self.confidence_fig = Fig(confidence_fig_join)
         self.tool_fig_indel = Fig(tool_fig_indel)
         self.signatures_fig = Fig(signatures_fig)
         self.onco_cgc_fig = Fig(self.onco_fig_cgc)

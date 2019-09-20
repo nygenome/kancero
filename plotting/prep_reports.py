@@ -852,7 +852,7 @@ def find_header(flagstat):
     with open(flagstat) as flag:
         n=0
         for line in flag:
-            if 'in total' in line:
+            if 'total' in line:
                 return n
             n += 1
 
