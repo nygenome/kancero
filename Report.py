@@ -358,7 +358,7 @@ def make_manifest(info, pair_name):
                       older_dir=info.sample_info[normal].sample_dir_in[0],
                       newer_dir=info.sample_info[normal].sample_dir[0],
                       path='/variants/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf',
-                      steps=['haplotypecaller'])
+                      steps=['germ_vep_mouse', 'germ_vep'])
     report_info['hc_vcf'] = [hc_vcf]
     if info.library == 'WGS':
         sv_bedpe = resolve(info,
