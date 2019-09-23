@@ -341,7 +341,7 @@ class Figs(Data):
         self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
         self.library = self.project_info['library']
         vaf_fig = plot_reports.plot_vaf(self.vaf_data)
-        confidence_fig_snv = plot_reports.plot_confidence_snv(self.confidence_data_snv,
+        confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv,
                                                           sample_ids=self.pair_names)
 #        confidence_fig = plot_reports.plot_confidence(self.confidence_data_snv,
 #                                                      self.confidence_data_indel,
@@ -383,7 +383,7 @@ class Figs(Data):
                                                     names=['Coverage',
                                                            'Autocorrelation'],
                                                     count=len(self.sample_ids),
-                                                    shared_yaxes=False,
+                                                    shared_yaxes=True,
                                                     showlegend_both=False,
                                                     barmode='stack')
         self.coverage_fig = Fig(coverage_fig_join)
@@ -393,8 +393,8 @@ class Figs(Data):
                                                        confidence_fig_indel],
                                                       names=['SNV',
                                                              'INDEL'],
-                                                      count=len(self.sample_ids),
-                                                      shared_yaxes=False,
+                                                      count=len(self.sample_ids) * 0.6,
+                                                      shared_yaxes=True,
                                                       showlegend_both=False,
                                                       barmode='stack')
         self.confidence_fig = Fig(confidence_fig_join)

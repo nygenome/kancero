@@ -21,14 +21,15 @@ import colorlover as cl
 def set_height(data=False, count=False):
     '''
         Adjust plot height
+        len(data.sample_id.unique()) * 20 + 25
     '''
     if count:
         height = (count * 30) + 25
     else:
         height = (len(list(data.columns)) * 30) + 25
 #    height = axis_len * 50
-    if height < 300:
-        return 300
+    if height < 150:
+        return 150
     return height
 
 def add_plots(main_fig, sub_fig, row, col, legendgroup='default', showlegend=True):
@@ -37,6 +38,7 @@ def add_plots(main_fig, sub_fig, row, col, legendgroup='default', showlegend=Tru
         '''
     for trace in sub_fig.data:
         trace['legendgroup'] = legendgroup
+        trace['showlegend'] = showlegend
         main_fig.add_trace(trace,
                            row=row, col=col)
     main_fig_legend = main_fig.layout.legend.to_plotly_json()
@@ -82,7 +84,7 @@ def plot_vaf(data):
         Plot VAF distribution for each sample_id
     '''
     data = data.sample(n=30000, random_state=1)
-    height = set_height(data=data)
+    height = set_height(data=data * 2.5)
     layout = go.Layout(
                        barmode='group',
                        paper_bgcolor='rgba(0,0,0,0)',
@@ -152,7 +154,8 @@ def plot_signatures(data, sample_ids):
                  labels={'contribution' : 'Contribution'})
     fig = style_hover(fig, template='%{x} %')
     fig.update_yaxes(title_text='')
-    fig.update_layout(height=len(data.sample_id.unique())* 25 + 30)
+    height = set_height(count=len(data.sample_id.unique()))
+    fig.update_layout(height=height)
     return fig
 
 
@@ -234,7 +237,7 @@ def plot_confidence(data,
                  'LowConfidence':plot_colors.low_overall},
                  labels={'count' : 'Variant count'})
     fig = style_hover(fig, template='<b>count:</b> %{x}')
-    height = set_height(data=data)
+    height = set_height(data=data) * 0.60
     # len(samples)* 20 + 25
     fig.update_layout(barmode='stack', height=height)
     return fig
@@ -337,8 +340,10 @@ def plot_insert_quality(insert_data, quality_data, tumor_list, normal_list):
 
 def plot_flagstat(data):
     data = data.drop_duplicates()
+    print(data)
     fig = px.box(data, x='flagstat',y='value',
                  points='all',
+                 range_y = [0, 1],
                  template='plotly_white',
                  hover_name='sample_ids'
                 )
@@ -366,7 +371,8 @@ def plot_coverage(data):
                 )
     fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
     fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
-    fig.update_layout(height=len(data.sample_id.unique()) * 20 + 25)
+    height = set_height(count=(len(data.sample_id.unique()) * 2))
+    fig.update_layout(height=height)
     return(fig)
 
 
@@ -407,22 +413,24 @@ def join_plots(figs, names, count,
         Join two plots side by side.
     '''
     if len(figs) == 2:
+        rows = [1]
         main_fig = make_subplots(rows=1, cols=2, shared_yaxes=shared_yaxes,
                                  subplot_titles=(names[0], names[1]))
     if len(figs) == 4:
+        rows = [1, 2]
         main_fig = make_subplots(rows=2, cols=2, shared_yaxes=shared_yaxes,
                                  subplot_titles=(names[0], names[1], names[2], names[3]))
     n = 0
-    for i in [0, 1]:
+    for i in rows:
         showlegend=True
-        for j in [0, 1]:
-            main_fig = add_plots(main_fig, fig[n], row=i, col=j, showlegend=showlegend)
+        for j in [1, 2]:
+            main_fig = add_plots(main_fig, figs[n], row=i, col=j, showlegend=showlegend)
             n += 1
             if not showlegend_both:
                 showlegend=False
 #    fig1 = style_hover(fig, template='<b>count:</b> %{x}')
     height = set_height(count=count)
-    height = 300
+#    height = 300
     # len(samples)* 20 + 25
     main_fig.update_layout(barmode=barmode, height=height)
     main_fig = style_plot(main_fig)
