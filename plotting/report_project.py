@@ -357,8 +357,8 @@ class Figs(Data):
         signatures_fig = plot_reports.plot_signatures(self.signatures_data,
                                                       sample_ids=self.pair_names)
         mantis_fig = plot_reports.plot_mantis(self.mantis_data)
-        autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data)
-        contamination_fig = plot_reports.plot_contamination(self.contamination_data)
+        
+        
         
         if self.insert_size_data is not None and self.quality_data is not None:
             insert_and_quality_fig = plot_reports.plot_insert_quality(self.insert_size_data, self.quality_data, self.tumor_list, self.normal_list)
@@ -385,8 +385,12 @@ class Figs(Data):
         self.onco_cgc_fig = Fig(self.onco_fig_cgc)
         self.onco_fig = Fig(self.onco_fig)
         self.mantis_fig = Fig(mantis_fig)
-        self.autocorr_fig = Fig(autocorr_fig)
-        self.contamination_fig = Fig(contamination_fig)
+        if self.autocorr_data is not None:
+            autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data)
+            self.autocorr_fig = Fig(autocorr_fig)
+        if self.contamination_data is not None:
+            contamination_fig = plot_reports.plot_contamination(self.contamination_data)
+            self.contamination_fig = Fig(contamination_fig)
         compose_reports.make_files(self)
 
 
