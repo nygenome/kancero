@@ -1054,7 +1054,7 @@ def make_files(results, appendix=False):
                                     section_content=all_section_content,
                                     figures=[(results.p_mod_cgc_table.script,
                                               results.p_mod_cgc_table.div)])
-        if not results.tumor_only or results.baf_file:
+        if not results.tumor_only and results.baf_file:
             #  =======================
             #  BAF: High CGC Tables
             #  =======================

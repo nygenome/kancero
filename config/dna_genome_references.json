@@ -518,7 +518,7 @@
         },
         "facets_genome" : "mm10",
         "svaba_dbsnp" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/dbsnp_build150_mm10.indels.vcf",
-        "facets_markers" : "",
+        "facets_markers" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/FACETs_v0.5.2/dbSNP_v138_snps_Mouse_GRCm38.vcf",
         "mantis_bed" : "",
         "excavator2_reference" : "",
         "uniq_coord" : {"100" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/mappa",

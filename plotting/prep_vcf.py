@@ -35,6 +35,8 @@ class Prep(object):
         self.hc_vcf = info['hc_vcf'][0]
         self.exome_cov_n = info['exome_cov_n'][0]
         self.exome_cov_t = info['exome_cov_t'][0]
+        self.wgs_cov_n = info['wgs_cov_n'][0]
+        self.wgs_cov_t = info['wgs_cov_t'][0]
         self.cosmic_census = info['cosmic_census'][0]
         self.karyotype = info['karyotype'][0]
         if self.karyotype == '':
@@ -89,13 +91,14 @@ class Prep(object):
         if self.library == 'WGS':
             self.sv_bedpe = info['sv_bedpe'][0]
             self.sv_bedpe_high = info['sv_bedpe_high'][0]
-#            self.cov_by_chrom_n = prep.prep_cov_by_chrom_wgs(self.wgs_cov_n)
-#            self.cov_by_chrom_t = prep.prep_cov_by_chrom_wgs(self.wgs_cov_t)
+            self.cov_by_chrom_n = prep.prep_cov_by_chrom_wgs(self.wgs_cov_n)
+            self.cov_by_chrom_t = prep.prep_cov_by_chrom_wgs(self.wgs_cov_t)
         elif self.library == 'Exome':
+#            elif self.library == 'Exome':
             self.cov_by_chrom_n = prep.prep_cov_by_chrom_exome(self.exome_cov_n)
             self.cov_by_chrom_t = prep.prep_cov_by_chrom_exome(self.exome_cov_t)
-            self.density_datasets_n, self.max_density_n = plot.compile_density(self.cov_by_chrom_n, self.chroms)
-            self.density_datasets_t, self.max_density_t = plot.compile_density(self.cov_by_chrom_t, self.chroms)
+        self.density_datasets_n, self.max_density_n = plot.compile_density(self.cov_by_chrom_n, self.chroms)
+        self.density_datasets_t, self.max_density_t = plot.compile_density(self.cov_by_chrom_t, self.chroms)
         self.cnv_file = info['cnv_file'][0] # file is like biqsec2 but with annotations
 #        self.knownGene_intervals_bed = '/Users/jshelton/pipelines/somatic/data/interval_lists/knownGene_hg19_exons_padding_5_union.bed'
         log.info('DATA PREP: genome features')

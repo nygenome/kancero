@@ -239,7 +239,7 @@ def check_command(args, about, program=os.path.abspath(__file__),
     # ===========================
     yes_no_continue_exit(driverless=driverless)  # info correct?
     populate_about(about, args)
-    about.about_file = args['out_dir'] + '/compbio/metadata/' + about.name + '_about'
+    about.about_file = args['out_dir'] + '/compbio/metadata/' + about.project_name + '_about'
     write_about(about)  # log about project
     if 'out_dir' in args:
         out_dir = args['out_dir']
@@ -574,6 +574,9 @@ def parse_args():
     pipeline_run.add_argument('--qsub_project',
                               help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                               default='compbio')
+    pipeline_run.add_argument('--project_name',
+                                          help='Project name for report text',
+                                          required=False, dest='project_name')
     pipeline_run.add_argument('--out_dir',
                                    help='Project directory for output files. The default is the input project directory',
                                    default=False)
@@ -596,7 +599,7 @@ def parse_args():
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
                                             'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'])
     pipeline_run.add_argument('--post_run_steps',
-                                   help='Final steps to run'
+                                   help='Final steps to run. '
                                        'Leave blank space beside flag to skip all steps. '
                                        'Default is to run all steps.',
                                    nargs='*',
@@ -607,7 +610,7 @@ def parse_args():
                                    choices=['prep', 'merge_callers',  'merge_chroms',
                                             'annotate', 'deconstructsig', 'annotate_sv_cnv',
                                             'deliver'])
-    pipeline_run.add_argument('--report_run_steps', help='Report steps to run'
+    pipeline_run.add_argument('--report_run_steps', help='Report steps to run. '
                                    'Leave blank space beside flag to skip all steps. '
                                    'Default is to run all steps.',
                                    nargs='*',
@@ -615,10 +618,11 @@ def parse_args():
                                    dest='report_run_steps',
                                    choices=['create_reports', 'create_project_level'])
     pipeline_run.add_argument('--meta',
-                                      help=''.join(['CSV file with a header line.',
+                                      help=''.join(['CSV file with a header line. ',
                                                     'Header line should start with "pair_name" ',
                                                     'and go on to list any other groups that ',
-                                                    'can be used to classify the pairs.']),
+                                                    'can be used to classify the pairs. '
+                                                    'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
                                       default=False)
     pipeline_run.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                    action='store_true',
@@ -635,7 +639,7 @@ def parse_args():
                                        'file to edit for HTML or a gitlab page. Also writes a '
                                        'CWL draft of commands [default=False]',
                                    action='store_true', dest='port')
-    pipeline_post_process.add_argument('--post_run_steps', help='Final steps to run'
+    pipeline_post_process.add_argument('--post_run_steps', help='Final steps to run. '
                                        'Leave blank space beside flag to skip all steps. '
                                        'Default is to run all steps.',
                               nargs='*',
@@ -646,7 +650,7 @@ def parse_args():
                                choices=['prep', 'merge_callers',  'merge_chroms',
                                         'annotate', 'deconstructsig', 'annotate_sv_cnv',
                                         'deliver']),
-    pipeline_post_process.add_argument('--report_run_steps', help='Report steps to run'
+    pipeline_post_process.add_argument('--report_run_steps', help='Report steps to run. '
                                        'Leave blank space beside flag to skip all steps. '
                                        'Default is to run all steps.',
                                    nargs='*',
@@ -656,14 +660,18 @@ def parse_args():
     pipeline_post_process.add_argument('--qsub_project',
                               help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                               default='compbio')
+    pipeline_post_process.add_argument('--project_name',
+                                          help='Project name for report text',
+                                          required=False, dest='project_name')
     pipeline_post_process.add_argument('--out_dir',
                                    help='Project directory for output files. The default is the input project directory',
                                    default=False)
     pipeline_post_process.add_argument('--meta',
-                                help=''.join(['CSV file with a header line.',
+                                help=''.join(['CSV file with a header line. ',
                                               'Header line should start with "pair_name" ',
                                               'and go on to list any other groups that ',
-                                              'can be used to classify the pairs.']),
+                                              'can be used to classify the pairs. '
+                                              'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
                                 default=False)
     pipeline_post_process.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                       action='store_true',
@@ -703,8 +711,8 @@ def parse_args():
                                     help='Analyst name',
                                     default='False', dest='analyst')
     pipeline_slide_deck.add_argument('--project_name',
-                                    help='Project name',
-                                    required=True, dest='project_name')
+                                    help='Project name for slide deck',
+                                    required=False, dest='project_name')
     pipeline_slide_deck.add_argument('--goal_covs',
                                     help='Comma seperated list of target coverages (default=40,80)',
                                     default='40,80', dest='goal_covs')
@@ -734,7 +742,7 @@ def parse_args():
                                            parents=[parent_parser_project_info])
     pipeline_create_reports.add_argument('--project_name',
                                          help='Project name for report text',
-                                         required=True, dest='project_name')
+                                         required=False, dest='project_name')
     pipeline_create_reports.add_argument('--qsub_project',
                                          help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                                          default='compbio')
@@ -745,12 +753,13 @@ def parse_args():
                                        action='store_true',
                                        dest='severe')
     pipeline_create_reports.add_argument('--meta',
-                                help=''.join(['CSV file with a header line.',
+                                help=''.join(['CSV file with a header line. ',
                                               'Header line should start with "pair_name" ',
                                               'and go on to list any other groups that ',
-                                              'can be used to classify the pairs.']),
+                                              'can be used to classify the pairs. '
+                                              'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
                                 default=False)
-    pipeline_create_reports.add_argument('--report_run_steps', help='Report steps to run'
+    pipeline_create_reports.add_argument('--report_run_steps', help='Report steps to run. '
                                          'Leave blank space beside flag to skip all steps. '
                                          'Default is to run all steps.',
                                           nargs='*',
@@ -786,7 +795,7 @@ def parse_args():
                                                      'Rat_Rnor_6_0'])
     pipeline_create_qc_reports.add_argument('--project_name',
                                          help='Project name for report text',
-                                         required=True, dest='project_name')
+                                         required=False, dest='project_name')
     pipeline_create_qc_reports.add_argument('--qsub_project',
                                          help='Sets the -P flag for qsubs (e.g. compbio, dllab). [default=compbio]',
                                          default='compbio')
@@ -1476,7 +1485,15 @@ def pipeline_command(args, about, genomes, pipelines):
     '''
         Compose call to kancero pipelines (or print genome or interval options).
     '''
-    if 'usage' in args['pipeline_menu']:
+    if args['pipeline_menu'] in ['slide_deck', 'create-qc-reports',
+                                 'create-reports', 'run',
+                                 'post-process']:
+        if args['project_name'] is None:
+            args['project_name'] = about.project_name
+        else:
+            about.project_name = args['project_name']
+    print('project_name: ', about.project_name, args['project_name'])
+    if 'usage' == args['pipeline_menu']:
         samples = about.get_samples()
         job_ids_files = glob.glob(about.out_dir + '/compbio/logs/*_job_ids.txt')
         for job_ids_file in job_ids_files:
@@ -1538,6 +1555,7 @@ def pipeline_command(args, about, genomes, pipelines):
             test_bam = info.pair_info[test_pair_name].tumor_final_bam[0]
     #        samples = about.get_samples()
     #        test_bam = about.project + '/Sample_' + samples[0] + '/analysis/' + samples[0] + '.final.bam'
+            info.project_name = about.project_name
             observed_read_length = observe_read_length_bam(test_bam, testing=False)
             about.read_length = str(observed_read_length)
     if 'ls' == args['pipeline_menu']:
@@ -1886,7 +1904,7 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info = Post_process.run_pipeline(info)
-        info.project_name = os.path.basename(about.project)
+        info.project_name = args['project_name']
         if info.genome_templates[info.reference]['organism'] != 'Human':
             info.no_autocorrelation = True
         else:
@@ -1943,7 +1961,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
         info.run_steps = args['report_run_steps']
-        info.project_name = os.path.basename(about.project)
+        info.project_name = args['project_name']
         if info.genome_templates[info.reference]['organism'] != 'Human':
                 info.no_autocorrelation = True
         else:
@@ -2031,13 +2049,12 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.json_templates_file = 'config/Usage.json'
         info.run_steps = ['usage']
         info = Usage.run_usage(info)
-        info.project_name = os.path.basename(about.project)
+        info.project_name = about.project_name
         if info.genome_templates[info.reference]['organism'] != 'Human':
                 info.no_autocorrelation = True
         else:
             info.no_autocorrelation = False
         info.json_templates_file = 'config/QC_report.json'
-        info.project_name = os.path.basename(about.project)
         info.run_steps = ['dna_qc','calculate_contamination', 'reformat_qc', 'create_reports']
         info = QC_report.run_reports(info)
         # ========================

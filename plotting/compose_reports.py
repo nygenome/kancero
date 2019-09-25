@@ -60,7 +60,7 @@ class Md(object):
                  header='NYGC Annotated Somatic Project Report',
                  default='show',
                  section_header='Overview',
-                 section_content='''Section description''',
+                 center_content='''Section description''',
                  figures = None,
                  format='html'):
         # set doc top
@@ -473,25 +473,36 @@ class Md(object):
         for line in self.header:
             self.report.write(line)
         self.body = []
-        self.update_doc(section_header, section_content, figures, header=True)
+        self.update_doc(section_header, center_content, figures, header=True)
         
-    def update_doc(self, section_header, section_content,
+    def update_doc(self, section_header, center_content,
                    figures, section_footer=False, plotly=False,
-                   header=False):
+                   header=False,
+                   qc=False,
+                   qc_start=False,
+                   qc_end=False):
         '''
             Add a new section
         '''
         print('ADDING... ' + section_header)
-        self.section_content = section_content
+        self.section_content = []
+        self.section_start = []
+        if qc_start:
+            self.section_start.append('\n# QC Metrics')
+            self.section_start.append('<details open><summary>Hide QC</summary>')
         if not header:
             self.section_header = '\n### ' + section_header # level 3 headers
-            if self.default == 'show':
-                self.section_content = ['<details open><summary>Hide</summary>',  self.section_content]
-            elif self.default == 'hide':
-                self.section_content = ['<details><summary>Show</summary>', self.section_content]
+            if not qc:
+                if self.default == 'show':
+                    self.section_content.append('<details open><summary>Hide</summary>')
+                    self.section_content.append(center_content)
+                elif self.default == 'hide':
+                    self.section_content.append('<details><summary>Show</summary>')
+                    self.section_content.append(center_content)
         else:
             self.section_header = ''
-            self.section_content = [self.section_content]
+            self.section_content = [center_content]
+        self.section_start.append(self.section_header)
         if not figures:
             self.figures = []
         else:
@@ -501,8 +512,11 @@ class Md(object):
             self.section_content.append(script)
         if section_footer:
             self.section_content.append(section_footer)
-        if not header:
+        if not header and not qc:
             self.section_content.append('</details>')
+        if qc_end:
+            self.section_content.append('</details>')
+        self.section_content = self.section_start + self.section_content
         for line in self.add_to_body():
             self.report.write(line)
 
@@ -530,7 +544,7 @@ class Md(object):
         '''
             Compose new section.
         '''
-        return [section + '\n' for section in [self.section_header] + self.section_content]
+        return [section + '\n' for section in self.section_content]
 
 
     def write(self):
@@ -582,7 +596,7 @@ def make_files(figures):
                         header_file=header_file,
                         header='NYGC Somatic Report ' + figures.project,
                         section_header='Overview',
-                        section_content=all_section_content,
+                        center_content=all_section_content,
                         figures = None)
         #  =======================
         #  Section Key terms
@@ -620,10 +634,10 @@ def make_files(figures):
                                     audiences=['internal', 'external'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='Key terms',
-                              section_content=all_section_content,
+                              center_content=all_section_content,
                               figures=None)
         #  =======================
-        #  Section
+        #  QC Section
         #  =======================
         if hasattr(figures,'insert_and_quality_fig'):
             section_content = 'insert and quality \n\n'
@@ -633,11 +647,13 @@ def make_files(figures):
                                        audiences=['internal', 'external'])]
             all_section_content = join_ignore_none(lines)
             md_content.update_doc(section_header='QC: Insert Size Distribution & Quality by cycle',
-                                  section_content=all_section_content,
+                                  center_content=all_section_content,
+                                  qc_start=True,
+                                  qc=True,
                                   figures=[(figures.insert_and_quality_fig.script,
                                             figures.insert_and_quality_fig.div)])
         #  =======================
-        #  Section
+        #  QC Section
         #  =======================
         if hasattr(figures,'insert_size_fig'):
             section_content = 'Insert Size Distribution\n\n'
@@ -647,11 +663,12 @@ def make_files(figures):
                                        audiences=['internal', 'external'])]
             all_section_content = join_ignore_none(lines)
             md_content.update_doc(section_header='QC: Insert Size Distribution',
-                                  section_content=all_section_content,
+                                  center_content=all_section_content,
+                                  qc=True,
                                   figures=[(figures.insert_size_fig.script,
                                             figures.insert_size_fig.div)])
         #  =======================
-        #  Section
+        #  QC Section
         #  =======================
         if hasattr(figures,'quality_fig'):
             section_content = 'Quality by cycle \n\n'
@@ -661,12 +678,13 @@ def make_files(figures):
                                                 audiences=['internal', 'external'])]
             all_section_content = join_ignore_none(lines)
             md_content.update_doc(section_header='QC: Quality by cycle',
-                                  section_content=all_section_content,
+                                  center_content=all_section_content,
+                                  qc=True,
                                   figures=[(figures.quality_fig.script,
                                             figures.quality_fig.div)])
     
         #  =======================
-        #  Section
+        #  QC Section
         #  =======================
         if hasattr(figures,'flagstat_fig'):
             section_content = 'Flagstat \n\n'
@@ -676,24 +694,60 @@ def make_files(figures):
                                                 audiences=['internal', 'external'])]
             all_section_content = join_ignore_none(lines)
             md_content.update_doc(section_header='QC: Flagstat',
-                                  section_content=all_section_content,
+                                  center_content=all_section_content,
+                                  qc=True,
                                   figures=[(figures.flagstat_fig.script,
                                             figures.flagstat_fig.div)])
 
         #  =======================
-        #  Section
+        #  QC Section
         #  =======================
         if hasattr(figures,'coverage_fig'):
-            section_content = 'Mean Coverage \n\n'
+            if hasattr(figures,'autocorr_fig'):
+                section_content = 'Mean Coverage and Autocorrelation\n\n'
+            else:
+                section_content = 'Mean Coverage \n\n'
             lines = [contents.add_line(content=section_content,
                                                 libraries=['WGS', 'Exome'],
                                                 types=['tumor_only', 'paired'],
                                                 audiences=['internal', 'external'])]
             all_section_content = join_ignore_none(lines)
             md_content.update_doc(section_header='QC: Coverage',
-                                  section_content=all_section_content,
+                                  center_content=all_section_content,
+                                  qc=True,
                                   figures=[(figures.coverage_fig.script,
                                             figures.coverage_fig.div)])
+#        #  =======================
+#        #  QC Section
+#        #  =======================
+#        section_content = 'autocorrelation\n\n'
+#        lines = [contents.add_line(content=section_content,
+#                                   libraries=['WGS', 'Exome'],
+#                                   types=['tumor_only', 'paired'],
+#                                   audiences=['internal'])]
+#        all_section_content = join_ignore_none(lines)
+#        md_content.update_doc(section_header='QC: Autocorrelation',
+#                              center_content=all_section_content,
+#                              qc=True,
+#                              figures=[(figures.autocorr_fig.script,
+#                                        figures.autocorr_fig.div)])
+
+        #  =======================
+        #  QC Section
+        #  =======================
+        section_content = 'conpair contamination\n\n'
+        lines = [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='QC: Contamination',
+                              center_content=all_section_content,
+                              qc_end=True,
+                              qc=True,
+                              figures=[(figures.contamination_fig.script,
+                                        figures.contamination_fig.div)])
+
         #  =======================
         #  Section
         #  =======================
@@ -704,7 +758,7 @@ def make_files(figures):
                                             audiences=['internal', 'external'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='Caller overlap',
-                              section_content=all_section_content,
+                              center_content=all_section_content,
                               figures=[(figures.confidence_fig.script,
                                         figures.confidence_fig.div)])
         #  =======================
@@ -718,7 +772,7 @@ def make_files(figures):
                                                 audiences=['internal'])]
             all_section_content = join_ignore_none(lines)
             md_content.update_doc(section_header='Caller contribution SNV',
-                                  section_content=all_section_content,
+                                  center_content=all_section_content,
                                   figures=[(figures.tool_fig_snv.script,
                                             figures.tool_fig_snv.div)])
         #  =======================
@@ -732,7 +786,7 @@ def make_files(figures):
                                                 audiences=['internal'])]
             all_section_content = join_ignore_none(lines)
             md_content.update_doc(section_header='Caller contribution INDEL',
-                                  section_content=all_section_content,
+                                  center_content=all_section_content,
                                   figures=[(figures.tool_fig_indel.script,
                                             figures.tool_fig_indel.div)])
         #  =======================
@@ -745,7 +799,7 @@ def make_files(figures):
                                             audiences=['internal', 'external'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='Signatures',
-                              section_content=all_section_content,
+                              center_content=all_section_content,
                               figures=[(figures.signatures_fig.script,
                                         figures.signatures_fig.div)])
         #  =======================
@@ -758,7 +812,7 @@ def make_files(figures):
                                             audiences=['internal', 'external'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='VAF: SNV',
-                              section_content=all_section_content,
+                              center_content=all_section_content,
                               figures=[(figures.vaf_fig.script,
                                         figures.vaf_fig.div)])
         #  =======================
@@ -771,7 +825,7 @@ def make_files(figures):
                                    audiences=['internal'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='Oncoprints: CGC',
-                              section_content=all_section_content,
+                              center_content=all_section_content,
                               figures=[(figures.onco_cgc_fig.script,
                                         figures.onco_cgc_fig.div)])
         #  =======================
@@ -785,7 +839,7 @@ def make_files(figures):
                                        audiences=['internal'])]
             all_section_content = join_ignore_none(lines)
             md_content.update_doc(section_header='Oncoplot',
-                                  section_content=all_section_content,
+                                  center_content=all_section_content,
                                   figures=[(figures.onco_fig.script,
                                             figures.onco_fig.div)])
             
@@ -799,34 +853,7 @@ def make_files(figures):
                                    audiences=['internal'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='MSI status',
-                              section_content=all_section_content,
+                              center_content=all_section_content,
                               figures=[(figures.mantis_fig.script,
                                         figures.mantis_fig.div)])
-        
-        #  =======================
-        #  Section
-        #  =======================
-        section_content = 'autocorrelation\n\n'
-        lines = [contents.add_line(content=section_content,
-                                   libraries=['WGS', 'Exome'],
-                                   types=['tumor_only', 'paired'],
-                                   audiences=['internal'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='QC: Autocorrelation',
-                              section_content=all_section_content,
-                              figures=[(figures.autocorr_fig.script,
-                                        figures.autocorr_fig.div)])
-        
-        #  =======================
-        #  Section
-        #  =======================
-        section_content = 'conpair contamination\n\n'
-        lines = [contents.add_line(content=section_content,
-                                   libraries=['WGS', 'Exome'],
-                                   types=['tumor_only', 'paired'],
-                                   audiences=['internal'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='QC: Contamination',
-                              section_content=all_section_content,
-                              figures=[(figures.contamination_fig.script,
-                                        figures.contamination_fig.div)])
+

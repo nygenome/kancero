@@ -75,7 +75,7 @@ def binary_sort_patients(complex_heatmap, sample_groups, gene_order, group_uniq=
     if not group_uniq:
         group_uniq = sample_groups.keys()
     binary_preps = {}
-    large_vars = set(['HIGH', 'MODERATE', 'DEEP DEL', 'DEL', 'HIGH AMP', 'AMP'])
+    large_vars = set(['DEEP DEL', 'DEL', 'HIGH AMP', 'AMP'])
     for sample_id in sample_ids:
         binary_prep = ''
         for gene in gene_order:

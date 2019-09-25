@@ -418,7 +418,7 @@ class Prep(object):
 
         log.info('adding Karyotype bands to chrom ideogram...')
         for row in self.ideo.band_data.iterrows():
-            chrom = row[1].dash_parent_chr.replace('hs', '')
+            chrom = row[1].dash_parent_chr.replace('hs', '').replace('mm', '')
             if not chrom in ['Y', 'chrY']:
                 start = self.ideo.adjust_for_gap(row[1].START, chrom)
                 end = self.ideo.adjust_for_gap(row[1].END, chrom)

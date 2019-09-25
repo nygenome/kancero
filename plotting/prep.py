@@ -1161,6 +1161,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths, cosmic_census_file=Fal
     cosmics = []
     #gene_links = []
     #links = []
+    coordinateses = []
     cosmic_counts = []
     hallmarks = []
     max_GnomadEx_afs = []
@@ -1275,6 +1276,8 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths, cosmic_census_file=Fal
                 support_count = len(record.info['supported_by'])
             na_substitution = complement_sub(str(record.ref) + '>' + str(alt))
             color_substitution = color_sub(na_substitution)
+            coordinates = '{}:{}'.format(record.chrom,
+                                         record.pos)
             for num, tool in enumerate(current_tools):
                 if num == 0:
                     uniq_calls.append(True)
@@ -1292,6 +1295,7 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths, cosmic_census_file=Fal
                 impacts.append(impact)
                 clin_sigs.append(clin_sig)
                 sifts.append(sift)
+                coordinateses.append(coordinates)
                 HGVSps.append(HGVSp.split(':')[-1])
                 fathmm_somatics.append(fathmm_somatic)
                 fathmm_classes.append(fathmm_class)
@@ -1355,7 +1359,9 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths, cosmic_census_file=Fal
                         'fathmm_class' : fathmm_classes,
                         'fathmm_pred' : fathmm_preds,
                         'HighConfidence' : HighConfidences,
-                        'var_filter' : var_filters})
+                        'var_filter' : var_filters,
+                        'coordinates' : coordinateses
+                        })
     distances, cumulative_positions = get_distance(data, chroms, running_lengths)
     data['distance_to_last'] = distances
     data['cumulative_position'] = cumulative_positions
@@ -1666,8 +1672,9 @@ def clean_var_table(data_cgc, impact='HIGH', germ=False):
     '''
         Prep data for CGC tables in report.
     '''
-    data_cgc['coordinates'] = data_cgc.apply(lambda row: '{}:{}'.format(row.vcf_chrom,
-                                                                        row.position), axis=1)
+    if not data_cgc.empty:
+        data_cgc['coordinates'] = data_cgc.apply(lambda row: '{}:{}'.format(row.vcf_chrom,
+                                                                            row.position), axis=1)
     data_cgc.loc[(data_cgc.fathmm_pred == 1000), 'fathmm_pred'] = '' # clean fake value used for sort
     if germ:
         data_cgc.loc[(data_cgc.baf == 'MISSING'), 'baf'] = np.nan # leave baf blank for non het SNPs
@@ -1713,7 +1720,8 @@ def clean_var_table(data_cgc, impact='HIGH', germ=False):
         data_cgc = data_cgc.sort_values(by=order,
                                         ascending=[True, False, False]).copy()
     else:
-        data_cgc = data_cgc.assign(variant_effect=None,
+        data_cgc = data_cgc.assign(coordinates=None,
+                                   variant_effect=None,
                                    cosmic_rank=None,
                                    HGVSp_short=None,
                                    sift_rank=None,
@@ -1797,7 +1805,7 @@ def prep_cov_by_chrom_wgs(wgs_cov):
     '''
         Load normalized coverage for WGS projects from Binest output.
     '''
-    data = pd.read_csv(wgs_cov, sep='\t')
+    data = pd.read_csv(wgs_cov, sep='\t', dtype={'CHROM' : str})
     data.rename(columns={'NORMALIZED_SIZE' : 'normalized_coverage', 'CHROM' : 'chrom'}, inplace=True)
     return data
 

@@ -478,6 +478,14 @@ class Onco():
                                            }, index=genes)
         return onco_snv_indel_data
 
+    def filter_cnv(self, row, columns):
+        '''Return only lines with small variants'''
+        for sample_id in columns:
+            for var in row[sample_id].split(';'):
+                if var in ['MODERATE', 'HIGH']:
+                    return True
+        return False
+
     def prep_onco(self, heat_map):
         '''
             Select and order and filter data for oncoplot.
@@ -487,7 +495,8 @@ class Onco():
                                                self.sample_ids)
         group_uniq = list(set(self.sample_groups.keys()))
         complex_heatmaps = []
-        heat_map = heat_map[heat_map.apply(lambda x: x.str.contains('MODERATE|HIGH')).any(axis=1)]
+        columns = list(heat_map.columns)
+        heat_map = heat_map[heat_map.apply(lambda row: self.filter_cnv(row, columns), axis=1)]
         # no group sort yet
         for complex_heatmap, group in oncoprep_order.order_data(heat_map,
                                                                 self.sample_groups,
@@ -852,7 +861,8 @@ def find_header(flagstat):
     with open(flagstat) as flag:
         n=0
         for line in flag:
-            if 'in total' in line:
+            if 'total' in line:
+                print(line)
                 return n
             n += 1
 
@@ -872,25 +882,25 @@ def prep_flagstat(flagstat, sample_id):
                                      'properly_paired', 'with_itself_and_mate_mapped', 'singletons', 'mate_diff_chr', 'mate_diff_chr_mapq_5']
     except:
         log.warning('WARNING: missing flagstat QC file. passing for sample ' + sample_id)
-    else:
-        total = flagstat_data.loc[flagstat_data['value'] == 'in_total', 'flagstat'].values[0]
-        duplicates = flagstat_data.loc[flagstat_data['value'] == 'duplicates', 'flagstat'].values[0]
-        mate_diff_chr = flagstat_data.loc[flagstat_data['value'] == 'mate_diff_chr', 'flagstat'].values[0]
-        paired = flagstat_data.loc[flagstat_data['value'] == 'properly_paired', 'flagstat'].values[0]
-        not_paired = total - paired
-        singletons = flagstat_data.loc[flagstat_data['value'] == 'singletons', 'flagstat'].values[0]
-        mapped = flagstat_data.loc[flagstat_data['value'] == 'mapped', 'flagstat'].values[0]
-        unmapped = total - mapped
-        output = pd.DataFrame([
-                           ['duplicates', int(duplicates/float(total))],
-                           ['mate_diff_chr', int(mate_diff_chr/float(total))],
-                           ['not_paired', int(not_paired/float(total))],
-                           ['singletons', int(singletons/float(total))],
-                           ['unmapped', int(unmapped/float(total))]
-                           ])
-        output.columns = ['flagstat','value']
-        output['sample_ids'] = sample_id
-        return output
+    total = flagstat_data.loc[flagstat_data['value'] == 'in_total', 'flagstat'].values[0]
+    duplicates = flagstat_data.loc[flagstat_data['value'] == 'duplicates', 'flagstat'].values[0]
+    mate_diff_chr = flagstat_data.loc[flagstat_data['value'] == 'mate_diff_chr', 'flagstat'].values[0]
+    paired = flagstat_data.loc[flagstat_data['value'] == 'properly_paired', 'flagstat'].values[0]
+    not_paired = total - paired
+    singletons = flagstat_data.loc[flagstat_data['value'] == 'singletons', 'flagstat'].values[0]
+    mapped = flagstat_data.loc[flagstat_data['value'] == 'mapped', 'flagstat'].values[0]
+    unmapped = total - mapped
+    output = pd.DataFrame([
+                       ['duplicates', int(duplicates/float(total))],
+                       ['mate_diff_chr', int(mate_diff_chr/float(total))],
+                       ['not_paired', int(not_paired/float(total))],
+                       ['singletons', int(singletons/float(total))],
+                       ['unmapped', int(unmapped/float(total))]
+                       ])
+    output.columns = ['flagstat','value']
+    output['sample_ids'] = sample_id
+    print(output)
+    return output
     
 
 def prep_mantis(mantis, sample_id):
