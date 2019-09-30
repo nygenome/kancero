@@ -284,14 +284,15 @@ class Data():
             sample_ids = self.sample_ids
         else:
             sample_ids = self.sample_list
-        try:
-            data = pd.concat([data_dict[sample_id] for sample_id in
-                          sample_ids if not data_dict[sample_id] == None],
-                         axis=axis, sort=False)
-            if removeDupes:
-                data = data.loc[:,~data.columns.duplicated()]
-        except:
-            data = None
+        data_frames = [data_dict[sample_id] for sample_id in
+                       sample_ids if not isinstance(data_dict[sample_id], type(None))]
+        if len(data_frames) == 0:
+            return None
+        data = pd.concat([data_dict[sample_id] for sample_id in
+                      sample_ids if not isinstance(data_dict[sample_id], type(None))],
+                     axis=axis, sort=False)
+        if removeDupes:
+            data = data.loc[:,~data.columns.duplicated()]
         return data
 
     def read_json(self, filename):
