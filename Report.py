@@ -564,6 +564,21 @@ def create_project_level(info, pipeline_steps):
         pipe.input_vcfs.append(report_info['sample_ids'][pair_name]['union_annotated_vaf'][0])
         pipe.input_files.append(report_info['sample_ids'][pair_name]['maf'][0])
         pipe.input_files.append(report_info['sample_ids'][pair_name]['signatures'][0])
+    # add concordance
+    t_n_concordance_txt = resolve(info,
+                                  older_dir=info.project + '/compbio/Conpair/',
+                                  newer_dir=info.out_dir + '/compbio/Conpair/',
+                                  path='/tumor_normal_concordance_matrix.tab',
+                                  json_templates_file='config/Post_process.json',
+                                  steps=[])
+    t_t_concordance_txt = resolve(info,
+                                  older_dir=info.project + '/compbio/Conpair/',
+                                  newer_dir=info.out_dir + '/compbio/Conpair/',
+                                  path='/tumor_tumor_concordance_matrix.tab',
+                                  json_templates_file='config/Post_process.json',
+                                  steps=[])
+    report_info['t_t_concordance_file'] = [t_t_concordance_txt]
+    report_info['t_n_concordance_file'] = [t_n_concordance_txt]
     write_report_config(report_info, pipe.create_reports_json)
     pipe.report_project = parent_dir + '/plotting/report_project.py'
     pipe.report_md_external = [reports_tmp_dir + '/' + info.project_name + '.v6.final.report.md']
