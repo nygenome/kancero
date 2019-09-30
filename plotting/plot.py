@@ -75,7 +75,8 @@ class Colors(object):
         self.high_overall = 'rgba(0,128,255,1)'
         self.low_overall = 'rgba(0,128,255,0.5)'
         self.circos_bg = '#DCDCDC' # grey
-        self.high_impact_mutation = '#39FF14' # (neon) https://www.google.com/search?q=hex+colors+palettes&tbm=isch&source=univ&sa=X&ved=2ahUKEwiNp-jrrvrgAhWDY98KHciaBHsQsAR6BAgDEAE&biw=818&bih=753#imgrc=e7Sj--EtDeU1hM:
+        self.msi = '#39FF14' # (neon) https://www.google.com/search?q=hex+colors+palettes&tbm=isch&source=univ&sa=X&ved=2ahUKEwiNp-jrrvrgAhWDY98KHciaBHsQsAR6BAgDEAE&biw=818&bih=753#imgrc=e7Sj--EtDeU1hM:
+        self.non_msi = '#6B8E23' # olive drab
 #        self.cancer_gene_census = '#00ffff' # teal
 #        self.cancer_gene_census = 'black' # teal
         self.cancer_gene_census = '#FF00FF' # neon magenta
