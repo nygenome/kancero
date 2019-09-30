@@ -639,115 +639,25 @@ def make_files(figures):
         #  =======================
         #  QC Section
         #  =======================
-        if hasattr(figures,'insert_and_quality_fig'):
-            section_content = 'insert and quality \n\n'
-            lines = [contents.add_line(content=section_content,
-                                       libraries=['WGS', 'Exome'],
-                                       types=['tumor_only', 'paired'],
-                                       audiences=['internal', 'external'])]
-            all_section_content = join_ignore_none(lines)
-            md_content.update_doc(section_header='QC: Insert Size Distribution & Quality by cycle',
-                                  center_content=all_section_content,
-                                  qc_start=True,
-                                  qc=True,
-                                  figures=[(figures.insert_and_quality_fig.script,
-                                            figures.insert_and_quality_fig.div)])
-        #  =======================
-        #  QC Section
-        #  =======================
-        if hasattr(figures,'insert_size_fig'):
-            section_content = 'Insert Size Distribution\n\n'
-            lines = [contents.add_line(content=section_content,
-                                       libraries=['WGS', 'Exome'],
-                                       types=['tumor_only', 'paired'],
-                                       audiences=['internal', 'external'])]
-            all_section_content = join_ignore_none(lines)
-            md_content.update_doc(section_header='QC: Insert Size Distribution',
-                                  center_content=all_section_content,
-                                  qc=True,
-                                  figures=[(figures.insert_size_fig.script,
-                                            figures.insert_size_fig.div)])
-        #  =======================
-        #  QC Section
-        #  =======================
-        if hasattr(figures,'quality_fig'):
-            section_content = 'Quality by cycle \n\n'
-            lines = [contents.add_line(content=section_content,
-                                                libraries=['WGS', 'Exome'],
-                                                types=['tumor_only', 'paired'],
-                                                audiences=['internal', 'external'])]
-            all_section_content = join_ignore_none(lines)
-            md_content.update_doc(section_header='QC: Quality by cycle',
-                                  center_content=all_section_content,
-                                  qc=True,
-                                  figures=[(figures.quality_fig.script,
-                                            figures.quality_fig.div)])
-    
-        #  =======================
-        #  QC Section
-        #  =======================
-        if hasattr(figures,'flagstat_fig'):
-            section_content = 'Flagstat \n\n'
-            lines = [contents.add_line(content=section_content,
-                                                libraries=['WGS', 'Exome'],
-                                                types=['tumor_only', 'paired'],
-                                                audiences=['internal', 'external'])]
-            all_section_content = join_ignore_none(lines)
-            md_content.update_doc(section_header='QC: Flagstat',
-                                  center_content=all_section_content,
-                                  qc=True,
-                                  figures=[(figures.flagstat_fig.script,
-                                            figures.flagstat_fig.div)])
-
-        #  =======================
-        #  QC Section
-        #  =======================
         if hasattr(figures,'coverage_fig'):
             if hasattr(figures,'autocorr_fig'):
-                section_content = 'Mean Coverage and Autocorrelation\n\n'
+                section_content = 'Quality control plots for all samples\n\n'
             else:
-                section_content = 'Mean Coverage \n\n'
+                section_content = 'Quality control plots for all samples\n\n'
             lines = [contents.add_line(content=section_content,
                                                 libraries=['WGS', 'Exome'],
                                                 types=['tumor_only', 'paired'],
                                                 audiences=['internal', 'external'])]
             all_section_content = join_ignore_none(lines)
-            md_content.update_doc(section_header='QC: Coverage',
+            md_content.update_doc(section_header='QC: Metrics',
                                   center_content=all_section_content,
+                                  qc_start=True,
+                                  qc_end=True,
                                   qc=True,
-                                  figures=[(figures.coverage_fig.script,
+                                  figures=[(figures.concordance_fig.script,
+                                            figures.concordance_fig.div),
+                                           (figures.coverage_fig.script,
                                             figures.coverage_fig.div)])
-#        #  =======================
-#        #  QC Section
-#        #  =======================
-#        section_content = 'autocorrelation\n\n'
-#        lines = [contents.add_line(content=section_content,
-#                                   libraries=['WGS', 'Exome'],
-#                                   types=['tumor_only', 'paired'],
-#                                   audiences=['internal'])]
-#        all_section_content = join_ignore_none(lines)
-#        md_content.update_doc(section_header='QC: Autocorrelation',
-#                              center_content=all_section_content,
-#                              qc=True,
-#                              figures=[(figures.autocorr_fig.script,
-#                                        figures.autocorr_fig.div)])
-
-        #  =======================
-        #  QC Section
-        #  =======================
-        section_content = 'conpair contamination\n\n'
-        lines = [contents.add_line(content=section_content,
-                                   libraries=['WGS', 'Exome'],
-                                   types=['tumor_only', 'paired'],
-                                   audiences=['internal'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='QC: Contamination',
-                              center_content=all_section_content,
-                              qc_end=True,
-                              qc=True,
-                              figures=[(figures.contamination_fig.script,
-                                        figures.contamination_fig.div)])
-
         #  =======================
         #  Section
         #  =======================
@@ -818,6 +728,19 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
+        section_content = 'MANTIS results\n\n'
+        lines = [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='MSI status',
+                              center_content=all_section_content,
+                              figures=[(figures.mantis_fig.script,
+                                        figures.mantis_fig.div)])
+        #  =======================
+        #  Section
+        #  =======================
         section_content = 'Oncoprints for 15 variants in genes listed in the CGC\n\n'
         lines = [contents.add_line(content=section_content,
                                    libraries=['WGS', 'Exome'],
@@ -842,18 +765,5 @@ def make_files(figures):
                                   center_content=all_section_content,
                                   figures=[(figures.onco_fig.script,
                                             figures.onco_fig.div)])
-            
-        #  =======================
-        #  Section
-        #  =======================
-        section_content = 'MANTIS results\n\n'
-        lines = [contents.add_line(content=section_content,
-                                   libraries=['WGS', 'Exome'],
-                                   types=['tumor_only', 'paired'],
-                                   audiences=['internal'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='MSI status',
-                              center_content=all_section_content,
-                              figures=[(figures.mantis_fig.script,
-                                        figures.mantis_fig.div)])
+
 
