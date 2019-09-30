@@ -136,7 +136,10 @@ class Data():
         self.project_info = self.read_json(project_info_file)
         self.sample_ids = self.project_info['sample_ids']
         self.meta_file = self.project_info['sample_metadata']
+        self.t_t_concordance_file = self.project_info['t_t_concordance_file']
+        self.t_n_concordance_file = self.project_info['t_n_concordance_file']
         self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples']
+#        self.sample_list = self.sample_list.reverse()
         self.pair_names = self.sample_ids[list(self.sample_ids.keys())[0]]['pair_names']
         self.tumor_list = set([self.sample_ids[o]['tumor'] for o in self.sample_ids])
         self.normal_list = set([self.sample_ids[o]['normal'] for o in self.sample_ids])
@@ -229,6 +232,8 @@ class Data():
         self.mantis_data = self.concat_samples(self.mantis_cols, axis=0)
         self.autocorr_data = self.concat_samples(self.autocorr_cols, paired=False, axis=0)
         self.contamination_data = self.concat_samples(self.contamination_cols, axis=0)
+        self.t_t_concordance_data = prep_reports.prep_concordance(self.t_t_concordance_file, self.sample_list)
+        self.t_n_concordance_data = prep_reports.prep_concordance(self.t_n_concordance_file, self.sample_list)
         
 
     def general_prep(self, sample_id):
@@ -247,7 +252,7 @@ class Data():
         autocorr_tumor = self.project_info['sample_ids'][sample_id]['autocorr_file_tumor'][0]
         autocorr_normal = self.project_info['sample_ids'][sample_id]['autocorr_file_normal'][0]
         contamination = self.project_info['sample_ids'][sample_id]['conpair_contamination_file'][0]
-        concordance = self.project_info['sample_ids'][sample_id]['conpair_concordance_file'][0]
+        sample_concordance = self.project_info['sample_ids'][sample_id]['conpair_concordance_file'][0]
         tumor = self.project_info['sample_ids'][sample_id]['tumor']
         normal = self.project_info['sample_ids'][sample_id]['normal']
         mantis = self.project_info['sample_ids'][sample_id]['mantis'][0]
@@ -281,7 +286,7 @@ class Data():
             sample_ids = self.sample_list
         try:
             data = pd.concat([data_dict[sample_id] for sample_id in
-                          sample_ids],
+                          sample_ids if not data_dict[sample_id] == None],
                          axis=axis, sort=False)
             if removeDupes:
                 data = data.loc[:,~data.columns.duplicated()]
@@ -358,60 +363,155 @@ class Figs(Data):
                                                 sample_ids=self.pair_names)
         signatures_fig = plot_reports.plot_signatures(self.signatures_data,
                                                       sample_ids=self.pair_names)
-        mantis_fig = plot_reports.plot_mantis(self.mantis_data)
-        
-        
-        
-        if self.insert_size_data is not None and self.quality_data is not None:
-            insert_and_quality_fig = plot_reports.plot_insert_quality(self.insert_size_data, self.quality_data, self.tumor_list, self.normal_list)
-            self.insert_and_quality_fig = Fig(insert_and_quality_fig)
-        elif self.insert_size_data is not None:
-            insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data, self.tumor_list, self.normal_list)
-            self.insert_size_fig = Fig(insert_size_fig)
-        elif self.quality_data is not None:
-            quality_fig = plot_reports.plot_quality(self.quality_data, self.tumor_list, self.normal_list)
-            self.quality_fig = Fig(quality_fig)
+        mantis_fig = plot_reports.plot_mantis(self.mantis_data, self.pair_names)
+        # Make QC plots
+        if self.autocorr_data is not None:
+            autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data, self.sample_list)
+        if self.contamination_data is not None:
+            contamination_fig = plot_reports.plot_contamination(self.contamination_data,
+                                                                self.sample_list)
+        if self.insert_size_data is not None:
+            insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data)
+        if self.quality_data is not None:
+            quality_fig = plot_reports.plot_quality(self.quality_data)
         if self.flagstat_data is not None:
             flagstat_fig = plot_reports.plot_flagstat(self.flagstat_data)
-            self.flagstat_fig = Fig(flagstat_fig)
         if self.coverage_data is not None:
-            coverage_fig = plot_reports.plot_coverage(self.coverage_data)
-#            self.coverage_fig = Fig(coverage_fig)
+            coverage_fig = plot_reports.plot_coverage(self.coverage_data, self.sample_list)
+        if self.t_t_concordance_data is not None:
+            t_t_concordance_fig = plot_reports.plot_concordance(self.t_t_concordance_data,
+                                                             columns=['Tumor', 'Tumor'])
+        if self.t_n_concordance_data is not None:
+            t_n_concordance_fig = plot_reports.plot_concordance(self.t_n_concordance_data,
+                                                             columns=['Tumor', 'Normal'])
+
+        xs = [['', '']]
+        ys = [['', '']]
+        names = ['Tumor-tumor concordance', 'Tumor-normal concordance']
+        figs = [t_t_concordance_fig, t_n_concordance_fig]
+        figs = [fig for fig in self.replace_missing(figs)]
+        concordance_fig_join = plot_reports.join_plots(figs,
+                                                    names=names,
+                                                    count=len(self.sample_ids) * 1.5,
+                                                    xs=xs, ys=ys,
+                                                    yaxes=[[True, False]],
+                                                    showlegends=[[False, True]])
+        # manually reset
+        concordance_fig_join.layout['coloraxis'].colorscale = ((0.0, '#C3E4ED'), (1.0, '#0080ff'))
+        self.concordance_fig = Fig(concordance_fig_join)
         # WGS QC arrangement
-        coverage_fig_join = plot_reports.join_plots([coverage_fig,
-                                                    autocorr_fig],
-                                                    names=['Coverage',
-                                                           'Autocorrelation'],
-                                                    count=len(self.sample_ids),
-                                                    shared_yaxes=True,
-                                                    showlegend_both=False,
+        xs = [['cycle', 'Insert size'],
+              ['Contamination (%)', ''],
+              ['Coverage (bp)', 'Autocorrelation']]
+        ys = [['Phred quality', 'Density'],
+              ['', 'Score'],
+              ['', '']]
+        names = ['Quality by cycle', 'Insert size',
+                 'Contamination', 'Flagstat',
+                 'Coverage', 'Autocorrelation']
+        figs = [quality_fig, insert_size_fig,
+                contamination_fig, flagstat_fig,
+                coverage_fig, autocorr_fig]
+        figs = [fig for fig in self.replace_missing(figs)]
+        coverage_fig_join = plot_reports.join_plots(figs,
+                                                    names=names,
+                                                    count=len(self.sample_ids) * 1.5,
+                                                    xs=xs, ys=ys,
+                                                    yaxes=[[True, True],
+                                                           [True, True],
+                                                           [True, False]],
+                                                    showlegends=[[False, False],
+                                                                 [False, False],
+                                                                 [False, True]],
                                                     barmode='stack')
         self.coverage_fig = Fig(coverage_fig_join)
-        self.vaf_fig = Fig(vaf_fig)
+        self.vaf_fig = Fig(vaf_fig,
+                           remove_buttons=['zoom2d',
+                                           'zoomIn2d',
+                                           'zoomOut2d',
+                                           'sendDataToCloud',
+                                           'toggleSpikelines',
+                                           'autoScale2d',
+                                           'resetScale2d',
+                                           'select2d',
+                                           'lasso2d'])
         self.tool_fig_snv = Fig(tool_fig_snv)
-        confidence_fig_join = plot_reports.join_plots([confidence_fig_snv,
-                                                       confidence_fig_indel],
+        ys = [['', '']]
+        xs = [['Count', 'Count']]
+        figs = [confidence_fig_snv,
+                confidence_fig_indel]
+        figs = [fig for fig in self.replace_missing(figs)]
+        confidence_fig_join = plot_reports.join_plots(figs,
                                                       names=['SNV',
                                                              'INDEL'],
                                                       count=len(self.sample_ids) * 0.6,
-                                                      shared_yaxes=True,
-                                                      showlegend_both=False,
+                                                      xs=xs, ys=ys,
+                                                      yaxes=[[True, False]],
+                                                      showlegends=[[False, True]],
                                                       barmode='stack')
-        self.confidence_fig = Fig(confidence_fig_join)
+        self.confidence_fig = Fig(confidence_fig_join,
+                                  remove_buttons=['zoom2d',
+                                                  'zoomIn2d',
+                                                  'zoomOut2d',
+                                                  'sendDataToCloud',
+                                                  'toggleSpikelines',
+                                                  'autoScale2d',
+                                                  'resetScale2d',
+                                                  'select2d',
+                                                  'lasso2d'])
         self.tool_fig_indel = Fig(tool_fig_indel)
-        self.signatures_fig = Fig(signatures_fig)
-        self.onco_cgc_fig = Fig(self.onco_fig_cgc)
-        self.onco_fig = Fig(self.onco_fig)
-        self.mantis_fig = Fig(mantis_fig)
-        if self.autocorr_data is not None:
-            autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data)
-            self.autocorr_fig = Fig(autocorr_fig)
-        if self.contamination_data is not None:
-            contamination_fig = plot_reports.plot_contamination(self.contamination_data)
-            self.contamination_fig = Fig(contamination_fig)
+        self.signatures_fig = Fig(signatures_fig,
+                                  remove_buttons=['zoom2d',
+                                                  'zoomIn2d',
+                                                  'zoomOut2d',
+                                                  'sendDataToCloud',
+                                                  'toggleSpikelines',
+                                                  'autoScale2d',
+                                                  'resetScale2d',
+                                                  'select2d',
+                                                  'lasso2d'])
+        self.mantis_fig = Fig(mantis_fig,
+                              remove_buttons=['zoom2d',
+                                              'zoomIn2d',
+                                              'zoomOut2d',
+                                              'sendDataToCloud',
+                                              'toggleSpikelines',
+                                              'autoScale2d',
+                                              'resetScale2d',
+                                              'select2d',
+                                              'lasso2d'])
+        self.onco_cgc_fig = Fig(self.onco_fig_cgc,
+                                remove_buttons=['zoom2d',
+                                                'zoomIn2d',
+                                                'zoomOut2d',
+                                                'sendDataToCloud',
+                                                'toggleSpikelines',
+                                                'autoScale2d',
+                                                'resetScale2d',
+                                                'select2d',
+                                                'lasso2d'])
+        self.onco_fig = Fig(self.onco_fig,
+                            remove_buttons=['zoom2d',
+                                            'zoomIn2d',
+                                            'zoomOut2d',
+                                            'sendDataToCloud',
+                                            'toggleSpikelines',
+                                            'autoScale2d',
+                                            'resetScale2d',
+                                            'select2d',
+                                            'lasso2d'])
         compose_reports.make_files(self)
-
-
+            
+    def replace_missing(self, figs):
+        '''
+        Replace missing fig with None
+        '''
+        for fig in figs:
+            try:
+                if fig:
+                    yield fig
+            except NameError:
+                yield None
 
 
 def main():

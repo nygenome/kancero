@@ -8,7 +8,7 @@ import sys
 import json
 import re
 import plot
-
+from collections import OrderedDict
 
 import plotly.offline as po
 import plotly.graph_objects as go
@@ -35,7 +35,7 @@ def set_height(data=False, count=False):
 def add_plots(main_fig, sub_fig, row, col, legendgroup='default', showlegend=True):
     '''
         Add subplots to plots
-        '''
+    '''
     for trace in sub_fig.data:
         trace['legendgroup'] = legendgroup
         trace['showlegend'] = showlegend
@@ -65,7 +65,12 @@ def style_hover(fig, template='%{x}', hovermode='y', textposition='outside'):
         trace.name = trace.name.split('=')[-1]
         trace.hoverlabel['namelength'] = -1
         trace.hovertemplate = template # hover text
-        trace.textposition = textposition
+        try:
+            trace.textposition = textposition
+        except ValueError:
+            pass
+            # allowed = ['top left', 'top center', 'top right', 'middle left',
+            #           'middle center', 'middle right', 'bottom left', 'bottom center', 'bottom right']
         fig.layout.hovermode = hovermode
         fig = style_plot(fig)
     return fig
@@ -156,6 +161,7 @@ def plot_signatures(data, sample_ids):
     fig.update_yaxes(title_text='')
     height = set_height(count=len(data.sample_id.unique()))
     fig.update_layout(height=height)
+    fig.update_layout(margin=dict(t=40,b=25,r=250),xaxis_zeroline=False)
     return fig
 
 
@@ -264,8 +270,9 @@ def plot_tool(data, bad_callers, sample_ids):
     return fig
 
 
-def plot_insert_size(data, tumor_list, normal_list):
+def plot_insert_size(data):
     plot_colors = plot.Colors()
+    data = data.drop_duplicates()
     fig = px.line(data, x='insert_size', y='All_Reads.fr_count',
                   template='plotly_white',
                   line_group='sample_id',
@@ -279,8 +286,12 @@ def plot_insert_size(data, tumor_list, normal_list):
     return(fig)
 
 
-def plot_quality(data, tumor_list, normal_list):
+def plot_quality(data):
+    '''
+        Plot base quality by cycle
+    '''
     plot_colors = plot.Colors()
+    data = data.drop_duplicates()
     fig = px.line(data, x='CYCLE', y='MEAN_QUALITY',
                   template='plotly_white',
                   line_group='sample_id',
@@ -293,56 +304,13 @@ def plot_quality(data, tumor_list, normal_list):
     return(fig)
 
 
-def plot_insert_quality(insert_data, quality_data, tumor_list, normal_list):
-    plot_colors = plot.Colors()
-    insert_data = insert_data.drop_duplicates()
-    quality_data = quality_data.drop_duplicates()
-    fig = make_subplots(rows=1, cols=2, subplot_titles=('Insert Size Distribution','Quality by Cycle'))
-    for sample in insert_data.sample_id.unique():
-        data = insert_data[insert_data.sample_id == sample]
-        if sample in tumor_list:
-            color = plot_colors.tumor
-        if sample in normal_list:
-            color = plot_colors.normal
-        fig.add_trace(
-            go.Scatter(x=data.insert_size,
-                       y=data['All_Reads.fr_count'],
-                       marker={'color':color},
-                       showlegend=False,
-                       hovertext=data['median'],
-                       name=sample,
-                       hovertemplate='Median: %{hovertext}',
-                       line=dict(width=1)
-                      )
-            ,row=1, col=1
-        )
-    for sample in quality_data.sample_id.unique():
-        data = quality_data[quality_data.sample_id == sample]
-        if sample in tumor_list:
-            color = plot_colors.tumor
-        if sample in normal_list:
-            color = plot_colors.normal
-        fig.add_trace(
-            go.Scatter(x=data.CYCLE,
-                       y=data.MEAN_QUALITY,
-                       marker={'color':color},
-                       showlegend=False,
-                       hovertext=sample,
-                       name=sample,
-                       hoverinfo='text',
-                       line=dict(width=1)
-                      )
-            ,row=1, col=2
-        )
-    fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=25,b=15), height=200)
-    return(fig)
-
-
 def plot_flagstat(data):
+    plot_colors = plot.Colors()
     data = data.drop_duplicates()
-    print(data)
-    fig = px.box(data, x='flagstat',y='value',
+    fig = px.box(data,
+                 x='flagstat',y='value',
                  points='all',
+                 color_discrete_sequence=[plot_colors.overall],
                  range_y = [0, 1],
                  template='plotly_white',
                  hover_name='sample_ids'
@@ -357,11 +325,12 @@ def plot_flagstat(data):
     return(fig)
 
 
-def plot_coverage(data):
+def plot_coverage(data, sample_ids):
     plot_colors = plot.Colors()
     data = data.drop_duplicates(subset=['sample_id'])
     fig = px.bar(data, x='mean_cov', y='sample_id',
-                 #category_orders={'sample_id': data['sample_id']},
+                 category_orders={'sample_id': sample_ids},
+#                 title='Coverage',
                  orientation='h',
                  template='plotly_white',
                  color='sample_type',
@@ -369,30 +338,69 @@ def plot_coverage(data):
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )
-    fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
-    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
+    fig = style_hover(fig, hovermode='closest', template='<b>Cov:</b> %{x:.2f}')
     height = set_height(count=(len(data.sample_id.unique()) * 2))
     fig.update_layout(height=height)
     return(fig)
 
 
-def plot_mantis(data):
-    data['Value'] = data['Value'].astype(float)
-    data = data.round(2)
-    fig = go.Figure(data=[go.Table(
-        header=dict(values=['Sample', 'Value', 'MSI status']),
-        cells=dict(values=[data.sample_id, data.Value, data.Status])
-    )])
-    fig.layout.margin =dict(t=10,b=10)
-    fig.update_layout(height=data.shape[0] * 25 + 40)
+def plot_concordance(data, columns):
+    '''
+        Plot tumor tumor or tumor normal concordance plots.
+    '''
+    plot_colors = plot.Colors()
+    # color_continuous_scale = ['#AED6F1', plot_colors.overall],
+    fig = px.scatter(data, x="second_sample", y="first_sample",
+                     template='plotly_white',
+                     size="concordance",
+                     title="Concordance",
+                     hover_name='concordance',
+                     color="concordance",
+                     color_continuous_scale = ['#AED6F1', '#0080ff'],
+                     labels={'first_sample': columns[0], 'first_sample': columns[1]} # customize axis label
+                     )
+    fig = style_hover(fig, hovermode='closest', template='<b>Concordance:</b> %{hovertext}')
+    height = set_height(count=(len(data.first_sample.unique())))
+    fig.update_layout(height=height)
+    # manually set?
+#    fig.layout['coloraxis'].colorscale = ((0.0, '#C3E4ED'), (1.0, '#0080ff'))
     return(fig)
 
+def plot_mantis(data, pair_ids):
+    '''
+        Make plot of MSI status.
+    '''
+    plot_colors = plot.Colors()
+    fig = px.bar(data, x='Value', y='sample_id',
+                 category_orders={'sample_id': pair_ids},
+                 #                 title='Coverage',
+                 orientation='h',
+                 template='plotly_white',
+                 color='Status',
+                 hover_name='sample_id',
+                 color_discrete_map={'Stable': plot_colors.non_msi,
+                                    'Unstable': plot_colors.msi},
+                 labels={'sample_id':'Sample', 'Value':'Instability score'}
+                 )
+    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
+    height = set_height(count=len(pair_ids))
+    fig.update_layout(height=height)
+#    data['Value'] = data['Value'].astype(float)
+#    data = data.round(2)
+#    fig = go.Figure(data=[go.Table(
+#        header=dict(values=['Sample', 'Value', 'MSI status']),
+#        cells=dict(values=[data.sample_id, data.Value, data.Status])
+#    )])
+#    fig.layout.margin =dict(t=10,b=10)
+#    fig.update_layout(height=data.shape[0] * 25 + 40)
+    return fig
 
-def plot_autocorr(data):
+
+def plot_autocorr(data, sample_ids):
     plot_colors = plot.Colors()
     data = data.drop_duplicates(subset=['sample_id'])
     fig = px.bar(data, x='autocorrelation', y='sample_id',
-                 #category_orders={'sample_id': data['sample_id']},
+                 category_orders={'sample_id': sample_ids},
                  orientation='h',
                  template='plotly_white',
                  color='sample_type',
@@ -400,56 +408,161 @@ def plot_autocorr(data):
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'autocorrelation':'Autocorrelation'}
                 )
-    fig.update_yaxes(title_text='', type='category', categoryorder='total ascending')
-    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
+    fig = style_hover(fig, hovermode='closest', template='<b>Autocorrelation:</b> %{x:.2f}')
     fig.update_layout(height=len(data.sample_id.unique()) * 20 + 25)
     return(fig)
 
 
+class Sub_plots():
+    '''
+        Class to keep track of metadata about grid plots for plotly.
+    '''
+    def __init__(self, fig, rows, cols):
+        
+        assert rows[0] == 1, 'Rows for plotly plots must start with 1'
+        assert cols[0] == 1, 'Columns for plotly plots must start with 1'
+        self.plot_colors = plot.Colors()
+        self.fig = fig
+        self.data = self.fig.data
+        self.layout = self.fig.layout
+        self.rows = rows
+        self.cols = cols
+        self.map_axes()
+        self.format_title()
+    
+    def map_axes(self):
+        ''' Record axis names for quick lookups later'''
+        axis_options = [trace['xaxis'] for trace in self.data]
+        x_axis_set = list(OrderedDict.fromkeys(axis_options))
+        axis_options = [trace['yaxis'] for trace in self.data]
+        y_axis_set = list(OrderedDict.fromkeys(axis_options))
+        self.axes = {}
+        n = 0
+        for i in self.rows:
+            if not i in self.axes.keys():
+                self.axes[i] = {}
+            for j in self.cols:
+                if not j in self.axes[i].keys():
+                    self.axes[i][j] = {}
+                if not 'xaxis' in self.axes[i][j]:
+                    self.axes[i][j]['xaxis'] = {}
+                    self.axes[i][j]['yaxis'] = {}
+                short_y = y_axis_set[n]
+                short_x = x_axis_set[n]
+                self.axes[i][j]['xaxis']['axis'] = short_x[0] + 'axis' + short_x[1:]
+                self.axes[i][j]['yaxis']['axis'] = short_y[0] + 'axis' + short_y[1:]
+                self.axes[i][j]['xaxis']['short'] = short_x
+                self.axes[i][j]['yaxis']['short'] = short_y
+                n += 1
+
+    def add_axis_label(self, row, col, title, axis_type):
+        ''' Add a title to an axis based on row and col'''
+        assert axis_type in ['xaxis', 'yaxis'], 'Axis choices are only xaxis or yaxis : ' + axis_type
+        axis = self.axes[row][col][axis_type]['axis']
+        self.layout[axis]['title'] = {'text' : title, 'font' : {'size': 10}}
+        return self.layout
+    
+    def hide_axis_label(self, row, col, axis_type):
+        ''' Hide axis labels for an axis based on row and col'''
+        assert axis_type in ['xaxis', 'yaxis'], 'Axis choices are only xaxis or yaxis : ' + axis_type
+        short_axis = self.axes[row][col][axis_type]['short']
+        axis = self.axes[row][col][axis_type]['axis']
+        self.layout[axis]['matches'] = short_axis
+        self.layout[axis]['showticklabels'] = False
+        return self.layout
+
+    def format_title(self):
+        ''' Set title format'''
+        for i, x in enumerate(self.fig.layout['annotations']):
+            self.layout['annotations'][i]['font'] = {'color' : self.plot_colors.overall}
+        return self.layout
+
+
 def join_plots(figs, names, count,
-               shared_yaxes=True, showlegend_both=True,
+               xs, ys,
+               yaxes=True, showlegends=None,
                barmode='stack'):
     '''
-        Join two plots side by side.
+        Join two plots side by side. names are a list
+        of Figure titles. xs and ys are lists of axis titles.
+        xs = [['x row 1 col 1', 'x row 1 col 2', 'x row 1 col 3'],
+                ['x row 2 col 1', 'x row 2 col 2', 'x row 2 col 3']]
+        ys = [['y row 1 col 1', 'y row 1 col 2', 'y row 1 col 3'],
+                ['y row 2 col 1', 'y row 2 col 2', 'y row 2 col 3']]
     '''
-    if len(figs) == 2:
-        rows = [1]
-        main_fig = make_subplots(rows=1, cols=2, shared_yaxes=shared_yaxes,
-                                 subplot_titles=(names[0], names[1]))
-    if len(figs) == 4:
-        rows = [1, 2]
-        main_fig = make_subplots(rows=2, cols=2, shared_yaxes=shared_yaxes,
-                                 subplot_titles=(names[0], names[1], names[2], names[3]))
+    if (len(figs) % 2) != 0:
+        log.error('Require even number of figures')
+    rows_count = int(len(figs) / 2)
+    if showlegends == None:
+        showlegends = [[True, True]] * rows_count
+    rows = list(range(1, rows_count + 1))
+    cols = [1, 2]
+    main_fig = make_subplots(rows=rows[-1], cols=cols[-1],
+                             shared_yaxes=False,
+                             subplot_titles=names)
+    assert len(rows) == len(xs), 'Must have as many lists in xs as rows'
+    assert len(cols) == len(xs[0]), 'Must have sublists in xs as long as num of cols'
+    assert len(rows) == len(ys), 'Must have as many lists in ys as rows'
+    assert len(cols) == len(ys[0]), 'Must have sublists in ys as long as num of cols'
     n = 0
-    for i in rows:
-        showlegend=True
-        for j in [1, 2]:
-            main_fig = add_plots(main_fig, figs[n], row=i, col=j, showlegend=showlegend)
+    for i, row in enumerate(rows):
+        for j, col in enumerate(cols):
+            showlegend = showlegends[i][j]
+            if figs[n] != None:
+                main_fig = add_plots(main_fig, figs[n], row=row, col=col, showlegend=showlegend)
             n += 1
-            if not showlegend_both:
-                showlegend=False
-#    fig1 = style_hover(fig, template='<b>count:</b> %{x}')
-    height = set_height(count=count)
-#    height = 300
-    # len(samples)* 20 + 25
+    height = set_height(count=count) * len(rows)
     main_fig.update_layout(barmode=barmode, height=height)
-    main_fig = style_plot(main_fig)
+    fig_info = Sub_plots(main_fig, rows=rows, cols=cols)
+    #  =========================
+    #  Customize multiplot axes
+    #  =========================
+    n = 0
+    for i, row in enumerate(fig_info.rows):
+        for j, col in enumerate(fig_info.cols):
+            if figs[n] != None:
+                fig_info.add_axis_label(row, col, title=xs[i][j], axis_type='xaxis')
+                fig_info.add_axis_label(row, col, title=ys[i][j], axis_type='yaxis')
+                if not yaxes[i][j]:
+                    fig_info.hide_axis_label(row, col, axis_type='yaxis')
+            n += 1
+    main_fig = style_plot(fig_info.fig)
     return main_fig
 
 
-def plot_contamination(data):
-    fig = go.Figure(data=[go.Table(
-        header=dict(values=['Tumor', 'Sample contamination', 'Normal', 'Sample contamination']),
-        cells=dict(values=[data.Tumor, data.Tumor_contamination, data.Normal, data.Normal_contamination],
-                   fill_color=[np.repeat('#ebf0f8',data.shape[0]),
-                               data.Tumor_color,
-                               np.repeat('#ebf0f8',data.shape[0]),
-                               data.Normal_color
-                              ])
-    )])
-    fig.layout.margin =dict(t=10,b=10)
-    fig.update_layout(height=data.shape[0] * 25 + 40)
+def plot_contamination(data, sample_ids):
+    ''' Plot conpair contamination results.'''
+    plot_colors = plot.Colors()
+    print('contamination sample_ids', sample_ids)
+    data = data.drop_duplicates(subset=['sample_id'])
+    fig = px.bar(data, x='contamination', y='sample_id',
+                 category_orders={'sample_id': sample_ids},
+                 orientation='h',
+                 template='plotly_white',
+                 color='sample_type',
+                 range_x = [0, 2],
+                 hover_name='sample_id',
+                 color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
+                 labels={'sample_id':'Sample', 'contamination':'contamination'}
+                 )
+#    fig.update_yaxes(title_text='Contamination', type='category', categoryorder='total ascending')
+    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
+    height = set_height(count=(len(data.sample_id.unique()) * 2))
+    fig.update_layout(height=height)
     return(fig)
+
+#    fig = go.Figure(data=[go.Table(
+#        header=dict(values=['Tumor', 'Sample contamination', 'Normal', 'Sample contamination']),
+#        cells=dict(values=[data.Tumor, data.Tumor_contamination, data.Normal, data.Normal_contamination],
+#                   fill_color=[np.repeat('#ebf0f8',data.shape[0]),
+#                               data.Tumor_color,
+#                               np.repeat('#ebf0f8',data.shape[0]),
+#                               data.Normal_color
+#                              ])
+#    )])
+#    fig.layout.margin =dict(t=10,b=10)
+#    fig.update_layout(height=data.shape[0] * 25 + 40)
+#    return(fig)
 
 
 def main():

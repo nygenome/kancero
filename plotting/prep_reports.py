@@ -805,11 +805,11 @@ def prep_signatures(signatures, sample_id):
     return signatures_data.sort_values(by=signatures_data.columns[0], ascending=False)
 
 def prep_insert_size(insert_size, sample_id, sample_type):
-    try:
-        insert_size_data = pd.read_csv(insert_size, sep = '\t', comment='#', skiprows=8)
-    except:
+    if insert_size == 'NA':
         print('WARNING: missing insert_size QC file. passing for sample ' + sample_id)
+        return None
     else:
+        insert_size_data = pd.read_csv(insert_size, sep = '\t', comment='#', skiprows=8)
         insert_size_data['All_Reads.fr_count'] = insert_size_data['All_Reads.fr_count'] / insert_size_data['All_Reads.fr_count'].sum()
         insert_size_data['sample_id'] = sample_id
         insert_size_data['sample_type'] = sample_type
@@ -818,36 +818,44 @@ def prep_insert_size(insert_size, sample_id, sample_type):
     
 
 def prep_coverage(coverage, sample_id, sample_type, library):
-    if library == 'WGS':
-        try:
-            coverage_data = pd.read_csv(coverage, sep='\t', usecols=[1],comment='#')
-        except:
-            print('WARNING: missing coverage QC file. passing for sample ' + sample_id)
-            mean_coverage = pd.DataFrame({'mean_cov':[0], 'sample_id':sample_id, 'sample_type': sample_type})
-            return mean_coverage
-        else:
-            mean_coverage = pd.DataFrame({'mean_cov':coverage_data.iloc[0], 'sample_id':sample_id, 'sample_type': sample_type})
-            return mean_coverage
-    if library == 'Exome':
-        try:
-            coverage_data = pd.read_csv(coverage, sep='\t', usecols=[22],comment='#')
-        except:
-            print('WARNING: missing coverage QC file. passing for sample ' + sample_id)
-            mean_coverage = pd.DataFrame({'mean_cov':[0], 'sample_id':sample_id, 'sample_type': sample_type})
-            return mean_coverage
-        else:
-            mean_coverage = pd.DataFrame({'mean_cov':coverage_data.iloc[0], 'sample_id':sample_id, 'sample_type': sample_type})
-            return mean_coverage
+    if coverage == 'NA':
+        print('WARNING: missing coverage QC file. passing for sample ' + sample_id)
+        mean_coverage = pd.DataFrame({'mean_cov':[0], 'sample_id':sample_id, 'sample_type': sample_type})
+        return mean_coverage
+    elif library == 'WGS':
+        coverage_data = pd.read_csv(coverage, sep='\t', usecols=[1],comment='#')
+        mean_coverage = pd.DataFrame({'mean_cov':coverage_data.iloc[0],
+                                         'sample_id':sample_id,
+                                         'sample_type': sample_type})
+        return mean_coverage
+    elif library == 'Exome':
+        coverage_data = pd.read_csv(coverage, sep='\t', usecols=[22],comment='#')
+        mean_coverage = pd.DataFrame({'mean_cov':coverage_data.iloc[0], 'sample_id':sample_id, 'sample_type': sample_type})
+        return mean_coverage
 
 def prep_quality(quality, sample_id, sample_type):
-    try:
-        quality_data = pd.read_csv(quality, sep = '\t', comment='#')
-    except:
-        print('WARNING: missing quality QC file. passing for sample ' + sample_id)
+    if quality == 'NA':
+        return None
     else:
+        quality_data = pd.read_csv(quality, sep = '\t', comment='#')
         quality_data['sample_id'] = sample_id
         quality_data['sample_type'] = sample_type
         return quality_data
+
+def prep_concordance(concordance_file, sample_list):
+    '''
+        Prep *_*_concordance_matrix.tab
+    '''
+    if concordance_file == 'NA':
+        return None
+    else:
+        data = pd.read_csv(concordance_file, sep='\t')
+        data = data.rename(columns={ data.columns[0]: 'first_sample' })
+        data = pd.melt(data, id_vars=['first_sample'], value_vars=data.columns.to_list()[1:],
+                       var_name='second_sample', value_name='concordance')
+        data = data[data['first_sample'].isin(sample_list)]
+        data = data[data['second_sample'].isin(sample_list)]
+        return data
 
 
 def find_header(flagstat):
@@ -862,14 +870,16 @@ def find_header(flagstat):
         n=0
         for line in flag:
             if 'total' in line:
-                print(line)
                 return n
             n += 1
 
 
 def prep_flagstat(flagstat, sample_id):
-    n = find_header(flagstat)
-    try:
+    if flagstat == 'NA':
+        log.warning('WARNING: missing flagstat QC file. passing for sample ' + sample_id)
+        return None
+    else:
+        n = find_header(flagstat)
         flagstat_data = pd.read_csv(flagstat,sep = " ", usecols=[0,1],skiprows=n, header=None,
                                     names= ['flagstat','value'])
         if not flagstat_data['value'][2] == 'duplicates' \
@@ -880,30 +890,30 @@ def prep_flagstat(flagstat, sample_id):
             sys.exit(1)
         flagstat_data['value'] = ['in_total', 'QC', 'duplicates', 'mapped', 'paired', 'read1', 'read2',
                                      'properly_paired', 'with_itself_and_mate_mapped', 'singletons', 'mate_diff_chr', 'mate_diff_chr_mapq_5']
-    except:
-        log.warning('WARNING: missing flagstat QC file. passing for sample ' + sample_id)
-    total = flagstat_data.loc[flagstat_data['value'] == 'in_total', 'flagstat'].values[0]
-    duplicates = flagstat_data.loc[flagstat_data['value'] == 'duplicates', 'flagstat'].values[0]
-    mate_diff_chr = flagstat_data.loc[flagstat_data['value'] == 'mate_diff_chr', 'flagstat'].values[0]
-    paired = flagstat_data.loc[flagstat_data['value'] == 'properly_paired', 'flagstat'].values[0]
-    not_paired = total - paired
-    singletons = flagstat_data.loc[flagstat_data['value'] == 'singletons', 'flagstat'].values[0]
-    mapped = flagstat_data.loc[flagstat_data['value'] == 'mapped', 'flagstat'].values[0]
-    unmapped = total - mapped
-    output = pd.DataFrame([
-                       ['duplicates', int(duplicates/float(total))],
-                       ['mate_diff_chr', int(mate_diff_chr/float(total))],
-                       ['not_paired', int(not_paired/float(total))],
-                       ['singletons', int(singletons/float(total))],
-                       ['unmapped', int(unmapped/float(total))]
-                       ])
-    output.columns = ['flagstat','value']
-    output['sample_ids'] = sample_id
-    print(output)
-    return output
+        total = flagstat_data.loc[flagstat_data['value'] == 'in_total', 'flagstat'].values[0]
+        duplicates = flagstat_data.loc[flagstat_data['value'] == 'duplicates', 'flagstat'].values[0]
+        mate_diff_chr = flagstat_data.loc[flagstat_data['value'] == 'mate_diff_chr', 'flagstat'].values[0]
+        paired = flagstat_data.loc[flagstat_data['value'] == 'properly_paired', 'flagstat'].values[0]
+        not_paired = total - paired
+        singletons = flagstat_data.loc[flagstat_data['value'] == 'singletons', 'flagstat'].values[0]
+        mapped = flagstat_data.loc[flagstat_data['value'] == 'mapped', 'flagstat'].values[0]
+        unmapped = total - mapped
+        output = pd.DataFrame([
+                           ['duplicates', duplicates/float(total)],
+                           ['mate_diff_chr', mate_diff_chr/float(total)],
+                           ['not_paired', not_paired/float(total)],
+                           ['singletons', singletons/float(total)],
+                           ['unmapped', unmapped/float(total)]
+                           ])
+        output.columns = ['flagstat','value']
+        output['sample_ids'] = sample_id
+        return output
     
 
 def prep_mantis(mantis, sample_id):
+    '''
+        Prep MSI status info.
+    '''
     mantis_data = pd.read_csv(mantis, sep='\t')
     mantis_data = pd.DataFrame(mantis_data.iloc[0])
     mantis_data = mantis_data.T
@@ -911,34 +921,38 @@ def prep_mantis(mantis, sample_id):
     return mantis_data
 
 def prep_autocorr(autocorr, sample_id, sample_type):
-    try:
-        autocorr_data = pd.read_csv(autocorr, sep='\t', header=None)
-    except:
+    if autocorr == 'NA':
         print('WARNING: missing autocorrelation QC file. passing for sample ' + sample_id)
         return pd.DataFrame({'autocorrelation':[0], 'sample_id':sample_id, 'sample_type':sample_type})
     else:
+        autocorr_data = pd.read_csv(autocorr, sep='\t', header=None)
         return pd.DataFrame({'autocorrelation':[autocorr_data.iloc[0,0]], 'sample_id':sample_id, 'sample_type':sample_type})
     
 def prep_contamination(contamination, tumor, normal, sample_id):
-    try:
-        contamination_data = pd.read_csv(contamination, sep=':', header=None)
-    except:
+    '''Prep results from conpair contamination results.'''
+    if contamination == 'NA':
         print('WARNING: missing contamination QC file. passing for sample ' + sample_id)
+        return None
     else:
-        t_color = '#ebf0f8'
-        n_color = '#ebf0f8'
+        contamination_data = pd.read_csv(contamination, sep=':', header=None)
+#        t_color = '#ebf0f8'
+#        n_color = '#ebf0f8'
         t_contamination = contamination_data.iloc[1,1]
         n_contamination = contamination_data.iloc[0,1]
         if float(t_contamination.strip('%')) > 1.0:
             t_color = '#f55555'
         if float(n_contamination.strip('%')) > 1.0:
-            n_color = '#f55555'   
-        return pd.DataFrame({'Tumor': tumor,
-                             'Tumor_contamination': [t_contamination],
-                             'Normal': normal,
-                             'Normal_contamination': [n_contamination],
-                             'Tumor_color': t_color,
-                             'Normal_color': n_color
-                            })
-    
+            n_color = '#f55555'
+        data = pd.DataFrame({'sample_id': [tumor, normal],
+                            'contamination' : [t_contamination, t_contamination],
+                            'sample_type' : ['tumor', 'normal']})
+        return data
+#        return pd.DataFrame({'Tumor': tumor,
+#                             'Tumor_contamination': [t_contamination],
+#                             'Normal': normal,
+#                             'Normal_contamination': [n_contamination],
+#                             'Tumor_color': t_color,
+#                             'Normal_color': n_color
+#                            })
+
 
