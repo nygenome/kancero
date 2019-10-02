@@ -849,7 +849,7 @@ def prep_concordance(concordance_file, sample_list):
         Prep *_*_concordance_matrix.tab
     '''
     if concordance_file == 'NA':
-        print('WARNING: missing concordance QC file. passing for sample ' + sample_id)
+        print('WARNING: missing concordance QC file. passing for project')
         return None
     else:
         data = pd.read_csv(concordance_file, sep='\t')
