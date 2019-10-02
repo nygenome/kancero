@@ -11,21 +11,18 @@ def order_by_common_genes(complex_heatmap, group=False):
     '''
         Order genes by count of patients with variants per gene.
     '''
-    tmp_heatmap = complex_heatmap.copy()
-    sample_ids = list(tmp_heatmap.columns)
-    genes = list(tmp_heatmap.index)
-    tmp_heatmap['gene_count'] = 0
+    sample_ids = list(complex_heatmap.columns)
+    genes = list(complex_heatmap.index)
     common_genes = {}
     for gene in genes:
         common_genes[gene] = 0
         for sample_id in sample_ids:
-            alt_list = tmp_heatmap.loc[gene, sample_id].split(';')
+            alt_list = complex_heatmap.loc[gene, sample_id].split(';')
             current_group = alt_list[0]
             variant_counts = len(alt_list) - 1
             if not group or current_group == group:
                 if (variant_counts) > 0:
-                    tmp_heatmap.loc[gene, 'gene_count'] += 1
-                    common_genes[gene] += 1
+                    common_genes[gene] += variant_counts
     # order by most occurances in patients
     ordered_common_genes_list = sorted(common_genes.items(),
                                        key=operator.itemgetter(1), reverse=True)
