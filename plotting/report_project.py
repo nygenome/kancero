@@ -136,8 +136,8 @@ class Data():
         self.project_info = self.read_json(project_info_file)
         self.sample_ids = self.project_info['sample_ids']
         self.meta_file = self.project_info['sample_metadata']
-        self.t_t_concordance_file = self.project_info['t_t_concordance_file']
-        self.t_n_concordance_file = self.project_info['t_n_concordance_file']
+        self.t_t_concordance_file = self.project_info['t_t_concordance_file'][0]
+        self.t_n_concordance_file = self.project_info['t_n_concordance_file'][0]
         self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples']
 #        self.sample_list = self.sample_list.reverse()
         self.pair_names = self.sample_ids[list(self.sample_ids.keys())[0]]['pair_names']
@@ -162,6 +162,7 @@ class Data():
             maf = self.project_info['sample_ids'][sample_id]['maf'][0]
             self.mafs.append(maf)
         # make metadata table
+        rows=15
         self.meta, self.main_class, self.main_class_types = prep_reports.prep_meta(self.meta_file,
                                                                                    self.pair_names,
                                                                                    self.mafs,
@@ -172,6 +173,7 @@ class Data():
         #  ==================================
         self.onco = prep_reports.Onco(sample_ids=self.pair_names,
                                       main_class=self.main_class,
+                                      rows=rows,
                                       meta=self.meta)
         for sample_id in self.pair_names:
             self.general_prep(sample_id)
@@ -184,7 +186,7 @@ class Data():
         # Small onco plot of all variants
         self.onco_plot_components = prep_reports.Onco_plot_components(self.meta,
                                                                       self.main_class,
-                                                                      self.onco.sorted_complex_heatmap.head(15),
+                                                                      self.onco.sorted_complex_heatmap.head(rows),
                                                                       self.onco.full_data)
         # plot oncoplot
         data = self.onco_plot_components.cnv_heatmap
@@ -202,7 +204,7 @@ class Data():
         # Small onco plot of all variants
         self.onco_plot_components_cgc = prep_reports.Onco_plot_components(self.meta,
                                                                           self.main_class,
-                                                                          self.onco.sorted_complex_heatmap_cgc.head(15),
+                                                                          self.onco.sorted_complex_heatmap_cgc.head(rows),
                                                                           self.onco.full_data_cgc,
                                                                           cgc=True)
         # plot oncoplot
@@ -221,7 +223,6 @@ class Data():
         self.tool_data_snv = self.concat_samples(self.tool_cols_snv, axis=0)
         self.confidence_data_snv = self.concat_samples(self.confidence_cols_snv, axis=0)
         self.confidence_data_indel = self.concat_samples(self.confidence_cols_indel, axis=0)
-        self.confidence_data = pd.concat([self.confidence_data_snv, self.confidence_data_indel], axis=0)
         self.tool_data_indel = self.concat_samples(self.tool_cols_indel, axis=0)
         # DeconstructSigs data
         self.signatures_data = self.concat_samples(self.signatures_cols, axis=0)
@@ -346,12 +347,9 @@ class Figs(Data):
         self.header_file = self.out_dir + '/' + self.project_name + '.v6.report_header.txt'
         self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
         self.library = self.project_info['library']
-        vaf_fig = plot_reports.plot_vaf(self.vaf_data)
+        vaf_fig = plot_reports.plot_vaf(self.vaf_data, self.pair_names)
         confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv,
                                                           sample_ids=self.pair_names)
-#        confidence_fig = plot_reports.plot_confidence(self.confidence_data_snv,
-#                                                      self.confidence_data_indel,
-#                                                      sample_ids=self.pair_names)
         snv_bad_callers = ['manta', 'strelka2_SNVs', 'svaba']
         tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv,
                                               bad_callers=snv_bad_callers,
@@ -366,6 +364,14 @@ class Figs(Data):
                                                       sample_ids=self.pair_names)
         mantis_fig = plot_reports.plot_mantis(self.mantis_data, self.pair_names)
         # Make QC plots
+        autocorr_fig = None
+        contamination_fig = None
+        insert_size_fig = None
+        quality_fig = None
+        flagstat_fig = None
+        coverage_fig = None
+        t_t_concordance_fig = None
+        t_n_concordance_fig = None
         if self.autocorr_data is not None:
             autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data, self.sample_list)
         if self.contamination_data is not None:
@@ -385,12 +391,11 @@ class Figs(Data):
         if self.t_n_concordance_data is not None:
             t_n_concordance_fig = plot_reports.plot_concordance(self.t_n_concordance_data,
                                                              columns=['Tumor', 'Normal'])
-
+        # Concordance etc QC arrangement
         xs = [['', '']]
         ys = [['', '']]
         names = ['Tumor-tumor concordance', 'Tumor-normal concordance']
         figs = [t_t_concordance_fig, t_n_concordance_fig]
-        figs = [fig for fig in self.replace_missing(figs)]
         concordance_fig_join = plot_reports.join_plots(figs,
                                                     names=names,
                                                     count=len(self.sample_ids) * 1.5,
@@ -400,30 +405,38 @@ class Figs(Data):
         # manually reset
         concordance_fig_join.layout['coloraxis'].colorscale = ((0.0, '#C3E4ED'), (1.0, '#0080ff'))
         self.concordance_fig = Fig(concordance_fig_join)
-        # WGS QC arrangement
+        # QUAL, Insert, Contamination etc QC arrangement
         xs = [['cycle', 'Insert size'],
-              ['Contamination (%)', ''],
-              ['Coverage (bp)', 'Autocorrelation']]
+              ['Contamination (%)', '']]
         ys = [['Phred quality', 'Density'],
-              ['', 'Score'],
-              ['', '']]
+              ['', 'Score']]
         names = ['Quality by cycle', 'Insert size',
-                 'Contamination', 'Flagstat',
-                 'Coverage', 'Autocorrelation']
+                 'Contamination', 'Flagstat']
         figs = [quality_fig, insert_size_fig,
-                contamination_fig, flagstat_fig,
-                coverage_fig, autocorr_fig]
-        figs = [fig for fig in self.replace_missing(figs)]
-        coverage_fig_join = plot_reports.join_plots(figs,
+                contamination_fig, flagstat_fig]
+        qual_fig_join = plot_reports.join_plots(figs,
                                                     names=names,
-                                                    count=len(self.sample_ids) * 1.5,
+                                                    count=len(self.sample_ids),
                                                     xs=xs, ys=ys,
                                                     yaxes=[[True, True],
-                                                           [True, True],
-                                                           [True, False]],
+                                                           [True, True]],
                                                     showlegends=[[False, False],
-                                                                 [False, False],
-                                                                 [False, True]],
+                                                                 [False, False]],
+                                                    barmode='stack')
+        self.qual_fig = Fig(qual_fig_join)
+
+        # Coverage Autocorrelatio QC arrangement
+        xs = [['Coverage (bp)', 'Autocorrelation']]
+        ys = [['', '']]
+        names = ['Coverage', 'Autocorrelation']
+        figs = [coverage_fig, autocorr_fig]
+        coverage_fig_join = plot_reports.join_plots(figs,
+                                                    names=names,
+                                                    count=len(self.sample_ids),
+                                                    xs=xs, ys=ys,
+                                                    shared_yaxes=True,
+                                                    yaxes=[[True, False]],
+                                                    showlegends=[[False, True]],
                                                     barmode='stack')
         self.coverage_fig = Fig(coverage_fig_join)
         self.vaf_fig = Fig(vaf_fig,
@@ -441,11 +454,11 @@ class Figs(Data):
         xs = [['Count', 'Count']]
         figs = [confidence_fig_snv,
                 confidence_fig_indel]
-        figs = [fig for fig in self.replace_missing(figs)]
         confidence_fig_join = plot_reports.join_plots(figs,
                                                       names=['SNV',
                                                              'INDEL'],
-                                                      count=len(self.sample_ids) * 0.6,
+                                                      count=len(self.sample_ids) + 2,
+                                                      shared_yaxes=True,
                                                       xs=xs, ys=ys,
                                                       yaxes=[[True, False]],
                                                       showlegends=[[False, True]],
@@ -502,17 +515,6 @@ class Figs(Data):
                                             'select2d',
                                             'lasso2d'])
         compose_reports.make_files(self)
-            
-    def replace_missing(self, figs):
-        '''
-        Replace missing fig with None
-        '''
-        for fig in figs:
-            try:
-                if fig:
-                    yield fig
-            except NameError:
-                yield None
 
 
 def main():

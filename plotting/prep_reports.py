@@ -804,6 +804,7 @@ def prep_signatures(signatures, sample_id):
     signatures_data = signatures_data.sort_values(by='signature', ascending=False) # actually plotted by sample_id so not needed
     return signatures_data
 
+
 def prep_insert_size(insert_size, sample_id, sample_type):
     if insert_size == 'NA':
         print('WARNING: missing insert_size QC file. passing for sample ' + sample_id)
