@@ -656,6 +656,8 @@ def make_files(figures):
                                   qc=True,
                                   figures=[(figures.concordance_fig.script,
                                             figures.concordance_fig.div),
+                                           (figures.qual_fig.script,
+                                            figures.qual_fig.div),
                                            (figures.coverage_fig.script,
                                             figures.coverage_fig.div)])
         #  =======================
