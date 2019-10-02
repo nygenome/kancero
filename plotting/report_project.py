@@ -398,7 +398,7 @@ class Figs(Data):
         figs = [t_t_concordance_fig, t_n_concordance_fig]
         concordance_fig_join = plot_reports.join_plots(figs,
                                                     names=names,
-                                                    count=len(self.sample_ids) * 1.5,
+                                                    count=len(self.sample_ids) * 1.7,
                                                     xs=xs, ys=ys,
                                                     yaxes=[[True, False]],
                                                     showlegends=[[False, True]])
@@ -416,7 +416,7 @@ class Figs(Data):
                 contamination_fig, flagstat_fig]
         qual_fig_join = plot_reports.join_plots(figs,
                                                     names=names,
-                                                    count=len(self.sample_ids),
+                                                    count=len(self.sample_ids) * 1.3,
                                                     xs=xs, ys=ys,
                                                     yaxes=[[True, True],
                                                            [True, True]],

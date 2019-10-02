@@ -109,7 +109,9 @@ def plot_vaf(data, pair_names):
 #    scale = cl.scales['9']['div']['Spectral']
     scale = ['rgb(213,62,79)', 'rgb(244,109,67)', 'rgb(253,174,97)', 'rgb(254,224,139)', 'rgb(171,221,164)', 'rgb(102,194,165)', 'rgb(50,136,189)']
     colors = cl.interp(scale, len(data.columns))
-    for i, individual in enumerate(pair_names):
+    tmp_pair_names = list(pair_names)
+    tmp_pair_names.reverse()
+    for i, individual in enumerate(tmp_pair_names):
         x = [round(x, 2) for x in data[individual]]
         y = [individual] * len(x)
         band = go.Violin(x=x,
@@ -469,6 +471,14 @@ class Sub_plots():
                     self.axes[i][j]['yaxis']['short'] = short_y
                 n += 1
 
+    def order_axis(self, row, col, fig, axis_type='yaxis'):
+        '''Order axis labels based on the original figure order'''
+        axis = self.axes[row][col][axis_type]['axis']
+        if 'categoryarray' in fig.layout['yaxis']:
+            self.layout[axis]['categoryarray'] = fig.layout['yaxis']['categoryarray']
+            self.layout[axis]['categoryorder'] = 'array'
+        return self.layout
+
     def add_axis_label(self, row, col, title, axis_type):
         ''' Add a title to an axis based on row and col'''
         assert axis_type in ['xaxis', 'yaxis'], 'Axis choices are only xaxis or yaxis : ' + axis_type
@@ -496,6 +506,7 @@ def join_plots(figs, names, count,
                xs, ys,
                shared_yaxes=False,
                yaxes=True, showlegends=None,
+               cols=[1, 2],
                barmode='stack'):
     '''
         Join two plots side by side. names are a list
@@ -507,11 +518,11 @@ def join_plots(figs, names, count,
     '''
     if (len(figs) % 2) != 0:
         log.error('Require even number of figures')
-    rows_count = int(len(figs) / 2)
+    cols_count = len(cols)
+    rows_count = int(len(figs) / cols_count)
     if showlegends == None:
         showlegends = [[True, True]] * rows_count
     rows = list(range(1, rows_count + 1))
-    cols = [1, 2]
     main_fig = make_subplots(rows=rows[-1], cols=cols[-1],
                              shared_yaxes=shared_yaxes,
                              subplot_titles=names)
@@ -541,6 +552,8 @@ def join_plots(figs, names, count,
             if figs[n] != None:
                 fig_info.add_axis_label(row, col, title=xs[i][j], axis_type='xaxis')
                 fig_info.add_axis_label(row, col, title=ys[i][j], axis_type='yaxis')
+                fig_info.order_axis(row, col, fig=figs[n], axis_type='yaxis')
+                fig_info.order_axis(row, col, fig=figs[n], axis_type='xaxis')
                 if not shared_yaxes:
                     if not yaxes[i][j]:
                         fig_info.hide_axis_label(row, col, axis_type='yaxis')
@@ -568,19 +581,6 @@ def plot_contamination(data, sample_ids):
     height = set_height(count=(len(data.sample_id.unique()) * 2))
     fig.update_layout(height=height)
     return(fig)
-
-#    fig = go.Figure(data=[go.Table(
-#        header=dict(values=['Tumor', 'Sample contamination', 'Normal', 'Sample contamination']),
-#        cells=dict(values=[data.Tumor, data.Tumor_contamination, data.Normal, data.Normal_contamination],
-#                   fill_color=[np.repeat('#ebf0f8',data.shape[0]),
-#                               data.Tumor_color,
-#                               np.repeat('#ebf0f8',data.shape[0]),
-#                               data.Normal_color
-#                              ])
-#    )])
-#    fig.layout.margin =dict(t=10,b=10)
-#    fig.update_layout(height=data.shape[0] * 25 + 40)
-#    return(fig)
 
 
 def main():
