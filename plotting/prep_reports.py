@@ -273,7 +273,7 @@ class Onco():
         Preps and sorts a heatmap.
     '''
     
-    def __init__(self, meta, sample_ids, main_class=None):
+    def __init__(self, meta, sample_ids, rows, main_class=None):
         self.silent_consequences = ['intergenic_variant', 'upstream_gene_variant',
                                     '5_prime_UTR_variant',
                                     'synonymous_variant', 'stop_retained_variant',
@@ -292,6 +292,7 @@ class Onco():
                                     'start_retained_variant']
         self.main_class = main_class
         self.meta = meta
+        self.rows = rows
         self.sample_ids = sample_ids
         self.heat_maps = []
         self.full_list = []
@@ -489,6 +490,7 @@ class Onco():
     def prep_onco(self, heat_map):
         '''
             Select and order and filter data for oncoplot.
+            Returns the rows intended to be in the final plot.
         '''
         self.sample_groups = prep_sample_group(self.meta,
                                                self.main_class,
@@ -501,6 +503,7 @@ class Onco():
         for complex_heatmap, group in oncoprep_order.order_data(heat_map,
                                                                 self.sample_groups,
                                                                 group_uniq,
+                                                                rows=self.rows,
                                                                 group=False):
             complex_heatmaps.append(complex_heatmap)
         sorted_complex_heatmap = pd.concat(complex_heatmaps,
@@ -609,10 +612,6 @@ class Onco_plot_components():
         self.meta_values = self.prep_meta_values()
         self.meta_data = pd.DataFrame(self.meta_values, index=self.genes)
         self.patient_meta_data = self.meta.drop(['pair_name'], axis=1)
-        if cgc:
-            self.filename = '/gpfs/commons/home/jshelton/test/plot/onco_cgc_current.html'
-        else:
-            self.filename = '/gpfs/commons/home/jshelton/test/plot/onco_new_current.html'
         self.dark_colors = ['#333366', '#990033', '#FF9900'] + cl.scales['5']['qual']['Set1'] + cl.scales['5']['qual']['Dark2']
         self.palettes = cl.scales['5']['qual']['Set2'] + cl.scales['5']['qual']['Accent'] + cl.scales['12']['qual']['Paired'] + cl.scales['12']['qual']['Set3']
         self.category_continuous = {}
@@ -643,7 +642,8 @@ class Onco_plot_components():
         
     def prep_cnvs(self):
         '''
-            Prep coordinates for Amplifications or Deletions
+            Prep coordinates for Amplifications or Deletions.
+            This table will be printed as a heatmap
         '''
         cnvs = {}
         for sample_id in self.patients:
@@ -739,7 +739,6 @@ def prep_tool(data, sample_id, call_types = ['SNV', 'MNV']):
     return tool_data
 
 
-
 def prep_confidenceplots(data, sample_id,
                          bad_callers=['manta', 'strelka2_SNVs', 'svaba'],
                          call_type = 'INDEL'):
@@ -802,7 +801,8 @@ def prep_signatures(signatures, sample_id):
     signatures_data['index'] = signatures_data['index'].str.replace('Signature.','signature ')
     signatures_data = signatures_data.rename(columns={'index': 'signature'})
     signatures_data['sample_id'] = [sample_id] * len(signatures_data.index)
-    return signatures_data.sort_values(by=signatures_data.columns[0], ascending=False)
+    signatures_data = signatures_data.sort_values(by='signature', ascending=False) # actually plotted by sample_id so not needed
+    return signatures_data
 
 def prep_insert_size(insert_size, sample_id, sample_type):
     if insert_size == 'NA':
@@ -820,8 +820,8 @@ def prep_insert_size(insert_size, sample_id, sample_type):
 def prep_coverage(coverage, sample_id, sample_type, library):
     if coverage == 'NA':
         print('WARNING: missing coverage QC file. passing for sample ' + sample_id)
-        mean_coverage = pd.DataFrame({'mean_cov':[0], 'sample_id':sample_id, 'sample_type': sample_type})
-        return mean_coverage
+#        mean_coverage = pd.DataFrame({'mean_cov':[0], 'sample_id':sample_id, 'sample_type': sample_type})
+        return None
     elif library == 'WGS':
         coverage_data = pd.read_csv(coverage, sep='\t', usecols=[1],comment='#')
         mean_coverage = pd.DataFrame({'mean_cov':coverage_data.iloc[0],
@@ -835,6 +835,7 @@ def prep_coverage(coverage, sample_id, sample_type, library):
 
 def prep_quality(quality, sample_id, sample_type):
     if quality == 'NA':
+        print('WARNING: missing base quality QC file. passing for sample ' + sample_id)
         return None
     else:
         quality_data = pd.read_csv(quality, sep = '\t', comment='#')
@@ -847,6 +848,7 @@ def prep_concordance(concordance_file, sample_list):
         Prep *_*_concordance_matrix.tab
     '''
     if concordance_file == 'NA':
+        print('WARNING: missing concordance QC file. passing for sample ' + sample_id)
         return None
     else:
         data = pd.read_csv(concordance_file, sep='\t')
@@ -923,7 +925,8 @@ def prep_mantis(mantis, sample_id):
 def prep_autocorr(autocorr, sample_id, sample_type):
     if autocorr == 'NA':
         print('WARNING: missing autocorrelation QC file. passing for sample ' + sample_id)
-        return pd.DataFrame({'autocorrelation':[0], 'sample_id':sample_id, 'sample_type':sample_type})
+        return None
+#        return pd.DataFrame({'autocorrelation':[0], 'sample_id':sample_id, 'sample_type':sample_type})
     else:
         autocorr_data = pd.read_csv(autocorr, sep='\t', header=None)
         return pd.DataFrame({'autocorrelation':[autocorr_data.iloc[0,0]], 'sample_id':sample_id, 'sample_type':sample_type})
@@ -935,24 +938,12 @@ def prep_contamination(contamination, tumor, normal, sample_id):
         return None
     else:
         contamination_data = pd.read_csv(contamination, sep=':', header=None)
-#        t_color = '#ebf0f8'
-#        n_color = '#ebf0f8'
         t_contamination = contamination_data.iloc[1,1]
         n_contamination = contamination_data.iloc[0,1]
-        if float(t_contamination.strip('%')) > 1.0:
-            t_color = '#f55555'
-        if float(n_contamination.strip('%')) > 1.0:
-            n_color = '#f55555'
         data = pd.DataFrame({'sample_id': [tumor, normal],
-                            'contamination' : [t_contamination, t_contamination],
+                            'contamination' : [t_contamination, n_contamination],
                             'sample_type' : ['tumor', 'normal']})
         return data
-#        return pd.DataFrame({'Tumor': tumor,
-#                             'Tumor_contamination': [t_contamination],
-#                             'Normal': normal,
-#                             'Normal_contamination': [n_contamination],
-#                             'Tumor_color': t_color,
-#                             'Normal_color': n_color
-#                            })
+
 
 
