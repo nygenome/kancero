@@ -84,7 +84,7 @@ def style_plot(fig):
     return fig
 
 
-def plot_vaf(data):
+def plot_vaf(data, pair_names):
     '''
         Plot VAF distribution for each sample_id
     '''
@@ -109,7 +109,7 @@ def plot_vaf(data):
 #    scale = cl.scales['9']['div']['Spectral']
     scale = ['rgb(213,62,79)', 'rgb(244,109,67)', 'rgb(253,174,97)', 'rgb(254,224,139)', 'rgb(171,221,164)', 'rgb(102,194,165)', 'rgb(50,136,189)']
     colors = cl.interp(scale, len(data.columns))
-    for i, individual in enumerate(data.columns):
+    for i, individual in enumerate(pair_names):
         x = [round(x, 2) for x in data[individual]]
         y = [individual] * len(x)
         band = go.Violin(x=x,
@@ -231,6 +231,7 @@ def plot_confidence(data,
         Confidence plots
     '''
     plot_colors = plot.Colors()
+    data = data.sort_values(by=['confidence'], ascending=True) # order by ['HighConfidence', 'LowConfidence']
     fig = px.bar(data, x='count', y='sample_id',
                  facet_col='call_type',
                  category_orders={'sample_id': sample_ids},
@@ -380,9 +381,9 @@ def plot_mantis(data, pair_ids):
                  hover_name='sample_id',
                  color_discrete_map={'Stable': plot_colors.non_msi,
                                     'Unstable': plot_colors.msi},
-                 labels={'sample_id':'Sample', 'Value':'Instability score'}
+                 labels={'sample_id': '', 'Value':'Instability score'}
                  )
-    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
+    fig = style_hover(fig, hovermode='closest', template='<b>Score:</b> %{x:.2f}')
     height = set_height(count=len(pair_ids))
     fig.update_layout(height=height)
 #    data['Value'] = data['Value'].astype(float)
@@ -397,6 +398,9 @@ def plot_mantis(data, pair_ids):
 
 
 def plot_autocorr(data, sample_ids):
+    '''
+        Plot autocorrelation for WGS projects
+    '''
     plot_colors = plot.Colors()
     data = data.drop_duplicates(subset=['sample_id'])
     fig = px.bar(data, x='autocorrelation', y='sample_id',
@@ -417,12 +421,13 @@ class Sub_plots():
     '''
         Class to keep track of metadata about grid plots for plotly.
     '''
-    def __init__(self, fig, rows, cols):
+    def __init__(self, fig, rows, cols, nones):
         
         assert rows[0] == 1, 'Rows for plotly plots must start with 1'
         assert cols[0] == 1, 'Columns for plotly plots must start with 1'
         self.plot_colors = plot.Colors()
         self.fig = fig
+        self.nones = nones # list of indices for missing figures
         self.data = self.fig.data
         self.layout = self.fig.layout
         self.rows = rows
@@ -430,29 +435,38 @@ class Sub_plots():
         self.map_axes()
         self.format_title()
     
+    def insert_nones(self, axis_set):
+        '''
+            Insert None in location of missing fig
+        '''
+        for index in self.nones:
+            axis_set.insert(index, None)
+        return axis_set
+    
     def map_axes(self):
         ''' Record axis names for quick lookups later'''
         axis_options = [trace['xaxis'] for trace in self.data]
-        x_axis_set = list(OrderedDict.fromkeys(axis_options))
+        x_axis_set = self.insert_nones(list(OrderedDict.fromkeys(axis_options)))
         axis_options = [trace['yaxis'] for trace in self.data]
-        y_axis_set = list(OrderedDict.fromkeys(axis_options))
+        y_axis_set = self.insert_nones(list(OrderedDict.fromkeys(axis_options)))
         self.axes = {}
         n = 0
         for i in self.rows:
             if not i in self.axes.keys():
                 self.axes[i] = {}
             for j in self.cols:
-                if not j in self.axes[i].keys():
-                    self.axes[i][j] = {}
-                if not 'xaxis' in self.axes[i][j]:
-                    self.axes[i][j]['xaxis'] = {}
-                    self.axes[i][j]['yaxis'] = {}
-                short_y = y_axis_set[n]
-                short_x = x_axis_set[n]
-                self.axes[i][j]['xaxis']['axis'] = short_x[0] + 'axis' + short_x[1:]
-                self.axes[i][j]['yaxis']['axis'] = short_y[0] + 'axis' + short_y[1:]
-                self.axes[i][j]['xaxis']['short'] = short_x
-                self.axes[i][j]['yaxis']['short'] = short_y
+                if y_axis_set[n] != None:
+                    if not j in self.axes[i].keys():
+                        self.axes[i][j] = {}
+                    if not 'xaxis' in self.axes[i][j]:
+                        self.axes[i][j]['xaxis'] = {}
+                        self.axes[i][j]['yaxis'] = {}
+                    short_y = y_axis_set[n]
+                    short_x = x_axis_set[n]
+                    self.axes[i][j]['xaxis']['axis'] = short_x[0] + 'axis' + short_x[1:]
+                    self.axes[i][j]['yaxis']['axis'] = short_y[0] + 'axis' + short_y[1:]
+                    self.axes[i][j]['xaxis']['short'] = short_x
+                    self.axes[i][j]['yaxis']['short'] = short_y
                 n += 1
 
     def add_axis_label(self, row, col, title, axis_type):
@@ -480,6 +494,7 @@ class Sub_plots():
 
 def join_plots(figs, names, count,
                xs, ys,
+               shared_yaxes=False,
                yaxes=True, showlegends=None,
                barmode='stack'):
     '''
@@ -498,22 +513,25 @@ def join_plots(figs, names, count,
     rows = list(range(1, rows_count + 1))
     cols = [1, 2]
     main_fig = make_subplots(rows=rows[-1], cols=cols[-1],
-                             shared_yaxes=False,
+                             shared_yaxes=shared_yaxes,
                              subplot_titles=names)
     assert len(rows) == len(xs), 'Must have as many lists in xs as rows'
     assert len(cols) == len(xs[0]), 'Must have sublists in xs as long as num of cols'
     assert len(rows) == len(ys), 'Must have as many lists in ys as rows'
     assert len(cols) == len(ys[0]), 'Must have sublists in ys as long as num of cols'
     n = 0
+    nones = []
     for i, row in enumerate(rows):
         for j, col in enumerate(cols):
             showlegend = showlegends[i][j]
             if figs[n] != None:
                 main_fig = add_plots(main_fig, figs[n], row=row, col=col, showlegend=showlegend)
+            else:
+                nones.append(n)
             n += 1
     height = set_height(count=count) * len(rows)
     main_fig.update_layout(barmode=barmode, height=height)
-    fig_info = Sub_plots(main_fig, rows=rows, cols=cols)
+    fig_info = Sub_plots(main_fig, rows=rows, cols=cols, nones=nones)
     #  =========================
     #  Customize multiplot axes
     #  =========================
@@ -523,8 +541,9 @@ def join_plots(figs, names, count,
             if figs[n] != None:
                 fig_info.add_axis_label(row, col, title=xs[i][j], axis_type='xaxis')
                 fig_info.add_axis_label(row, col, title=ys[i][j], axis_type='yaxis')
-                if not yaxes[i][j]:
-                    fig_info.hide_axis_label(row, col, axis_type='yaxis')
+                if not shared_yaxes:
+                    if not yaxes[i][j]:
+                        fig_info.hide_axis_label(row, col, axis_type='yaxis')
             n += 1
     main_fig = style_plot(fig_info.fig)
     return main_fig
@@ -533,7 +552,6 @@ def join_plots(figs, names, count,
 def plot_contamination(data, sample_ids):
     ''' Plot conpair contamination results.'''
     plot_colors = plot.Colors()
-    print('contamination sample_ids', sample_ids)
     data = data.drop_duplicates(subset=['sample_id'])
     fig = px.bar(data, x='contamination', y='sample_id',
                  category_orders={'sample_id': sample_ids},
