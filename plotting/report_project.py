@@ -134,13 +134,13 @@ class Data():
     def __init__(self, project_info_file):
         self.plot_colors = plot.Colors()
         self.project_info = self.read_json(project_info_file)
-        self.sample_ids = self.project_info['sample_ids']
+        self.sample_ids = self.project_info['sample_ids'] # dictionary with the pairnames for keys
         self.meta_file = self.project_info['sample_metadata']
         self.t_t_concordance_file = self.project_info['t_t_concordance_file'][0]
         self.t_n_concordance_file = self.project_info['t_n_concordance_file'][0]
-        self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples']
+        self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples'] # ordered samples
 #        self.sample_list = self.sample_list.reverse()
-        self.pair_names = self.sample_ids[list(self.sample_ids.keys())[0]]['pair_names']
+        self.pair_names = self.sample_ids[list(self.sample_ids.keys())[0]]['pair_names'] # ordered pairnames
         self.tumor_list = set([self.sample_ids[o]['tumor'] for o in self.sample_ids])
         self.normal_list = set([self.sample_ids[o]['normal'] for o in self.sample_ids])
         self.vaf_cols = {}
@@ -396,9 +396,11 @@ class Figs(Data):
         ys = [['', '']]
         names = ['Tumor-tumor concordance', 'Tumor-normal concordance']
         figs = [t_t_concordance_fig, t_n_concordance_fig]
+        count, format = self.set_count(len(self.pair_names) * 1.7, qc=True)
         concordance_fig_join = plot_reports.join_plots(figs,
                                                     names=names,
-                                                    count=len(self.sample_ids) * 1.7,
+                                                    format=format,
+                                                    count=count,
                                                     xs=xs, ys=ys,
                                                     yaxes=[[True, False]],
                                                     showlegends=[[False, True]])
@@ -406,37 +408,38 @@ class Figs(Data):
         concordance_fig_join.layout['coloraxis'].colorscale = ((0.0, '#C3E4ED'), (1.0, '#0080ff'))
         self.concordance_fig = Fig(concordance_fig_join)
         # QUAL, Insert, Contamination etc QC arrangement
-        xs = [['cycle', 'Insert size'],
-              ['Contamination (%)', '']]
-        ys = [['Phred quality', 'Density'],
-              ['', 'Score']]
-        names = ['Quality by cycle', 'Insert size',
-                 'Contamination', 'Flagstat']
-        figs = [quality_fig, insert_size_fig,
-                contamination_fig, flagstat_fig]
+        xs = [['Cycle', 'Insert size', '']]
+        ys = [['Phred quality', 'Density', 'Score']]
+        names = ['Quality by cycle', 'Insert size','Flagstat']
+        figs = [quality_fig, insert_size_fig, flagstat_fig]
         qual_fig_join = plot_reports.join_plots(figs,
-                                                    names=names,
-                                                    count=len(self.sample_ids) * 1.3,
-                                                    xs=xs, ys=ys,
-                                                    yaxes=[[True, True],
-                                                           [True, True]],
-                                                    showlegends=[[False, False],
-                                                                 [False, False]],
-                                                    barmode='stack')
+                                                names=names,
+                                                format='full',
+                                                count=10,
+                                                xs=xs, ys=ys,
+                                                yaxes=[[True, True, True]],
+                                                showlegends=[[False, False, False]],
+                                                barmode='stack')
         self.qual_fig = Fig(qual_fig_join)
 
         # Coverage Autocorrelatio QC arrangement
-        xs = [['Coverage (bp)', 'Autocorrelation']]
-        ys = [['', '']]
-        names = ['Coverage', 'Autocorrelation']
-        figs = [coverage_fig, autocorr_fig]
+        ys = [['', '', '']]
+        if self.library == 'WGS':
+            names = ['Contamination','Coverage', 'Autocorrelation']
+            xs = [['Contamination (%)', 'Coverage (bp)', 'Autocorrelation']]
+        else:
+            names = ['Contamination','Coverage', '']
+            xs = [['Contamination (%)', 'Coverage (bp)', '']]
+        figs = [contamination_fig, coverage_fig, autocorr_fig]
+        count, format = self.set_count(len(self.pair_names), qc=True)
         coverage_fig_join = plot_reports.join_plots(figs,
                                                     names=names,
-                                                    count=len(self.sample_ids),
+                                                    format=format,
+                                                    count=count,
                                                     xs=xs, ys=ys,
                                                     shared_yaxes=True,
-                                                    yaxes=[[True, False]],
-                                                    showlegends=[[False, True]],
+                                                    yaxes=[[True, False, False]],
+                                                    showlegends=[[False, True, False]],
                                                     barmode='stack')
         self.coverage_fig = Fig(coverage_fig_join)
         self.vaf_fig = Fig(vaf_fig,
@@ -454,10 +457,12 @@ class Figs(Data):
         xs = [['Count', 'Count']]
         figs = [confidence_fig_snv,
                 confidence_fig_indel]
+        count, format = self.set_count(len(self.pair_names) + 2, qc=True)
         confidence_fig_join = plot_reports.join_plots(figs,
                                                       names=['SNV',
                                                              'INDEL'],
-                                                      count=len(self.sample_ids) + 2,
+                                                      format=format,
+                                                      count=count,
                                                       shared_yaxes=True,
                                                       xs=xs, ys=ys,
                                                       yaxes=[[True, False]],
@@ -515,6 +520,17 @@ class Figs(Data):
                                             'select2d',
                                             'lasso2d'])
         compose_reports.make_files(self)
+
+    def set_count(self, count, qc=False):
+        '''
+            Switch between labeled and unlabeled figures based on height.
+        '''
+        if qc:
+            if count > 15:
+                return 15, 'compress'
+        elif count > 25:
+            return 25, 'compress'
+        return count, 'full'
 
 
 def main():
