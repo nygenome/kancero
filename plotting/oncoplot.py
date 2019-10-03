@@ -271,7 +271,7 @@ def make_mutation_burden(data, sorted_complex_heatmap, var, onco_types, ys):
         'xaxis': 'x1',
         'yaxis': 'y' + str(ys[-1]),
         'legendgroup' : '<b>Variants</b>',
-        'marker' : {'color' : onco_types[var]['color']}
+        'marker' : {'color' : onco_types[var]['color'], 'line': {'width':0}}
     }
     return trace2
 
@@ -473,6 +473,9 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
             if not len(var.split(';')[1:]) == 0:
                 vars += var.split(';')[1:]
     for var in set(vars):
+        #adjustment required to make legend HIGH to HIGH IMPACT
+        if var == 'MODERATE' or var == 'HIGH':
+            var = var + ' IMPACT'
         mutation_burdens.append(make_mutation_burden(data, sorted_complex_heatmap, var, onco.onco_types, ys))
 #    gene_prevalences = []
 #    for var in set(vars):

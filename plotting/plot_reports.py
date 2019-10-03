@@ -164,6 +164,7 @@ def plot_signatures(data, sample_ids):
     height = set_height(count=len(data.sample_id.unique()))
     fig.update_layout(height=height)
     fig.update_layout(margin=dict(t=40,b=25,r=250),xaxis_zeroline=False)
+    fig.update_traces(marker_line_width=0)
     return fig
 
 
@@ -248,6 +249,7 @@ def plot_confidence(data,
     fig = style_hover(fig, template='<b>count:</b> %{x}')
     height = set_height(data=data) * 0.60
     # len(samples)* 20 + 25
+    fig.update_traces(marker_line_width=0)
     fig.update_layout(barmode='stack', height=height)
     return fig
 
