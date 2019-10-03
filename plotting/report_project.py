@@ -453,10 +453,11 @@ class Figs(Data):
                                            'select2d',
                                            'lasso2d'])
         self.tool_fig_snv = Fig(tool_fig_snv)
-        ys = [['', '']]
-        xs = [['Count', 'Count']]
+        ys = [['', '','']]
+        xs = [['Count', 'Count', 'score']]
         figs = [confidence_fig_snv,
-                confidence_fig_indel]
+                confidence_fig_indel,
+                mantis_fig]
         count, format = self.set_count(len(self.pair_names) + 2, qc=True)
         confidence_fig_join = plot_reports.join_plots(figs,
                                                       names=['SNV',
@@ -465,9 +466,11 @@ class Figs(Data):
                                                       count=count,
                                                       shared_yaxes=True,
                                                       xs=xs, ys=ys,
-                                                      yaxes=[[True, False]],
-                                                      showlegends=[[False, True]],
-                                                      barmode='stack')
+                                                      yaxes=[[True, False, False]],
+                                                      showlegends=[[False, True, False]],
+                                                      barmode='stack',
+                                                      col_widths=[0.45,0.45,0.1]
+                                                     )
         self.confidence_fig = Fig(confidence_fig_join,
                                   remove_buttons=['zoom2d',
                                                   'zoomIn2d',

@@ -537,8 +537,10 @@ def join_plots(figs, names, count,
                xs, ys,
                format='full',
                shared_yaxes=False,
-               yaxes=None, showlegends=None,
-               barmode='stack'):
+               yaxes=True, showlegends=None,
+               barmode='stack',
+               col_widths=None
+              ):
     '''
         Join two plots side by side. names are a list
         of Figure titles. xs and ys are lists of axis titles.
@@ -553,9 +555,17 @@ def join_plots(figs, names, count,
     cols = list(range(1, cols_count + 1))
     if showlegends == None:
         showlegends = [[True, True]] * rows_count
-    main_fig = make_subplots(rows=rows[-1], cols=cols[-1],
+    if col_widths == None:
+        main_fig = make_subplots(rows=rows[-1], cols=cols[-1],
                              shared_yaxes=shared_yaxes,
-                             subplot_titles=names)
+                             subplot_titles=names
+                            )
+    else:
+        main_fig = make_subplots(rows=rows[-1], cols=cols[-1],
+                                 shared_yaxes=shared_yaxes,
+                                 subplot_titles=names, 
+                                 column_widths=col_widths
+                                )
     assert len(rows) == len(ys), 'Must have as many lists in ys as rows in xs'
     assert len(cols) == len(ys[0]), 'Must have sublists in ys as long as num of cols in xs'
     n = 0
