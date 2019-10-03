@@ -16,6 +16,7 @@ import plotly.express as px
 from plotly import tools
 from plotly.subplots import make_subplots
 import colorlover as cl
+import logging as log
 
 
 def set_height(data=False, count=False):
@@ -129,7 +130,7 @@ def plot_vaf(data, pair_names):
     fig = go.Figure(data=data_list, layout=layout)
     fig.update_xaxes(range=[0, 101])
     fig.update_traces(side='positive', width=3, points=False) # turn off to create violin plots
-    fig.update_layout(margin=dict(t=25,b=15,r=250),xaxis_zeroline=False)
+    fig.update_layout(margin=dict(t=25,b=15,r=250), xaxis_zeroline=False)
     return fig
 
 
@@ -504,9 +505,9 @@ class Sub_plots():
 
 def join_plots(figs, names, count,
                xs, ys,
+               format='full',
                shared_yaxes=False,
-               yaxes=True, showlegends=None,
-               cols=[1, 2],
+               yaxes=None, showlegends=None,
                barmode='stack'):
     '''
         Join two plots side by side. names are a list
@@ -516,20 +517,17 @@ def join_plots(figs, names, count,
         ys = [['y row 1 col 1', 'y row 1 col 2', 'y row 1 col 3'],
                 ['y row 2 col 1', 'y row 2 col 2', 'y row 2 col 3']]
     '''
-    if (len(figs) % 2) != 0:
-        log.error('Require even number of figures')
-    cols_count = len(cols)
-    rows_count = int(len(figs) / cols_count)
+    cols_count = len(xs[0])
+    rows_count = len(xs)
+    rows = list(range(1, rows_count + 1))
+    cols = list(range(1, cols_count + 1))
     if showlegends == None:
         showlegends = [[True, True]] * rows_count
-    rows = list(range(1, rows_count + 1))
     main_fig = make_subplots(rows=rows[-1], cols=cols[-1],
                              shared_yaxes=shared_yaxes,
                              subplot_titles=names)
-    assert len(rows) == len(xs), 'Must have as many lists in xs as rows'
-    assert len(cols) == len(xs[0]), 'Must have sublists in xs as long as num of cols'
-    assert len(rows) == len(ys), 'Must have as many lists in ys as rows'
-    assert len(cols) == len(ys[0]), 'Must have sublists in ys as long as num of cols'
+    assert len(rows) == len(ys), 'Must have as many lists in ys as rows in xs'
+    assert len(cols) == len(ys[0]), 'Must have sublists in ys as long as num of cols in xs'
     n = 0
     nones = []
     for i, row in enumerate(rows):
@@ -557,6 +555,10 @@ def join_plots(figs, names, count,
                 if not shared_yaxes:
                     if not yaxes[i][j]:
                         fig_info.hide_axis_label(row, col, axis_type='yaxis')
+                if format == 'compress':
+                    fig_info.hide_axis_label(row, col, axis_type='yaxis')
+                elif format != 'full':
+                    log.error('format must be either compress or full not :' + format)
             n += 1
     main_fig = style_plot(fig_info.fig)
     return main_fig
