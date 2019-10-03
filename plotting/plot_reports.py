@@ -245,7 +245,7 @@ def plot_confidence(data, sample_ids):
                  color_discrete_map={'HighConfidence': plot_colors.high_overall,
                  'LowConfidence':plot_colors.low_overall},
                  labels={'count' : 'Variant count'})
-    if len(sample_ids) > 25:
+    if len(sample_ids) > 15:
         template = '<b>Sample:</b> %{y}<br><b>Count:</b> %{x}'
     else:
         template = '<b>Count:</b> %{x}'
@@ -344,7 +344,7 @@ def plot_coverage(data, sample_ids):
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )
-    if len(sample_ids) > 25:
+    if len(sample_ids) > 15:
         template = '<b>Sample:</b> %{hovertext}<br><b>Cov:</b> %{x:.2f}'
     else:
         template = '<b>Cov:</b> %{x:.2f}'
@@ -369,7 +369,7 @@ def plot_concordance(data, columns):
                      color_continuous_scale = ['#AED6F1', '#0080ff'],
                      labels={'first_sample': columns[0], 'second_sample': columns[1]} # customize axis label
                      )
-    if len(data.second_sample) > 25:
+    if len(data.second_sample) > 15:
         template = '<b>' + columns[0] + ':</b> %{y}<br><b>' + columns[1] + ':</b> %{x}<br><b>Concordance:</b> %{hovertext}'
     else:
         template = '<b>Concordance:</b> %{hovertext}'
@@ -435,7 +435,7 @@ def plot_autocorr(data, sample_ids, library='WGS'):
         line = px.line(line_data, x="x", y="y", hover_name='threshold')
         line = style_hover(line, hovermode='closest', template='Max acceptable autocorrelation')
         fig.data + (line.data[0],)
-    if len(sample_ids) > 25:
+    if len(sample_ids) > 15:
         template = '<b>Sample:</b> %{hovertext}<br><b>Autocorrelation:</b> %{x:.2f}'
     else:
         template = '<b>Autocorrelation:</b> %{x:.2f}'
@@ -605,7 +605,7 @@ def plot_contamination(data, sample_ids, library='WGS'):
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'contamination':'contamination'}
                  )
-    if len(sample_ids) > 25:
+    if len(sample_ids) > 15:
          template = 'Sample:</b> %{hovertext}<br><b>Contamination: </b> %{x:.2f}'
     else:
         template = '<b>Contamination: </b> %{x:.2f}'

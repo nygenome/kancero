@@ -423,9 +423,13 @@ class Figs(Data):
         self.qual_fig = Fig(qual_fig_join)
 
         # Coverage Autocorrelatio QC arrangement
-        xs = [['Contamination (%)', 'Coverage (bp)', 'Autocorrelation']]
         ys = [['', '', '']]
-        names = ['Contamination','Coverage', 'Autocorrelation']
+        if self.library == 'WGS':
+            names = ['Contamination','Coverage', 'Autocorrelation']
+            xs = [['Contamination (%)', 'Coverage (bp)', 'Autocorrelation']]
+        else:
+            names = ['Contamination','Coverage', '']
+            xs = [['Contamination (%)', 'Coverage (bp)', '']]
         figs = [contamination_fig, coverage_fig, autocorr_fig]
         count, format = self.set_count(len(self.pair_names), qc=True)
         coverage_fig_join = plot_reports.join_plots(figs,
@@ -522,15 +526,11 @@ class Figs(Data):
             Switch between labeled and unlabeled figures based on height.
         '''
         if qc:
-            if count > 25:
-                return 25, 'compress'
-        elif count > 50:
-            return 50, 'compress'
+            if count > 15:
+                return 15, 'compress'
+        elif count > 25:
+            return 25, 'compress'
         return count, 'full'
-
-
-
-
 
 
 def main():
