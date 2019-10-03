@@ -285,9 +285,11 @@ def plot_insert_size(data):
                   hover_data=['median'],
                   color='sample_type',
                   color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
-                  labels={'insert_size': 'Insert size (bp)', 'All_Reads.fr_count': 'Density'}
+                  labels={'insert_size': 'Insert size (bp)', 'All_Reads.fr_count': 'Density'},
+                  render_mode='svg'
                  )
     fig = style_hover(fig, template='<b>%{hovertext}</b><br>Median: %{customdata[0]}', textposition='middle right', hovermode='closest')
+    fig.update_traces(line=dict(width=1))
     return(fig)
 
 
@@ -303,9 +305,11 @@ def plot_quality(data):
                   hover_name='sample_id',
                   color='sample_type',
                   color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
-                  labels={'CYCLE': 'Cycle', 'MEAN_QUALITY': 'Quality'}
+                  labels={'CYCLE': 'Cycle', 'MEAN_QUALITY': 'Quality'},
+                  render_mode='svg'
                  )
     fig = style_hover(fig, template='<b>%{hovertext}</b>', textposition='middle right', hovermode='closest')
+    fig.update_traces(line=dict(width=1))
     return(fig)
 
 
