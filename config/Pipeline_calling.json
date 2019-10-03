@@ -1224,8 +1224,8 @@
                      ["'view'"],
                      ["'-U'", "'BWA,' + temp_normal_prefix + ',N,N'"],
                      ["normal_final_bam[0]"]],
-        "output": [["temp_tumor_seqs", "txt"],
-                   ["temp_normal_seqs", "txt"]]
+        "output": [["temp_tumor_seqs", "txt0"],
+                   ["temp_normal_seqs", "txt0"]]
     },
     "bicseq2_norm" :{
         "name": "bicseq2_norm",
@@ -1239,8 +1239,8 @@
         "input_runtime": [["normal_final_bam", "bam"],
                           ["tumor_final_bam", "bam"],
                           ["sample_temp_dir", "dir"],
-                          ["temp_tumor_seqs", "txt"],
-                          ["temp_normal_seqs", "txt"]],
+                          ["temp_tumor_seqs", "txt0"],
+                          ["temp_normal_seqs", "txt0"]],
         "program": "'/nfs/sw/bicseq2/bicseq2-0.2.6/BICseq2-norm.pl'",
         "version": "'0.2.6'",
         "arguments":[["'/usr/bin/perl'"],
