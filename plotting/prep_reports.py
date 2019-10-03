@@ -933,14 +933,20 @@ def prep_autocorr(autocorr, sample_id, sample_type):
         return pd.DataFrame({'autocorrelation':[autocorr_data.iloc[0,0]], 'sample_id':sample_id, 'sample_type':sample_type})
     
 def prep_contamination(contamination, tumor, normal, sample_id):
-    '''Prep results from conpair contamination results.'''
+    '''Prep results from conpair contamination results. Will also process GATK results
+        if that is the format of the file (the first column will be named level)'''
     if contamination == 'NA':
         print('WARNING: missing contamination QC file. passing for sample ' + sample_id)
         return None
     else:
-        contamination_data = pd.read_csv(contamination, sep=':', header=None)
-        t_contamination = contamination_data.iloc[1,1]
-        n_contamination = contamination_data.iloc[0,1]
+        contamination_data = pd.read_csv(contamination, sep='\t')
+        if contamination_data.columns[0] == 'level':
+            t_contamination = contamination_data.contamination.values[0]
+            n_contamination = np.nan
+        else:
+            contamination_data = pd.read_csv(contamination, sep=':', header=None)
+            t_contamination = float(contamination_data.iloc[1,1].strip().replace('%', ''))
+            n_contamination = float(contamination_data.iloc[0,1].strip().replace('%', ''))
         data = pd.DataFrame({'sample_id': [tumor, normal],
                             'contamination' : [t_contamination, n_contamination],
                             'sample_type' : ['tumor', 'normal']})
