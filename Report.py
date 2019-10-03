@@ -490,12 +490,24 @@ def make_manifest(info, pair_name):
                           path='/qc/' + tumor + '.autocorroutput.1.100.txt',
                           steps=[])
     report_info['autocorr_file_tumor'] = [autocorr_file_tumor]
-    
-    conpair_contamination_file = resolve(info,
-                          older_dir=info.sample_info[tumor].sample_dir_in[0],
-                          newer_dir=info.sample_info[tumor].sample_dir[0],
-                          path='/qc/' + pair_name + '.contamination.conpair-0.1.txt',
-                          steps=[])
+    if normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
+        conpair_contamination_file = resolve(info,
+                                             older_dir=info.sample_info[tumor].sample_dir_in[0],
+                                             newer_dir=info.sample_info[tumor].sample_dir[0],
+                                             path='/qc/' + tumor + '.contamination.table',
+                                             steps=[])
+    else:
+        conpair_contamination_file = resolve(info,
+                              older_dir=info.sample_info[tumor].sample_dir_in[0],
+                              newer_dir=info.sample_info[tumor].sample_dir[0],
+                              path='/qc/' + pair_name + '.contamination.conpair-0.1.txt',
+                              steps=[])
+        if conpair_contamination_file[0] == 'NA':
+            conpair_contamination_file = resolve(info,
+                                                 older_dir=info.sample_info[tumor].sample_dir_in[0],
+                                                 newer_dir=info.sample_info[tumor].sample_dir[0],
+                                                 path='/qc/' + pair_name + '.contamination.conpair-20160318.01.txt',
+                                                 steps=[])
     report_info['conpair_contamination_file'] = [conpair_contamination_file]
     
     conpair_concordance_file = resolve(info,
