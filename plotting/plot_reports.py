@@ -228,8 +228,7 @@ def create_html(fig, remove_buttons=['sendDataToCloud',
     return script, div
 
 
-def plot_confidence(data,
-                        sample_ids):
+def plot_confidence(data, sample_ids):
     '''
         Confidence plots
     '''
@@ -246,9 +245,12 @@ def plot_confidence(data,
                  color_discrete_map={'HighConfidence': plot_colors.high_overall,
                  'LowConfidence':plot_colors.low_overall},
                  labels={'count' : 'Variant count'})
-    fig = style_hover(fig, template='<b>count:</b> %{x}')
+    if len(sample_ids) > 25:
+        template = '<b>Sample:</b> %{y}<br><b>Count:</b> %{x}'
+    else:
+        template = '<b>Count:</b> %{x}'
+    fig = style_hover(fig, template=template)
     height = set_height(data=data) * 0.60
-    # len(samples)* 20 + 25
     fig.update_layout(barmode='stack', height=height)
     return fig
 
@@ -342,7 +344,11 @@ def plot_coverage(data, sample_ids):
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )
-    fig = style_hover(fig, hovermode='closest', template='<b>Cov:</b> %{x:.2f}')
+    if len(sample_ids) > 25:
+        template = '<b>Sample:</b> %{hovertext}<br><b>Cov:</b> %{x:.2f}'
+    else:
+        template = '<b>Cov:</b> %{x:.2f}'
+    fig = style_hover(fig, hovermode='closest', template=template)
     height = set_height(count=(len(data.sample_id.unique()) * 2))
     fig.update_layout(height=height)
     return(fig)
@@ -361,14 +367,19 @@ def plot_concordance(data, columns):
                      hover_name='concordance',
                      color="concordance",
                      color_continuous_scale = ['#AED6F1', '#0080ff'],
-                     labels={'first_sample': columns[0], 'first_sample': columns[1]} # customize axis label
+                     labels={'first_sample': columns[0], 'second_sample': columns[1]} # customize axis label
                      )
-    fig = style_hover(fig, hovermode='closest', template='<b>Concordance:</b> %{hovertext}')
+    if len(data.second_sample) > 25:
+        template = '<b>' + columns[0] + ':</b> %{y}<br><b>' + columns[1] + ':</b> %{x}<br><b>Concordance:</b> %{hovertext}'
+    else:
+        template = '<b>Concordance:</b> %{hovertext}'
+    fig = style_hover(fig, hovermode='closest', template=template)
     height = set_height(count=(len(data.first_sample.unique())))
     fig.update_layout(height=height)
     # manually set?
 #    fig.layout['coloraxis'].colorscale = ((0.0, '#C3E4ED'), (1.0, '#0080ff'))
     return(fig)
+
 
 def plot_mantis(data, pair_ids):
     '''
@@ -400,9 +411,10 @@ def plot_mantis(data, pair_ids):
     return fig
 
 
-def plot_autocorr(data, sample_ids):
+def plot_autocorr(data, sample_ids, library='WGS'):
     '''
-        Plot autocorrelation for WGS projects
+        Plot autocorrelation for WGS projects. Adds a vertical line to indicate
+        Autocorrelation threshhold.
     '''
     plot_colors = plot.Colors()
     data = data.drop_duplicates(subset=['sample_id'])
@@ -411,11 +423,23 @@ def plot_autocorr(data, sample_ids):
                  orientation='h',
                  template='plotly_white',
                  color='sample_type',
+                 range_x = [0, 0.15],
                  hover_name='sample_id',
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'autocorrelation':'Autocorrelation'}
                 )
-    fig = style_hover(fig, hovermode='closest', template='<b>Autocorrelation:</b> %{x:.2f}')
+    if library == 'WGS':
+        line_data = pd.DataFrame({'x' : [0.1] * len(sample_ids),
+                                 'y': sample_ids,
+                                 'threshold' : ['Max acceptable autocorrelation'] * len(sample_ids)})
+        line = px.line(line_data, x="x", y="y", hover_name='threshold')
+        line = style_hover(line, hovermode='closest', template='Max acceptable autocorrelation')
+        fig.data + (line.data[0],)
+    if len(sample_ids) > 25:
+        template = '<b>Sample:</b> %{hovertext}<br><b>Autocorrelation:</b> %{x:.2f}'
+    else:
+        template = '<b>Autocorrelation:</b> %{x:.2f}'
+    fig = style_hover(fig, hovermode='closest', template=template)
     fig.update_layout(height=len(data.sample_id.unique()) * 20 + 25)
     return(fig)
 
@@ -564,8 +588,11 @@ def join_plots(figs, names, count,
     return main_fig
 
 
-def plot_contamination(data, sample_ids):
-    ''' Plot conpair contamination results.'''
+def plot_contamination(data, sample_ids, library='WGS'):
+    ''' Plot conpair contamination results.
+        If contamination is over 1% it is considered high.
+        Plots conpair for matched samples and GATK for unmatched.
+    '''
     plot_colors = plot.Colors()
     data = data.drop_duplicates(subset=['sample_id'])
     fig = px.bar(data, x='contamination', y='sample_id',
@@ -578,8 +605,19 @@ def plot_contamination(data, sample_ids):
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'contamination':'contamination'}
                  )
+    if len(sample_ids) > 25:
+         template = 'Sample:</b> %{hovertext}<br><b>Contamination: </b> %{x:.2f}'
+    else:
+        template = '<b>Contamination: </b> %{x:.2f}'
 #    fig.update_yaxes(title_text='Contamination', type='category', categoryorder='total ascending')
-    fig = style_hover(fig, hovermode='closest', template='<b>%{hovertext}:</b> %{x:.2f}')
+    fig = style_hover(fig, hovermode='closest', template=template)
+    if library == 'WGS':
+        line_data = pd.DataFrame({'x' : [1.0] * len(sample_ids),
+                                 'y': sample_ids,
+                                 'threshold' : ['Max acceptable contamination'] * len(sample_ids)})
+        line = px.line(line_data, x="x", y="y", hover_name='threshold')
+        line = style_hover(line, hovermode='closest', template='Max acceptable contamination')
+        fig.data + (line.data[0],)
     height = set_height(count=(len(data.sample_id.unique()) * 2))
     fig.update_layout(height=height)
     return(fig)
