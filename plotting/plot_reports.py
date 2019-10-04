@@ -165,6 +165,8 @@ def plot_signatures(data, sample_ids):
     height = set_height(count=len(data.sample_id.unique()))
     fig.update_layout(height=height)
     fig.update_layout(margin=dict(t=40,b=25,r=250),xaxis_zeroline=False)
+    fig.layout['xaxis']['fixedrange'] = True
+    fig.layout['yaxis']['fixedrange'] = True
     return fig
 
 
@@ -252,6 +254,8 @@ def plot_confidence(data, sample_ids):
     fig = style_hover(fig, template=template)
     height = set_height(data=data) * 0.60
     fig.update_layout(barmode='stack', height=height)
+    fig.layout['xaxis']['fixedrange'] = True
+    fig.layout['yaxis']['fixedrange'] = True
     return fig
 
 
@@ -332,6 +336,10 @@ def plot_flagstat(data):
 
 
 def plot_coverage(data, sample_ids):
+    '''
+        Plot results from GATK(formerly Picard) CollectWgsMetrics for WGS.
+        Plot results from GATK(formerly Picard) HsMetrics for Exome.
+    '''
     plot_colors = plot.Colors()
     data = data.drop_duplicates(subset=['sample_id'])
     fig = px.bar(data, x='mean_cov', y='sample_id',
@@ -351,7 +359,19 @@ def plot_coverage(data, sample_ids):
     fig = style_hover(fig, hovermode='closest', template=template)
     height = set_height(count=(len(data.sample_id.unique()) * 2))
     fig.update_layout(height=height)
+    fig.layout['xaxis']['fixedrange'] = True
+    fig.layout['yaxis']['fixedrange'] = True
     return(fig)
+
+
+def fix_size(fig, count):
+    '''
+        Reduce size accross the board as the sample count increases
+        '''
+    scale = 10.0/count
+    for index in range(len(fig.data[0]['marker']['size'])):
+        fig.data[0]['marker']['size'][index] *= scale
+    return fig
 
 
 def plot_concordance(data, columns):
@@ -369,6 +389,7 @@ def plot_concordance(data, columns):
                      color_continuous_scale = ['#AED6F1', '#0080ff'],
                      labels={'first_sample': columns[0], 'second_sample': columns[1]} # customize axis label
                      )
+    fig = fix_size(fig, count=len(data.first_sample.unique()))
     if len(data.second_sample) > 15:
         template = '<b>' + columns[0] + ':</b> %{y}<br><b>' + columns[1] + ':</b> %{x}<br><b>Concordance:</b> %{hovertext}'
     else:
@@ -441,6 +462,8 @@ def plot_autocorr(data, sample_ids, library='WGS'):
         template = '<b>Autocorrelation:</b> %{x:.2f}'
     fig = style_hover(fig, hovermode='closest', template=template)
     fig.update_layout(height=len(data.sample_id.unique()) * 20 + 25)
+    fig.layout['xaxis']['fixedrange'] = True
+    fig.layout['yaxis']['fixedrange'] = True
     return(fig)
 
 
@@ -499,9 +522,19 @@ class Sub_plots():
     def order_axis(self, row, col, fig, axis_type='yaxis'):
         '''Order axis labels based on the original figure order'''
         axis = self.axes[row][col][axis_type]['axis']
-        if 'categoryarray' in fig.layout['yaxis']:
-            self.layout[axis]['categoryarray'] = fig.layout['yaxis']['categoryarray']
+        if 'categoryarray' in fig.layout[axis_type]:
+            self.layout[axis]['categoryarray'] = fig.layout[axis_type]['categoryarray']
             self.layout[axis]['categoryorder'] = 'array'
+        return self.layout
+
+    def range_axis(self, row, col, fig, axis_type='yaxis'):
+        '''Set axis range based on the original figure range'''
+        axis = self.axes[row][col][axis_type]['axis']
+        if 'range' in fig.layout[axis_type]:
+            self.layout[axis]['range'] = fig.layout[axis_type]['range']
+            self.layout[axis]['range'] = 'array'
+        if 'fixedrange' in fig.layout[axis_type]:
+            self.layout[axis]['fixedrange'] = fig.layout[axis_type]['fixedrange']
         return self.layout
 
     def add_axis_label(self, row, col, title, axis_type):
@@ -576,6 +609,8 @@ def join_plots(figs, names, count,
                 fig_info.add_axis_label(row, col, title=ys[i][j], axis_type='yaxis')
                 fig_info.order_axis(row, col, fig=figs[n], axis_type='yaxis')
                 fig_info.order_axis(row, col, fig=figs[n], axis_type='xaxis')
+                fig_info.range_axis(row, col, fig=figs[n], axis_type='yaxis')
+                fig_info.range_axis(row, col, fig=figs[n], axis_type='xaxis')
                 if not shared_yaxes:
                     if not yaxes[i][j]:
                         fig_info.hide_axis_label(row, col, axis_type='yaxis')
@@ -620,6 +655,8 @@ def plot_contamination(data, sample_ids, library='WGS'):
         fig.data + (line.data[0],)
     height = set_height(count=(len(data.sample_id.unique()) * 2))
     fig.update_layout(height=height)
+    fig.layout['xaxis']['fixedrange'] = True
+    fig.layout['yaxis']['fixedrange'] = True
     return(fig)
 
 
