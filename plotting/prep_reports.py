@@ -819,6 +819,10 @@ def prep_insert_size(insert_size, sample_id, sample_type):
     
 
 def prep_coverage(coverage, sample_id, sample_type, library):
+    '''
+        Prep results from GATK(formerly Picard) CollectWgsMetrics for WGS.
+        Prep results from GATK(formerly Picard) HsMetrics for Exome.
+    '''
     if coverage == 'NA':
         print('WARNING: missing coverage QC file. passing for sample ' + sample_id)
 #        mean_coverage = pd.DataFrame({'mean_cov':[0], 'sample_id':sample_id, 'sample_type': sample_type})
@@ -941,7 +945,7 @@ def prep_contamination(contamination, tumor, normal, sample_id):
     else:
         contamination_data = pd.read_csv(contamination, sep='\t')
         if contamination_data.columns[0] == 'level':
-            t_contamination = contamination_data.contamination.values[0]
+            t_contamination = contamination_data.contamination.values[0] * 100
             n_contamination = np.nan
         else:
             contamination_data = pd.read_csv(contamination, sep=':', header=None)
