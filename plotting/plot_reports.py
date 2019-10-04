@@ -167,6 +167,7 @@ def plot_signatures(data, sample_ids):
     fig.update_layout(margin=dict(t=40,b=25,r=250),xaxis_zeroline=False)
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
+    fig.update_traces(marker_line_width=0)
     return fig
 
 
@@ -253,6 +254,7 @@ def plot_confidence(data, sample_ids):
         template = '<b>Count:</b> %{x}'
     fig = style_hover(fig, template=template)
     height = set_height(data=data) * 0.60
+    fig.update_traces(marker_line_width=0)
     fig.update_layout(barmode='stack', height=height)
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
@@ -290,9 +292,11 @@ def plot_insert_size(data):
                   hover_data=['median'],
                   color='sample_type',
                   color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
-                  labels={'insert_size': 'Insert size (bp)', 'All_Reads.fr_count': 'Density'}
+                  labels={'insert_size': 'Insert size (bp)', 'All_Reads.fr_count': 'Density'},
+                  render_mode='svg'
                  )
     fig = style_hover(fig, template='<b>%{hovertext}</b><br>Median: %{customdata[0]}', textposition='middle right', hovermode='closest')
+    fig.update_traces(line=dict(width=1))
     return(fig)
 
 
@@ -308,9 +312,11 @@ def plot_quality(data):
                   hover_name='sample_id',
                   color='sample_type',
                   color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
-                  labels={'CYCLE': 'Cycle', 'MEAN_QUALITY': 'Quality'}
+                  labels={'CYCLE': 'Cycle', 'MEAN_QUALITY': 'Quality'},
+                  render_mode='svg'
                  )
     fig = style_hover(fig, template='<b>%{hovertext}</b>', textposition='middle right', hovermode='closest')
+    fig.update_traces(line=dict(width=1))
     return(fig)
 
 
@@ -564,8 +570,10 @@ def join_plots(figs, names, count,
                xs, ys,
                format='full',
                shared_yaxes=False,
-               yaxes=None, showlegends=None,
-               barmode='stack'):
+               yaxes=True, showlegends=None,
+               barmode='stack',
+               col_widths=None
+              ):
     '''
         Join two plots side by side. names are a list
         of Figure titles. xs and ys are lists of axis titles.
@@ -580,9 +588,17 @@ def join_plots(figs, names, count,
     cols = list(range(1, cols_count + 1))
     if showlegends == None:
         showlegends = [[True, True]] * rows_count
-    main_fig = make_subplots(rows=rows[-1], cols=cols[-1],
+    if col_widths == None:
+        main_fig = make_subplots(rows=rows[-1], cols=cols[-1],
                              shared_yaxes=shared_yaxes,
-                             subplot_titles=names)
+                             subplot_titles=names
+                            )
+    else:
+        main_fig = make_subplots(rows=rows[-1], cols=cols[-1],
+                                 shared_yaxes=shared_yaxes,
+                                 subplot_titles=names, 
+                                 column_widths=col_widths
+                                )
     assert len(rows) == len(ys), 'Must have as many lists in ys as rows in xs'
     assert len(cols) == len(ys[0]), 'Must have sublists in ys as long as num of cols in xs'
     n = 0

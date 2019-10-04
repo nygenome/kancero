@@ -477,28 +477,24 @@ class Md(object):
         
     def update_doc(self, section_header, center_content,
                    figures, section_footer=False, plotly=False,
-                   header=False,
-                   qc=False,
-                   qc_start=False,
-                   qc_end=False):
+                   header=False):
         '''
             Add a new section
         '''
         print('ADDING... ' + section_header)
         self.section_content = []
         self.section_start = []
-        if qc_start:
-            self.section_start.append('\n# QC Metrics')
-            self.section_start.append('<details open><summary>Hide QC</summary>')
+        #if qc_start:
+        #    self.section_start.append('\n# QC Metrics')
+        #    self.section_start.append('<details open><summary>Hide QC</summary>')
         if not header:
-            self.section_header = '\n### ' + section_header # level 3 headers
-            if not qc:
-                if self.default == 'show':
-                    self.section_content.append('<details open><summary>Hide</summary>')
-                    self.section_content.append(center_content)
-                elif self.default == 'hide':
-                    self.section_content.append('<details><summary>Show</summary>')
-                    self.section_content.append(center_content)
+            self.section_header = '\n# ' + section_header # level 3 headers
+            if self.default == 'show':
+                self.section_content.append('<details open><summary>Hide</summary>')
+                self.section_content.append(center_content)
+            elif self.default == 'hide':
+                self.section_content.append('<details><summary>Show</summary>')
+                self.section_content.append(center_content)
         else:
             self.section_header = ''
             self.section_content = [center_content]
@@ -512,10 +508,10 @@ class Md(object):
             self.section_content.append(script)
         if section_footer:
             self.section_content.append(section_footer)
-        if not header and not qc:
+        if not header:
             self.section_content.append('</details>')
-        if qc_end:
-            self.section_content.append('</details>')
+        #if qc_end:
+        #    self.section_content.append('</details>')
         self.section_content = self.section_start + self.section_content
         for line in self.add_to_body():
             self.report.write(line)
@@ -651,9 +647,6 @@ def make_files(figures):
             all_section_content = join_ignore_none(lines)
             md_content.update_doc(section_header='QC: Metrics',
                                   center_content=all_section_content,
-                                  qc_start=True,
-                                  qc_end=True,
-                                  qc=True,
                                   figures=[(figures.concordance_fig.script,
                                             figures.concordance_fig.div),
                                            (figures.qual_fig.script,
