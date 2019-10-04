@@ -373,10 +373,12 @@ class Figs(Data):
         t_t_concordance_fig = None
         t_n_concordance_fig = None
         if self.autocorr_data is not None:
-            autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data, self.sample_list)
+            autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data, self.sample_list,
+                                                      library=self.library)
         if self.contamination_data is not None:
             contamination_fig = plot_reports.plot_contamination(self.contamination_data,
-                                                                self.sample_list)
+                                                                self.sample_list,
+                                                                library=self.library)
         if self.insert_size_data is not None:
             insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data)
         if self.quality_data is not None:
