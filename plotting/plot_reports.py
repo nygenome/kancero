@@ -538,7 +538,6 @@ class Sub_plots():
         axis = self.axes[row][col][axis_type]['axis']
         if 'range' in fig.layout[axis_type]:
             self.layout[axis]['range'] = fig.layout[axis_type]['range']
-            self.layout[axis]['range'] = 'array'
         if 'fixedrange' in fig.layout[axis_type]:
             self.layout[axis]['fixedrange'] = fig.layout[axis_type]['fixedrange']
         return self.layout
