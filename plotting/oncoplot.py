@@ -512,6 +512,8 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
     fig = go.Figure(data=fig_data, layout=layout)
     fig.update_xaxes(tickangle=45)
     fig.update_layout(margin = dict(t=20,r=5,b=5,l=5))
+    fig.layout['xaxis']['fixedrange'] = True
+    fig.layout['yaxis']['fixedrange'] = True
     return fig
 
 
