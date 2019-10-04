@@ -435,7 +435,7 @@ def plot_mantis(data, pair_ids):
 def plot_autocorr(data, sample_ids, library='WGS'):
     '''
         Plot autocorrelation for WGS projects. Adds a vertical line to indicate
-        Autocorrelation threshhold.
+        Autocorrelation threshhold. Note currently all autocorrelation is on WGS samples.
     '''
     plot_colors = plot.Colors()
     data = data.drop_duplicates(subset=['sample_id'])

@@ -663,13 +663,13 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Overlap between callers for INDEL and SNV\n\n'
+        section_content = 'Variant counts presented for each category of genomic variant\n\n'
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],
                                             audiences=['internal', 'external'])]
         all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='Caller overlap',
+        md_content.update_doc(section_header='Variant counts',
                               center_content=all_section_content,
                               figures=[(figures.confidence_fig.script,
                                         figures.confidence_fig.div)])
@@ -743,13 +743,13 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Oncoprints for 15 variants in genes listed in the CGC\n\n'
+        section_content = 'Oncoprint for 15 variants in genes listed in the CGC\n\n'
         lines = [contents.add_line(content=section_content,
                                    libraries=['WGS', 'Exome'],
                                    types=['tumor_only', 'paired'],
                                    audiences=['internal'])]
         all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='Oncoprints: CGC',
+        md_content.update_doc(section_header='Oncoprint: CGC',
                               center_content=all_section_content,
                               figures=[(figures.onco_cgc_fig.script,
                                         figures.onco_cgc_fig.div)])
@@ -757,13 +757,13 @@ def make_files(figures):
         #  Section
         #  =======================
         if contents.audience == 'internal':
-            section_content = 'Oncoprints for 15 variants\n\n'
+            section_content = 'Oncoprint for 15 variants\n\n'
             lines = [contents.add_line(content=section_content,
                                        libraries=['WGS', 'Exome'],
                                        types=['tumor_only', 'paired'],
                                        audiences=['internal'])]
             all_section_content = join_ignore_none(lines)
-            md_content.update_doc(section_header='Oncoplot',
+            md_content.update_doc(section_header='Oncoprint',
                                   center_content=all_section_content,
                                   figures=[(figures.onco_fig.script,
                                             figures.onco_fig.div)])
