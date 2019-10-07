@@ -44,12 +44,12 @@ def add_plots(main_fig, sub_fig, row, col, legendgroup='default', showlegend=Tru
                            row=row, col=col)
     main_fig_legend = main_fig.layout.legend.to_plotly_json()
     sub_fig_legend = sub_fig.layout.legend.to_plotly_json()
-    quick_join = {**main_fig_legend, **sub_fig_legend}
-    conflicting = set(main_fig_legend.keys()).intersection(set(sub_fig_legend.keys()))
-    for feature in conflicting:
-        print(feature)
-        # fig.layout.legend['tracegroupgap']
-        pass
+#    quick_join = {**main_fig_legend, **sub_fig_legend}
+#    conflicting = set(main_fig_legend.keys()).intersection(set(sub_fig_legend.keys()))
+#    for feature in conflicting:
+#        print(feature)
+#        # fig.layout.legend['tracegroupgap']
+#        pass
     return main_fig
 
 
@@ -85,12 +85,15 @@ def style_plot(fig):
     return fig
 
 
-def plot_vaf(data, pair_names):
+def plot_vaf(data, pair_names, count, format):
     '''
         Plot VAF distribution for each sample_id
     '''
     data = data.sample(n=30000, random_state=1)
-    height = set_height(data=data * 2.5)
+    if format == 'full':
+        height = set_height(data=data) * 2.5
+    else:
+        height = set_height(count=count)
     layout = go.Layout(
                        barmode='group',
                        paper_bgcolor='rgba(0,0,0,0)',
@@ -112,29 +115,32 @@ def plot_vaf(data, pair_names):
     colors = cl.interp(scale, len(data.columns))
     tmp_pair_names = list(pair_names)
     tmp_pair_names.reverse()
+
     for i, individual in enumerate(tmp_pair_names):
         x = [round(x, 2) for x in data[individual]]
         y = [individual] * len(x)
         band = go.Violin(x=x,
                          name=individual,
+                         hovertext=individual,
                          box_visible=False,
                          meanline_visible=False,
                          points="all",
                          orientation='h',
                          line_color=colors[i],
-                         hoverinfo='x+name',
-                         hovertemplate = '%{x:.2f} %',
+                         hoverinfo='x+text',
+                         hovertemplate = '%{hovertext}, %{x:.2f} %',
                          showlegend=False,
-                         hoveron='kde')
+                         hoveron='points+kde')
         data_list.append(band)
     fig = go.Figure(data=data_list, layout=layout)
     fig.update_xaxes(range=[0, 101])
     fig.update_traces(side='positive', width=3, points=False) # turn off to create violin plots
     fig.update_layout(margin=dict(t=25,b=15,r=250), xaxis_zeroline=False)
+    fig = compress_fig(fig, format, axis_type='yaxis')
     return fig
 
 
-def plot_signatures(data, sample_ids):
+def plot_signatures(data, sample_ids, count, format):
     '''
         Plot stacked barplot that shows the
         contribution of a signature to the variants
@@ -151,6 +157,10 @@ def plot_signatures(data, sample_ids):
               "#723d85","#8f3610","#ff8fd8",
               "#aa004d","#de99b5","#ff7486"]
     color_discrete_map = dict(zip(data.signature.unique(), colors))
+    if format == 'full':
+        height = set_height(count=len(data.sample_id.unique()))
+    else:
+        height = set_height(count=count)
     fig = px.bar(data, x='contribution', y='sample_id',
                  category_orders={'sample_id': sample_ids},
                  orientation='h',
@@ -162,12 +172,12 @@ def plot_signatures(data, sample_ids):
                  labels={'contribution' : 'Contribution'})
     fig = style_hover(fig, template='%{x} %')
     fig.update_yaxes(title_text='')
-    height = set_height(count=len(data.sample_id.unique()))
     fig.update_layout(height=height)
     fig.update_layout(margin=dict(t=40,b=25,r=250),xaxis_zeroline=False)
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
     fig.update_traces(marker_line_width=0)
+    fig = compress_fig(fig, format, axis_type='yaxis')
     return fig
 
 
@@ -202,7 +212,6 @@ def plot_substitutions(data, mutsig_dict,
 def create_html(fig, remove_buttons=['sendDataToCloud',
                                            'toggleSpikelines',
                                            'autoScale2d',
-                                           'resetScale2d',
                                            'select2d',
                                            'lasso2d']):
     '''
@@ -374,7 +383,7 @@ def fix_size(fig, count):
     '''
         Reduce size accross the board as the sample count increases
         '''
-    scale = 10.0/count
+    scale = 10.0/(count + 5)
     for index in range(len(fig.data[0]['marker']['size'])):
         fig.data[0]['marker']['size'][index] *= scale
     return fig
@@ -554,7 +563,9 @@ class Sub_plots():
         assert axis_type in ['xaxis', 'yaxis'], 'Axis choices are only xaxis or yaxis : ' + axis_type
         short_axis = self.axes[row][col][axis_type]['short']
         axis = self.axes[row][col][axis_type]['axis']
-        self.layout[axis]['matches'] = short_axis
+        print('short_axis', short_axis)
+        print('matches', self.layout[axis]['matches'])
+        self.layout[axis]['matches'] = short_axis # list axis to apply show rules to
         self.layout[axis]['showticklabels'] = False
         return self.layout
 
@@ -563,6 +574,18 @@ class Sub_plots():
         for i, x in enumerate(self.fig.layout['annotations']):
             self.layout['annotations'][i]['font'] = {'color' : self.plot_colors.overall}
         return self.layout
+
+
+
+def compress_fig(fig, format, axis_type='yaxis'):
+    '''
+        Hide axis for
+    '''
+    if format == 'compress':
+        fig.layout[axis_type]['showticklabels'] = False
+    elif format != 'full':
+        log.error('format must be either compress or full not :' + format)
+    return fig
 
 
 def join_plots(figs, names, count,
