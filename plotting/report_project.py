@@ -524,7 +524,7 @@ class Figs(Data):
                                                          )
         else:
             ys = [['', '', '', '']]
-            xs = [['Count', 'Count', 'Count', 'score']]
+            xs = [['Count', 'Count', 'Count', 'MSI']]
             figs = [confidence_fig_snv,
                     confidence_fig_indel,
                     confidence_fig_sv,
