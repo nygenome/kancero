@@ -299,10 +299,13 @@ class Onco():
         self.heat_maps_cgc = []
         self.full_list_cgc = []
 
-    def add_sample(self, data, cnv_file, sample_id):
+    def add_sample(self, data, cnv_file, sample_id, supplemental_vcf):
         '''
             grab input values for SNV and CNV
+            supplemental_vcf is an object that can be used to lookup the CGC
+            annotations including "Role in Cancer"
         '''
+        self.supplemental_vcf = supplemental_vcf
         onco_snv_indel_data = self.prep_onco_snv_indel(data)
         onco_cnv_data = self.prep_annotated_cnv(cnv_file)
         self.join_onco(onco_snv_indel_data, onco_cnv_data, sample_id, cgc=True)
@@ -327,13 +330,17 @@ class Onco():
         results = [attribute for attribute in [row.snv_indel, row.cnv] if isinstance(attribute, str)]
         return ';'.join(results)
     
+    def join_role(self, row, key):
+        if isinstance(row[key + '_cnv'], float):
+            return row[key + '_cnv']
+        else:
+            return row[key + '_snv_indel']
+    
     def join_tier(self, row):
         if isinstance(row.tier_cnv, str):
             return row.tier_cnv
         else:
             return row.tier_snv_indel
-    
-    
 
     def join_onco(self, onco_snv_indel_data, onco_cnv_data, sample_id, cgc=False):
         '''
@@ -342,10 +349,18 @@ class Onco():
             
         '''
         onco_cnv_data = onco_cnv_data.rename(columns={'tier': 'tier_cnv'})
+        onco_cnv_data = onco_cnv_data.rename(columns={'fusion': 'fusion_cnv'})
+        onco_cnv_data = onco_cnv_data.rename(columns={'suppressor': 'suppressor_cnv'})
+        onco_cnv_data = onco_cnv_data.rename(columns={'oncogene': 'oncogene_cnv'})
         onco_snv_indel_data = onco_snv_indel_data.rename(columns={'tier': 'tier_snv_indel'})
+        onco_snv_indel_data = onco_snv_indel_data.rename(columns={'fusion': 'fusion_snv_indel'})
+        onco_snv_indel_data = onco_snv_indel_data.rename(columns={'suppressor': 'suppressor_snv_indel'})
+        onco_snv_indel_data = onco_snv_indel_data.rename(columns={'oncogene': 'oncogene_snv_indel'})
         data = pd.concat([onco_snv_indel_data, onco_cnv_data],
                          axis=1, sort=False)
         data['tier'] = data.apply(lambda row: self.join_tier(row),axis=1)
+        for key in ['suppressor', 'oncogene', 'fusion']:
+            data[key] = data.apply(lambda row: self.join_role(row, key),axis=1)
         data = data.reset_index()
         data = data.rename(columns={'index': 'gene'})
         data['heat_map'] = data.apply(lambda row: self.join_row(row), axis=1)
@@ -407,6 +422,9 @@ class Onco():
         cnv_data = cnv_data[(~cnv_data.chr.isin(['Y', 'chrY', 'M', 'chrM']))].copy() # remove y to match other plots
         types = {}
         tiers = {}
+        tsgs = {}
+        fusions = {}
+        oncogenes = {}
         log2_amps = {}
         log2_dels = {}
         cnv_data['kind'] = 'neutral'
@@ -426,6 +444,10 @@ class Onco():
                 for gene in row[1].Cancer_census:
                     tiers[gene.split('|')[0]] = gene.split('|')[1]
                     types[gene.split('|')[0]] = row[1].kind
+                    self.supplemental_vcf.lookup_role_in_cancer(gene.split('|')[0]) # lookup in CGC table
+                    tsgs[gene.split('|')[0]] = self.supplemental_vcf.tsg
+                    fusions[gene.split('|')[0]] = self.supplemental_vcf.fusion
+                    oncogenes[gene.split('|')[0]] = self.supplemental_vcf.oncogene
                     if row[1].kind == 'AMP' or row[1].kind == 'HIGH AMP':
                         log2_amps[gene.split('|')[0]] = str(round(row[1].log2, 2))
                         log2_dels[gene.split('|')[0]] = np.nan
@@ -433,6 +455,9 @@ class Onco():
                         log2_dels[gene.split('|')[0]] = str(round(row[1].log2, 2))
                         log2_amps[gene.split('|')[0]] = np.nan
         genes = types.keys()
+        tsg_list = [tsgs[gene] for gene in genes]
+        fusion_list = [fusions[gene] for gene in genes]
+        oncogene_list = [oncogenes[gene] for gene in genes]
         type_list = [types[gene] for gene in genes]
         tier_list = [tiers[gene].replace('Tier','') for gene in genes]
         log2_amps_list = [log2_amps[gene] for gene in genes]
@@ -440,7 +465,10 @@ class Onco():
         onco_cnv_data = pd.DataFrame({'cnv' : type_list,
                                      'tier': tier_list,
                                      'log2_del': log2_dels_list,
-                                     'log2_amp': log2_amps_list
+                                     'log2_amp': log2_amps_list,
+                                     'suppressor' : tsg_list,
+                                     'oncogene' : oncogene_list,
+                                     'fusion' : fusion_list
                                      }, index=genes)
         return onco_cnv_data
 
@@ -453,10 +481,18 @@ class Onco():
         tiers = {}
         consequences = {}
         HGVSps = {}
+        tsgs = {}
+        fusions = {}
+        oncogenes = {}
         # should split consequence by &
         for row in data.iterrows():
             if row[1].consequence not in self.silent_consequences and row[1].impact in ['MODERATE', 'HIGH']:
                 tiers[row[1].gene] = row[1].tier
+                self.supplemental_vcf.lookup_role_in_cancer(row[1].gene) # lookup in CGC table
+                tsgs[row[1].gene] = self.supplemental_vcf.tsg
+                fusions[row[1].gene] = self.supplemental_vcf.fusion
+                oncogenes[row[1].gene] = self.supplemental_vcf.oncogene
+                
                 if row[1].impact == 'HIGH':
                     impacts[row[1].gene] = row[1].impact
                     consequences[row[1].gene] = row[1].consequence
@@ -468,6 +504,9 @@ class Onco():
                         consequences[row[1].gene] = row[1].consequence
                         HGVSps[row[1].gene] = row[1].HGVSp
         genes = impacts.keys()
+        tsg_list = [tsgs[gene] for gene in genes]
+        fusion_list = [fusions[gene] for gene in genes]
+        oncogene_list = [oncogenes[gene] for gene in genes]
         impact_list = [impacts[gene] for gene in genes]
         tier_list = [tiers[gene] for gene in genes]
         consequence_list = [consequences[gene] for gene in genes]
@@ -475,7 +514,10 @@ class Onco():
         onco_snv_indel_data = pd.DataFrame({'snv_indel' : impact_list,
                                            'tier': tier_list,
                                            'consequence' : consequence_list,
-                                           'HGVSp': HGVSp_list
+                                           'HGVSp': HGVSp_list,
+                                           'suppressor' : tsg_list,
+                                           'fusion' : fusion_list,
+                                           'oncogene' : oncogene_list
                                            }, index=genes)
         return onco_snv_indel_data
 
@@ -516,12 +558,16 @@ class Make_meta(object):
     
     def __init__(self, impact='', tier='',
                  consequence='',
-                 HGVSp='', log2_amp='', log2_del=''):
+                 HGVSp='', log2_amp='', log2_del='',
+                 oncogene=0.0, suppressor=0.0, fusion=0.0):
         '''
             Make an object to describe each variant in the oncoplot table.
             ['Tier', 'Hallmark', 'Somatic', 'Germline', 'Tumour Types(Somatic)', 'Tumour Types(Germline)', 'Cancer Syndrome', 'Tissue Type', 'Molecular Genetics', 'Role in Cancer', 'Mutation Types']
             ['Gene', 'BIOTYPE', 'CLN_CLINICAL_SIGNIFICANCE', 'Consequence', 'CosmicCoding', 'CosmicCoding_AA', 'CosmicNonCoding', 'Existing_variation', 'AF_1000G', 'GnomadExomes_AF', 'GnomadGenomes_AF', 'HGVSc', 'HGVSp', 'IMPACT', 'NEAREST', 'PolyPhen', 'FATHMM', 'FATHMM_SOMATIC', 'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
         '''
+        self.oncogene = oncogene
+        self.suppressor = suppressor
+        self.fusion = fusion
         if not isinstance(impact, str):
             self.impact = ''
         else:
@@ -603,6 +649,10 @@ class Onco_plot_components():
                             'Tier1' : {'color' : '#FF00FF', 'name' : 'Tier 1'},
                             'Tier2': {'color' : '#ccff00', 'name' : 'Tier 2'}
                             }
+        self.role_colors = {'suppressor' : {'color' : '#FF00FF', 'name' : 'Suppressor'},
+                                'oncogene': {'color' : '#ccff00', 'name' : 'Oncogene'},
+                                'fusion': {'color' : 'black', 'name' : 'Fusion'}
+                    }
         # data
         self.genes = self.sorted_complex_heatmap.index
         self.patients = list(self.sorted_complex_heatmap.columns)
@@ -672,7 +722,11 @@ class Onco_plot_components():
                                                                  consequence=cell_data.consequence.values[0],
                                                                  log2_amp=cell_data.log2_amp.values[0],
                                                                  log2_del=cell_data.log2_del.values[0],
-                                                                 HGVSp=cell_data.HGVSp.values[0]))
+                                                                 HGVSp=cell_data.HGVSp.values[0],
+                                                                 oncogene=cell_data.oncogene.values[0],
+                                                                 suppressor=cell_data.suppressor.values[0],
+                                                                 fusion=cell_data.fusion.values[0])
+                                                       )
                 else:
                     meta_values_dict[sample_id].append(Make_meta())
         return meta_values_dict
@@ -728,9 +782,8 @@ def prep_vafs(data, sample_id):
 
 def prep_tool(data, sample_id, call_types = ['SNV', 'MNV']):
     '''
-        Return a column for each patient. Each row should be a tool
-        (the count of calls for that tool).
-        '''
+        Return dataframes with the rows ['tool', 'count', 'sample_id']
+    '''
     data = data[(data.call_type.isin(call_types))].copy()
     tool_data = data.tool.value_counts().to_frame(name='count')
     tool_data['sample_id'] = [sample_id] * len(tool_data.index)
@@ -739,11 +792,31 @@ def prep_tool(data, sample_id, call_types = ['SNV', 'MNV']):
     return tool_data
 
 
+def prep_sv(sv_bedpe_file, sv_bedpe_high_file, sample_id, library):
+    '''
+        Prep SV counts.
+    '''
+    if sv_bedpe_file == 'NA' or sv_bedpe_high_file == 'NA':
+        if library == 'WGS':
+            log.warning('sv_bedpe file. passing for sample ' + sample_id)
+        return None
+    all_count = pd.read_csv(sv_bedpe_file, comment='#',
+                            sep='\t').shape[0]
+    high_count = pd.read_csv(sv_bedpe_high_file, comment='#',
+                             sep='\t').shape[0]
+    data = pd.DataFrame({'confidence' : ['HighConfidence', 'LowConfidence'],
+                        'sample_id' : [sample_id, sample_id],
+                        'call_type' : ['SV', 'SV'],
+                        'count' : [high_count, (all_count - high_count)]
+                        })
+    return data
+
+
 def prep_confidenceplots(data, sample_id,
                          bad_callers=['manta', 'strelka2_SNVs', 'svaba'],
                          call_type = 'INDEL'):
     '''
-        Return a column for each patient. The table columns will be
+        The table columns will be
         ['confidence', 'count', 'sample_id']
         Each row should be
         the count for all High Confidence, Low confidence and NYGC rejected
@@ -883,7 +956,7 @@ def find_header(flagstat):
 
 def prep_flagstat(flagstat, sample_id):
     if flagstat == 'NA':
-        log.warning('WARNING: missing flagstat QC file. passing for sample ' + sample_id)
+        log.warning('missing flagstat QC file. passing for sample ' + sample_id)
         return None
     else:
         n = find_header(flagstat)
@@ -938,7 +1011,11 @@ def prep_autocorr(autocorr, sample_id, sample_type):
     
 def prep_contamination(contamination, tumor, normal, sample_id):
     '''Prep results from conpair contamination results. Will also process GATK results
-        if that is the format of the file (the first column will be named level)'''
+        if that is the format of the file (the first column will be named "level").
+        GATK output is described as:
+        "The resulting table provides the fraction contamination, one line per sample, e.g. SampleID--TAB--Contamination. The file has no header."
+        Although there is a header in the file
+    '''
     if contamination == 'NA':
         print('WARNING: missing contamination QC file. passing for sample ' + sample_id)
         return None
