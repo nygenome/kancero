@@ -244,6 +244,8 @@ def plot_confidence(data, sample_ids):
     '''
         Confidence plots
     '''
+    if isinstance(data, type(None)):
+        return None
     plot_colors = plot.Colors()
     data = data.sort_values(by=['confidence'], ascending=True) # order by ['HighConfidence', 'LowConfidence']
     fig = px.bar(data, x='count', y='sample_id',
