@@ -454,7 +454,7 @@ class Figs(Data):
                                            'lasso2d'])
         self.tool_fig_snv = Fig(tool_fig_snv)
         ys = [['', '','']]
-        xs = [['Count', 'Count', 'score']]
+        xs = [['Count', 'Count', 'MSI']]
         figs = [confidence_fig_snv,
                 confidence_fig_indel,
                 mantis_fig]
@@ -467,9 +467,10 @@ class Figs(Data):
                                                       shared_yaxes=True,
                                                       xs=xs, ys=ys,
                                                       yaxes=[[True, False, False]],
-                                                      showlegends=[[False, True, False]],
+                                                      xaxes=[[True, True, False]],
+                                                      showlegends=[[False, True, True]],
                                                       barmode='stack',
-                                                      col_widths=[0.45,0.45,0.1]
+                                                      col_widths=[0.475,0.475,0.05]
                                                      )
         self.confidence_fig = Fig(confidence_fig_join,
                                   remove_buttons=['zoom2d',

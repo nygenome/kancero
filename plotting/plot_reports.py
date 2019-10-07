@@ -405,7 +405,7 @@ def plot_mantis(data, pair_ids):
                  )
     fig = style_hover(fig, hovermode='closest', template='<b>Score:</b> %{x:.2f}')
     height = set_height(count=len(pair_ids))
-    fig.update_layout(height=height)
+    fig.update_layout(height=height, xaxis=dict(showticklabels=False))
 #    data['Value'] = data['Value'].astype(float)
 #    data = data.round(2)
 #    fig = go.Figure(data=[go.Table(
@@ -537,7 +537,7 @@ def join_plots(figs, names, count,
                xs, ys,
                format='full',
                shared_yaxes=False,
-               yaxes=True, showlegends=None,
+               yaxes=True, xaxes=[[True]], showlegends=None,
                barmode='stack',
                col_widths=None
               ):
@@ -595,6 +595,9 @@ def join_plots(figs, names, count,
                 if not shared_yaxes:
                     if not yaxes[i][j]:
                         fig_info.hide_axis_label(row, col, axis_type='yaxis')
+                if not all(xaxes[i]):
+                    if not xaxes[i][j]:
+                        fig_info.hide_axis_label(row, col, axis_type='xaxis')
                 if format == 'compress':
                     fig_info.hide_axis_label(row, col, axis_type='yaxis')
                 elif format != 'full':

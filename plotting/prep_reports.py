@@ -921,6 +921,8 @@ def prep_mantis(mantis, sample_id):
     mantis_data = pd.DataFrame(mantis_data.iloc[0])
     mantis_data = mantis_data.T
     mantis_data['sample_id'] = sample_id
+    #set all values to 1, only differentiate by color
+    mantis_data['Value'] = 1 
     return mantis_data
 
 def prep_autocorr(autocorr, sample_id, sample_type):
