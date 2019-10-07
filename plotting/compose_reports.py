@@ -723,19 +723,6 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'MANTIS results\n\n'
-        lines = [contents.add_line(content=section_content,
-                                   libraries=['WGS', 'Exome'],
-                                   types=['tumor_only', 'paired'],
-                                   audiences=['internal'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='MSI status',
-                              center_content=all_section_content,
-                              figures=[(figures.mantis_fig.script,
-                                        figures.mantis_fig.div)])
-        #  =======================
-        #  Section
-        #  =======================
         section_content = 'Oncoprint for 15 variants in genes listed in the CGC\n\n'
         lines = [contents.add_line(content=section_content,
                                    libraries=['WGS', 'Exome'],
