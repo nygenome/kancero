@@ -3,36 +3,11 @@ import plotly.graph_objects as go
 import pandas as pd
 import colorlover as cl
 import collections
+import logging as log
 
 pd.set_option('display.max_columns', 500)
 
 
-#  ===============================
-#  Class for prep steps
-#  ===============================
-class make_meta(object):
-    
-    
-    def __init__(self, impact='', tier='',
-                 consequence='',
-                 HGVSp='', log2=''):
-        '''
-            Make an object to describe each variant in the oncoplot table.
-            ['Tier', 'Hallmark', 'Somatic', 'Germline', 'Tumour Types(Somatic)', 'Tumour Types(Germline)', 'Cancer Syndrome', 'Tissue Type', 'Molecular Genetics', 'Role in Cancer', 'Mutation Types']
-            ['Gene', 'BIOTYPE', 'CLN_CLINICAL_SIGNIFICANCE', 'Consequence', 'CosmicCoding', 'CosmicCoding_AA', 'CosmicNonCoding', 'Existing_variation', 'AF_1000G', 'GnomadExomes_AF', 'GnomadGenomes_AF', 'HGVSc', 'HGVSp', 'IMPACT', 'NEAREST', 'PolyPhen', 'FATHMM', 'FATHMM_SOMATIC', 'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
-        '''
-        self.impact = impact
-        self.tier = tier
-        self.consequence = consequence
-        self.HGVSp = HGVSp
-        self.log2 = log2
-        self.custom = {}
-
-    def add_custom(self, key, value):
-        '''
-            Add a custom value to the metadata for testing.
-        '''
-        self.custom[key] = value
 
 #  ===============================
 #  Count main bar graphs
@@ -312,8 +287,47 @@ def make_cancer_gene_census(gene_meta_data, tier, tier_colors, ys):
         'hovertemplate' : '<b>%{y}</b>',
         'xaxis': 'x3',
         'yaxis': 'y' + str(ys[-2]),
-        'legendgroup' : '<b>Cancer Gene Census</b>',
+        'legendgroup' : 'Cancer Gene Census',
         'marker' : {'color' : tier_colors[tier]['color']}
+    }
+    return trace4
+
+
+def make_role(gene_meta_data, role, role_colors, ys, xaxis):
+    '''
+        Make strip to indicate if Cancer gene census lists a gene as a suppressor.
+    '''
+    x = []
+    for num, gene in enumerate(gene_meta_data.index):
+        if role == 'suppressor':
+            try:
+                suppressor = max([pat.suppressor for pat in gene_meta_data.loc[gene] if pat.suppressor > -0.05])
+            except ValueError:
+                suppressor = 0.0
+            x.append(suppressor)
+        elif role == 'oncogene':
+            try:
+                oncogene = max([pat.oncogene for pat in gene_meta_data.loc[gene] if pat.oncogene > -0.05])
+            except ValueError:
+                oncogene = 0.0
+            x.append(oncogene)
+        elif role == 'fusion':
+            try:
+                fusion = max([pat.fusion for pat in gene_meta_data.loc[gene] if pat.fusion > -0.05])
+            except ValueError:
+                fusion = 0.0
+            x.append(fusion)
+    trace4 = {
+        'x': x,
+        'y': gene_meta_data.index,
+        'name': '<b>' + role + '</b>',
+        'orientation': 'h',
+        'type': 'bar',
+        'hovertemplate' : '<b>%{y}</b>',
+        'xaxis': xaxis,
+        'yaxis': 'y' + str(ys[-2]),
+        'legendgroup' : 'Cancer Gene Census',
+        'marker' : {'color' : role_colors[role]['color']}
     }
     return trace4
 
@@ -384,11 +398,21 @@ def draft_layout(patient_meta_data, onco):
     #gene_count_gap_len = 0.01
     #tier_bar_len = 0.03
     height = len(onco.genes) * 40
-    width = (20 * len(onco.patients)) + 250
+    width = (20.0 * (len(onco.patients) + 7)) + 250 # add 7 columns for onco role info
+    onco_end = (1-(200.0/width))
+    #  ===============================
+    #  Adjust for extra barplots
+    #  ===============================
+    per_patient = onco_end / (len(onco.patients) + 7.0)
+    role_len = (per_patient * 6)
+    onco_end -= role_len
+    oncogene_start = onco_end + (per_patient * 1)
+    suppressor_start = oncogene_start + (per_patient * 1.5)
+    fusion_start = suppressor_start + (per_patient * 1.5)
     layout = {
         'bargap' : 0.05,
         'height' : height,
-        'width': width,
+        'width': width + 20,
         'paper_bgcolor' : 'rgba(255,255,255,1)',
         'plot_bgcolor' : 'rgba(255,255,255,1)',
         'legend' : {'traceorder' : 'grouped'},
@@ -399,20 +423,36 @@ def draft_layout(patient_meta_data, onco):
         },
         'title': '<b>Oncoplot</b> ',
         'xaxis': {
-            'domain': [0,1-(200/width)],
+            'domain': [0, onco_end],
             'title': '<b>Patient</b>',
             'zeroline': True,
             'tickangle' : 90,
             'automargin' : True
-        }
+        },
 #        'xaxis2': {'domain': [heatmap_len + heatmap_gap_len,
 #                              heatmap_len + heatmap_gap_len + gene_count_len],
 #                    'title': '<b>Count</b>'},
-#        'xaxis3': {'domain': [heatmap_len + heatmap_gap_len + gene_count_len + gene_count_gap_len,
-#                              heatmap_len + heatmap_gap_len + gene_count_len + gene_count_gap_len + tier_bar_len],
-#                    'title': '<b>Tier</b>',
-#                    'ticks' : '',
-#                    'showticklabels' : False}
+        'xaxis4': {'domain': [oncogene_start,
+                              oncogene_start + (per_patient * 1.5)],
+                    'title': '<b></b>',
+                    'tickangle' : 90,
+                    'ticks' : '',
+                    'showticklabels' : False
+        },
+        'xaxis5': {'domain': [suppressor_start,
+                              suppressor_start + (per_patient * 1.5)],
+                    'title': '<b>Role</b>',
+                    'tickangle' : 90,
+                    'ticks' : '',
+                    'showticklabels' : False
+        },
+        'xaxis6': {'domain': [fusion_start,
+                              fusion_start + (per_patient * 1.5)],
+                    'title': '<b></b>',
+                    'tickangle' : 90,
+                    'ticks' : '',
+                    'showticklabels' : False
+        }
     }
     #  ===============================
     #  Layout custom tracks
@@ -492,6 +532,18 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
 #                                                            tier,
 #                                                            onco.tier_colors, ys))
 #    fig_data += cancer_gene_censuses
+    #  ===============================
+    #  Draw Cancer gene census Tier and Custom tracks
+    #  ===============================
+    cancer_gene_censuses = []
+    xaxis_list = ['x4', 'x5', 'x6']
+    for i, role in enumerate(['oncogene', 'suppressor', 'fusion']):
+        cancer_gene_censuses.append(make_role(meta_data,
+                                              role=role,
+                                              role_colors=onco.role_colors,
+                                              ys=ys,
+                                              xaxis=xaxis_list[i]))
+    fig_data += cancer_gene_censuses
     customs = []
     for y_num, category in enumerate(patient_meta_data.columns):
         kinds = set([kind for kind in patient_meta_data[category] if not kind == ''])
@@ -515,6 +567,8 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
     fig = go.Figure(data=fig_data, layout=layout)
     fig.update_xaxes(tickangle=45)
     fig.update_layout(margin = dict(t=20,r=5,b=5,l=5))
+    fig.layout['xaxis']['fixedrange'] = True
+    fig.layout['yaxis']['fixedrange'] = True
     return fig
 
 

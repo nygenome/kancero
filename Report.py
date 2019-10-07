@@ -287,7 +287,7 @@ def make_manifest(info, pair_name):
                               newer_dir=info.pair_info[pair_name].sample_dir[0],
                               path='/' + tool,
                               path_post_tool=['/' + pair_name + '.' + tool + '.v',
-                                              '.'  + library + '.txt.status'],
+                                              '.'  + library + '.status.final.tsv'],
                               json_templates_file='config/Pipeline_calling.json',
                               steps=['mantis_exome', 'mantis_wgs'])
         # try old output name
@@ -297,7 +297,7 @@ def make_manifest(info, pair_name):
                                   newer_dir=info.pair_info[pair_name].sample_dir[0],
                                   path='/' + tool,
                                   path_post_tool=['/' + pair_name + '.' + tool + '.v',
-                                                  '.'  + library + '-targeted.txt.status'],
+                                                  '.'  + library + '-targeted.status.final.tsv'],
                                   json_templates_file='config/Pipeline_calling.json',
                                   steps=['mantis_exome', 'mantis_wgs'])
     elif info.library == 'WGS':
@@ -306,7 +306,7 @@ def make_manifest(info, pair_name):
                               newer_dir=info.pair_info[pair_name].sample_dir[0],
                               path='/' + tool,
                               path_post_tool=['/' + pair_name + '.' + tool + '.v',
-                                              '.'  + library + '-targeted.txt.status'],
+                                              '.'  + library + '-targeted.status.final.tsv'],
                               json_templates_file='config/Pipeline_calling.json',
                               steps=['mantis_exome', 'mantis_wgs'])
     report_info['mantis'] = [mantis_file]
