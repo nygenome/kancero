@@ -451,7 +451,7 @@ class Figs(Data):
                                                     count=count,
                                                     xs=xs, ys=ys,
                                                     yaxes=[[True, False]],
-                                                    showlegends=[[False, True]])
+                                                    showlegends=[[False, False]])
         # manually reset
         concordance_fig_join.layout['coloraxis'].colorscale = ((0.0, '#C3E4ED'), (1.0, '#0080ff'))
         self.concordance_fig = Fig(concordance_fig_join)
