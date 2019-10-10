@@ -1492,7 +1492,6 @@ def pipeline_command(args, about, genomes, pipelines):
             args['project_name'] = about.project_name
         else:
             about.project_name = args['project_name']
-    print('project_name: ', about.project_name, args['project_name'])
     if 'usage' == args['pipeline_menu']:
         samples = about.get_samples()
         job_ids_files = glob.glob(about.out_dir + '/compbio/logs/*_job_ids.txt')
@@ -1653,7 +1652,7 @@ def pipeline_command(args, about, genomes, pipelines):
             about.read_length = observed_read_length
     if args['pipeline_menu'] == 'pre-process' and \
             about.library == "WGS":
-        args['padding'] = None
+        about.padding = None
     # ==============================================================
     # Settings for WXS and Targeted (remove option to call "Panel")
     # ==============================================================
@@ -1689,7 +1688,6 @@ def pipeline_command(args, about, genomes, pipelines):
             # ========================
             # Padding
             # ========================
-            args['padding'] = 0
             about.padding = 0
     if 'pre-process' == args['pipeline_menu']:
         log.info('verifying pipeline...')
