@@ -839,10 +839,10 @@ def make_files(results, appendix=False):
     evidence_in_normal_pass = Plot_bokeh(results.vaf_vaf_plots_pass,
                                          name='evidence_in_normal_high',
                                          dir=results.out_dir)
-    if results.library == 'Exome':
-        cov_by_chrom = Plot_bokeh(results.cov_by_chrom_plot,
-                                  name='cov_by_chrom',
-                                  dir=results.out_dir)
+#    if results.library == 'Exome':
+    cov_by_chrom = Plot_bokeh(results.cov_by_chrom_plot,
+                              name='cov_by_chrom',
+                              dir=results.out_dir)
     # CNV
     cnv = Plot_bokeh(gridplot([[results.cnv]],
                               sizing_mode=sizing_mode,

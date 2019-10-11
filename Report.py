@@ -698,7 +698,6 @@ def create_reports(info, pipeline_steps, sample):
     step_names.append('report_md_external')
     step_names.append('report_md_external_exome')
     pipe.prep_vcf = parent_dir + '/plotting/prep_vcf.py'
-    pipe.circos = [reports_out_dir + '/' + pair_name + '.v6.circos.high-conf.html']
     pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.supplemental.report.html']
     pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.final.report.html']
     pipe.evidence_in_normal_high = [reports_tmp_dir  + '/' + 'evidence_in_normal_high'  + '.html']
