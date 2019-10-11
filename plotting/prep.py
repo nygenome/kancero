@@ -349,19 +349,17 @@ def prep_kourami(kourami_file):
 
 def prep_mantis(mantis, normal):
     '''
-        Pre tables for mantis. Adjust threshold for
+        Prep tables for mantis. Use final mantis file with adjusted threshold.
+        (Where the threshold is adjusted for
         projects without matched normals from
-        0.4 to 0.62
+        0.4 to 0.62)
     '''
     mantis_data = pd.read_csv(mantis, sep='\t')
-    mantis_data = mantis_data[(mantis_data['Average Metric Value (Abbr)'] == 'Step-Wise Difference (DIF)')]
-    mantis_table_data = mantis_data[['Status', 'Value', 'Threshold']].copy()
-    if normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
-        mantis_table_data['Threshold'] = 0.62
-        mantis_table_data.loc[(mantis_table_data.Value > mantis_table_data.Threshold), 'Status'] = 'Unstable'
-        mantis_table_data.loc[(mantis_table_data.Value <= mantis_table_data.Threshold), 'Status'] = 'Stable'
-    mantis_table_data.columns = ['MSI Status', 'MSI Score', 'Threshold']
-    return mantis_table_data
+    mantis_data = pd.DataFrame(mantis_data.iloc[0])
+    mantis_data = mantis_data.T
+    mantis_data.columns = ['MSI Status', 'MSI Score', 'Threshold']
+    return mantis_data
+
 
 #  =======================
 #  DeconstructSig table data
