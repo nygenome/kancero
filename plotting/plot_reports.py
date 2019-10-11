@@ -421,31 +421,23 @@ def plot_concordance(data, columns):
 
 def plot_mantis(data, pair_ids):
     '''
-        Make plot of MSI status.
+        Make plot of MSI status. Must plot from the version with the final adjusted threshold.
     '''
     plot_colors = plot.Colors()
-    fig = px.bar(data, x='Value', y='sample_id',
+    fig = px.bar(data, x='MSI_Score', y='sample_id',
                  category_orders={'sample_id': pair_ids},
                  #                 title='Coverage',
                  orientation='h',
                  template='plotly_white',
-                 color='Status',
+                 color='MSI_Status',
                  hover_name='sample_id',
                  color_discrete_map={'Stable': plot_colors.non_msi,
-                                    'Unstable': plot_colors.msi},
-                 labels={'sample_id': '', 'Value':'Instability score'}
+                 'Unstable': plot_colors.msi},
+                 labels={'sample_id': '', 'MSI_Score':'Instability score'}
                  )
     fig = style_hover(fig, hovermode='closest', template='<b>Score:</b> %{x:.2f}')
     height = set_height(count=len(pair_ids))
     fig.update_layout(height=height)
-#    data['Value'] = data['Value'].astype(float)
-#    data = data.round(2)
-#    fig = go.Figure(data=[go.Table(
-#        header=dict(values=['Sample', 'Value', 'MSI status']),
-#        cells=dict(values=[data.sample_id, data.Value, data.Status])
-#    )])
-#    fig.layout.margin =dict(t=10,b=10)
-#    fig.update_layout(height=data.shape[0] * 25 + 40)
     return fig
 
 
