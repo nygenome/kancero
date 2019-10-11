@@ -424,7 +424,7 @@ def plot_mantis(data, pair_ids):
         Make plot of MSI status. Must plot from the version with the final adjusted threshold.
     '''
     plot_colors = plot.Colors()
-    fig = px.bar(data, x='MSI_Score', y='sample_id',
+    fig = px.bar(data, x='filler', y='sample_id',
                  category_orders={'sample_id': pair_ids},
                  #                 title='Coverage',
                  orientation='h',
@@ -435,9 +435,9 @@ def plot_mantis(data, pair_ids):
                  'Unstable': plot_colors.msi},
                  labels={'sample_id': '', 'MSI_Score':'Instability score'}
                  )
-    fig = style_hover(fig, hovermode='closest', template='<b>Score:</b> %{x:.2f}')
+    fig = style_hover(fig, hovermode='closest', template='%{y}')
     height = set_height(count=len(pair_ids))
-    fig.update_layout(height=height)
+    fig.update_layout(height=height, xaxis=dict(showticklabels=False))
     return fig
 
 
@@ -586,7 +586,7 @@ def join_plots(figs, names, count,
                xs, ys,
                format='full',
                shared_yaxes=False,
-               yaxes=True, showlegends=None,
+               yaxes=True, xaxes=[[True]], showlegends=None,
                barmode='stack',
                col_widths=None
               ):
@@ -646,6 +646,9 @@ def join_plots(figs, names, count,
                 if not shared_yaxes:
                     if not yaxes[i][j]:
                         fig_info.hide_axis_label(row, col, axis_type='yaxis')
+                if not all(xaxes[i]):
+                    if not xaxes[i][j]:
+                        fig_info.hide_axis_label(row, col, axis_type='xaxis')
                 if format == 'compress':
                     fig_info.hide_axis_label(row, col, axis_type='yaxis')
                 elif format != 'full':

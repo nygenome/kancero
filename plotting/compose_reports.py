@@ -724,6 +724,7 @@ def make_files(figures):
         #  Section
         #  =======================
         section_content = 'Oncoprint for 15 variants in genes listed in the CGC\n\n'
+
         lines = [contents.add_line(content=section_content,
                                    libraries=['WGS', 'Exome'],
                                    types=['tumor_only', 'paired'],

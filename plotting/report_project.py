@@ -451,7 +451,7 @@ class Figs(Data):
                                                     count=count,
                                                     xs=xs, ys=ys,
                                                     yaxes=[[True, False]],
-                                                    showlegends=[[False, True]])
+                                                    showlegends=[[False, False]])
         # manually reset
         concordance_fig_join.layout['coloraxis'].colorscale = ((0.0, '#C3E4ED'), (1.0, '#0080ff'))
         self.concordance_fig = Fig(concordance_fig_join)
@@ -500,9 +500,10 @@ class Figs(Data):
                                            'select2d',
                                            'lasso2d'])
         self.tool_fig_snv = Fig(tool_fig_snv)
+        
         if confidence_fig_sv == None:
             ys = [['', '','']]
-            xs = [['Count', 'Count', 'score']]
+            xs = [['Count', 'Count', 'MSI']]
             figs = [confidence_fig_snv,
                     confidence_fig_indel,
                     mantis_fig]
@@ -516,13 +517,14 @@ class Figs(Data):
                                                           shared_yaxes=True,
                                                           xs=xs, ys=ys,
                                                           yaxes=[[True, False, False]],
-                                                          showlegends=[[False, True, False]],
+                                                          xaxes=[[True, True, True, False]],
+                                                          showlegends=[[False, True, True]],
                                                           barmode='stack',
-                                                          col_widths=[0.45,0.45,0.1]
+                                                          col_widths=[0.475,0.475,0.05]
                                                          )
         else:
             ys = [['', '', '', '']]
-            xs = [['Count', 'Count', 'Count', 'score']]
+            xs = [['Count', 'Count', 'Count', 'MSI']]
             figs = [confidence_fig_snv,
                     confidence_fig_indel,
                     confidence_fig_sv,
@@ -538,9 +540,10 @@ class Figs(Data):
                                                           shared_yaxes=True,
                                                           xs=xs, ys=ys,
                                                           yaxes=[[True, False, False, False]],
-                                                          showlegends=[[False, True, False, False]],
+                                                          xaxes=[[True, True, True, False]],
+                                                          showlegends=[[False, True, False, True]],
                                                           barmode='stack',
-                                                          col_widths=[0.33,0.33, 0.33,0.1]
+                                                          col_widths=[0.316,0.316, 0.316,0.05]
                                                           )
         self.confidence_fig = Fig(confidence_fig_join,
                                   remove_buttons=['zoom2d',
