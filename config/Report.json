@@ -205,7 +205,8 @@
         "environment": [". /gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/etc/profile.d/conda.sh",
         "conda activate report"],
         "input_exist": [["toc_sidebarL", "txt"],
-                        ["create_reports_json", "txt"]],
+                        ["create_reports_json", "txt"],
+                        ["nav", "txt"]],
         "input_runtime": [["report_md", "txt"],
                         ["header_file", "txt"]],
         "program": "'/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/plotly/bin/pandoc'",
@@ -221,7 +222,7 @@
             ["'-t'", "'html5'"],
             ["'--include-in-header'", "header_file[0]"],
             ["'--template=toc-sidebarL.html'"],
-            ["'-B'", "nav"],
+            ["'-B'", "nav[0]"],
             ["report_md[0]"],
             ["'>'", "report_html[0]"]],
         "output": [["report_html", "txt"]]
