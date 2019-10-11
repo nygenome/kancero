@@ -541,7 +541,7 @@
                      ["'|'", "'bedtools'"],
                      ["'merge'"],
                      ["'>'", "candidate_chrom_bed[0]"]],
-        "output": [["candidate_chrom_bed", "txt"]]
+        "output": [["candidate_chrom_bed", "txt0"]]
     },
     "lancet_confirm" :{
         "name": "lancet_confirm",
@@ -552,7 +552,7 @@
         "input_exist": [["reference_fa", "txt"]],
         "input_runtime": [["normal_final_bam", "bam"],
                           ["tumor_final_bam", "bam"],
-                          ["candidate_chrom_bed", "txt"]],
+                          ["candidate_chrom_bed", "txt0"]],
         "program": "'/nfs/sw/lancet/lancet-1.0.7/lancet'",
         "version": "'1.0.7'",
         "arguments":[["'cd'", "temp_chrom_dir[0]"],
