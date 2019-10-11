@@ -259,7 +259,6 @@ def deliver(info, pipeline_steps, sample):
         Copy files to main directory.
     '''
     pair_name = sample
-    prep_vcfs(info)
     #  =================
     #  Copy files
     #  =================
@@ -330,7 +329,6 @@ def prep(info, pipeline_steps, sample):
     #  =================
     #  Get filenames
     #  =================
-    prep_vcfs(info)
     pipe.temp_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + 'merged' + '/tmp']
     for tool_name, tool_type in [('strelka2', 'indel'), ('strelka2', 'snv'),
                   ('mutect2', ''), ('svaba', 'indel'),
@@ -879,7 +877,6 @@ def annotate_sv_cnv(info, pipeline_steps, sample):
         will need to be changed if anything is updated for
         CNV SV pipeline!!!
     '''
-    prep_vcfs(info)
     pair_name = sample
     tool = 'SVAnnotation'
     type = '' # either .snv, .indel or ''
@@ -956,6 +953,8 @@ def run_pipeline(info):
                           'lancet', 'manta']
     info.all_vcf_compressed = {}
     info.all_vcf_compressed_indices = {}
+    if 'prep' in info.run_steps or 'annotate_sv_cnv' in info.run_steps or 'deliver' in info.run_steps:
+        prep_vcfs(info)
     for pair_name in set(info.pair_names):
         info.pipe_name = 'prep'
         info.cores = 2
