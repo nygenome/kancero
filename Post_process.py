@@ -117,7 +117,10 @@ class Tool_result(object):
                         base = os.path.basename(file)
                         file = final_dir + '/' + base
                         file = self.info.resolve_input_path([file], fast=False)
-                        final_vcfs[tool_info.tool][tool_info.type][pair_name] = file
+                        if not file:
+                            final_vcfs[tool_info.tool][tool_info.type][pair_name] = 'NA'
+                        else:
+                            final_vcfs[tool_info.tool][tool_info.type][pair_name] = file[0]
         return final_vcfs
 
 
