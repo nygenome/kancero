@@ -45,21 +45,25 @@ class Tool_basics(object):
     '''
         Object for referencing tool output
     '''
-    def __init__(self, tool, step_name, type, info, ext):
+    def __init__(self, tool, step_name, type, info, ext, json_templates_file='config/Pipeline_calling.json'):
         self.step_name = step_name
         self.tool = tool
         self.type = type
         self.info = info
         self.ext = ext
+        self.json_templates_file = json_templates_file
+        if self.step_name in info.prior_run_segments:
+            self.run = True
+        else:
+            self.run = False
         self.version = self.get_version()
-    
     
     def get_version(self):
         '''
             Return the caller software version
         '''
         version = self.info.get_software_version(self.step_name,
-                                                 json_templates_file='config/Pipeline_calling.json')
+                                                 json_templates_file=self.json_templates_file)
         return version
 
 
@@ -96,10 +100,27 @@ class Tool_result(object):
                 final_vcfs[tool_info.tool] = {}
             final_vcfs[tool_info.tool][tool_info.type] = {}
             for pair_name in self.info.pair_names:
-                final_dir = self.info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v
-                final_vcfs[tool_info.tool][tool_info.type][pair_name] = final_dir + '/' + pair_name + filename_type + '.' + tool_info.tool + '.v' + tool_info.version + tool_info.ext
-                if tool_name == 'lumpy':
-                    final_vcfs[tool_info.tool][tool_info.type][pair_name] = final_dir + '/' + pair_name + filename_type + '.' + tool_info.tool + '.v' + tool_info.version + '.svtyper.v' + svtyper_version + '.filtered.vcf'
+                if tool_name == 'haplotypecaller' and self.info.pair_info[pair_name].normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
+                    final_vcfs[tool_info.tool][tool_info.type][pair_name] = 'NA'
+                else:
+                    final_dir = self.info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v
+                    final_vcfs[tool_info.tool][tool_info.type][pair_name] = final_dir + '/' + pair_name + filename_type + '.' + tool_info.tool + '.v' + tool_info.version + tool_info.ext
+                    if tool_name == 'lumpy':
+                        final_vcfs[tool_info.tool][tool_info.type][pair_name] = final_dir + '/' + pair_name + filename_type + '.' + tool_info.tool + '.v' + tool_info.version + '.svtyper.v' + svtyper_version + '.filtered.vcf'
+                    #  ==================================================
+                    #  resolve path if tool not run in this kancero call
+                    #  ==================================================
+                    if not tool_info.run:
+                        tool_v = tool_info.tool # resolve will check for version with tool version in path
+                        final_dir = self.info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v
+                        file = final_vcfs[tool_info.tool][tool_info.type][pair_name]
+                        base = os.path.basename(file)
+                        file = final_dir + '/' + base
+                        file = self.info.resolve_input_path([file], fast=False)
+                        if not file:
+                            final_vcfs[tool_info.tool][tool_info.type][pair_name] = 'NA'
+                        else:
+                            final_vcfs[tool_info.tool][tool_info.type][pair_name] = file[0]
         return final_vcfs
 
 
@@ -149,6 +170,7 @@ def prep_vcfs(info):
                         'haplotypecaller' : Tool_basics(tool='haplotypecaller',
                                                         step_name='haplotypecaller',
                                                         type='',
+                                                        json_templates_file='config/Pipeline_plus.json',
                                                         info=info,
                                                         ext='.vcf'),
                          'strelka2_indel' : Tool_basics(tool='strelka2',
@@ -170,17 +192,7 @@ def prep_vcfs(info):
                                                 step_name='facets_exome',
                                                 type='cnv',
                                                 info=info,
-                                                ext='.txt'),
-                         'svaba_indel' : Tool_basics(tool='svaba',
-                                               step_name='svaba_exome',
-                                               type='indel',
-                                               info=info,
-                                               ext='.vcf'),
-                         'svaba_sv' : Tool_basics(tool='svaba',
-                                                  step_name='svaba_exome',
-                                                  type='sv',
-                                                  info=info,
-                                                  ext='.vcf')
+                                                ext='.txt')
                         }
     if info.library == 'WGS':
         tool_metadata = {'lancet' : Tool_basics(tool='lancet',
@@ -196,6 +208,7 @@ def prep_vcfs(info):
                         'haplotypecaller' : Tool_basics(tool='haplotypecaller',
                                                 step_name='haplotypecaller',
                                                 type='',
+                                                json_templates_file='config/Pipeline_plus.json',
                                                 info=info,
                                                 ext='.vcf'),
                         'lumpy' : Tool_basics(tool='lumpy',
@@ -246,7 +259,6 @@ def deliver(info, pipeline_steps, sample):
         Copy files to main directory.
     '''
     pair_name = sample
-    prep_vcfs(info)
     #  =================
     #  Copy files
     #  =================
@@ -317,7 +329,6 @@ def prep(info, pipeline_steps, sample):
     #  =================
     #  Get filenames
     #  =================
-    prep_vcfs(info)
     pipe.temp_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + 'merged' + '/tmp']
     for tool_name, tool_type in [('strelka2', 'indel'), ('strelka2', 'snv'),
                   ('mutect2', ''), ('svaba', 'indel'),
@@ -866,7 +877,6 @@ def annotate_sv_cnv(info, pipeline_steps, sample):
         will need to be changed if anything is updated for
         CNV SV pipeline!!!
     '''
-    prep_vcfs(info)
     pair_name = sample
     tool = 'SVAnnotation'
     type = '' # either .snv, .indel or ''
@@ -937,11 +947,14 @@ def run_pipeline(info):
         Function to run test workflow for caller VCF merging from kancero.
     '''
     pipeline_steps = info.pipeline_steps
+    info.prior_run_segments = [pipeline_step.step_name for pipeline_step in pipeline_steps if pipeline_step.job_id != '']
     info.tools_to_prep = ['strelka2_indel', 'strelka2_snv',
                           'mutect2', 'svaba_indel',
                           'lancet', 'manta']
     info.all_vcf_compressed = {}
     info.all_vcf_compressed_indices = {}
+    if 'prep' in info.run_steps or 'annotate_sv_cnv' in info.run_steps or 'deliver' in info.run_steps:
+        prep_vcfs(info)
     for pair_name in set(info.pair_names):
         info.pipe_name = 'prep'
         info.cores = 2

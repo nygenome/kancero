@@ -99,17 +99,13 @@ def make_manifest(info, project_name):
         results_file = 'NA'
     
     report_info['results_file'] = results_file
-    if info.analyst == 'False':
-        analysts = pipe.read_template(info.parent_dir,
-                                      'config/analysts.json')
-        default_name = ''.join([getpass.getuser()[0].upper(),
-                                ' ',
-                                getpass.getuser()[1].upper(),
-                                getpass.getuser()[2:]])
-        try:
-            info.analyst = analysts[info.analyst]['name']
-        except KeyError:
-            info.analyst = default_name
+    analysts = pipe.read_template(info.parent_dir,
+                                  'config/analysts.json')
+    default_name = ''.join([getpass.getuser()[0].upper(),
+                            ' ',
+                            getpass.getuser()[1].upper(),
+                            getpass.getuser()[2:]])
+    info.analyst = default_name
     report_info['analyst'] = info.analyst
     # ========================
     # chrom_lengths
@@ -190,7 +186,7 @@ def sample_reformat(pipeline_steps, info):
     data['hs_metrics_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.HsMetrics.txt', info), axis=1)
     data['gc_bias_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.GcBiasMetrics.gc_bias_summary', info), axis=1)
     data['type'] = data.apply(lambda row: get_type(row.sample_id, info), axis=1)
-    out_prefix = os.path.join(info.out_dir, 'compbio/QC')
+    out_prefix = os.path.join(info.out_dir, '/compbio/QC')
     pipe.library = info.library
     pipe.reformat_manifest = [info.script_dir + '/reformat_manifest.csv']
     pipe.report_manifest = [out_prefix + '/report_manifest.csv']

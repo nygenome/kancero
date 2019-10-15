@@ -32,6 +32,7 @@ import json
 import pandas as pd
 import datetime
 import getpass
+import bs4
 ##########################################################################
 ##############                    Functions                   ############
 ##########################################################################
@@ -358,7 +359,7 @@ def make_manifest(info, pair_name):
                       older_dir=info.sample_info[normal].sample_dir_in[0],
                       newer_dir=info.sample_info[normal].sample_dir[0],
                       path='/variants/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf',
-                      steps=['haplotypecaller'])
+                      steps=['germ_vep_mouse', 'germ_vep'])
     report_info['hc_vcf'] = [hc_vcf]
     if info.library == 'WGS':
         sv_bedpe = resolve(info,
@@ -529,6 +530,22 @@ def write_report_config(report_info, create_reports_json):
     return True
 
 
+def make_nav(sample_id, out_file, path, library):
+    '''
+        Customize Nav bar to include sample name.
+    '''
+    if library == 'WGS':
+        nav_file = path + '/nav_wgs'
+    elif library == 'Exome':
+        nav_file = path + '/nav_exome'
+    with open(nav_file) as nav:
+        soup = bs4.BeautifulSoup(nav, "html.parser")
+        for hyperlink in soup.findAll("a", {"class": "navbar-brand"}):
+            hyperlink.string = hyperlink.string + ': ' + sample_id
+        with open(out_file, 'w') as out:
+            out.write(soup.prettify())
+
+
 #######################################
 # Main function writes shell scripts
 # and organizes output directories
@@ -601,12 +618,12 @@ def create_project_level(info, pipeline_steps):
     # Make sample reports
     # ========================
     step_names.append('project_report_md_external')
-    if info.library == 'WGS':
-        pipe.nav = 'nav_wgs'
-    elif info.library == 'Exome':
-        pipe.nav = 'nav_exome'
     pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
     pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
+    if info.library == 'WGS':
+        pipe.nav = [pipe.pandoc_toc_sidebar_dir[0] + 'nav_wgs']
+    elif info.library == 'Exome':
+        pipe.nav = [pipe.pandoc_toc_sidebar_dir[0] + 'nav_exome']
     # external
     pipe.report_md = list(pipe.report_md_external)
     pipe.report_html = list(pipe.report_html_external)
@@ -681,7 +698,6 @@ def create_reports(info, pipeline_steps, sample):
     step_names.append('report_md_external')
     step_names.append('report_md_external_exome')
     pipe.prep_vcf = parent_dir + '/plotting/prep_vcf.py'
-    pipe.circos = [reports_out_dir + '/' + pair_name + '.v6.circos.high-conf.html']
     pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.supplemental.report.html']
     pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.final.report.html']
     pipe.evidence_in_normal_high = [reports_tmp_dir  + '/' + 'evidence_in_normal_high'  + '.html']
@@ -700,13 +716,18 @@ def create_reports(info, pipeline_steps, sample):
     pipe.legend = [reports_tmp_dir  + '/' + 'legend'  + '.html']
     # plot internal
     step_names.append('report_html')
-    if info.library == 'WGS':
-        pipe.nav = 'nav_wgs'
-    elif info.library == 'Exome':
-        pipe.nav = 'nav_exome'
     pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.report_header.txt']
     pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
     pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
+    pipe.nav = [reports_tmp_dir + '/nav']
+    make_nav(pair_name,
+             out_file=pipe.nav[0],
+             path=pipe.pandoc_toc_sidebar_dir[0],
+             library=info.library)
+#    if info.library == 'WGS':
+#        pipe.nav = 'nav_wgs'
+#    elif info.library == 'Exome':
+#        pipe.nav = 'nav_exome'
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       info=info)

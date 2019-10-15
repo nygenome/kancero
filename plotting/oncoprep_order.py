@@ -31,7 +31,8 @@ def order_by_common_genes(complex_heatmap, group=False):
 
 
 def binary_sort_patients(complex_heatmap, sample_groups,
-                         gene_order, rows, group_uniq=False):
+                         gene_order, rows, group_uniq=False,
+                         group=False):
     '''
         Sort by patients by number of genes varied in greatest number of patients.
         Only sorts patients using the genes that will be displayed in the oncoprint.
@@ -61,35 +62,42 @@ def binary_sort_patients(complex_heatmap, sample_groups,
             binary_prep += ''.join(tumor_mutateds)
         binary_preps[sample_id] = int(binary_prep, 2)
     sorted_sample_ids = []
-    n = 0
-    # sort groups:
-    group_counts = []
-    for group in group_uniq:
-        current_sample_ids = sample_groups[group]
-        sample_ids = sorted(binary_preps.items(),
-                            key=operator.itemgetter(1),
-                            reverse=True)
-        group_total = sum([sample_id[1] for sample_id in sample_ids if sample_id[0] in current_sample_ids])
-        group_counts.append((group, group_total))
-    # sort patients within groups
-    sorted_groups = [group[0] for group in sorted(group_counts,
-                                                   key=operator.itemgetter(1),
-                                                   reverse=True)]
-    for group in sorted_groups:
-        n += 1
-        current_sample_ids = sample_groups[group]
-        sorted_sample_ids += [sample_id[0] for sample_id in sorted(binary_preps.items(),
+    if group:
+        n = 0
+        # sort groups:
+        group_counts = []
+        for group in group_uniq:
+            current_sample_ids = sample_groups[group]
+            sample_ids = sorted(binary_preps.items(),
+                                key=operator.itemgetter(1),
+                                reverse=True)
+            group_total = sum([sample_id[1] for sample_id in sample_ids if sample_id[0] in current_sample_ids])
+            group_counts.append((group, group_total))
+        # sort patients within groups
+        sorted_groups = [group[0] for group in sorted(group_counts,
+                                                       key=operator.itemgetter(1),
+                                                       reverse=True)]
+        for group in sorted_groups:
+            n += 1
+            current_sample_ids = sample_groups[group]
+            sorted_sample_ids += [sample_id[0] for sample_id in sorted(binary_preps.items(),
+                                                                       key=operator.itemgetter(1),
+                                                                       reverse=True) if sample_id[0] in current_sample_ids]
+    else:
+        sorted_sample_ids = [sample_id[0] for sample_id in sorted(binary_preps.items(),
                                                                    key=operator.itemgetter(1),
-                                                                   reverse=True) if sample_id[0] in current_sample_ids]
+                                                                   reverse=True)]
     return sorted_sample_ids
 
 
 def order_data(complex_heatmap, sample_groups, group_uniq, rows, group=False):
     # order data
     gene_order = order_by_common_genes(complex_heatmap, group=group)
+    # no group sort if group is False
+    # specify group that will exclusively be used to sort genes if wanted
     patient_order = binary_sort_patients(complex_heatmap, sample_groups,
                                          gene_order, group_uniq=group_uniq,
-                                         rows=rows)
+                                         rows=rows, group=group)
     complex_heatmap = complex_heatmap.reindex(gene_order)
     if group:
         for group in sample_groups:

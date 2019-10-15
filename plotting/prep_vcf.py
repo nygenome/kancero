@@ -406,12 +406,12 @@ class Prep(object):
         '''
             Plot coverage by chromosome plot.
         '''
-        if self.library == 'Exome':
-            self.cov_by_chrom_plot = plot.plot_cov_by_chrom(self.density_datasets_n,
-                                                            self.density_datasets_t,
-                                                            self.max_density_n,
-                                                            self.max_density_t,
-                                                            self.chroms)
+#        if self.library == 'Exome':
+        self.cov_by_chrom_plot = plot.plot_cov_by_chrom(self.density_datasets_n,
+                                                        self.density_datasets_t,
+                                                        self.max_density_n,
+                                                        self.max_density_t,
+                                                        self.chroms)
     
     
     def plot_venn(self):

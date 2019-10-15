@@ -58,6 +58,11 @@ def run_qc(info):
         #  ===============
         if 'gnomad_biallelic' in info.genome_templates[info.reference] \
                 and info.genome_templates[info.reference]['gnomad_biallelic'] != '':
+            # Lookup bam location if QC doesn't immediately follow alignment step
+            if info.new_bam:
+                pass
+            else:
+                info.sample_info[sample].out_final_bam = info.resolve_input_path(info.sample_info[sample].final_bam)
             qc_json_templates_file = info.json_templates_file
             info.json_templates_file = 'config/Contamination.json' # GATK4
             info.pipe_name = 'calculate_contamination'
