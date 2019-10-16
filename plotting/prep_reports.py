@@ -617,7 +617,7 @@ class Onco_plot_components():
                             'HIGH AMP' : '#9d0000', #dark red
                             'DEL' : '#346be5', #light blue
                             'DEEP DEL' : '#133786', #dark blue
-                            'MODERATE' : '#006400', #dark green
+                            'MODERATE' : '#008b00', #dark green
                             'HIGH' : 'black', #black
                             'MODIFIER' : '#05E5D1', #aqua
                             'non-coding' : '#707B7C', # grey
@@ -630,7 +630,7 @@ class Onco_plot_components():
                                                     'start' : 0.10, 'end' : 0.20}),#light blue
                                                    ('MODIFIER', {'color' : '#05E5D1',
                                                     'start' : 0.20, 'end' : 0.30}),#aqua
-                                                   ('MODERATE IMPACT' , {'color' : '#006400',
+                                                   ('MODERATE IMPACT' , {'color' : '#008b00',
                                                     'start' : 0.3, 'end' : 0.40}),#dark green
                                                    ('HIGH AMP', {'color' : '#9d0000',
                                                     'start' : 0.40, 'end' : 0.50}),#dark red

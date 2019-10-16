@@ -189,7 +189,12 @@ def make_overlay_moderate(mod_xs, mod_ys, ys, color, meta_data):
         'mode' : 'markers',
         'marker' : {"size": 10,
                     'color' : color,
-                    'symbol' : 'square-cross'},
+                    'symbol' : 'square',
+                    'line': {
+                        'width': 0.5,
+                        'color':'white'
+                    }
+        },
         'fillcolor' : color,
         'hoverlabel' : {'namelength' : -1},
         'hoverinfo' : 'text',
@@ -213,7 +218,11 @@ def make_overlay_high(high_xs, high_ys, ys, color, meta_data):
         'mode' : 'markers',
         'marker' : {'size': 10,
                     'color' : color,
-                    'symbol' : 'square-cross'
+                    'symbol' : 'square',
+                    'line': {
+                        'width': 0.5,
+                        'color':'white'
+                    }
         },
         'hoverlabel' : {'namelength' : -1},
         'fillcolor' : color,
@@ -373,7 +382,8 @@ def make_custom(patient_meta_data, kind, color, yname, category):
         'type': 'bar',
         'xaxis': 'x1',
         'yaxis': yname,
-        'hoverinfo' : 'none',
+        'hoverinfo' : 'text',
+        'hovertext': kind,
         'legendgroup' : '<b>' + str(category) + '</b>',
         'marker' : {'color' : color}
     }
@@ -537,7 +547,7 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
     #  ===============================
     cancer_gene_censuses = []
     xaxis_list = ['x4', 'x5', 'x6']
-    for i, role in enumerate(['oncogene', 'suppressor', 'fusion']):
+    for i, role in enumerate(['oncogene', 'suppressor']):
         cancer_gene_censuses.append(make_role(meta_data,
                                               role=role,
                                               role_colors=onco.role_colors,
