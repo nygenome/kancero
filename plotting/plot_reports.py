@@ -561,6 +561,7 @@ class Sub_plots():
         print('matches', self.layout[axis]['matches'])
         self.layout[axis]['matches'] = short_axis # list axis to apply show rules to
         self.layout[axis]['showticklabels'] = False
+        self.layout[axis]['title_text'] = ''
         return self.layout
 
     def format_title(self):
