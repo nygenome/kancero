@@ -613,44 +613,44 @@ class Onco_plot_components():
         self.meta = meta.drop(['maf'], axis=1)
         self.full_data = full_data
         self.sorted_complex_heatmap = sorted_complex_heatmap
-        self.onco_colors = {'AMP' : '#ef2c2c', #light red
-                            'HIGH AMP' : '#9d0000', #dark red
-                            'DEL' : '#346be5', #light blue
-                            'DEEP DEL' : '#133786', #dark blue
+        self.onco_colors = {'AMP' : '#f75f5f', #light red
+                            'HIGH AMP' : '#aa1b1b', #dark red
+                            'DEL' : '#6e93e6', #light blue
+                            'DEEP DEL' : '#31487b', #dark blue
                             'MODERATE' : '#008b00', #dark green
                             'HIGH' : 'black', #black
                             'MODIFIER' : '#05E5D1', #aqua
                             'non-coding' : '#707B7C', # grey
                             'germ line' : '#DAF7A6', # pale yellow-green
-                            'wild type' : '#D3D3D3' #light gray
+                            'wild type' : '#dddddd' #light gray
                             }
-        self.onco_types = collections.OrderedDict([('AMP', {'color' : '#ef2c2c',
+        self.onco_types = collections.OrderedDict([('AMP', {'color' : '#f75f5f',
                                                     'start' : 0.00, 'end' : 0.10}),#light red
-                                                   ('DEL', {'color' : '#346be5',
+                                                   ('DEL', {'color' : '#6e93e6',
                                                     'start' : 0.10, 'end' : 0.20}),#light blue
                                                    ('MODIFIER', {'color' : '#05E5D1',
                                                     'start' : 0.20, 'end' : 0.30}),#aqua
                                                    ('MODERATE IMPACT' , {'color' : '#008b00',
                                                     'start' : 0.3, 'end' : 0.40}),#dark green
-                                                   ('HIGH AMP', {'color' : '#9d0000',
+                                                   ('HIGH AMP', {'color' : '#aa1b1b',
                                                     'start' : 0.40, 'end' : 0.50}),#dark red
                                                    ('HIGH IMPACT', {'color' : 'black',
                                                     'start' : 0.50, 'end' : 0.60}),#black
-                                                    ('DEEP DEL', {'color' : '#133786',
+                                                    ('DEEP DEL', {'color' : '#31487b',
                                                     'start' : 0.60, 'end' : 0.70}),#dark blue
                                                     ('non-coding', {'color' : '#707B7C',
                                                     'start' : 0.70, 'end' : 0.80}),# grey
                                                     ('germ line', {'color' : '#DAF7A6',
                                                     'start' : 0.80, 'end' : 0.90}), # pale yellow-green
-                                                    ('wild type', {'color' : '#D3D3D3',
+                                                    ('wild type', {'color' : '#dddddd',
                                                     'start' : 0.90, 'end' : 1.00})])
         self.tier_colors = {'1' : {'color' : '#FF00FF', 'name' : 'Tier 1'},
                             '2': {'color' : '#ccff00', 'name' : 'Tier 2'},
                             'Tier1' : {'color' : '#FF00FF', 'name' : 'Tier 1'},
                             'Tier2': {'color' : '#ccff00', 'name' : 'Tier 2'}
                             }
-        self.role_colors = {'suppressor' : {'color' : '#FF00FF', 'name' : 'Suppressor'},
-                                'oncogene': {'color' : '#ccff00', 'name' : 'Oncogene'},
+        self.role_colors = {'suppressor' : {'color' : '#a559ce', 'name' : 'Suppressor'},
+                                'oncogene': {'color' : '#ffb53f', 'name' : 'Oncogene'},
                                 'fusion': {'color' : 'black', 'name' : 'Fusion'}
                     }
         # data
