@@ -587,6 +587,8 @@ def create_project_level(info, pipeline_steps):
         'project' : info.project,
         'project_name' : info.project_name,
         'library' : info.library,
+        'report_sort_qc_by_sample': info.report_sort_qc_by_sample,
+        'report_sort_varcount_by_sample': info.report_sort_varcount_by_sample,
         'sample_ids' : {}}
     for pair_name in set(info.pair_names):
         report_info['sample_ids'][pair_name] = make_manifest(info, pair_name)
