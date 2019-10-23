@@ -111,12 +111,18 @@ class Tool_result(object):
                     #  resolve path if tool not run in this kancero call
                     #  ==================================================
                     if not tool_info.run:
-                        tool_v = tool_info.tool # resolve will check for version with tool version in path
-                        final_dir = self.info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v
+                        tool_v = tool_info.tool
+                        # check for version delivered to the main directory
+                        final_dir = self.info.pair_info[pair_name].sample_dir_in[0]
                         file = final_vcfs[tool_info.tool][tool_info.type][pair_name]
                         base = os.path.basename(file)
                         file = final_dir + '/' + base
-                        file = self.info.resolve_input_path([file], fast=False)
+                        file = self.info.resolve_input_path([file], fast=True)
+                        if not file:
+                            # check for version not delivered to the main directory
+                            final_dir = self.info.pair_info[pair_name].sample_dir_in[0] + '/' + tool_v
+                            file = final_dir + '/' + base
+                            file = self.info.resolve_input_path([file], fast=False)
                         if not file:
                             final_vcfs[tool_info.tool][tool_info.type][pair_name] = 'NA'
                         else:
@@ -167,12 +173,12 @@ def prep_vcfs(info):
                                                 type='',
                                                 info=info,
                                                 ext='.vcf'),
-                        'haplotypecaller' : Tool_basics(tool='haplotypecaller',
-                                                        step_name='haplotypecaller',
-                                                        type='',
-                                                        json_templates_file='config/Pipeline_plus.json',
-                                                        info=info,
-                                                        ext='.vcf'),
+#                        'haplotypecaller' : Tool_basics(tool='haplotypecaller',
+#                                                        step_name='haplotypecaller',
+#                                                        type='',
+#                                                        json_templates_file='config/Pipeline_plus.json',
+#                                                        info=info,
+#                                                        ext='.vcf'),
                          'strelka2_indel' : Tool_basics(tool='strelka2',
                                                  step_name='strelka2_exome',
                                                  type='indel',
@@ -205,12 +211,12 @@ def prep_vcfs(info):
                                                 type='',
                                                 info=info,
                                                 ext='.txt'),
-                        'haplotypecaller' : Tool_basics(tool='haplotypecaller',
-                                                step_name='haplotypecaller',
-                                                type='',
-                                                json_templates_file='config/Pipeline_plus.json',
-                                                info=info,
-                                                ext='.vcf'),
+#                        'haplotypecaller' : Tool_basics(tool='haplotypecaller',
+#                                                step_name='haplotypecaller',
+#                                                type='',
+#                                                json_templates_file='config/Pipeline_plus.json',
+#                                                info=info,
+#                                                ext='.vcf'),
                         'lumpy' : Tool_basics(tool='lumpy',
                                               step_name='lumpy_wgs',
                                               type='',
