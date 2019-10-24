@@ -1176,6 +1176,8 @@ class Project(object):
             Function recursively searches potential alternate parent
             directories for the input filename. Takes the first match.
             If fast is True only the first quick searches will be run.
+            Will look for paths with a version printed after the tool type in the
+            path.
         '''
         pattern = '(/Somatic_analysis/+?[^/]+/+?)([^/]+)(/+?)'
         caller_pat = re.compile(pattern)
