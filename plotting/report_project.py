@@ -483,7 +483,7 @@ class Figs(Data):
         # Concordance etc QC arrangement
         xs = [['', '']]
         ys = [['', '']]
-        names = ['Tumor-tumor concordance', 'Tumor-normal concordance']
+        names = ['A) Tumor-tumor concordance', 'B) Tumor-normal concordance']
         figs = [t_t_concordance_fig, t_n_concordance_fig]
         count, format = self.set_count(len(self.pair_names) * 2.1, qc=True)
         concordance_fig_join = plot_reports.join_plots(figs,
@@ -499,7 +499,7 @@ class Figs(Data):
         # QUAL, Insert, Contamination etc QC arrangement
         xs = [['Cycle', 'Insert size', '']]
         ys = [['Phred quality', 'Density', 'Score']]
-        names = ['Quality by cycle', 'Insert size','Flagstat']
+        names = ['C) Quality by cycle', 'D) Insert size','E) Flagstat']
         figs = [quality_fig, insert_size_fig, flagstat_fig]
         qual_fig_join = plot_reports.join_plots(figs,
                                                 names=names,
@@ -514,10 +514,10 @@ class Figs(Data):
         # Coverage Autocorrelatio QC arrangement
         ys = [['', '', '']]
         if self.library == 'WGS':
-            names = ['Contamination','Coverage', 'Autocorrelation']
+            names = ['F) Contamination','G) Coverage', 'H) Autocorrelation']
             xs = [['Contamination (%)', 'Coverage (bp)', 'Autocorrelation']]
         else:
-            names = ['Contamination','Coverage', '']
+            names = ['F) Contamination','G) Coverage', '']
             xs = [['Contamination (%)', 'Coverage (bp)', '']]
         figs = [contamination_fig, coverage_fig, autocorr_fig]
         count, format = self.set_count(len(self.pair_names), qc=True)
