@@ -463,9 +463,9 @@ def plot_autocorr(data, sample_ids, library='WGS'):
                                  'threshold' : ['Max acceptable autocorrelation'] * len(sample_ids)})
         line = px.line(line_data, x="x", y="y", hover_name='threshold')
         line = style_hover(line, hovermode='closest', template='Max acceptable autocorrelation')
-        fig.data + (line.data[0],)
+        fig.add_trace(line.data[0])
     template = '<b>Sample:</b> %{hovertext}<br><b>Autocorrelation:</b> %{x:.2f}'
-    fig = style_hover(fig, hovermode='closest', template=template)
+    #fig = style_hover(fig, hovermode='closest', template=template)
     fig.update_layout(height=len(data.sample_id.unique()) * 20 + 25)
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
@@ -696,7 +696,7 @@ def plot_contamination(data, sample_ids, library='WGS'):
                                  'threshold' : ['Max acceptable contamination'] * len(sample_ids)})
         line = px.line(line_data, x="x", y="y", hover_name='threshold')
         line = style_hover(line, hovermode='closest', template='Max acceptable contamination')
-        fig.data + (line.data[0],)
+        fig.add_trace(line.data[0])
     height = set_height(count=(len(data.sample_id.unique()) * 2))
     fig.update_layout(height=height)
     fig.layout['xaxis']['fixedrange'] = True
