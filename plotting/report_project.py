@@ -189,6 +189,9 @@ class Data():
         self.contamination_cols = {}
         self.concordance_cols = {}
         self.mafs = []
+        self.resource_align =  self.sample_ids[list(self.sample_ids.keys())[0]]['align_refs']
+        self.resource_calling = self.sample_ids[list(self.sample_ids.keys())[0]]['calling_refs']
+        self.resource_annot = self.sample_ids[list(self.sample_ids.keys())[0]]['annot_refs']
         for sample_id in self.pair_names:
             maf = self.project_info['sample_ids'][sample_id]['maf'][0]
             self.mafs.append(maf)
@@ -267,6 +270,7 @@ class Data():
         self.contamination_data = self.concat_samples(self.contamination_cols, axis=0)
         self.t_t_concordance_data = prep_reports.prep_concordance(self.t_t_concordance_file, self.sample_list)
         self.t_n_concordance_data = prep_reports.prep_concordance(self.t_n_concordance_file, self.sample_list)
+        self.resource_data = prep_reports.prep_resources(self.resource_align, self.resource_calling, self.resource_annot)
         
 
     def general_prep(self, sample_id):
@@ -432,6 +436,7 @@ class Figs(Data):
                                                   'count',
                                                   self.pair_names)
                                              )
+        resource_fig = plot_reports.plot_resources(self.resource_data)
         # Make QC plots
         autocorr_fig = None
         contamination_fig = None
@@ -480,6 +485,7 @@ class Figs(Data):
         if self.t_n_concordance_data is not None:
             t_n_concordance_fig = plot_reports.plot_concordance(self.t_n_concordance_data,
                                                              columns=['Tumor', 'Normal'])
+            
         # Concordance etc QC arrangement
         xs = [['', '']]
         ys = [['', '']]
@@ -632,6 +638,15 @@ class Figs(Data):
                                             'autoScale2d',
                                             'select2d',
                                             'lasso2d'])
+        self.resource_fig = Fig(resource_fig,
+                                  remove_buttons=['zoom2d',
+                                                  'zoomIn2d',
+                                                  'zoomOut2d',
+                                                  'sendDataToCloud',
+                                                  'toggleSpikelines',
+                                                  'autoScale2d',
+                                                  'select2d',
+                                                  'lasso2d'])
         compose_reports.make_files(self)
 
     def set_count(self, count, qc=False):

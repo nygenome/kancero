@@ -703,6 +703,15 @@ def plot_contamination(data, sample_ids, library='WGS'):
     fig.layout['yaxis']['fixedrange'] = True
     return(fig)
 
+def plot_resources(data):
+    data = data.applymap(lambda x: x.replace("'", ""))
+    fig = go.Figure(data=[go.Table(
+            header = dict(values=list(data.columns), align='left'),
+            cells = dict(values=[data.Tool, data.Version], align='left')
+        )])
+    fig.update_layout(width=300)
+    fig = style_plot(fig)
+    return fig
 
 def main():
     print('Plot Project from kancero')

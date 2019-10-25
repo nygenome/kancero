@@ -1035,5 +1035,10 @@ def prep_contamination(contamination, tumor, normal, sample_id):
                             'sample_type' : ['tumor', 'normal']})
         return data
 
-
+def prep_resources(align, calling, annot):
+    resources = pd.concat([pd.DataFrame(align),pd.DataFrame(calling),pd.DataFrame(annot)])
+    resources = resources.loc[resources['Version'] != False]
+    resources.drop_duplicates(inplace = True)
+    #print(resources)
+    return resources
 
