@@ -1186,6 +1186,8 @@ class Project(object):
         if isinstance(file, basestring):
             log.warning('file is not in a list ' + file)
             return False
+        if self.port:
+            return file
         basename = os.path.basename(file[0])
         # ER output
         likely_paths = glob.glob(os.path.dirname(file[0]).replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio') + '/' + basename)
