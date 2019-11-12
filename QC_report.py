@@ -186,7 +186,7 @@ def sample_reformat(pipeline_steps, info):
     data['hs_metrics_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.HsMetrics.txt', info), axis=1)
     data['gc_bias_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.GcBiasMetrics.gc_bias_summary', info), axis=1)
     data['type'] = data.apply(lambda row: get_type(row.sample_id, info), axis=1)
-    out_prefix = os.path.join(info.out_dir, '/compbio/QC')
+    out_prefix = os.path.join(info.out_dir, 'compbio/QC')
     pipe.library = info.library
     pipe.reformat_manifest = [info.script_dir + '/reformat_manifest.csv']
     pipe.report_manifest = [out_prefix + '/report_manifest.csv']
@@ -284,8 +284,7 @@ def create_reports(info, pipeline_steps):
     # ========================
     # Make sample reports
     # ========================
-    pipe.report = [os.path.join(reports_out_dir + '/' + info.project_name
-                               + '.qc.html')]
+    pipe.report = [reports_out_dir + '/' + info.project_name + '.qc.html']
     step_names.append('report')
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=info.project_name,
