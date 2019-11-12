@@ -980,10 +980,10 @@ def annotate_sv_cnv(info, pipeline_steps, sample):
         pipe.wes = '1'
     elif info.library == 'WGS':
         pipe.wes = '0'
-    pipe.CNV_main_header = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/CNV_main.header.txt']
-    pipe.CNV_main_supp = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/CNV_supp.header.txt']
-    pipe.SV_main_header = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/SV_main.header.txt']
-    pipe.SV_main_supp = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/SV_supp.header.txt']
+    pipe.CNV_main_header = ['/gpfs/commons/home/jshelton/working/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/CNV_main.header.txt']
+    pipe.CNV_main_supp = ['/gpfs/commons/home/jshelton/working/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/CNV_supp.header.txt']
+    pipe.SV_main_header = ['/gpfs/commons/home/jshelton/working/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/SV_main.header.txt']
+    pipe.SV_main_supp = ['/gpfs/commons/home/jshelton/working/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/SV_supp.header.txt']
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       info=info)
