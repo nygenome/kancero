@@ -765,7 +765,17 @@ def parse_args():
                                           nargs='*',
                                           default=['create_reports', 'create_project_level'],
                                           dest='report_run_steps',
-                                          choices=['create_reports', 'create_project_level']),
+                                          choices=['create_reports', 'create_project_level'])
+    pipeline_create_reports.add_argument('--report_sort_qc_by_sample', help='Sort QC plots by sample in reports '
+                                         'Default is by magnitude.',
+                                          action='store_true',
+                                          default=False,
+                                          dest='report_sort_qc_by_sample')
+    pipeline_create_reports.add_argument('--report_sort_varcount_by_sample', help='Sort variant count plots by sample in reports '
+                                         'Default is by magnitude.',
+                                          action='store_true',
+                                          default=False,
+                                          dest='report_sort_varcount_by_sample')
     # ====================================
     # Create QC reports for the v6 pipeline
     # ====================================
@@ -1747,6 +1757,8 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.meta = args['meta']
         info.project_name = args['project_name']
         info.severe = args['severe']
+        info.report_sort_qc_by_sample = args['report_sort_qc_by_sample']
+        info.report_sort_varcount_by_sample = args['report_sort_varcount_by_sample']
         info = Report.run_reports(info)
         info.record_job_ids('Report')
         info.json_templates_file = 'config/Usage.json'
@@ -1914,6 +1926,8 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.run_steps = args['report_run_steps']
         info.json_templates_file = 'config/Report.json'
         info.severe = args['severe']
+        info.report_sort_qc_by_sample = args['report_sort_qc_by_sample']
+        info.report_sort_varcount_by_sample = args['report_sort_varcount_by_sample']
         info = Report.run_reports(info)
         # ========================
         # Arange porting requirments doc
@@ -1966,6 +1980,8 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.no_autocorrelation = False
         info.json_templates_file = 'config/Report.json'
         info.severe = args['severe']
+        info.report_sort_qc_by_sample = args['report_sort_qc_by_sample']
+        info.report_sort_varcount_by_sample = args['report_sort_varcount_by_sample']
         info = Report.run_reports(info)
         # ========================
         # Arange porting requirments doc

@@ -189,6 +189,9 @@ class Data():
         self.contamination_cols = {}
         self.concordance_cols = {}
         self.mafs = []
+        self.resource_align =  self.sample_ids[list(self.sample_ids.keys())[0]]['align_refs']
+        self.resource_calling = self.sample_ids[list(self.sample_ids.keys())[0]]['calling_refs']
+        self.resource_annot = self.sample_ids[list(self.sample_ids.keys())[0]]['annot_refs']
         for sample_id in self.pair_names:
             maf = self.project_info['sample_ids'][sample_id]['maf'][0]
             self.mafs.append(maf)
@@ -267,6 +270,7 @@ class Data():
         self.contamination_data = self.concat_samples(self.contamination_cols, axis=0)
         self.t_t_concordance_data = prep_reports.prep_concordance(self.t_t_concordance_file, self.sample_list)
         self.t_n_concordance_data = prep_reports.prep_concordance(self.t_n_concordance_file, self.sample_list)
+        self.resource_data = prep_reports.prep_resources(self.resource_align, self.resource_calling, self.resource_annot)
         
 
     def general_prep(self, sample_id):
@@ -387,28 +391,52 @@ class Figs(Data):
         self.header_file = self.out_dir + '/' + self.project_name + '.v6.report_header.txt'
         self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
         self.library = self.project_info['library']
+        self.report_sort_varcount_by_sample = self.project_info['report_sort_varcount_by_sample']
+        self.report_sort_qc_by_sample = self.project_info['report_sort_qc_by_sample']
         
         count, format = self.set_count(count=len(self.pair_names), qc=False)
         vaf_fig = plot_reports.plot_vaf(self.vaf_data, self.pair_names, count, format)
         confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv,
-                                                          sample_ids=self.pair_names)
+                                                          sample_ids=plot_reports.reorder_samples(
+                                                              self.report_sort_varcount_by_sample,
+                                                              self.confidence_data_snv,
+                                                              'count',
+                                                              self.pair_names)
+                                                         )
         snv_bad_callers = ['manta', 'strelka2_SNVs', 'svaba']
         tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv,
                                               bad_callers=snv_bad_callers,
                                               sample_ids=self.pair_names)
         confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel,
-                                                          sample_ids=self.pair_names)
+                                                          sample_ids=plot_reports.reorder_samples(
+                                                              self.report_sort_varcount_by_sample,
+                                                              self.confidence_data_snv,
+                                                              'count',
+                                                              self.pair_names)
+                                                           )
         indel_bad_callers = ['manta', 'strelka2_SNVs']
         tool_fig_indel = plot_reports.plot_tool(self.tool_data_indel,
                                                 bad_callers=indel_bad_callers,
                                                 sample_ids=self.pair_names)
         confidence_fig_sv = plot_reports.plot_confidence(self.confidence_data_sv,
-                                                         sample_ids=self.pair_names)
+                                                         sample_ids=plot_reports.reorder_samples(
+                                                              self.report_sort_varcount_by_sample,
+                                                              self.confidence_data_snv,
+                                                              'count',
+                                                              self.pair_names)
+                                                        )
         count, format = self.set_count(count=len(self.pair_names), qc=False)
         signatures_fig = plot_reports.plot_signatures(self.signatures_data,
                                                       sample_ids=self.pair_names,
                                                       count=count, format=format)
-        mantis_fig = plot_reports.plot_mantis(self.mantis_data, self.pair_names)
+        mantis_fig = plot_reports.plot_mantis(self.mantis_data,  
+                                              plot_reports.reorder_samples(
+                                                  self.report_sort_varcount_by_sample,
+                                                  self.confidence_data_snv,
+                                                  'count',
+                                                  self.pair_names)
+                                             )
+        resource_fig = plot_reports.plot_resources(self.resource_data)
         # Make QC plots
         autocorr_fig = None
         contamination_fig = None
@@ -419,11 +447,22 @@ class Figs(Data):
         t_t_concordance_fig = None
         t_n_concordance_fig = None
         if self.autocorr_data is not None:
-            autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data, self.sample_list,
+            autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data, 
+                                                      plot_reports.reorder_samples(
+                                                            self.report_sort_qc_by_sample,
+                                                            self.autocorr_data, 
+                                                            'autocorrelation', 
+                                                            self.sample_list
+                                                        ),
                                                       library=self.library)
         if self.contamination_data is not None:
             contamination_fig = plot_reports.plot_contamination(self.contamination_data,
-                                                                self.sample_list,
+                                                                plot_reports.reorder_samples(
+                                                                    self.report_sort_qc_by_sample,
+                                                                    self.contamination_data, 
+                                                                    'contamination', 
+                                                                    self.sample_list
+                                                                ),
                                                                 library=self.library)
         if self.insert_size_data is not None:
             insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data)
@@ -432,17 +471,25 @@ class Figs(Data):
         if self.flagstat_data is not None:
             flagstat_fig = plot_reports.plot_flagstat(self.flagstat_data)
         if self.coverage_data is not None:
-            coverage_fig = plot_reports.plot_coverage(self.coverage_data, self.sample_list)
+            coverage_fig = plot_reports.plot_coverage(self.coverage_data, 
+                                                      plot_reports.reorder_samples(
+                                                            self.report_sort_qc_by_sample,
+                                                            self.coverage_data, 
+                                                            'mean_cov', 
+                                                            self.sample_list
+                                                        )
+                                                     )
         if self.t_t_concordance_data is not None:
             t_t_concordance_fig = plot_reports.plot_concordance(self.t_t_concordance_data,
                                                              columns=['Tumor', 'Tumor'])
         if self.t_n_concordance_data is not None:
             t_n_concordance_fig = plot_reports.plot_concordance(self.t_n_concordance_data,
                                                              columns=['Tumor', 'Normal'])
+            
         # Concordance etc QC arrangement
         xs = [['', '']]
         ys = [['', '']]
-        names = ['Tumor-tumor concordance', 'Tumor-normal concordance']
+        names = ['A) Tumor-tumor concordance', 'B) Tumor-normal concordance']
         figs = [t_t_concordance_fig, t_n_concordance_fig]
         count, format = self.set_count(len(self.pair_names) * 2.1, qc=True)
         concordance_fig_join = plot_reports.join_plots(figs,
@@ -458,7 +505,7 @@ class Figs(Data):
         # QUAL, Insert, Contamination etc QC arrangement
         xs = [['Cycle', 'Insert size', '']]
         ys = [['Phred quality', 'Density', 'Score']]
-        names = ['Quality by cycle', 'Insert size','Flagstat']
+        names = ['C) Quality by cycle', 'D) Insert size','E) Flagstat']
         figs = [quality_fig, insert_size_fig, flagstat_fig]
         qual_fig_join = plot_reports.join_plots(figs,
                                                 names=names,
@@ -473,10 +520,10 @@ class Figs(Data):
         # Coverage Autocorrelatio QC arrangement
         ys = [['', '', '']]
         if self.library == 'WGS':
-            names = ['Contamination','Coverage', 'Autocorrelation']
+            names = ['F) Contamination','G) Coverage', 'H) Autocorrelation']
             xs = [['Contamination (%)', 'Coverage (bp)', 'Autocorrelation']]
         else:
-            names = ['Contamination','Coverage', '']
+            names = ['F) Contamination','G) Coverage', '']
             xs = [['Contamination (%)', 'Coverage (bp)', '']]
         figs = [contamination_fig, coverage_fig, autocorr_fig]
         count, format = self.set_count(len(self.pair_names), qc=True)
@@ -485,8 +532,8 @@ class Figs(Data):
                                                     format=format,
                                                     count=count,
                                                     xs=xs, ys=ys,
-                                                    shared_yaxes=True,
-                                                    yaxes=[[True, False, False]],
+                                                    shared_yaxes=False,
+                                                    yaxes=[[False, False, False]],
                                                     showlegends=[[False, True, False]],
                                                     barmode='stack')
         self.coverage_fig = Fig(coverage_fig_join)
@@ -511,13 +558,13 @@ class Figs(Data):
             confidence_fig_join = plot_reports.join_plots(figs,
                                                           names=['SNV',
                                                                  'INDEL',
-                                                                 ''],
+                                                                 'MSI'],
                                                           format=format,
                                                           count=count,
                                                           shared_yaxes=True,
                                                           xs=xs, ys=ys,
                                                           yaxes=[[True, False, False]],
-                                                          xaxes=[[True, True, True, False]],
+                                                          xaxes=[[True, True, False]],
                                                           showlegends=[[False, True, True]],
                                                           barmode='stack',
                                                           col_widths=[0.475,0.475,0.05]
@@ -534,7 +581,7 @@ class Figs(Data):
                                                           names=['SNV',
                                                                  'INDEL',
                                                                  'SV',
-                                                                 ''],
+                                                                 'MSI'],
                                                           format=format,
                                                           count=count,
                                                           shared_yaxes=True,
@@ -591,6 +638,15 @@ class Figs(Data):
                                             'autoScale2d',
                                             'select2d',
                                             'lasso2d'])
+        self.resource_fig = Fig(resource_fig,
+                                  remove_buttons=['zoom2d',
+                                                  'zoomIn2d',
+                                                  'zoomOut2d',
+                                                  'sendDataToCloud',
+                                                  'toggleSpikelines',
+                                                  'autoScale2d',
+                                                  'select2d',
+                                                  'lasso2d'])
         compose_reports.make_files(self)
 
     def set_count(self, count, qc=False):

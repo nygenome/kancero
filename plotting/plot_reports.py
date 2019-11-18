@@ -178,6 +178,8 @@ def plot_signatures(data, sample_ids, count, format):
     fig.layout['yaxis']['fixedrange'] = True
     fig.update_traces(marker_line_width=0)
     fig = compress_fig(fig, format, axis_type='yaxis')
+    #independently calculate left margin so sample name can be read while compressed
+    fig.layout['margin']['l'] = 8 * len(max(sample_ids, key=len))
     return fig
 
 
@@ -369,10 +371,7 @@ def plot_coverage(data, sample_ids):
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'mean_cov':'Mean coverage'}
                 )
-    if len(sample_ids) > 15:
-        template = '<b>Sample:</b> %{hovertext}<br><b>Cov:</b> %{x:.2f}'
-    else:
-        template = '<b>Cov:</b> %{x:.2f}'
+    template = '<b>Sample:</b> %{hovertext}<br><b>Cov:</b> %{x:.2f}'
     fig = style_hover(fig, hovermode='closest', template=template)
     height = set_height(count=(len(data.sample_id.unique()) * 2))
     fig.update_layout(height=height)
@@ -464,12 +463,9 @@ def plot_autocorr(data, sample_ids, library='WGS'):
                                  'threshold' : ['Max acceptable autocorrelation'] * len(sample_ids)})
         line = px.line(line_data, x="x", y="y", hover_name='threshold')
         line = style_hover(line, hovermode='closest', template='Max acceptable autocorrelation')
-        fig.data + (line.data[0],)
-    if len(sample_ids) > 15:
-        template = '<b>Sample:</b> %{hovertext}<br><b>Autocorrelation:</b> %{x:.2f}'
-    else:
-        template = '<b>Autocorrelation:</b> %{x:.2f}'
-    fig = style_hover(fig, hovermode='closest', template=template)
+        fig.add_trace(line.data[0])
+    template = '<b>Sample:</b> %{hovertext}<br><b>Autocorrelation:</b> %{x:.2f}'
+    #fig = style_hover(fig, hovermode='closest', template=template)
     fig.update_layout(height=len(data.sample_id.unique()) * 20 + 25)
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
@@ -561,6 +557,7 @@ class Sub_plots():
         print('matches', self.layout[axis]['matches'])
         self.layout[axis]['matches'] = short_axis # list axis to apply show rules to
         self.layout[axis]['showticklabels'] = False
+        self.layout[axis]['title_text'] = ''
         return self.layout
 
     def format_title(self):
@@ -581,7 +578,22 @@ def compress_fig(fig, format, axis_type='yaxis'):
         log.error('format must be either compress or full not :' + format)
     return fig
 
-
+def reorder_samples(bysample ,data, by, sample_list, ascending=False):
+    '''
+        return sample list sorted by magnitude 
+    '''
+    if not bysample:
+        df = data.groupby('sample_id').sum()
+        df[by] = df[by].astype(float)
+        df.sort_values(by=by, inplace=True, ascending=ascending)
+        sample_list_sort = df.index.tolist()
+        #add any missing samples to sorted sample list
+        sample_list_sort = sample_list_sort + list(set(sample_list).difference(sample_list_sort))
+    else:
+        sample_list_sort = sample_list
+    #print(sample_list_sort)
+    return sample_list_sort
+    
 def join_plots(figs, names, count,
                xs, ys,
                format='full',
@@ -675,10 +687,7 @@ def plot_contamination(data, sample_ids, library='WGS'):
                  color_discrete_map={'tumor': plot_colors.tumor, 'normal': plot_colors.normal},
                  labels={'sample_id':'Sample', 'contamination':'contamination'}
                  )
-    if len(sample_ids) > 15:
-         template = 'Sample:</b> %{hovertext}<br><b>Contamination: </b> %{x:.2f}'
-    else:
-        template = '<b>Contamination: </b> %{x:.2f}'
+    template = 'Sample:</b> %{hovertext}<br><b>Contamination: </b> %{x:.2f}'
 #    fig.update_yaxes(title_text='Contamination', type='category', categoryorder='total ascending')
     fig = style_hover(fig, hovermode='closest', template=template)
     if library == 'WGS':
@@ -687,13 +696,22 @@ def plot_contamination(data, sample_ids, library='WGS'):
                                  'threshold' : ['Max acceptable contamination'] * len(sample_ids)})
         line = px.line(line_data, x="x", y="y", hover_name='threshold')
         line = style_hover(line, hovermode='closest', template='Max acceptable contamination')
-        fig.data + (line.data[0],)
+        fig.add_trace(line.data[0])
     height = set_height(count=(len(data.sample_id.unique()) * 2))
     fig.update_layout(height=height)
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
     return(fig)
 
+def plot_resources(data):
+    data = data.applymap(lambda x: x.replace("'", ""))
+    fig = go.Figure(data=[go.Table(
+            header = dict(values=list(data.columns), align='left'),
+            cells = dict(values=[data.Tool, data.Version], align='left')
+        )])
+    fig.update_layout(width=300)
+    fig = style_plot(fig)
+    return fig
 
 def main():
     print('Plot Project from kancero')
