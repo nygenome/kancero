@@ -979,11 +979,11 @@ def prep_flagstat(flagstat, sample_id):
         mapped = flagstat_data.loc[flagstat_data['value'] == 'mapped', 'flagstat'].values[0]
         unmapped = total - mapped
         output = pd.DataFrame([
-                           ['duplicates', duplicates/float(total)],
-                           ['mate_diff_chr', mate_diff_chr/float(total)],
-                           ['not_paired', not_paired/float(total)],
-                           ['singletons', singletons/float(total)],
-                           ['unmapped', unmapped/float(total)]
+                           ['duplicates', (duplicates/float(total)) * 100.0],
+                           ['mate_diff_chr', (mate_diff_chr/float(total)) * 100.0],
+                           ['not_paired', (not_paired/float(total)) * 100.0],
+                           ['singletons', (singletons/float(total)) * 100.0],
+                           ['unmapped', (unmapped/float(total)) * 100.0]
                            ])
         output.columns = ['flagstat','value']
         output['sample_ids'] = sample_id
