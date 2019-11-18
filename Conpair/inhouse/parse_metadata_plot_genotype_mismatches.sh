@@ -84,14 +84,14 @@ fi
 
 
 
-while read line; do
+while read line || [ -n "$line" ]; do
     if [ ${line:0:1} != "#" ]; then
         line=( $line )
         TUMOR=${line[0]}
         NORMAL=${line[1]}
         echo $OUTPUT_DIR
         $REPOSITORY/sample_sample_genotype_mismatches_distribution.sh $PROJECT_DIR $TUMOR $NORMAL ${OUTPUT_DIR} $GENOTYPE_TAB $MARKER_FILE $REPOSITORY $chrom_lengths
-    
+
     fi
 done < ${TN_FILE}
 
