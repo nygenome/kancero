@@ -186,7 +186,6 @@ def sample_reformat(pipeline_steps, info):
     data['hs_metrics_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.HsMetrics.txt', info), axis=1)
     data['gc_bias_file'] = data.apply(lambda row: resolve(get_dir(info, row.sample_id) + '/qc/'  + row.sample_id + '.GcBiasMetrics.gc_bias_summary', info), axis=1)
     data['type'] = data.apply(lambda row: get_type(row.sample_id, info), axis=1)
-    print('info.out_dir', info.out_dir)
     out_prefix = os.path.join(info.out_dir, 'compbio/QC')
     pipe.library = info.library
     pipe.reformat_manifest = [info.script_dir + '/reformat_manifest.csv']
