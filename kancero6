@@ -467,6 +467,16 @@ def parse_args():
                                                      'Exome'],
                                             required=False
                                             )
+    parent_parser_project_info.add_argument('--report_sort_qc_by_sample', help='Sort QC plots by sample in reports '
+                                         'Default is by magnitude.',
+                                          action='store_true',
+                                          default=False,
+                                          dest='report_sort_qc_by_sample')
+    parent_parser_project_info.add_argument('--report_sort_varcount_by_sample', help='Sort variant count plots by sample in reports '
+                                         'Default is by magnitude.',
+                                          action='store_true',
+                                          default=False,
+                                          dest='report_sort_varcount_by_sample')
     parent_parser_pipeline_script = argparse.ArgumentParser(add_help=False)
     parent_parser_pipeline_script.add_argument('--pipeline-name',
                                                choices = ['Snv_Indel_CNV_SV_WGS_v6',
@@ -766,16 +776,16 @@ def parse_args():
                                           default=['create_reports', 'create_project_level'],
                                           dest='report_run_steps',
                                           choices=['create_reports', 'create_project_level'])
-    pipeline_create_reports.add_argument('--report_sort_qc_by_sample', help='Sort QC plots by sample in reports '
-                                         'Default is by magnitude.',
-                                          action='store_true',
-                                          default=False,
-                                          dest='report_sort_qc_by_sample')
-    pipeline_create_reports.add_argument('--report_sort_varcount_by_sample', help='Sort variant count plots by sample in reports '
-                                         'Default is by magnitude.',
-                                          action='store_true',
-                                          default=False,
-                                          dest='report_sort_varcount_by_sample')
+#    pipeline_create_reports.add_argument('--report_sort_qc_by_sample', help='Sort QC plots by sample in reports '
+#                                         'Default is by magnitude.',
+#                                          action='store_true',
+#                                          default=False,
+#                                          dest='report_sort_qc_by_sample')
+#    pipeline_create_reports.add_argument('--report_sort_varcount_by_sample', help='Sort variant count plots by sample in reports '
+#                                         'Default is by magnitude.',
+#                                          action='store_true',
+#                                          default=False,
+#                                          dest='report_sort_varcount_by_sample')
     # ====================================
     # Create QC reports for the v6 pipeline
     # ====================================
