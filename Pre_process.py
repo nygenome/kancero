@@ -29,6 +29,8 @@ import re
 import gzip
 import itertools
 import natsort
+import string
+import random
 
 # =================================
 # Set variables current
@@ -127,6 +129,40 @@ def split_set_number(fastq):
     return new_parts
 
 
+def fastq_glance(fastq_peek, fastq, sample, parts_list):
+    '''
+        Gather info from header lines in FASTQ file.
+    '''
+    header = next(fastq_peek)
+    set_number='0001' # place holder may need to be gathered or entered manually
+    extension = os.path.basename(fastq).split('_')[-1]
+    try:
+        instrument, run_number, flowcell_ID, lane, tile, x_pos, y_pos_read = header.rstrip().split(':')
+        index_sequence = ''.join(random.choice(['A', 'C', 'T', 'G']) for i in range(8))
+        parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
+    except ValueError:
+        try:
+            instrument, run_number, flowcell_ID, lane, tile, x_pos, y_pos_read, is_filtered, control_number, index_sequence = header.rstrip().split(':')
+            parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
+        except ValueError:
+            try:
+#                                    ['@C09DFACXX111207', '3', '1101', '10000', '100886/1']
+                instrument, lane, tile, x_pos, y_pos_read = header.rstrip().split(':')
+                index_sequence = ''.join(random.choice(['A', 'C', 'T', 'G']) for i in range(8))
+                flowcell_ID = instrument
+                parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
+            except ValueError:
+                log.warning('Header format does not include run information. Random run info will be generated for the RG.')
+                log.warning(str(header.rstrip().split(':')))
+                # G15-28N-D    CGCTCATT    HNV3GCCXX   L002    001.R2.fastq.gz
+                letters = string.ascii_uppercase
+                index_sequence = ''.join(random.choice(['A', 'C', 'T', 'G']) for i in range(8))
+                lane = 'L' + ''.join(str(random.choice(range(10))) for i in range(3))
+                flowcell_ID = ''.join(random.choice(letters) for i in range(8))
+                parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
+    return parts_list
+
+
 def sample_info_gen(info):
     '''
         Gather run info for a sample.
@@ -141,8 +177,8 @@ def sample_info_gen(info):
         alternate_project_fastq_dirs = alternate_project_er_fastq_dirs + alternate_project_er_fastq_dirs
         alternate_project_fastq_dirs = list(itertools.chain.from_iterable(alternate_project_fastq_dirs))
         for fastq_dir in glob.glob(fastq_dir_kancero) + glob.glob(fastq_dir_er) + alternate_project_fastq_dirs:
-            fastqs_R1 = set(glob.glob(fastq_dir + '/*' + info.read1_substring + '.fastq.gz')) - set(glob.glob(fastq_dir + '/*trimmed*')) - set(glob.glob(fastq_dir + '/*mmu_filtered*'))
-            fastqs_R2 = set(glob.glob(fastq_dir + '/*' + read2_substring + '.fastq.gz')) - set(glob.glob(fastq_dir + '/*trimmed*')) - set(glob.glob(fastq_dir + '/*mmu_filtered*'))
+            fastqs_R1 = set(glob.glob(fastq_dir + '/*' + info.read1_substring + '.fastq*')) - set(glob.glob(fastq_dir + '/*trimmed*')) - set(glob.glob(fastq_dir + '/*mmu_filtered*'))
+            fastqs_R2 = set(glob.glob(fastq_dir + '/*' + read2_substring + '.fastq*')) - set(glob.glob(fastq_dir + '/*trimmed*')) - set(glob.glob(fastq_dir + '/*mmu_filtered*'))
             fastqs = list(fastqs_R1.union(fastqs_R2))
             if len(fastqs) == 0:
                 if 'compbio' in fastq_dir:
@@ -155,32 +191,12 @@ def sample_info_gen(info):
     #            @<instrument>:<run number>:<flowcell ID>:<lane>:<tile>:<x-pos>:<y-pos> <read>:<is filtered>:<control number>:<index sequence>
                 parts_list = []
                 for fastq in fastqs:
-                    with gzip.open(fastq, 'r') as fastq_peek:
-                        header = next(fastq_peek)
-                        set_number='0001' # place holder may need to be gathered or entered manually
-                        try:
-                            instrument, run_number, flowcell_ID, lane, tile, x_pos, y_pos_read = header.rstrip().split(':')
-                            extension = os.path.basename(fastq).split('_')[-1]
-                            index_sequence = 'NNNNNNNN'
-                            parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
-                        except ValueError:
-                            try:
-                                instrument, run_number, flowcell_ID, lane, tile, x_pos, y_pos_read, is_filtered, control_number, index_sequence = header.rstrip().split(':')
-                                extension = os.path.basename(fastq).split('_')[-1]
-                                parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
-                            except ValueError:
-                                try:
-#                                    ['@C09DFACXX111207', '3', '1101', '10000', '100886/1']
-                                    instrument, lane, tile, x_pos, y_pos_read = header.rstrip().split(':')
-                                    index_sequence = 'NNNNNNNN'
-                                    flowcell_ID = instrument
-                                    extension = os.path.basename(fastq).split('_')[-1]
-                                    parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
-                                except ValueError:
-                                    log.error('header format fails to be ')
-                                    print(header.rstrip().split(':'))
-                                    print(len(header.rstrip().split(':')))
-                                    sys.exit(1)
+                    if fastq.endswith('.gz'):
+                        with gzip.open(fastq, 'r') as fastq_peek:
+                            parts_list = fastq_glance(fastq_peek, fastq, sample, parts_list)
+                    else:
+                        with open(fastq, 'r') as fastq_peek:
+                            parts_list = fastq_glance(fastq_peek, fastq, sample, parts_list)
             else:
                 parts_list = [[sample] + split_set_number(fastq) for fastq in fastqs] # sample name even in in-house fastq can vary
             flowcell_lanes = {}
