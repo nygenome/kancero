@@ -1002,11 +1002,15 @@ def prep_mantis(mantis, sample_id):
     mantis_data['filler'] = 1 
     return mantis_data
 
-def prep_autocorr(autocorr, sample_id, sample_type):
-    if autocorr == 'NA':
+def prep_autocorr(autocorr, sample_id, sample_type, library):
+    '''
+        Get Autocorrelation value for a sample_id. Autocorrelation is only calculated for WGS.
+    '''
+    if library == 'Exome':
+        return None
+    elif autocorr == 'NA':
         print('WARNING: missing autocorrelation QC file. passing for sample ' + sample_id)
         return None
-#        return pd.DataFrame({'autocorrelation':[0], 'sample_id':sample_id, 'sample_type':sample_type})
     else:
         autocorr_data = pd.read_csv(autocorr, sep='\t', header=None)
         return pd.DataFrame({'autocorrelation':[autocorr_data.iloc[0,0]], 'sample_id':sample_id, 'sample_type':sample_type})

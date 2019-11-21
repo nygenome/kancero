@@ -316,8 +316,8 @@ class Data():
         self.flagstat_cols[tumor] = prep_reports.prep_flagstat(flagstat, tumor)
         self.flagstat_cols[normal] = prep_reports.prep_flagstat(flagstat_normal, normal)
         self.mantis_cols[sample_id] = prep_reports.prep_mantis(mantis, sample_id)
-        self.autocorr_cols[tumor] = prep_reports.prep_autocorr(autocorr_tumor, tumor, 'tumor')
-        self.autocorr_cols[normal] = prep_reports.prep_autocorr(autocorr_normal, normal, 'normal')
+        self.autocorr_cols[tumor] = prep_reports.prep_autocorr(autocorr_tumor, tumor, 'tumor', self.project_info['library'])
+        self.autocorr_cols[normal] = prep_reports.prep_autocorr(autocorr_normal, normal, 'normal', self.project_info['library'])
         self.contamination_cols[sample_id] = prep_reports.prep_contamination(contamination, tumor, normal, sample_id)
 
     def concat_samples(self, data_dict, axis=1, paired = True, removeDupes = False):
