@@ -189,6 +189,9 @@ class Data():
         self.contamination_cols = {}
         self.concordance_cols = {}
         self.mafs = []
+        self.resource_align =  self.sample_ids[list(self.sample_ids.keys())[0]]['align_refs']
+        self.resource_calling = self.sample_ids[list(self.sample_ids.keys())[0]]['calling_refs']
+        self.resource_annot = self.sample_ids[list(self.sample_ids.keys())[0]]['annot_refs']
         for sample_id in self.pair_names:
             maf = self.project_info['sample_ids'][sample_id]['maf'][0]
             self.mafs.append(maf)
@@ -267,6 +270,7 @@ class Data():
         self.contamination_data = self.concat_samples(self.contamination_cols, axis=0)
         self.t_t_concordance_data = prep_reports.prep_concordance(self.t_t_concordance_file, self.sample_list)
         self.t_n_concordance_data = prep_reports.prep_concordance(self.t_n_concordance_file, self.sample_list)
+        self.resource_data = prep_reports.prep_resources(self.resource_align, self.resource_calling, self.resource_annot)
         
 
     def general_prep(self, sample_id):
@@ -432,6 +436,7 @@ class Figs(Data):
                                                   'count',
                                                   self.pair_names)
                                              )
+        resource_fig = plot_reports.plot_resources(self.resource_data)
         # Make QC plots
         autocorr_fig = None
         contamination_fig = None
@@ -480,10 +485,11 @@ class Figs(Data):
         if self.t_n_concordance_data is not None:
             t_n_concordance_fig = plot_reports.plot_concordance(self.t_n_concordance_data,
                                                              columns=['Tumor', 'Normal'])
+            
         # Concordance etc QC arrangement
         xs = [['', '']]
         ys = [['', '']]
-        names = ['Tumor-tumor concordance', 'Tumor-normal concordance']
+        names = ['A) Tumor-tumor concordance', 'B) Tumor-normal concordance']
         figs = [t_t_concordance_fig, t_n_concordance_fig]
         count, format = self.set_count(len(self.pair_names) * 2.1, qc=True)
         concordance_fig_join = plot_reports.join_plots(figs,
@@ -499,7 +505,7 @@ class Figs(Data):
         # QUAL, Insert, Contamination etc QC arrangement
         xs = [['Cycle', 'Insert size', '']]
         ys = [['Phred quality', 'Density', 'Percent']]
-        names = ['Quality by cycle', 'Insert size','Flagstat']
+        names = ['C) Quality by cycle', 'D) Insert size','E) Flagstat']
         figs = [quality_fig, insert_size_fig, flagstat_fig]
         qual_fig_join = plot_reports.join_plots(figs,
                                                 names=names,
@@ -514,10 +520,10 @@ class Figs(Data):
         # Coverage Autocorrelatio QC arrangement
         ys = [['', '', '']]
         if self.library == 'WGS':
-            names = ['Contamination','Coverage', 'Autocorrelation']
+            names = ['F) Contamination','G) Coverage', 'H) Autocorrelation']
             xs = [['Contamination (%)', 'Coverage (reads)', 'Autocorrelation']]
         else:
-            names = ['Contamination','Coverage', '']
+            names = ['F) Contamination','G) Coverage', '']
             xs = [['Contamination (%)', 'Coverage (reads)', '']]
         figs = [contamination_fig, coverage_fig, autocorr_fig]
         count, format = self.set_count(len(self.pair_names), qc=True)
@@ -632,6 +638,15 @@ class Figs(Data):
                                             'autoScale2d',
                                             'select2d',
                                             'lasso2d'])
+        self.resource_fig = Fig(resource_fig,
+                                  remove_buttons=['zoom2d',
+                                                  'zoomIn2d',
+                                                  'zoomOut2d',
+                                                  'sendDataToCloud',
+                                                  'toggleSpikelines',
+                                                  'autoScale2d',
+                                                  'select2d',
+                                                  'lasso2d'])
         compose_reports.make_files(self)
 
     def set_count(self, count, qc=False):

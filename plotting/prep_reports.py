@@ -617,7 +617,7 @@ class Onco_plot_components():
                             'HIGH AMP' : '#aa1b1b', #dark red
                             'DEL' : '#6e93e6', #light blue
                             'DEEP DEL' : '#31487b', #dark blue
-                            'MODERATE' : '#008b00', #dark green
+                            'MODERATE' : '#ffb53f', #dark green
                             'HIGH' : 'black', #black
                             'MODIFIER' : '#05E5D1', #aqua
                             'non-coding' : '#707B7C', # grey
@@ -630,7 +630,7 @@ class Onco_plot_components():
                                                     'start' : 0.10, 'end' : 0.20}),#light blue
                                                    ('MODIFIER', {'color' : '#05E5D1',
                                                     'start' : 0.20, 'end' : 0.30}),#aqua
-                                                   ('MODERATE IMPACT' , {'color' : '#008b00',
+                                                   ('MODERATE IMPACT' , {'color' : '#ffb53f',
                                                     'start' : 0.3, 'end' : 0.40}),#dark green
                                                    ('HIGH AMP', {'color' : '#aa1b1b',
                                                     'start' : 0.40, 'end' : 0.50}),#dark red
@@ -650,7 +650,7 @@ class Onco_plot_components():
                             'Tier2': {'color' : '#ccff00', 'name' : 'Tier 2'}
                             }
         self.role_colors = {'suppressor' : {'color' : '#a559ce', 'name' : 'Suppressor'},
-                                'oncogene': {'color' : '#ffb53f', 'name' : 'Oncogene'},
+                                'oncogene': {'color' : '#008b00', 'name' : 'Oncogene'},
                                 'fusion': {'color' : 'black', 'name' : 'Fusion'}
                     }
         # data
@@ -1039,5 +1039,10 @@ def prep_contamination(contamination, tumor, normal, sample_id):
                             'sample_type' : ['tumor', 'normal']})
         return data
 
-
+def prep_resources(align, calling, annot):
+    resources = pd.concat([pd.DataFrame(align),pd.DataFrame(calling),pd.DataFrame(annot)])
+    resources = resources.loc[resources['Version'] != False]
+    resources.drop_duplicates(inplace = True)
+    #print(resources)
+    return resources
 

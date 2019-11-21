@@ -760,5 +760,20 @@ def make_files(figures):
                                   center_content=all_section_content,
                                   figures=[(figures.onco_fig.script,
                                             figures.onco_fig.div)])
+        #  =======================
+        #  Section
+        #  =======================
+        section_content = 'Resources and their version numbers\n\n'
+
+        lines = [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='Appendix: Resource versions',
+                              center_content=all_section_content,
+                              figures=[(figures.resource_fig.script,
+                                        figures.resource_fig.div)])
+        
 
 

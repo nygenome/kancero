@@ -408,7 +408,7 @@ def draft_layout(patient_meta_data, onco):
     #gene_count_gap_len = 0.01
     #tier_bar_len = 0.03
     height = len(onco.genes) * 40
-    width = (20.0 * (len(onco.patients) + 4)) + 250 # add 7 columns for onco role info
+    width = (20.0 * (len(onco.patients) + 4)) + 250 # add 4 columns for onco role info
     onco_end = (1-(200.0/width))
     #  ===============================
     #  Adjust for extra barplots
@@ -468,20 +468,21 @@ def draft_layout(patient_meta_data, onco):
     #  Layout custom tracks
     #  ===============================
     for num, category in enumerate(patient_meta_data.columns):
-        if num == 0:
-            yaxis = 'yaxis'
-        else:
-            yaxis = 'yaxis' + str(num + 1)
-        if onco.category_continuous[category]:
-            layout[yaxis] = {'domain': [start, start + increment],
-                            'title': ' '}
-        else:
-            layout[yaxis] = {'domain' : [start, start + increment],
-                            'showgrid' : False,
-                            'tickvals' : [0.5],
-                            'ticktext' : ['<b>' + str(category) + '</b>'],
-                            'title': ' '}
-        start += increment
+        if category != 'default':
+            if num == 0:
+                yaxis = 'yaxis'
+            else:
+                yaxis = 'yaxis' + str(num + 1)
+            if onco.category_continuous[category]:
+                layout[yaxis] = {'domain': [start, start + increment],
+                                'title': ' '}
+            else:
+                layout[yaxis] = {'domain' : [start, start + increment],
+                                'showgrid' : False,
+                                'tickvals' : [0.5],
+                                'ticktext' : ['<b>' + str(category) + '</b>'],
+                                'title': ' '}
+            start += increment
     #  standard_y_layout
     heatmap_start = start + 0.005
     heatmap_end = heatmap_start + 0.88
@@ -556,18 +557,19 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
     fig_data += cancer_gene_censuses
     customs = []
     for y_num, category in enumerate(patient_meta_data.columns):
-        kinds = set([kind for kind in patient_meta_data[category] if not kind == ''])
-        onco.get_kind_colors(kinds, category)
-        yname = 'y' + str(ys[y_num])
-        if not onco.continuous:
-            for num, kind in enumerate(kinds):
-                customs.append(make_custom(patient_meta_data, kind,
-                                           onco.kind_colors[kind], yname,
-                                           category))
-        else:
-            customs.append(make_custom_continuous(patient_meta_data,
-                                                  onco.range, yname,
-                                                  category))
+        if category != 'default':
+            kinds = set([kind for kind in patient_meta_data[category] if not kind == ''])
+            onco.get_kind_colors(kinds, category)
+            yname = 'y' + str(ys[y_num])
+            if not onco.continuous:
+                for num, kind in enumerate(kinds):
+                    customs.append(make_custom(patient_meta_data, kind,
+                                               onco.kind_colors[kind], yname,
+                                               category))
+            else:
+                customs.append(make_custom_continuous(patient_meta_data,
+                                                      onco.range, yname,
+                                                      category))
 
     fig_data += customs
     layout = draft_layout(patient_meta_data, onco)
