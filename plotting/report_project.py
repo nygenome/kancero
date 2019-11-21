@@ -217,6 +217,7 @@ class Data():
         self.onco.heat_map_cgc = self.onco.join_samples_heatmap(self.onco.heat_maps_cgc)
         self.onco.sorted_complex_heatmap = self.onco.prep_onco(self.onco.heat_map)
         self.onco.sorted_complex_heatmap_cgc = self.onco.prep_onco(self.onco.heat_map_cgc)
+        #pd.set_option('display.width', 150)
         # Small onco plot of all variants
         self.onco_plot_components = prep_reports.Onco_plot_components(self.meta,
                                                                       self.main_class,
@@ -236,6 +237,8 @@ class Data():
         #  CGC oncoplot
         #  ==================================
         # Small onco plot of all variants
+        #print(self.onco.sorted_complex_heatmap_cgc)
+        #print(self.onco.sorted_complex_heatmap_cgc.head(rows).to_csv())
         self.onco_plot_components_cgc = prep_reports.Onco_plot_components(self.meta,
                                                                           self.main_class,
                                                                           self.onco.sorted_complex_heatmap_cgc.head(rows),
@@ -245,6 +248,7 @@ class Data():
         data = self.onco_plot_components_cgc.cnv_heatmap
 #        filename = self.onco_plot_components_cgc.filename
         meta_data = self.onco_plot_components_cgc.meta_data
+        #print(meta_data.to_json())
         patient_meta_data = self.onco_plot_components_cgc.patient_meta_data
         self.onco_fig_cgc = oncoplot.draft(data, self.onco_plot_components_cgc.sorted_complex_heatmap,
                              meta_data, patient_meta_data,

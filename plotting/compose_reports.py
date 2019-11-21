@@ -637,9 +637,9 @@ def make_files(figures):
         #  =======================
         if hasattr(figures,'coverage_fig'):
             if hasattr(figures,'autocorr_fig'):
-                section_content = 'Quality control plots for all samples\n\n'
+                section_content = '\n<i>A&B) Concordance</i>\n: Pairwise sample concordance as estimated by Conpair. The left hand panel shows tumor-tumor comparisons, and the right hand panel shows tumor-normal comparisons (y axis: tumor, x axis: normal). The size and color of each point are proportional to the sample concordance.\n\n<i>C) Quality by cycle</i>\n: Phred-scaled base quality score by sequencer cycle for each sample as estimated using GATK CollectMultipleMetrics following base quality score recalibration.\n\n <i>D) Insert size</i>\n: Library insert size distribution in bp for each sample as calculated by GATK CollectMultipleMetrics.\n\n<i>E) Flagstat</i>\n: Bar plot showing the fraction of reads that are marked as optical or PCR duplicates, map to different chromosomes, do not map in a proper pair, are labeled as singletons, or are unmapped. Metrics are generated with GATK FlagStat.\n\n <i>F) Contamination</i>\n: Cross-individual contamination estimation. If a matched-normal is available, contamination is estimated using the tool Conpair. If no matched-normal is available, the contamination is estimated with GATK CalculateContamination.\n\n<i>G) Coverage</i>\n: WGS: Sample depth of coverage as calculated by GATK CollectWGS. Exome: Sample depth of coverage as calculated by GATK DepthOfCoverage. \n\n <i>H) Autocorrelation</i>\n: Metric to give us an indication of unevenness in coverage in sequencing data adapted from (Zhang L, et al. (2013) Use of autocorrelation scanning in DNA copy number analysis. \n\n'
             else:
-                section_content = 'Quality control plots for all samples\n\n'
+                section_content = '\n<i>A&B) Concordance</i>\n: Pairwise sample concordance as estimated by Conpair. The left hand panel shows tumor-tumor comparisons, and the right hand panel shows tumor-normal comparisons (y axis: tumor, x axis: normal). The size and color of each point are proportional to the sample concordance.\n\n<i>C) Quality by cycle</i>\n: Phred-scaled base quality score by sequencer cycle for each sample as estimated using GATK CollectMultipleMetrics following base quality score recalibration.\n\n <i>D) Insert size</i>\n: Library insert size distribution in bp for each sample as calculated by GATK CollectMultipleMetrics.\n\n<i>E) Flagstat</i>\n: Bar plot showing the fraction of reads that are marked as optical or PCR duplicates, map to different chromosomes, do not map in a proper pair, are labeled as singletons, or are unmapped. Metrics are generated with GATK FlagStat.\n\n <i>F) Contamination</i>\n: Cross-individual contamination estimation. If a matched-normal is available, contamination is estimated using the tool Conpair. If no matched-normal is available, the contamination is estimated with GATK CalculateContamination.\n\n<i>G) Coverage</i>\n: WGS: Sample depth of coverage as calculated by GATK CollectWGS. Exome: Sample depth of coverage as calculated by GATK DepthOfCoverage.\n\n <i>H) Autocorrelation</i>\n: Metric to give us an indication of unevenness in coverage in sequencing data adapted from (Zhang L, et al. (2013) Use of autocorrelation scanning in DNA copy number analysis. \n\n'
             lines = [contents.add_line(content=section_content,
                                                 libraries=['WGS', 'Exome'],
                                                 types=['tumor_only', 'paired'],
@@ -656,7 +656,7 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Variant counts presented for each category of genomic variant\n\n'
+        section_content = 'Horizontal bar plots showing the number of high- and low-confidence single nucleotide variants (SNV), insertion/deletions (INDEL), and structural variants (SV) by sample. Additionally, the microsatellite instability (MSI) status of a given sample is indicated by the rightmost column. \n\n'
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],
@@ -697,7 +697,7 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'COSMIC v2 signature contributions\n\n'
+        section_content = 'Mutational profile and COSMIC signatures v2 for the tumor sample as determined by deconstructSigs\n\n'
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],
@@ -710,7 +710,7 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'VAF profiles for each sample\n\n'
+        section_content = 'Variant allele frequency distribution of High confidence SNVs\n\n'
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],

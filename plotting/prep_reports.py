@@ -744,9 +744,9 @@ class Onco_plot_components():
         startends = []
         colors = []
         for var in self.onco_types:
-            if self.onco_types[var]['start'] <= max_val:
-                startends.append(self.onco_types[var]['start'])
-                startends.append(self.onco_types[var]['end'])
+            if self.onco_types[var]['start'] <= max_val and self.onco_types[var]['start'] >= min_val:
+                startends.append(self.onco_types[var]['start'] - min_val)
+                startends.append(self.onco_types[var]['end'] - min_val)
                 colors.append(self.onco_types[var]['color'])
                 colors.append(self.onco_types[var]['color'])
         for i in range(len(startends)):
