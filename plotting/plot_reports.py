@@ -340,7 +340,7 @@ def plot_flagstat(data):
                  x='flagstat',y='value',
                  points='all',
                  color_discrete_sequence=[plot_colors.overall],
-                 range_y = [0, 1],
+                 range_y = [0, 100],
                  template='plotly_white',
                  hover_name='sample_ids'
                 )
