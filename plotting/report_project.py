@@ -324,8 +324,8 @@ class Data():
         self.flagstat_cols[tumor] = prep_reports.prep_flagstat(flagstat, tumor)
         self.flagstat_cols[normal] = prep_reports.prep_flagstat(flagstat_normal, normal)
         self.mantis_cols[sample_id] = prep_reports.prep_mantis(mantis, sample_id)
-        self.autocorr_cols[tumor] = prep_reports.prep_autocorr(autocorr_tumor, tumor, 'tumor')
-        self.autocorr_cols[normal] = prep_reports.prep_autocorr(autocorr_normal, normal, 'normal')
+        self.autocorr_cols[tumor] = prep_reports.prep_autocorr(autocorr_tumor, tumor, 'tumor', self.project_info['library'])
+        self.autocorr_cols[normal] = prep_reports.prep_autocorr(autocorr_normal, normal, 'normal', self.project_info['library'])
         self.contamination_cols[sample_id] = prep_reports.prep_contamination(contamination, tumor, normal, sample_id)
 
     def concat_samples(self, data_dict, axis=1, paired = True, removeDupes = False):
@@ -508,7 +508,7 @@ class Figs(Data):
         self.concordance_fig = Fig(concordance_fig_join)
         # QUAL, Insert, Contamination etc QC arrangement
         xs = [['Cycle', 'Insert size', '']]
-        ys = [['Phred quality', 'Density', 'Score']]
+        ys = [['Phred quality', 'Density', 'Percent']]
         names = ['C) Quality by cycle', 'D) Insert size','E) Flagstat']
         figs = [quality_fig, insert_size_fig, flagstat_fig]
         qual_fig_join = plot_reports.join_plots(figs,
@@ -525,10 +525,10 @@ class Figs(Data):
         ys = [['', '', '']]
         if self.library == 'WGS':
             names = ['F) Contamination','G) Coverage', 'H) Autocorrelation']
-            xs = [['Contamination (%)', 'Coverage (bp)', 'Autocorrelation']]
+            xs = [['Contamination (%)', 'Coverage (reads)', 'Autocorrelation']]
         else:
             names = ['F) Contamination','G) Coverage', '']
-            xs = [['Contamination (%)', 'Coverage (bp)', '']]
+            xs = [['Contamination (%)', 'Coverage (reads)', '']]
         figs = [contamination_fig, coverage_fig, autocorr_fig]
         count, format = self.set_count(len(self.pair_names), qc=True)
         coverage_fig_join = plot_reports.join_plots(figs,
