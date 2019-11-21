@@ -504,7 +504,7 @@ class Figs(Data):
         self.concordance_fig = Fig(concordance_fig_join)
         # QUAL, Insert, Contamination etc QC arrangement
         xs = [['Cycle', 'Insert size', '']]
-        ys = [['Phred quality', 'Density', 'Score']]
+        ys = [['Phred quality', 'Density', 'Percent']]
         names = ['C) Quality by cycle', 'D) Insert size','E) Flagstat']
         figs = [quality_fig, insert_size_fig, flagstat_fig]
         qual_fig_join = plot_reports.join_plots(figs,
