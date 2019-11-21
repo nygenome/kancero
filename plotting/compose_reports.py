@@ -635,6 +635,11 @@ def make_files(figures):
         #  =======================
         #  QC Section
         #  =======================
+        section_content = '<b>Concordance:</b> Pairwise sample concordance as estimated by Conpair. The left hand panel shows tumor-tumor comparisons, and the right hand panel shows tumor-normal comparisons (y axis: tumor, x axis: normal). The size and color of each point are proportional to the sample concordance.\n' + '<b>Quality by cycle:</b> Phred-scaled base quality score by sequencer cycle for each sample as estimated using GATK CollectMultipleMetrics following base quality score recalibration.\n' + '<b>Insert size:</b> Library insert size distribution in bp for each sample as calculated by GATK CollectMultipleMetrics.\n' + '<b>Flagstat:</b> Bar plot showing the percent (fraction? axis is 0->1, axis label unclear) of reads that are marked as optical or PCR duplicates, map to different chromosomes, do not map in a proper pair, are labeled as singletons, or are unmapped. Metrics are generated with GATK FlagStat.\n' + '<b>Contamination:</b> Cross-individual contamination estimation. If a matched-normal is available, contamination is estimated using the tool Conpair. If no matched-normal is available, the contamination is estimated with GATK CalculateContamination.\n\n'
+        lines = [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal', 'external'])]
         if hasattr(figures,'coverage_fig'):
             if hasattr(figures,'autocorr_fig'):
                 section_content = 'Quality control plots for all samples\n\n'
