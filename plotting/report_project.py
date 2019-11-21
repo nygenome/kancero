@@ -498,7 +498,7 @@ class Figs(Data):
         self.concordance_fig = Fig(concordance_fig_join)
         # QUAL, Insert, Contamination etc QC arrangement
         xs = [['Cycle', 'Insert size', '']]
-        ys = [['Phred quality', 'Density', 'Score']]
+        ys = [['Phred quality', 'Density', 'Percent']]
         names = ['Quality by cycle', 'Insert size','Flagstat']
         figs = [quality_fig, insert_size_fig, flagstat_fig]
         qual_fig_join = plot_reports.join_plots(figs,
@@ -515,10 +515,10 @@ class Figs(Data):
         ys = [['', '', '']]
         if self.library == 'WGS':
             names = ['Contamination','Coverage', 'Autocorrelation']
-            xs = [['Contamination (%)', 'Coverage (bp)', 'Autocorrelation']]
+            xs = [['Contamination (%)', 'Coverage (reads)', 'Autocorrelation']]
         else:
             names = ['Contamination','Coverage', '']
-            xs = [['Contamination (%)', 'Coverage (bp)', '']]
+            xs = [['Contamination (%)', 'Coverage (reads)', '']]
         figs = [contamination_fig, coverage_fig, autocorr_fig]
         count, format = self.set_count(len(self.pair_names), qc=True)
         coverage_fig_join = plot_reports.join_plots(figs,
