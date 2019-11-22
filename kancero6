@@ -1492,7 +1492,6 @@ def pipeline_command(args, about, genomes, pipelines):
             args['project_name'] = about.project_name
         else:
             about.project_name = args['project_name']
-    print('project_name: ', about.project_name, args['project_name'])
     if 'usage' == args['pipeline_menu']:
         samples = about.get_samples()
         job_ids_files = glob.glob(about.out_dir + '/compbio/logs/*_job_ids.txt')
