@@ -190,7 +190,7 @@ def sample_info_gen(info):
             if info.use_header:
     #            @<instrument>:<run number>:<flowcell ID>:<lane>:<tile>:<x-pos>:<y-pos> <read>:<is filtered>:<control number>:<index sequence>
                 parts_list = []
-                for fastq in fastqs:
+                for fastq in fastqs_R1:
                     if fastq.endswith('.gz'):
                         with gzip.open(fastq, 'r') as fastq_peek:
                             parts_list = fastq_glance(fastq_peek, fastq, sample, parts_list)
@@ -198,26 +198,13 @@ def sample_info_gen(info):
                         with open(fastq, 'r') as fastq_peek:
                             parts_list = fastq_glance(fastq_peek, fastq, sample, parts_list)
             else:
-                parts_list = [[sample] + split_set_number(fastq) for fastq in fastqs] # sample name even in in-house fastq can vary
+                parts_list = [[sample] + split_set_number(fastq) for fastq in fastqs_R1] # sample name even in in-house fastq can vary
             flowcell_lanes = {}
             for sample, index, flowcell, lane, extension, fastq, set_number in parts_list:
-                if index in flowcell_lanes:
-                    if flowcell in flowcell_lanes[index]:
-                        if lane in flowcell_lanes[index][flowcell]:
-                            if set_number in flowcell_lanes[index][flowcell][lane]:
-                                if 'first' in flowcell_lanes[index][flowcell][lane][set_number] and \
-                                        'second' in flowcell_lanes[index][flowcell][lane][set_number]:
-                                    print(index, flowcell, flowcell_lanes)
-                                    log.error('Mannually rewrite FASTQ filename. Cannot use header because too much information is mising. For each read pair include in the filename : index_flowcell_lane_extension.R1.fastq.gz index_flowcell_lane_extension.R2.fastq.gz')
-                if info.read1_substring in extension:
-                    read = 'first'
-                elif read2_substring in extension:
-                    read = 'second'
                 if not index in flowcell_lanes:
                     flowcell_lanes[index] = {}
                 if not flowcell in flowcell_lanes[index]:
                     flowcell_lanes[index][flowcell] = {}
-                    
                 if not lane in flowcell_lanes[index][flowcell] or not set_number in flowcell_lanes[index][flowcell][lane]:
                     rg_info = get_rg(sample, index, flowcell, lane, info.reference)
                     if not lane in flowcell_lanes[index][flowcell]:
@@ -227,29 +214,23 @@ def sample_info_gen(info):
                                                      'flowcell' : flowcell,
                                                      'lane' : lane,
                                                      'rg_info' : rg_info,
-                                                     read : fastq}
-
-                else:
-                    if not set_number in flowcell_lanes[index][flowcell][lane]:
-                        flowcell_lanes[index][flowcell][lane][set_number] = {}
-                    flowcell_lanes[index][flowcell][lane][set_number][read] = fastq # add the pair
-                        
+                                                     'first' : fastq,
+                                                    'second' : fastq.replace(info.read1_substring, read2_substring)
+                }
                 if info.trim:
                     fastq_basename = os.path.basename(fastq)
-                    if read == 'first':
-                        flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
-                                                                                            info.read1_substring + '_val_1.fq.gz' ,
-                                                                                            fastq_dir_kancero + '/' + fastq_basename)
-                        flowcell_lanes[index][flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
-                                                                                   info.read1_substring + '_trimmed' + info.read1_substring + '.fastq.gz' ,
-                                                                                   fastq_dir_kancero + '/' + fastq_basename)
-                    elif read == 'second':
-                        flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
-                                                                                            read2_substring + '_val_2.fq.gz' ,
-                                                                                            fastq_dir_kancero + '/' + fastq_basename)
-                        flowcell_lanes[index][flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
-                                                                                   read2_substring + '_trimmed' + read2_substring + '.fastq.gz' ,
-                                                                                   fastq_dir_kancero + '/' + fastq_basename)
+                    flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_first'] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
+                                                                                        info.read1_substring + '_val_1.fq.gz' ,
+                                                                                        fastq_dir_kancero + '/' + fastq_basename)
+                    flowcell_lanes[index][flowcell][lane][set_number]['trimmed_first'] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
+                                                                               info.read1_substring + '_trimmed' + info.read1_substring + '.fastq.gz' ,
+                                                                               fastq_dir_kancero + '/' + fastq_basename)
+                    flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_second'] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
+                                                                                        read2_substring + '_val_2.fq.gz' ,
+                                                                                        fastq_dir_kancero + '/' + fastq_basename)
+                    flowcell_lanes[index][flowcell][lane][set_number]['trimmed_second'] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
+                                                                               read2_substring + '_trimmed' + read2_substring + '.fastq.gz' ,
+                                                                               fastq_dir_kancero + '/' + fastq_basename)
 
             try:
                 if len(fastqs) > 0:
