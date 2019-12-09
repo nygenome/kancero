@@ -58,6 +58,8 @@ def test_input(filename):
     '''
         Returns false if file does not exist and True otherwise.
     '''
+    if str(filename) == 'nan':
+        return False
     if not os.path.isfile(filename):
         log.warning('file {0} was not found.\n'.format(filename))
         return(False)
