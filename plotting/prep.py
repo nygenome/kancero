@@ -226,7 +226,7 @@ def read_sv(sv_bedpe):
                 columns = line.split()
                 columns[0] = columns[0].replace('#', '')
     sv_data = pd.read_csv(sv_bedpe, delim_whitespace=True,
-                          comment='#', names=columns)
+                          comment='#', names=columns, dtype={'chr1' : str, 'chr2' : str})
     return sv_data
 
 
@@ -236,6 +236,7 @@ def read_fusions(sv_bedpe):
     '''
     data = read_sv(sv_bedpe)
     sv_data = data[["chr1", "start1", "strand1", "chr2", "start2", "strand2"]]
+    #    Should remove following 2 lines now that chr1 and 2 dtype is set
     sv_data.loc[:,'chr1'] = sv_data.chr1.astype(str, copy=True)
     sv_data.loc[:,'chr2'] = sv_data.chr2.astype(str, copy=True)
     sv_data = sv_data[(~sv_data.chr1.isin(['Y', 'chrY']))].copy() # remove y to match other plots
