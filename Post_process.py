@@ -84,6 +84,25 @@ class Tool_result(object):
         self.tool_metadata = tool_metadata
         self.version = self.info.pipeline_version
         self.final_vcfs = self.get_finals()
+        
+    def get_compressed(self):
+        for tool_name, tool_type in [('strelka2', 'indel'), ('strelka2', 'snv'),
+                                     ('mutect2', ''), ('svaba', 'indel'),
+                                     ('lancet', ''), ('manta', '')]:
+            if tool_type == '':
+                tool_type_suffix = tool_type
+            else:
+                tool_type_suffix = '.' + tool_type
+            for pair_name in self.info.pair_names:
+                self.info.all_vcf_compressed[pair_name] = []
+                self.info.all_vcf_compressed_indices[pair_name] = []
+                mnv_vcf = self.get_intermediate(info=self.info,
+                                                pair_name=pair_name,
+                                                tool_name=tool_name,
+                                                type=tool_type_suffix,
+                                                filter='split_mnvs')
+                self.info.all_vcf_compressed[pair_name].append(mnv_vcf[0] +'.gz')
+                self.info.all_vcf_compressed_indices[pair_name].append(mnv_vcf[0] +'.gz.tbi')
     
     def get_finals(self):
         '''
@@ -1003,6 +1022,8 @@ def run_pipeline(info):
     info.all_vcf_compressed_indices = {}
     if 'prep' in info.run_steps or 'merge_callers' in info.run_steps or 'annotate_sv_cnv' in info.run_steps or 'deliver' in info.run_steps:
         prep_vcfs(info)
+    if 'merge_callers' in info.run_steps and 'prep' not in info.run_steps:
+        info.results.get_compressed()
     for pair_name in set(info.pair_names):
         info.pipe_name = 'prep'
         info.cores = 2
