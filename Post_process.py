@@ -1001,7 +1001,7 @@ def run_pipeline(info):
                           'lancet', 'manta']
     info.all_vcf_compressed = {}
     info.all_vcf_compressed_indices = {}
-    if 'prep' in info.run_steps or 'annotate_sv_cnv' in info.run_steps or 'deliver' in info.run_steps:
+    if 'prep' in info.run_steps or 'merge_callers' in info.run_steps or 'annotate_sv_cnv' in info.run_steps or 'deliver' in info.run_steps:
         prep_vcfs(info)
     for pair_name in set(info.pair_names):
         info.pipe_name = 'prep'
