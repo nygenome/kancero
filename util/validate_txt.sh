@@ -8,8 +8,11 @@ txt=$1
 
 
 if [[ -z ${txt} ]]; then
-    echo 'No file provided'
+    echo 'No file provided' >&2
     exit 1
+elif [[ ${txt} == "NA" ]] ; then
+    echo 'File known to be missing' >&2
+    echo 'True'
 elif [[ -s ${txt} ]]; then
     echo 'True'
 else

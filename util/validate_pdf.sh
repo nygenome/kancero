@@ -7,7 +7,7 @@ pdf=$1
 #sleep 5
 
 if [[ -z ${pdf} ]]; then
-    echo 'No file provided'
+    echo 'No file provided' >&2
     exit 1
 elif [[ -s ${pdf} ]]; then
     if pdfinfo ${pdf} > /dev/null; then
