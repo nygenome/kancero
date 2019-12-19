@@ -407,7 +407,7 @@ def draft_layout(patient_meta_data, onco):
     #gene_count_len = 0.1
     #gene_count_gap_len = 0.01
     #tier_bar_len = 0.03
-    height = len(onco.genes) * 40
+    height = len(onco.genes) * 45
     width = (20.0 * (len(onco.patients) + 4)) + 250 # add 4 columns for onco role info
     onco_end = (1-(200.0/width))
     #  ===============================
