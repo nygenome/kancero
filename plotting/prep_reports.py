@@ -630,7 +630,7 @@ class Onco_plot_components():
                                                     'start' : 0.10, 'end' : 0.20}),#light blue
                                                    ('MODIFIER', {'color' : '#05E5D1',
                                                     'start' : 0.20, 'end' : 0.30}),#aqua
-                                                   ('MODERATE IMPACT' , {'color' : '#ffb53f',
+                                                   ('MODERATE IMPACT' , {'color' : '#008b00',
                                                     'start' : 0.3, 'end' : 0.40}),#dark green
                                                    ('HIGH AMP', {'color' : '#aa1b1b',
                                                     'start' : 0.40, 'end' : 0.50}),#dark red
@@ -662,8 +662,8 @@ class Onco_plot_components():
         self.meta_values = self.prep_meta_values()
         self.meta_data = pd.DataFrame(self.meta_values, index=self.genes)
         self.patient_meta_data = self.meta.drop(['pair_name'], axis=1)
-        self.dark_colors = ['#333366', '#990033', '#FF9900'] + cl.scales['5']['qual']['Set1'] + cl.scales['5']['qual']['Dark2'] + [x for pal in cl.flipper()['seq']['9'] for x in cl.flipper()['seq']['9'][pal]]
-        self.palettes = cl.scales['5']['qual']['Set2'] + cl.scales['5']['qual']['Accent'] + cl.scales['12']['qual']['Paired'] + cl.scales['12']['qual']['Set3'] + [x for pal in cl.flipper()['seq']['9'] for x in cl.flipper()['seq']['9'][pal]]
+        self.dark_colors = (['#333366', '#990033', '#FF9900'] + cl.scales['5']['qual']['Set1'] + cl.scales['5']['qual']['Dark2'] ) * 100
+        self.palettes = (cl.scales['5']['qual']['Set2'] + cl.scales['5']['qual']['Accent'] + cl.scales['12']['qual']['Paired'] ) * 100
         self.category_continuous = {}
 
     def set_height(self, axis_len):
