@@ -12,6 +12,7 @@ import json
 import compose_reports
 import oncoplot
 import prep
+from collections import OrderedDict
 
 
 class Vcf(prep.CGC):
@@ -265,13 +266,13 @@ class Data():
         self.tool_data_indel = self.concat_samples(self.tool_cols_indel, axis=0)
         # DeconstructSigs data
         self.signatures_data = self.concat_samples(self.signatures_cols, axis=0)
-        self.insert_size_data = self.concat_samples(self.insert_size_cols, paired=False, axis=0)
-        self.quality_data = self.concat_samples(self.quality_cols, paired=False, axis=0)
-        self.flagstat_data = self.concat_samples(self.flagstat_cols, paired=False, axis=0)
-        self.coverage_data = self.concat_samples(self.coverage_cols, paired=False, axis=0)
+        self.insert_size_data = self.concat_samples(self.insert_size_cols, paired=False, axis=0, removeDupes=True)
+        self.quality_data = self.concat_samples(self.quality_cols, paired=False, axis=0, removeDupes=True)
+        self.flagstat_data = self.concat_samples(self.flagstat_cols, paired=False, axis=0, removeDupes=True)
+        self.coverage_data = self.concat_samples(self.coverage_cols, paired=False, axis=0, removeDupes=True)
         self.mantis_data = self.concat_samples(self.mantis_cols, axis=0)
-        self.autocorr_data = self.concat_samples(self.autocorr_cols, paired=False, axis=0)
-        self.contamination_data = self.concat_samples(self.contamination_cols, axis=0)
+        self.autocorr_data = self.concat_samples(self.autocorr_cols, paired=False, axis=0, removeDupes=True)
+        self.contamination_data = self.concat_samples(self.contamination_cols, axis=0, removeDupes=True)
         self.t_t_concordance_data = prep_reports.prep_concordance(self.t_t_concordance_file, self.sample_list)
         self.t_n_concordance_data = prep_reports.prep_concordance(self.t_n_concordance_file, self.sample_list)
         self.resource_data = prep_reports.prep_resources(self.resource_align, self.resource_calling, self.resource_annot)
@@ -328,12 +329,14 @@ class Data():
         self.autocorr_cols[normal] = prep_reports.prep_autocorr(autocorr_normal, normal, 'normal', self.project_info['library'])
         self.contamination_cols[sample_id] = prep_reports.prep_contamination(contamination, tumor, normal, sample_id)
 
-    def concat_samples(self, data_dict, axis=1, paired = True, removeDupes = False):
+    def concat_samples(self, data_dict, axis=1, paired = True, removeDupes=False):
         ''' Join data into one data frame including all samples'''
         if paired:
             sample_ids = self.sample_ids
         else:
             sample_ids = self.sample_list
+        if removeDupes:
+            sample_ids = list(OrderedDict.fromkeys(sample_ids))
         data_frames = [data_dict[sample_id] for sample_id in
                        sample_ids if not isinstance(data_dict[sample_id], type(None))]
         if len(data_frames) == 0:
@@ -341,8 +344,6 @@ class Data():
         data = pd.concat([data_dict[sample_id] for sample_id in
                       sample_ids if not isinstance(data_dict[sample_id], type(None))],
                      axis=axis, sort=False)
-        if removeDupes:
-            data = data.loc[:,~data.columns.duplicated()]
         return data
 
     def read_json(self, filename):
