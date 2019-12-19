@@ -460,9 +460,9 @@ def plot_autocorr(data, sample_ids, library='WGS'):
     if library == 'WGS':
         line_data = pd.DataFrame({'x' : [0.1] * len(sample_ids),
                                  'y': sample_ids,
-                                 'threshold' : ['Max acceptable autocorrelation'] * len(sample_ids)})
+                                 'threshold' : ['High autocorrelation'] * len(sample_ids)})
         line = px.line(line_data, x="x", y="y", hover_name='threshold')
-        line = style_hover(line, hovermode='closest', template='Max acceptable autocorrelation')
+        line = style_hover(line, hovermode='closest', template='High autocorrelation')
         fig.add_trace(line.data[0])
     template = '<b>Sample:</b> %{hovertext}<br><b>Autocorrelation:</b> %{x:.2f}'
     #fig = style_hover(fig, hovermode='closest', template=template)
@@ -693,9 +693,9 @@ def plot_contamination(data, sample_ids, library='WGS'):
     if library == 'WGS':
         line_data = pd.DataFrame({'x' : [1.0] * len(sample_ids),
                                  'y': sample_ids,
-                                 'threshold' : ['Max acceptable contamination'] * len(sample_ids)})
+                                 'threshold' : ['High contamination'] * len(sample_ids)})
         line = px.line(line_data, x="x", y="y", hover_name='threshold')
-        line = style_hover(line, hovermode='closest', template='Max acceptable contamination')
+        line = style_hover(line, hovermode='closest', template='High contamination')
         fig.add_trace(line.data[0])
     height = set_height(count=(len(data.sample_id.unique()) * 2))
     fig.update_layout(height=height)
