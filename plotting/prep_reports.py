@@ -617,7 +617,7 @@ class Onco_plot_components():
                             'HIGH AMP' : '#aa1b1b', #dark red
                             'DEL' : '#6e93e6', #light blue
                             'DEEP DEL' : '#31487b', #dark blue
-                            'MODERATE' : '#ffb53f', #dark green
+                            'MODERATE' : '#008b00', #dark green
                             'HIGH' : 'black', #black
                             'MODIFIER' : '#05E5D1', #aqua
                             'non-coding' : '#707B7C', # grey
@@ -650,7 +650,7 @@ class Onco_plot_components():
                             'Tier2': {'color' : '#ccff00', 'name' : 'Tier 2'}
                             }
         self.role_colors = {'suppressor' : {'color' : '#a559ce', 'name' : 'Suppressor'},
-                                'oncogene': {'color' : '#008b00', 'name' : 'Oncogene'},
+                                'oncogene': {'color' : '#ffb53f', 'name' : 'Oncogene'},
                                 'fusion': {'color' : 'black', 'name' : 'Fusion'}
                     }
         # data
