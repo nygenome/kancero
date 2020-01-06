@@ -645,14 +645,20 @@ def make_files(figures):
                                                 types=['tumor_only', 'paired'],
                                                 audiences=['internal', 'external'])]
             all_section_content = join_ignore_none(lines)
-            md_content.update_doc(section_header='QC: Metrics',
-                                  center_content=all_section_content,
-                                  figures=[(figures.concordance_fig.script,
-                                            figures.concordance_fig.div),
-                                           (figures.qual_fig.script,
-                                            figures.qual_fig.div),
-                                           (figures.coverage_fig.script,
-                                            figures.coverage_fig.div)])
+            if figures.organism == 'Human':
+                md_content.update_doc(section_header='QC: Metrics',
+                                      center_content=all_section_content,
+                                      figures=[(figures.concordance_fig.script,
+                                                figures.concordance_fig.div),
+                                               (figures.qual_fig.script,
+                                                figures.qual_fig.div),
+                                               (figures.coverage_fig.script,
+                                                figures.coverage_fig.div)])
+            else:
+               md_content.update_doc(section_header='QC: Metrics',
+                                     center_content=all_section_content,
+                                     figures=[(figures.qual_fig.script,
+                                               figures.qual_fig.div)])
         #  =======================
         #  Section
         #  =======================
@@ -697,16 +703,17 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'COSMIC v2 signature contributions\n\n'
-        lines = [contents.add_line(content=section_content,
-                                            libraries=['WGS', 'Exome'],
-                                            types=['tumor_only', 'paired'],
-                                            audiences=['internal', 'external'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='Signatures',
-                              center_content=all_section_content,
-                              figures=[(figures.signatures_fig.script,
-                                        figures.signatures_fig.div)])
+        if figures.organism == 'Human':
+            section_content = 'COSMIC v2 signature contributions\n\n'
+            lines = [contents.add_line(content=section_content,
+                                                libraries=['WGS', 'Exome'],
+                                                types=['tumor_only', 'paired'],
+                                                audiences=['internal', 'external'])]
+            all_section_content = join_ignore_none(lines)
+            md_content.update_doc(section_header='Signatures',
+                                  center_content=all_section_content,
+                                  figures=[(figures.signatures_fig.script,
+                                            figures.signatures_fig.div)])
         #  =======================
         #  Section
         #  =======================
