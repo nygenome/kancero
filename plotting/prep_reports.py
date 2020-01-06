@@ -14,6 +14,8 @@ import plotly.express as px
 from plotly import tools
 import colorlover as cl
 
+import prep
+
 
 pd.set_option('display.max_columns', 500)
 
@@ -102,13 +104,10 @@ def prep_data(supplemental_vcf):
     callers_aggree, supporters_aggree, confidences = ([] for i in range(3))
     for record in supplemental_vcf.bcf_in.fetch():
         var_filter = record.filter.keys()[0] # 'PASS', 'SUPPORT' are passing values
-        csq_dicts = supplemental_vcf.get_csqs(record,
-                                              supplemental_vcf.csq_columns,
-                                              vcf_backup=supplemental_vcf.vcf_backup)
-        cgc_dicts = supplemental_vcf.get_csqs(record,
-                                              supplemental_vcf.cgc_columns,
-                                              source='CancerGeneCensus',
-                                              vcf_backup=supplemental_vcf.vcf_backup)
+        supplemental_vcf.set_cgc_dicts(record)
+        cgc_dicts = supplemental_vcf.cgc_dicts
+        csq_dicts = prep.get_csqs(record, supplemental_vcf.csq_columns,
+                                  vcf_backup=supplemental_vcf.vcf_backup)
         for i, alt in enumerate(record.alts):
             if 'called_by' in record.info:
                 current_tools = tuple(record.info['called_by'])
@@ -128,25 +127,42 @@ def prep_data(supplemental_vcf):
         clin_sig = csq_dicts[i]['CLIN_SIG']
         sift = csq_dicts[i]['SIFT']
         HGVSp = csq_dicts[i]['HGVSp']
-        fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
-        fathmm_class = fathmm_somatic.split('(')[0]
-        try:
-            fathmm_pred = float(fathmm_somatic.split('(')[-1].split(')')[0])
-        except ValueError:
-            fathmm_pred = 1000
+        if 'FATHMM_SOMATIC' in csq_dicts[i]:
+            fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
+            fathmm_class = fathmm_somatic.split('(')[0]
+            try:
+                fathmm_pred = float(fathmm_somatic.split('(')[-1].split(')')[0])
+            except ValueError:
+                fathmm_pred = 1000
+        else:
+            fathmm_somatic = ''
+            fathmm_class = ''
+            fathmm_pred = ''
         tier = cgc_dicts[i]['Tier']
-        polyphen = csq_dicts[i]['PolyPhen']
-        cosmic = csq_dicts[i]['CosmicCoding']
-        if gene != '':
-            gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
+        if 'PolyPhen' in csq_dicts[i]:
+            polyphen = csq_dicts[i]['PolyPhen']
         else:
-            gene_link = 'https://www.genecards.org'
-        if cosmic != '':
-            link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
+            polyphen = ''
+        if 'CosmicCoding' in csq_dicts[i]:
+            cosmic = csq_dicts[i]['CosmicCoding']
+            if gene != '':
+                gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
+            else:
+                gene_link = 'https://www.genecards.org'
+            if cosmic != '':
+                link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
+            else:
+                link = 'https://cancer.sanger.ac.uk/cosmic'
+            cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
         else:
-            link = 'https://cancer.sanger.ac.uk/cosmic'
-        cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
-        hallmark = cgc_dicts[i]['Hallmark']
+            cosmic = ''
+            cosmic_count = ''
+            gene_link = ''
+            link = ''
+        if 'Hallmark' in cgc_dicts.keys():
+            hallmark = cgc_dicts[i]['Hallmark']
+        else:
+            hallmark = ''
         vaf, normal_vaf = calc_vaf(record, supplemental_vcf.bcf_in, tumor, normal)
         count = len(current_tools)
         support_count = 0
@@ -860,6 +876,8 @@ def prep_signatures(signatures, sample_id):
     '''
         Pre tables for mutSig table
     '''
+    if signatures == 'NA':
+        return None
     tumor = sample_id.split('--')[0]
     signatures_data = pd.read_csv(signatures, sep='\t')
     signatures_data = signatures_data.loc[:, (signatures_data != 0).any(axis=0)]
@@ -995,6 +1013,8 @@ def prep_mantis(mantis, sample_id):
     '''
         Prep MSI status info. Use final mantis file with adjusted threshold.
     '''
+    if mantis == 'NA':
+        return None
     mantis_data = pd.read_csv(mantis, sep='\t')
     mantis_data = pd.DataFrame(mantis_data.iloc[0])
     mantis_data = mantis_data.T
