@@ -868,6 +868,8 @@ def make_files(results, appendix=False):
         basic_info = ''.join(['\n\n<b>Tumor :</b> ' + results.tumor +
                               '\n<b>Normal :</b> ' + results.normal +
                               '\n\n<b>Project :</b> ' + results.project_name])
+        if results.organism in ['Mouse']:
+            basic_info += '\n\n<b>Organism :</b> ' + results.organism
         logo = '<img src="NY-Genome-Logo.jpg" class="center">' + ('\n' * 4)
         section_content = ''.join([logo, basic_info, '\n\n'])
         all_section_content = contents.add_line(content=section_content,
@@ -1054,7 +1056,7 @@ def make_files(results, appendix=False):
                                     section_content=all_section_content,
                                     figures=[(results.p_mod_cgc_table.script,
                                               results.p_mod_cgc_table.div)])
-        if not results.tumor_only and results.baf_file:
+        if not results.tumor_only and results.baf_file and not isinstance(results.cgc_baf_data, type(None)):
             #  =======================
             #  BAF: High CGC Tables
             #  =======================
