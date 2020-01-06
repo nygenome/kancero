@@ -1095,6 +1095,27 @@ class CGC():
                 self.set_annotation(i, record)
                 self.cgc_dicts[i]['Tier'] = self.tier
 
+    def lookup_role_in_cancer(self, gene):
+        '''
+            Check if gene is listed as a oncogene or supressor (TSG)
+        '''
+        self.tsg = 0
+        self.oncogene = 0
+        self.fusion = 0
+        if gene in self.cosmic_census['Gene Symbol'].values:
+            role = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                               'Role in Cancer'].values[0]
+            try:
+                roles = [role.strip() for role in role.split(',')]
+            except AttributeError:
+                roles = []
+            if 'TSG' in roles:
+                self.tsg = 1
+            if 'fusion' in roles:
+                self.fusion = 1
+            if 'oncogene' in roles:
+                self.oncogene = 1
+
 
 class VCF(CGC):
     
@@ -1176,8 +1197,6 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths, cosmic_census_file=Fal
     HighConfidences = []
     var_filters = []
     HGVSps = []
-    variants = VCF(union_annotated_vaf,
-                   cosmic_census_file=cosmic_census_file)
     for record in variants.bcf_in.fetch():
         variants.set_cgc_dicts(record)
         cgc_dicts = variants.cgc_dicts
