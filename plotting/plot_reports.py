@@ -88,8 +88,12 @@ def style_plot(fig):
 def plot_vaf(data, pair_names, count, format):
     '''
         Plot VAF distribution for each sample_id
+        Susample (except for projects with too few variants to subsample).
     '''
-    data = data.sample(n=30000, random_state=1)
+    try:
+        data = data.sample(n=30000, random_state=1)
+    except ValueError:
+        pass
     if format == 'full':
         height = set_height(data=data) * 2.5
     else:
