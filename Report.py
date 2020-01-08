@@ -793,7 +793,6 @@ def run_reports(info):
     info.pipe_name = 'create_project_level'
     info.cores = 1
     info.h_vmem = '24G'
-    prior_segments.append('create_reports')
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_project_level',
                                          filenamer=create_project_level,
                                          prior_segments=prior_segments,
