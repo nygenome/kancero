@@ -104,9 +104,8 @@ def order_data(complex_heatmap, sample_groups, group_uniq, rows, group=False):
     if group:
         for group in sample_groups:
             patient_order_group = [patient for patient in patient_order if patient in sample_groups[group]]
-            complex_heatmap = complex_heatmap[patient_order_group]
             # write out dataframe for onco plot
-            yield complex_heatmap, group
+            yield complex_heatmap[patient_order_group], group
     else:
         complex_heatmap = complex_heatmap[patient_order]
         # write out dataframe for onco plot
