@@ -1201,6 +1201,8 @@ def get_vaf(union_annotated_vaf, chroms, running_lengths, cosmic_census_file=Fal
     HighConfidences = []
     var_filters = []
     HGVSps = []
+    variants = VCF(union_annotated_vaf,
+                   cosmic_census_file=cosmic_census_file)
     for record in variants.bcf_in.fetch():
         variants.set_cgc_dicts(record)
         cgc_dicts = variants.cgc_dicts

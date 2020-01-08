@@ -215,37 +215,6 @@ def plot_substitutions(data, mutsig_dict,
     return fig
 
 
-def create_html(fig, remove_buttons=['sendDataToCloud',
-                                           'toggleSpikelines',
-                                           'autoScale2d',
-                                           'select2d',
-                                           'lasso2d']):
-    '''
-        Get div for fig
-        ['sendDataToCloud',
-        'toggleSpikelines',
-        'hoverCompareCartesian',
-        'zoom2d',
-        'zoomIn2d',
-        'zoomOut2d',
-        'autoScale2d',
-        'resetScale2d',
-        'select2d',
-        'lasso2d']
-    '''
-    plotly_div = po.plot(fig,
-                         include_plotlyjs=False,
-                         output_type='div',
-                         config={'modeBarButtonsToRemove':
-                             remove_buttons},
-                         auto_open=False)
-    plotly_div = re.sub(r'\n\s+' , '\n', plotly_div)
-    div_list = plotly_div.split('</div>')
-    div = '\n' + div_list[0].strip() + '</div>\n'
-    script = '\n' + div_list[1].split('<div')[-1] + '\n'
-    return script, div
-
-
 def plot_confidence(data, sample_ids):
     '''
         Confidence plots
@@ -557,8 +526,8 @@ class Sub_plots():
         assert axis_type in ['xaxis', 'yaxis'], 'Axis choices are only xaxis or yaxis : ' + axis_type
         short_axis = self.axes[row][col][axis_type]['short']
         axis = self.axes[row][col][axis_type]['axis']
-        print('short_axis', short_axis)
-        print('matches', self.layout[axis]['matches'])
+#        print('short_axis', short_axis)
+#        print('matches', self.layout[axis]['matches'])
         self.layout[axis]['matches'] = short_axis # list axis to apply show rules to
         self.layout[axis]['showticklabels'] = False
         self.layout[axis]['title_text'] = ''
@@ -595,14 +564,13 @@ def reorder_samples(bysample ,data, by, sample_list, ascending=False):
         sample_list_sort = sample_list_sort + list(set(sample_list).difference(sample_list_sort))
     else:
         sample_list_sort = sample_list
-    #print(sample_list_sort)
     return sample_list_sort
     
 def join_plots(figs, names, count,
                xs, ys,
                format='full',
                shared_yaxes=False,
-               yaxes=True, xaxes=[[True]], showlegends=None,
+               yaxes=True, xaxes=False, showlegends=None,
                barmode='stack',
                col_widths=None
               ):
@@ -618,6 +586,9 @@ def join_plots(figs, names, count,
     rows_count = len(xs)
     rows = list(range(1, rows_count + 1))
     cols = list(range(1, cols_count + 1))
+    # set xaxes
+    if not xaxes:
+        xaxes = [['True' for j in cols] for i in cols]
     if showlegends == None:
         showlegends = [[True, True]] * rows_count
     if col_widths == None:
