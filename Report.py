@@ -491,31 +491,55 @@ def make_manifest(info, pair_name):
                           path='/qc/' + tumor + '.autocorroutput.1.100.txt',
                           steps=[])
     report_info['autocorr_file_tumor'] = [autocorr_file_tumor]
+    #  ==================
+    #  contamination files
+    #  ==================
     if normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
-        conpair_contamination_file = resolve(info,
-                                             older_dir=info.sample_info[tumor].sample_dir_in[0],
-                                             newer_dir=info.sample_info[tumor].sample_dir[0],
-                                             path='/qc/' + tumor + '.contamination.table',
-                                             steps=[])
+        conpair_contamination_file = 'NA'
+        for extension in ['.contamination.table', '_contamination.table']:
+            if conpair_contamination_file == 'NA':
+                conpair_contamination_file = resolve(info,
+                                                     older_dir=info.sample_info[tumor].sample_dir_in[0],
+                                                     newer_dir=info.sample_info[tumor].sample_dir[0],
+                                                     path='/qc/' + tumor + extension,
+                                                     steps=[])
     else:
-        conpair_contamination_file = resolve(info,
-                              older_dir=info.sample_info[tumor].sample_dir_in[0],
-                              newer_dir=info.sample_info[tumor].sample_dir[0],
-                              path='/qc/' + pair_name + '.contamination.conpair-0.1.txt',
-                              steps=[])
-        if conpair_contamination_file[0] == 'NA':
-            conpair_contamination_file = resolve(info,
-                                                 older_dir=info.sample_info[tumor].sample_dir_in[0],
-                                                 newer_dir=info.sample_info[tumor].sample_dir[0],
-                                                 path='/qc/' + pair_name + '.contamination.conpair-20160318.01.txt',
-                                                 steps=[])
+        conpair_contamination_file = 'NA'
+        for extension in ['.contamination.conpair-20160318.01.txt', '.contamination.conpair-0.1.txt']:
+            if conpair_contamination_file == 'NA':
+                conpair_contamination_file = resolve(info,
+                                                     older_dir=info.sample_info[tumor].sample_dir_in[0],
+                                                     newer_dir=info.sample_info[tumor].sample_dir[0],
+                                                     path='/qc/' + pair_name + extension,
+                                                     steps=[])
+        if conpair_contamination_file == 'NA':
+            for extension in ['.contamination.conpair-20160318.01.txt', '.contamination.conpair-0.1.txt']:
+                if conpair_contamination_file == 'NA':
+                    conpair_contamination_file = resolve(info,
+                                                         older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                                                         newer_dir=info.pair_info[pair_name].sample_dir[0],
+                                                         path='/conpair/' + pair_name + extension,
+                                                         steps=[])
     report_info['conpair_contamination_file'] = [conpair_contamination_file]
-    
-    conpair_concordance_file = resolve(info,
-                          older_dir=info.sample_info[tumor].sample_dir_in[0],
-                          newer_dir=info.sample_info[tumor].sample_dir[0],
-                          path='/qc/' + pair_name + '.concordance.all.conpair-0.1.txt',
-                          steps=[])
+    #  ==================
+    #  concordance files
+    #  ==================
+    conpair_concordance_file = 'NA'
+    for extension in ['.concordance.all.conpair-20160318.01.txt', '.concordance.all.conpair-0.1.txt']:
+        if conpair_concordance_file == 'NA':
+            conpair_concordance_file = resolve(info,
+                                  older_dir=info.sample_info[tumor].sample_dir_in[0],
+                                  newer_dir=info.sample_info[tumor].sample_dir[0],
+                                  path='/qc/' + pair_name + extension,
+                                  steps=[])
+    if conpair_concordance_file == 'NA':
+        for extension in ['.concordance.all.conpair-20160318.01.txt', '.concordance.all.conpair-0.1.txt']:
+            if conpair_concordance_file == 'NA':
+                conpair_concordance_file = resolve(info,
+                                                     older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                                                     newer_dir=info.pair_info[pair_name].sample_dir[0],
+                                                     path='/conpair/' + pair_name + extension,
+                                                     steps=[])
     report_info['conpair_concordance_file'] = [conpair_concordance_file]
     
     return report_info
@@ -587,6 +611,8 @@ def create_project_level(info, pipeline_steps):
         'project' : info.project,
         'project_name' : info.project_name,
         'library' : info.library,
+        'report_sort_qc_by_sample': info.report_sort_qc_by_sample,
+        'report_sort_varcount_by_sample': info.report_sort_varcount_by_sample,
         'sample_ids' : {}}
     for pair_name in set(info.pair_names):
         report_info['sample_ids'][pair_name] = make_manifest(info, pair_name)

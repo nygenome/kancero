@@ -12,7 +12,9 @@ import json
 import compose_reports
 import oncoplot
 import prep
-
+from collections import OrderedDict
+import plotly.offline as po
+import re
 
 class Data():
     '''
@@ -27,7 +29,6 @@ class Data():
         self.t_t_concordance_file = self.project_info['t_t_concordance_file'][0]
         self.t_n_concordance_file = self.project_info['t_n_concordance_file'][0]
         self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples'] # ordered samples
-#        self.sample_list = self.sample_list.reverse()
         self.pair_names = self.sample_ids[list(self.sample_ids.keys())[0]]['pair_names'] # ordered pairnames
         self.cosmic_census_file = self.project_info['sample_ids'][self.pair_names[0]]['cosmic_census'][0]
         self.tumor_list = set([self.sample_ids[o]['tumor'] for o in self.sample_ids])
@@ -48,6 +49,9 @@ class Data():
         self.contamination_cols = {}
         self.concordance_cols = {}
         self.mafs = []
+        self.resource_align =  self.sample_ids[list(self.sample_ids.keys())[0]]['align_refs']
+        self.resource_calling = self.sample_ids[list(self.sample_ids.keys())[0]]['calling_refs']
+        self.resource_annot = self.sample_ids[list(self.sample_ids.keys())[0]]['annot_refs']
         for sample_id in self.pair_names:
             maf = self.project_info['sample_ids'][sample_id]['maf'][0]
             self.mafs.append(maf)
@@ -80,13 +84,11 @@ class Data():
                                                                       self.onco.full_data)
         # plot oncoplot
         data = self.onco_plot_components.cnv_heatmap
-#        filename = self.onco_plot_components.filename
         meta_data = self.onco_plot_components.meta_data
         patient_meta_data = self.onco_plot_components.patient_meta_data
         self.onco_fig = oncoplot.draft(data, self.onco_plot_components.sorted_complex_heatmap,
                              meta_data, patient_meta_data,
                              self.onco_plot_components)
-#        oncoplot.plot(fig, filename)
         # make dictionary for main class {'brain' : [sample1, sample2], 'lung' : [sample3, sample5]}
         #  ==================================
         #  CGC oncoplot
@@ -99,13 +101,11 @@ class Data():
                                                                           cgc=True)
         # plot oncoplot
         data = self.onco_plot_components_cgc.cnv_heatmap
-#        filename = self.onco_plot_components_cgc.filename
         meta_data = self.onco_plot_components_cgc.meta_data
         patient_meta_data = self.onco_plot_components_cgc.patient_meta_data
         self.onco_fig_cgc = oncoplot.draft(data, self.onco_plot_components_cgc.sorted_complex_heatmap,
                              meta_data, patient_meta_data,
                              self.onco_plot_components_cgc)
-#        oncoplot.plot(fig, filename)
         #  ==================================
         #  caller bar plots
         #  ==================================
@@ -117,15 +117,16 @@ class Data():
         self.tool_data_indel = self.concat_samples(self.tool_cols_indel, axis=0)
         # DeconstructSigs data
         self.signatures_data = self.concat_samples(self.signatures_cols, axis=0)
-        self.insert_size_data = self.concat_samples(self.insert_size_cols, paired=False, axis=0)
-        self.quality_data = self.concat_samples(self.quality_cols, paired=False, axis=0)
-        self.flagstat_data = self.concat_samples(self.flagstat_cols, paired=False, axis=0)
-        self.coverage_data = self.concat_samples(self.coverage_cols, paired=False, axis=0)
+        self.insert_size_data = self.concat_samples(self.insert_size_cols, paired=False, axis=0, removeDupes=True)
+        self.quality_data = self.concat_samples(self.quality_cols, paired=False, axis=0, removeDupes=True)
+        self.flagstat_data = self.concat_samples(self.flagstat_cols, paired=False, axis=0, removeDupes=True)
+        self.coverage_data = self.concat_samples(self.coverage_cols, paired=False, axis=0, removeDupes=True)
         self.mantis_data = self.concat_samples(self.mantis_cols, axis=0)
-        self.autocorr_data = self.concat_samples(self.autocorr_cols, paired=False, axis=0)
-        self.contamination_data = self.concat_samples(self.contamination_cols, axis=0)
+        self.autocorr_data = self.concat_samples(self.autocorr_cols, paired=False, axis=0, removeDupes=True)
+        self.contamination_data = self.concat_samples(self.contamination_cols, axis=0, removeDupes=True)
         self.t_t_concordance_data = prep_reports.prep_concordance(self.t_t_concordance_file, self.sample_list)
         self.t_n_concordance_data = prep_reports.prep_concordance(self.t_n_concordance_file, self.sample_list)
+        self.resource_data = prep_reports.prep_resources(self.resource_align, self.resource_calling, self.resource_annot)
         
 
     def general_prep(self, sample_id):
@@ -175,16 +176,18 @@ class Data():
         self.flagstat_cols[tumor] = prep_reports.prep_flagstat(flagstat, tumor)
         self.flagstat_cols[normal] = prep_reports.prep_flagstat(flagstat_normal, normal)
         self.mantis_cols[sample_id] = prep_reports.prep_mantis(mantis, sample_id)
-        self.autocorr_cols[tumor] = prep_reports.prep_autocorr(autocorr_tumor, tumor, 'tumor')
-        self.autocorr_cols[normal] = prep_reports.prep_autocorr(autocorr_normal, normal, 'normal')
+        self.autocorr_cols[tumor] = prep_reports.prep_autocorr(autocorr_tumor, tumor, 'tumor', self.project_info['library'])
+        self.autocorr_cols[normal] = prep_reports.prep_autocorr(autocorr_normal, normal, 'normal', self.project_info['library'])
         self.contamination_cols[sample_id] = prep_reports.prep_contamination(contamination, tumor, normal, sample_id)
 
-    def concat_samples(self, data_dict, axis=1, paired = True, removeDupes = False):
+    def concat_samples(self, data_dict, axis=1, paired = True, removeDupes=False):
         ''' Join data into one data frame including all samples'''
         if paired:
             sample_ids = self.sample_ids
         else:
             sample_ids = self.sample_list
+        if removeDupes:
+            sample_ids = list(OrderedDict.fromkeys(sample_ids))
         data_frames = [data_dict[sample_id] for sample_id in
                        sample_ids if not isinstance(data_dict[sample_id], type(None))]
         if len(data_frames) == 0:
@@ -192,8 +195,6 @@ class Data():
         data = pd.concat([data_dict[sample_id] for sample_id in
                       sample_ids if not isinstance(data_dict[sample_id], type(None))],
                      axis=axis, sort=False)
-        if removeDupes:
-            data = data.loc[:,~data.columns.duplicated()]
         return data
 
     def read_json(self, filename):
@@ -215,7 +216,7 @@ class Data():
 
 
 class Fig():
-    ''' A single figure'''
+    ''' Create the script and div string for a single figure'''
 
     def __init__(self, fig,
                  remove_buttons=['sendDataToCloud',
@@ -223,8 +224,29 @@ class Fig():
                                  'autoScale2d',
                                  'select2d',
                                  'lasso2d']):
-         self.script, self.div = plot_reports.create_html(fig,
-                                                          remove_buttons=remove_buttons)
+        self.fig = fig
+        self.remove_buttons = remove_buttons
+        self.script, self.div = self.create_html()
+
+    def create_html(self):
+        '''
+         Get div for plotly fig
+         ['sendDataToCloud', 'toggleSpikelines', 'hoverCompareCartesian',
+         'zoom2d', 'zoomIn2d', 'zoomOut2d',
+         'autoScale2d', 'resetScale2d', 'select2d',
+         'lasso2d']
+         '''
+        plotly_div = po.plot(self.fig,
+                             include_plotlyjs=False,
+                             output_type='div',
+                             config={'modeBarButtonsToRemove':
+                             self.remove_buttons},
+                             auto_open=False)
+        plotly_div = re.sub(r'\n\s+' , '\n', plotly_div)
+        div_list = plotly_div.split('</div>')
+        div = '\n' + div_list[0].strip() + '</div>\n'
+        script = '\n' + div_list[1].split('<div')[-1] + '\n'
+        return script, div
 
 
 class Figs(Data):
@@ -247,22 +269,39 @@ class Figs(Data):
         self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
         self.library = self.project_info['library']
         self.organism = self.project_info['sample_ids'][self.pair_names[0]]['organism']
+        self.report_sort_varcount_by_sample = self.project_info['report_sort_varcount_by_sample']
+        self.report_sort_qc_by_sample = self.project_info['report_sort_qc_by_sample']
         count, format = self.set_count(count=len(self.pair_names), qc=False)
         vaf_fig = plot_reports.plot_vaf(self.vaf_data, self.pair_names, count, format)
         confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv,
-                                                          sample_ids=self.pair_names)
+                                                          sample_ids=plot_reports.reorder_samples(
+                                                              self.report_sort_varcount_by_sample,
+                                                              self.confidence_data_snv,
+                                                              'count',
+                                                              self.pair_names)
+                                                         )
         snv_bad_callers = ['manta', 'strelka2_SNVs', 'svaba']
         tool_fig_snv = plot_reports.plot_tool(self.tool_data_snv,
                                               bad_callers=snv_bad_callers,
                                               sample_ids=self.pair_names)
         confidence_fig_indel = plot_reports.plot_confidence(self.confidence_data_indel,
-                                                          sample_ids=self.pair_names)
+                                                          sample_ids=plot_reports.reorder_samples(
+                                                              self.report_sort_varcount_by_sample,
+                                                              self.confidence_data_snv,
+                                                              'count',
+                                                              self.pair_names)
+                                                           )
         indel_bad_callers = ['manta', 'strelka2_SNVs']
         tool_fig_indel = plot_reports.plot_tool(self.tool_data_indel,
                                                 bad_callers=indel_bad_callers,
                                                 sample_ids=self.pair_names)
         confidence_fig_sv = plot_reports.plot_confidence(self.confidence_data_sv,
-                                                         sample_ids=self.pair_names)
+                                                         sample_ids=plot_reports.reorder_samples(
+                                                              self.report_sort_varcount_by_sample,
+                                                              self.confidence_data_snv,
+                                                              'count',
+                                                              self.pair_names)
+                                                        )
         count, format = self.set_count(count=len(self.pair_names), qc=False)
         signatures_fig = False
         if self.signatures_data is not None:
@@ -271,7 +310,13 @@ class Figs(Data):
                                                           count=count, format=format)
         mantis_fig = False
         if self.mantis_data is not None:
-            mantis_fig = plot_reports.plot_mantis(self.mantis_data, self.pair_names)
+            mantis_fig = plot_reports.plot_mantis(self.mantis_data,
+                                                  plot_reports.reorder_samples(
+                                                                               self.report_sort_varcount_by_sample,
+                                                                               self.confidence_data_snv,
+                                                                               'count',
+                                                                               self.pair_names))
+        resource_fig = plot_reports.plot_resources(self.resource_data)
         # Make QC plots
         autocorr_fig = None
         contamination_fig = None
@@ -282,11 +327,22 @@ class Figs(Data):
         t_t_concordance_fig = None
         t_n_concordance_fig = None
         if self.autocorr_data is not None:
-            autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data, self.sample_list,
+            autocorr_fig = plot_reports.plot_autocorr(self.autocorr_data, 
+                                                      plot_reports.reorder_samples(
+                                                            self.report_sort_qc_by_sample,
+                                                            self.autocorr_data, 
+                                                            'autocorrelation', 
+                                                            self.sample_list
+                                                        ),
                                                       library=self.library)
         if self.contamination_data is not None:
             contamination_fig = plot_reports.plot_contamination(self.contamination_data,
-                                                                self.sample_list,
+                                                                plot_reports.reorder_samples(
+                                                                    self.report_sort_qc_by_sample,
+                                                                    self.contamination_data, 
+                                                                    'contamination', 
+                                                                    self.sample_list
+                                                                ),
                                                                 library=self.library)
         if self.insert_size_data is not None:
             insert_size_fig = plot_reports.plot_insert_size(self.insert_size_data)
@@ -295,7 +351,14 @@ class Figs(Data):
         if self.flagstat_data is not None:
             flagstat_fig = plot_reports.plot_flagstat(self.flagstat_data)
         if self.coverage_data is not None:
-            coverage_fig = plot_reports.plot_coverage(self.coverage_data, self.sample_list)
+            coverage_fig = plot_reports.plot_coverage(self.coverage_data, 
+                                                      plot_reports.reorder_samples(
+                                                            self.report_sort_qc_by_sample,
+                                                            self.coverage_data, 
+                                                            'mean_cov', 
+                                                            self.sample_list
+                                                        )
+                                                     )
         if self.t_t_concordance_data is not None:
             t_t_concordance_fig = plot_reports.plot_concordance(self.t_t_concordance_data,
                                                              columns=['Tumor', 'Tumor'])
@@ -303,17 +366,20 @@ class Figs(Data):
             t_n_concordance_fig = plot_reports.plot_concordance(self.t_n_concordance_data,
                                                              columns=['Tumor', 'Normal'])
         if self.organism != 'Human':
+            #  =======================
+            #  Mouse projects
+            #  =======================
             # QUAL, Insert, Contamination etc QC arrangement, Coverage
             xs = [['Cycle', 'Insert size', ''],
                   ['Coverage', '', '']]
             ys = [['Phred quality', 'Density', 'Score'],
                   ['', '', '']]
-            names = ['Quality by cycle', 'Insert size','Flagstat', 'Coverage', '','']
+            names = ['A) Quality by cycle', 'B) Insert size','C) Flagstat', 'D) Coverage', '','']
             figs = [quality_fig, insert_size_fig, flagstat_fig, coverage_fig, None, None]
             qual_fig_join = plot_reports.join_plots(figs,
                                                     names=names,
                                                     format='full',
-                                                    count=20,
+                                                    count=20, #add adjustable y-axis for mouse (as for human)
                                                     xs=xs, ys=ys,
                                                     yaxes=[[True, True, True],
                                                            [True, False, False]],
@@ -322,10 +388,13 @@ class Figs(Data):
                                                     barmode='stack')
             self.qual_fig = Fig(qual_fig_join)
         elif self.organism == 'Human':
+            #  =======================
+            #  Human projects
+            #  =======================
             # Concordance etc QC arrangement
             xs = [['', '']]
             ys = [['', '']]
-            names = ['Tumor-tumor concordance', 'Tumor-normal concordance']
+            names = ['A) Tumor-tumor concordance', 'B) Tumor-normal concordance']
             figs = [t_t_concordance_fig, t_n_concordance_fig]
             count, format = self.set_count(len(self.pair_names) * 2.1, qc=True)
             concordance_fig_join = plot_reports.join_plots(figs,
@@ -335,13 +404,13 @@ class Figs(Data):
                                                         xs=xs, ys=ys,
                                                         yaxes=[[True, False]],
                                                         showlegends=[[False, False]])
-            # manually reset
+            # manually reset colorscale
             concordance_fig_join.layout['coloraxis'].colorscale = ((0.0, '#C3E4ED'), (1.0, '#0080ff'))
             self.concordance_fig = Fig(concordance_fig_join)
             # QUAL, Insert, Contamination etc QC arrangement
             xs = [['Cycle', 'Insert size', '']]
             ys = [['Phred quality', 'Density', 'Score']]
-            names = ['Quality by cycle', 'Insert size','Flagstat']
+            names = ['C) Quality by cycle', 'D) Insert size','E) Flagstat']
             figs = [quality_fig, insert_size_fig, flagstat_fig]
             qual_fig_join = plot_reports.join_plots(figs,
                                                     names=names,
@@ -355,10 +424,10 @@ class Figs(Data):
             # Coverage Autocorrelatio QC arrangement
             ys = [['', '', '']]
             if self.library == 'WGS':
-                names = ['Contamination','Coverage', 'Autocorrelation']
+                names = ['F) Contamination','G) Coverage', 'H) Autocorrelation']
                 xs = [['Contamination (%)', 'Coverage', 'Autocorrelation']]
             else:
-                names = ['Contamination','Coverage', '']
+                names = ['F) Contamination','G) Coverage', '']
                 xs = [['Contamination (%)', 'Coverage', '']]
             figs = [contamination_fig, coverage_fig, autocorr_fig]
             count, format = self.set_count(len(self.pair_names), qc=True)
@@ -382,7 +451,9 @@ class Figs(Data):
                                            'select2d',
                                            'lasso2d'])
         self.tool_fig_snv = Fig(tool_fig_snv)
-        # project has SV data...
+        #  =======================
+        #  project has SV data...
+        #  =======================
         if confidence_fig_sv == None:
             if self.mantis_data is not None:
                 names=['SNV',
@@ -429,7 +500,9 @@ class Figs(Data):
                                                               col_widths=col_widths
                                                              )
         else:
-            # project does not have SV data...
+            #  ================================
+            #  project does not have SV data...
+            #  ================================
             if self.mantis_data is not None:
                 names=['SNV',
                        'INDEL',
@@ -526,6 +599,15 @@ class Figs(Data):
                                             'autoScale2d',
                                             'select2d',
                                             'lasso2d'])
+        self.resource_fig = Fig(resource_fig,
+                                  remove_buttons=['zoom2d',
+                                                  'zoomIn2d',
+                                                  'zoomOut2d',
+                                                  'sendDataToCloud',
+                                                  'toggleSpikelines',
+                                                  'autoScale2d',
+                                                  'select2d',
+                                                  'lasso2d'])
         compose_reports.make_files(self)
 
     def set_count(self, count, qc=False):
@@ -533,7 +615,7 @@ class Figs(Data):
             Switch between labeled and unlabeled figures based on height.
         '''
         if qc:
-            if count > 15:
+            if count > 8:
                 return 15, 'compress'
         elif count > 25:
             return 25, 'compress'

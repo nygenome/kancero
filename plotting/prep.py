@@ -467,10 +467,12 @@ def get_baf(baf_data, chrom, pos):
     return baf_sub.BAF.values.tolist()[0]
 
 
-def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, cosmic_census_file=False):
+def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, organism, cosmic_census_file=False):
     '''
         Find the BAF for variants that are rare. Excludes variants that don't pass filters
     '''
+    if hc_vcf == 'NA':
+        return None
     variants = VCF(hc_vcf,
                    cosmic_census_file=cosmic_census_file)
     # make some lists...
@@ -574,6 +576,8 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, cosmic_census_file=F
                 'substitution' : substitutions,
                 'color_substitution' : color_substitutions})
     pd.set_option('display.max_columns', 500)
+    if data.empty:
+        return None
     data['coordinates'] = data.apply(lambda row: '{}:{}'.format(row.chrom,
                                                                 row.position), axis=1)
     earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}

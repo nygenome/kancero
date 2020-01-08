@@ -629,44 +629,44 @@ class Onco_plot_components():
         self.meta = meta.drop(['maf'], axis=1)
         self.full_data = full_data
         self.sorted_complex_heatmap = sorted_complex_heatmap
-        self.onco_colors = {'AMP' : '#ef2c2c', #light red
-                            'HIGH AMP' : '#9d0000', #dark red
-                            'DEL' : '#346be5', #light blue
-                            'DEEP DEL' : '#133786', #dark blue
-                            'MODERATE' : '#006400', #dark green
+        self.onco_colors = {'AMP' : '#f75f5f', #light red
+                            'HIGH AMP' : '#aa1b1b', #dark red
+                            'DEL' : '#6e93e6', #light blue
+                            'DEEP DEL' : '#31487b', #dark blue
+                            'MODERATE' : '#008b00', #dark green
                             'HIGH' : 'black', #black
                             'MODIFIER' : '#05E5D1', #aqua
                             'non-coding' : '#707B7C', # grey
                             'germ line' : '#DAF7A6', # pale yellow-green
-                            'wild type' : '#D3D3D3' #light gray
+                            'wild type' : '#dddddd' #light gray
                             }
-        self.onco_types = collections.OrderedDict([('AMP', {'color' : '#ef2c2c',
+        self.onco_types = collections.OrderedDict([('AMP', {'color' : '#f75f5f',
                                                     'start' : 0.00, 'end' : 0.10}),#light red
-                                                   ('DEL', {'color' : '#346be5',
+                                                   ('DEL', {'color' : '#6e93e6',
                                                     'start' : 0.10, 'end' : 0.20}),#light blue
                                                    ('MODIFIER', {'color' : '#05E5D1',
                                                     'start' : 0.20, 'end' : 0.30}),#aqua
-                                                   ('MODERATE IMPACT' , {'color' : '#006400',
+                                                   ('MODERATE IMPACT' , {'color' : '#008b00',
                                                     'start' : 0.3, 'end' : 0.40}),#dark green
-                                                   ('HIGH AMP', {'color' : '#9d0000',
+                                                   ('HIGH AMP', {'color' : '#aa1b1b',
                                                     'start' : 0.40, 'end' : 0.50}),#dark red
                                                    ('HIGH IMPACT', {'color' : 'black',
                                                     'start' : 0.50, 'end' : 0.60}),#black
-                                                    ('DEEP DEL', {'color' : '#133786',
+                                                    ('DEEP DEL', {'color' : '#31487b',
                                                     'start' : 0.60, 'end' : 0.70}),#dark blue
                                                     ('non-coding', {'color' : '#707B7C',
                                                     'start' : 0.70, 'end' : 0.80}),# grey
                                                     ('germ line', {'color' : '#DAF7A6',
                                                     'start' : 0.80, 'end' : 0.90}), # pale yellow-green
-                                                    ('wild type', {'color' : '#D3D3D3',
+                                                    ('wild type', {'color' : '#dddddd',
                                                     'start' : 0.90, 'end' : 1.00})])
         self.tier_colors = {'1' : {'color' : '#FF00FF', 'name' : 'Tier 1'},
                             '2': {'color' : '#ccff00', 'name' : 'Tier 2'},
                             'Tier1' : {'color' : '#FF00FF', 'name' : 'Tier 1'},
                             'Tier2': {'color' : '#ccff00', 'name' : 'Tier 2'}
                             }
-        self.role_colors = {'suppressor' : {'color' : '#FF00FF', 'name' : 'Suppressor'},
-                                'oncogene': {'color' : '#ccff00', 'name' : 'Oncogene'},
+        self.role_colors = {'suppressor' : {'color' : '#a559ce', 'name' : 'Suppressor'},
+                                'oncogene': {'color' : '#ffb53f', 'name' : 'Oncogene'},
                                 'fusion': {'color' : 'black', 'name' : 'Fusion'}
                     }
         # data
@@ -678,9 +678,15 @@ class Onco_plot_components():
         self.meta_values = self.prep_meta_values()
         self.meta_data = pd.DataFrame(self.meta_values, index=self.genes)
         self.patient_meta_data = self.meta.drop(['pair_name'], axis=1)
-        self.dark_colors = ['#333366', '#990033', '#FF9900'] + cl.scales['5']['qual']['Set1'] + cl.scales['5']['qual']['Dark2'] + [x for pal in cl.flipper()['seq']['9'] for x in cl.flipper()['seq']['9'][pal]]
-        self.palettes = cl.scales['5']['qual']['Set2'] + cl.scales['5']['qual']['Accent'] + cl.scales['12']['qual']['Paired'] + cl.scales['12']['qual']['Set3'] + [x for pal in cl.flipper()['seq']['9'] for x in cl.flipper()['seq']['9'][pal]]
+        self.dark_colors = (['#333366', '#990033', '#FF9900'] + cl.scales['5']['qual']['Set1'] + cl.scales['5']['qual']['Dark2'] ) + ['rgb(145,63,22)', 'rgb(9,224,165)', 'rgb(159,101,148)', 'rgb(210,236,255)', 'rgb(113,230,52)', 'rgb(211,248,152)', 'rgb(244,151,154)', 'rgb(10,18,179)', 'rgb(194,244,23)', 'rgb(245,192,140)', 'rgb(237,181,73)', 'rgb(235,243,35)', 'rgb(121,62,185)', 'rgb(80,172,103)', 'rgb(159,121,24)', 'rgb(173,173,134)', 'rgb(6,170,5)', 'rgb(49,40,188)', 'rgb(116,240,134)', 'rgb(2,171,176)', 'rgb(127,214,75)', 'rgb(71,237,132)', 'rgb(112,12,84)', 'rgb(153,1,57)', 'rgb(157,199,96)', 'rgb(42,250,97)', 'rgb(98,112,131)', 'rgb(83,72,41)', 'rgb(58,59,247)', 'rgb(114,109,20)', 'rgb(230,220,5)', 'rgb(228,111,211)', 'rgb(126,9,78)', 'rgb(252,101,38)', 'rgb(107,89,63)', 'rgb(102,45,222)', 'rgb(232,163,198)', 'rgb(13,56,173)', 'rgb(222,213,54)', 'rgb(119,182,6)', 'rgb(184,68,49)', 'rgb(168,60,171)', 'rgb(183,81,140)', 'rgb(38,112,230)', 'rgb(43,81,253)', 'rgb(5,252,53)', 'rgb(109,213,33)', 'rgb(139,37,152)', 'rgb(170,177,113)', 'rgb(168,20,217)', 'rgb(242,194,210)', 'rgb(54,37,148)', 'rgb(199,141,179)', 'rgb(132,102,123)', 'rgb(158,132,172)', 'rgb(161,231,231)', 'rgb(84,58,63)', 'rgb(138,78,2)', 'rgb(142,76,144)', 'rgb(120,90,247)', 'rgb(240,131,181)', 'rgb(161,60,94)', 'rgb(164,226,201)', 'rgb(238,108,60)', 'rgb(66,251,168)', 'rgb(239,230,202)', 'rgb(231,232,205)', 'rgb(58,81,202)', 'rgb(159,221,123)', 'rgb(2,154,63)', 'rgb(120,169,237)', 'rgb(125,104,204)', 'rgb(91,92,47)', 'rgb(88,216,224)', 'rgb(51,224,50)', 'rgb(214,3,119)', 'rgb(229,251,125)', 'rgb(223,85,228)', 'rgb(23,213,50)', 'rgb(42,244,230)', 'rgb(200,184,228)', 'rgb(86,193,86)', 'rgb(200,96,108)', 'rgb(74,81,209)', 'rgb(182,163,144)', 'rgb(73,190,76)', 'rgb(68,199,23)', 'rgb(35,115,156)', 'rgb(195,202,131)', 'rgb(152,43,187)', 'rgb(106,172,61)', 'rgb(200,56,218)', 'rgb(151,254,101)', 'rgb(60,7,70)', 'rgb(76,232,214)', 'rgb(97,71,146)', 'rgb(176,84,240)', 'rgb(130,32,131)', 'rgb(5,245,215)', 'rgb(61,76,65)']
+        self.palettes = (cl.scales['5']['qual']['Set2'] + cl.scales['5']['qual']['Accent'] + cl.scales['12']['qual']['Paired'] ) + ['rgb(201,201,130)', 'rgb(56,45,150)', 'rgb(185,8,161)', 'rgb(175,79,133)', 'rgb(118,80,254)', 'rgb(30,35,115)', 'rgb(163,60,44)', 'rgb(202,183,109)', 'rgb(189,6,217)', 'rgb(224,106,152)', 'rgb(119,97,37)', 'rgb(159,11,254)', 'rgb(177,69,75)', 'rgb(159,248,124)', 'rgb(243,97,3)', 'rgb(159,63,62)', 'rgb(33,125,193)', 'rgb(115,15,215)', 'rgb(84,29,101)', 'rgb(33,69,251)', 'rgb(197,5,243)', 'rgb(46,162,134)', 'rgb(51,238,248)', 'rgb(37,150,237)', 'rgb(70,30,9)', 'rgb(33,158,48)', 'rgb(17,210,228)', 'rgb(100,141,14)', 'rgb(51,99,238)', 'rgb(228,248,174)', 'rgb(60,71,237)', 'rgb(70,62,27)', 'rgb(214,179,178)', 'rgb(27,162,86)', 'rgb(135,51,192)', 'rgb(4,246,250)', 'rgb(53,104,174)', 'rgb(227,221,100)', 'rgb(171,230,170)', 'rgb(184,148,105)', 'rgb(154,216,131)', 'rgb(110,153,247)', 'rgb(85,228,100)', 'rgb(112,212,141)', 'rgb(184,89,100)', 'rgb(149,22,119)', 'rgb(10,107,163)', 'rgb(91,157,24)', 'rgb(31,188,152)', 'rgb(35,61,237)', 'rgb(64,132,164)', 'rgb(181,158,223)', 'rgb(150,119,250)', 'rgb(41,149,127)', 'rgb(190,119,156)', 'rgb(112,145,92)', 'rgb(71,172,128)', 'rgb(101,245,202)', 'rgb(23,62,92)', 'rgb(130,100,94)', 'rgb(143,243,17)', 'rgb(116,14,65)', 'rgb(108,76,224)', 'rgb(30,170,165)', 'rgb(224,176,238)', 'rgb(133,3,183)', 'rgb(208,228,76)', 'rgb(94,82,56)', 'rgb(174,243,104)', 'rgb(150,106,242)', 'rgb(140,229,57)', 'rgb(127,217,28)', 'rgb(33,80,103)', 'rgb(152,145,124)', 'rgb(109,67,55)', 'rgb(251,91,128)', 'rgb(112,156,161)', 'rgb(197,139,87)', 'rgb(209,160,146)', 'rgb(136,127,254)', 'rgb(242,94,111)', 'rgb(248,233,186)', 'rgb(196,105,24)', 'rgb(177,169,178)', 'rgb(90,217,168)', 'rgb(162,11,33)', 'rgb(232,141,7)', 'rgb(142,4,178)', 'rgb(39,162,108)', 'rgb(182,9,174)', 'rgb(189,53,81)', 'rgb(57,65,234)', 'rgb(223,116,153)', 'rgb(161,187,229)', 'rgb(168,240,104)', 'rgb(125,141,230)', 'rgb(247,23,3)', 'rgb(1,71,145)', 'rgb(175,227,51)', 'rgb(25,46,61)']
         self.category_continuous = {}
+    
+    def random_color(self):
+        '''Generate random colors
+        '''
+        colors = list(np.random.choice(range(256), size=3))
+        return 'rgb(' + ','.join([str(color) for color in colors]) + ')'
 
     def set_height(self, axis_len):
         '''
@@ -747,7 +753,6 @@ class Onco_plot_components():
                     meta_values_dict[sample_id].append(Make_meta())
         return meta_values_dict
 
-                                                             
     def make_color_range(self, data):
         '''
         Generate a color scheme for the heatmap.
@@ -756,17 +761,25 @@ class Onco_plot_components():
         '''
         max_val = data.max().max()
         min_val = data.min().min()
+        # adjust WT to be the range start rather than end
+        if max_val == 1.0:
+            max_val = 0.9
+        if min_val == 1.0:
+            min_val = 0.9
         variants = []
         startends = []
         colors = []
         for var in self.onco_types:
-            if self.onco_types[var]['start'] <= max_val:
-                startends.append(self.onco_types[var]['start'])
-                startends.append(self.onco_types[var]['end'])
+            color_range_start = self.onco_types[var]['start']
+            color_range_end = self.onco_types[var]['end']
+            if color_range_start <= max_val and color_range_start >= min_val:
+                startends.append(color_range_start - min_val)
+                startends.append(color_range_end - min_val)
                 colors.append(self.onco_types[var]['color'])
                 colors.append(self.onco_types[var]['color'])
         for i in range(len(startends)):
             variants.append([startends[i] * len(self.onco_types)/(len(startends)/2), colors[i]])
+        variants[-1] = [1.0, variants[-1][1]] # reset range from 0-1
         return variants
 
 
@@ -776,7 +789,6 @@ class Onco_plot_components():
             If variables are catagorical return colors from a palette.
         '''
         if type(list(kinds)[0]) == str:
-            print(kinds)
             self.kind_colors = {kind : self.palettes[num] for num, kind in enumerate(kinds)}
             self.palettes = [color for color in self.palettes if color not in self.kind_colors.values()]
             self.continuous = False
@@ -998,11 +1010,11 @@ def prep_flagstat(flagstat, sample_id):
         mapped = flagstat_data.loc[flagstat_data['value'] == 'mapped', 'flagstat'].values[0]
         unmapped = total - mapped
         output = pd.DataFrame([
-                           ['duplicates', duplicates/float(total)],
-                           ['mate_diff_chr', mate_diff_chr/float(total)],
-                           ['not_paired', not_paired/float(total)],
-                           ['singletons', singletons/float(total)],
-                           ['unmapped', unmapped/float(total)]
+                               ['duplicates', (duplicates/float(total)) * 100.0],
+                               ['mate_diff_chr', (mate_diff_chr/float(total)) * 100.0],
+                               ['not_paired', (not_paired/float(total)) * 100.0],
+                               ['singletons', (singletons/float(total)) * 100.0],
+                               ['unmapped', (unmapped/float(total)) * 100.0]
                            ])
         output.columns = ['flagstat','value']
         output['sample_ids'] = sample_id
@@ -1023,11 +1035,15 @@ def prep_mantis(mantis, sample_id):
     mantis_data['filler'] = 1 
     return mantis_data
 
-def prep_autocorr(autocorr, sample_id, sample_type):
-    if autocorr == 'NA':
+def prep_autocorr(autocorr, sample_id, sample_type, library):
+    '''
+        Get Autocorrelation value for a sample_id. Autocorrelation is only calculated for WGS.
+    '''
+    if library == 'Exome':
+        return None
+    elif autocorr == 'NA':
         print('WARNING: missing autocorrelation QC file. passing for sample ' + sample_id)
         return None
-#        return pd.DataFrame({'autocorrelation':[0], 'sample_id':sample_id, 'sample_type':sample_type})
     else:
         autocorr_data = pd.read_csv(autocorr, sep='\t', header=None)
         return pd.DataFrame({'autocorrelation':[autocorr_data.iloc[0,0]], 'sample_id':sample_id, 'sample_type':sample_type})
@@ -1056,5 +1072,12 @@ def prep_contamination(contamination, tumor, normal, sample_id):
                             'sample_type' : ['tumor', 'normal']})
         return data
 
-
+def prep_resources(align, calling, annot):
+    '''
+        Prep list of software with version info for a table in the appendix.
+    '''
+    resources = pd.concat([pd.DataFrame(align),pd.DataFrame(calling),pd.DataFrame(annot)])
+    resources = resources.loc[resources['Version'] != False]
+    resources.drop_duplicates(inplace = True)
+    return resources
 

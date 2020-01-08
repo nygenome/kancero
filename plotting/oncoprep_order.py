@@ -93,10 +93,12 @@ def binary_sort_patients(complex_heatmap, sample_groups,
 def order_data(complex_heatmap, sample_groups, group_uniq, rows, group=False):
     # order data
     gene_order = order_by_common_genes(complex_heatmap, group=group)
+    #    gene_order = order_by_common_genes(complex_heatmap, group=True) add this in as an option...
     # no group sort if group is False
     # specify group that will exclusively be used to sort genes if wanted
     patient_order = binary_sort_patients(complex_heatmap, sample_groups,
                                          gene_order, group_uniq=group_uniq,
+#                                         rows=rows, group=True) # add a flag to handle this by request
                                          rows=rows, group=group)
     complex_heatmap = complex_heatmap.reindex(gene_order)
     if group:
