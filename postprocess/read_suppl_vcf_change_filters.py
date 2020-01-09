@@ -88,10 +88,10 @@ def __main__():
                     ## Check if variant meets high confidence criteria
                     if 'supported_by' in info_dict or int(info_dict['num_callers'])>1:
                         toks[7]="HighConfidence;"+toks[7]
-                        line="\t".join(toks)
                 if args.remove_mnvs is True:
                     if 'TYPE' in info_dict and info_dict['TYPE'] == "MNV":
                         continue
+                line="\t".join(toks)
                 o.write(line)
             elif args.pass_only is False:
                 o.write(line)
