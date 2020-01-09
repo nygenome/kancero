@@ -57,7 +57,6 @@ def __main__():
     check_if_exists(INPUT)
     OUTPUT=args.output
     RM_FILTERS=args.rm_filter
-    print RM_FILTERS
     if args.remove_mnvs is True and 'PartOfMNV' not in RM_FILTERS:
         RM_FILTERS.append('PartOfMNV')
     f=open(INPUT)
@@ -79,21 +78,22 @@ def __main__():
             else:
                 final_filter=";".join(remaining_filters)
             toks[6] = final_filter
+            #Read INFO column
+            info_pattern=r"(\w+)=([^;]+);*"
+            matches = re.findall(info_pattern,toks[7])
+            info_dict = {a:b for a,b in matches}
+            if args.remove_mnvs is True:
+                if 'TYPE' in info_dict and info_dict['TYPE'] == "MNV":
+                    continue
             if final_filter=="PASS":
-                # Read INFO column #
-                info_pattern=r"(\w+)=([^;]+);*"
-                matches = re.findall(info_pattern,toks[7])
-                info_dict = {a:b for a,b in matches}
                 if ori_filter != "PASS":
                     ## Check if variant meets high confidence criteria
                     if 'supported_by' in info_dict or int(info_dict['num_callers'])>1:
                         toks[7]="HighConfidence;"+toks[7]
-                if args.remove_mnvs is True:
-                    if 'TYPE' in info_dict and info_dict['TYPE'] == "MNV":
-                        continue
                 line="\t".join(toks)
                 o.write(line)
             elif args.pass_only is False:
+                line="\t".join(toks)
                 o.write(line)
 
 if __name__ == "__main__":
