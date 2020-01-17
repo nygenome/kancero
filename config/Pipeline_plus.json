@@ -393,6 +393,23 @@
             ["var_summary[0]"]],
         "output": [["var_summary", "txt"]]
     },
+    "filter_for_germ" :{
+        "name": "filter_for_germ",
+        "libraries" : ["WGS", "Exome"],
+        "inhouse" : "True",
+        "dependencies" : [],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
+        "input_exist": [["dbsnp", "txt"]],
+        "input_runtime": [["haplotypecaller_norm_vcf", "vcf_formatless_germ"]],
+        "program": "filter_for_germ",
+        "version": "'0.1'",
+        "arguments":[["'python'"],
+            ["program"],
+            ["dbsnp[0]"],
+            ["haplotypecaller_norm_vcf[0]"],
+        ["haplotypecaller_norm_germ_vcf[0]"]],
+        "output": [["haplotypecaller_norm_germ_vcf", "vcf_formatless_germ"]]
+    },
     "filter_for_het_snps" :{
         "name": "filter_for_het_snps",
         "libraries" : ["WGS", "Exome"],
@@ -416,7 +433,7 @@
     },
     "filter_baf" :{
         "name": "filter_baf",
-        "libraries" : ["WGS", "Exome"],
+        "libraries" : ["WGS"],
         "inhouse" : "True",
         "dependencies" : ["pysam >= 0.11.2.1"],
         "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
@@ -428,6 +445,23 @@
             ["program"],
             ["het_vcf[0]"],
             ["known_het_vcf[0]"]],
+        "output": [["known_het_vcf", "vcf_formatless_germ"]]
+    },
+    "filter_baf_mouse" :{
+        "name": "filter_baf_mouse",
+        "libraries" : ["WGS"],
+        "inhouse" : "True",
+        "dependencies" : ["pysam >= 0.11.2.1"],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
+        "input_exist": [["dbsnp", "txt"]],
+        "input_runtime": [["het_vcf", "vcf_formatless_germ"]],
+        "program": "filter_baf",
+        "version": "'0.1'",
+        "arguments":[["'python2.7'"],
+            ["program"],
+            ["dbsnp[0]"],
+            ["het_vcf[0]"],
+        ["known_het_vcf[0]"]],
         "output": [["known_het_vcf", "vcf_formatless_germ"]]
     },
     "allele_counts" :{
@@ -692,6 +726,23 @@
             ["vcf_annotated_vep[0]"],
         ["vcf_annotated_cancer_gene_census[0]"]],
         "output": [["vcf_annotated_cancer_gene_census", "vcf_formatless_germ"]]
+    },
+    "random_filter" :{
+        "name": "random_filter",
+        "libraries" : ["WGS", "Exome"],
+        "inhouse" : "True",
+        "dependencies" : [],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
+        "input_exist": [["cosmic_census", "txt"]],
+        "input_runtime": [["vcf_annotated_vep", "vcf_formatless_germ"]],
+        "program": "random_filter",
+        "version": "'0.1'",
+        "arguments":[["'python'"],
+            ["program"],
+            ["vcf_annotated_vep[0]"],
+            ["cosmic_census[0]"],
+        ["vcf_annotated_downsample_vep[0]"]],
+        "output": [["vcf_annotated_downsample_vep", "vcf_formatless_germ"]]
     },
     "add_civic" :{
         "name": "add_civic",
