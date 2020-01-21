@@ -166,6 +166,9 @@ class Data():
         self.project_info = self.read_json(project_info_file)
         self.sample_ids = self.project_info['sample_ids'] # dictionary with the pairnames for keys
         self.meta_file = self.project_info['sample_metadata']
+        self.primary_level = self.project_info['primary_level']
+        self.group = self.project_info['group']
+        self.genes = self.project_info['genes']
         self.t_t_concordance_file = self.project_info['t_t_concordance_file'][0]
         self.t_n_concordance_file = self.project_info['t_n_concordance_file'][0]
         self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples'] # ordered samples
@@ -209,7 +212,10 @@ class Data():
         self.onco = prep_reports.Onco(sample_ids=self.pair_names,
                                       main_class=self.main_class,
                                       rows=rows,
-                                      meta=self.meta)
+                                      meta=self.meta,
+                                      primary_level=self.primary_level,
+                                      group=self.group,
+                                      genes=self.genes)
         for sample_id in self.pair_names:
             self.general_prep(sample_id)
         self.onco.full_data = self.onco.join_samples(self.onco.full_list)
@@ -396,6 +402,7 @@ class Figs(Data):
         self.header_file = self.out_dir + '/' + self.project_name + '.v6.report_header.txt'
         self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
         self.library = self.project_info['library']
+        self.organism = self.project_info['sample_ids'][self.pair_names[0]]['organism']
         self.report_sort_varcount_by_sample = self.project_info['report_sort_varcount_by_sample']
         self.report_sort_qc_by_sample = self.project_info['report_sort_qc_by_sample']
         

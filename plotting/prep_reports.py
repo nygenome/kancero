@@ -252,20 +252,20 @@ def prep_meta(meta_file, sample_ids, mafs, main_row=1):
     return data, main_class, main_class_types
     
     
-def prep_sample_group(data, main_class, sample_ids):
+def prep_sample_level(data, main_class, sample_ids):
     '''
-        make dictionary of groups and the samples included in them
+        make dictionary of levels and the samples included in them
         make dictionary for main class
         {'brain' : [sample1, sample2], 'lung' : [sample3, sample5]}
     '''
-    sample_groups = {}
+    sample_level = {}
     for row in data.iterrows():
         if row[1].pair_name in sample_ids:
             try:
-                sample_groups[row[1][main_class]].append(row[1].pair_name)
+                sample_level[row[1][main_class]].append(row[1].pair_name)
             except KeyError:
-                sample_groups[row[1][main_class]] = [row[1].pair_name]
-    return sample_groups
+                sample_level[row[1][main_class]] = [row[1].pair_name]
+    return sample_level
 
 
 class Onco():
@@ -273,7 +273,7 @@ class Onco():
         Preps and sorts a heatmap.
     '''
     
-    def __init__(self, meta, sample_ids, rows, main_class=None):
+    def __init__(self, meta, sample_ids, rows, main_class=None, primary_level=None, group=False, genes=None):
         self.silent_consequences = ['intergenic_variant', 'upstream_gene_variant',
                                     '5_prime_UTR_variant',
                                     'synonymous_variant', 'stop_retained_variant',
@@ -290,7 +290,10 @@ class Onco():
                                     'transcript_amplification',
                                     'transcript_amplification',
                                     'start_retained_variant']
-        self.main_class = main_class
+        self.main_class = main_class # class from metadata used to organize oncoprint
+        self.primary_level = primary_level # level from the main class used to order genes
+        self.group = group # whether or not to order genes by level as well as gene burden
+        self.genes = genes # optional list of genes to filter final oncoprint by
         self.meta = meta
         self.rows = rows
         self.sample_ids = sample_ids
@@ -533,20 +536,29 @@ class Onco():
         '''
             Select and order and filter data for oncoplot.
             Returns the rows intended to be in the final plot.
+            
+            # sample_level records which level of the main metadata type the samples belong to
+            sample_level = {'brain' : [sample1, sample2],
+                            'lung' : [sample3, sample5]}
+            levels = ['brain', 'lung'] #list of levels to the main metadata type
+            # group
+            group = a boolean indicating whether or not to group samples by level
         '''
-        self.sample_groups = prep_sample_group(self.meta,
+        self.sample_level = prep_sample_level(self.meta,
                                                self.main_class,
                                                self.sample_ids)
-        group_uniq = list(set(self.sample_groups.keys()))
+        levels = list(set(self.sample_level.keys()))
         complex_heatmaps = []
         columns = list(heat_map.columns)
         heat_map = heat_map[heat_map.apply(lambda row: self.filter_cnv(row, columns), axis=1)]
         # no group sort yet
-        for complex_heatmap, group in oncoprep_order.order_data(heat_map,
-                                                                self.sample_groups,
-                                                                group_uniq,
-                                                                rows=self.rows,
-                                                                group=False):
+        for complex_heatmap in oncoprep_order.order_data(heat_map,
+                                                         self.sample_level,
+                                                         levels,
+                                                         rows=self.rows,
+                                                         group=self.group,
+                                                         genes=self.genes,
+                                                         primary_level=self.primary_level):
             complex_heatmaps.append(complex_heatmap)
         sorted_complex_heatmap = pd.concat(complex_heatmaps,
                                            axis=1, sort=False)
