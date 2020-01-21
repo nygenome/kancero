@@ -575,6 +575,19 @@ def make_nav(sample_id, out_file, path, library):
 # and organizes output directories
 #######################################
 
+def get_genes(genes_file):
+    '''
+        Get genes candidates for oncoprint from a file.
+        By default all genes are considered and the top 15 are
+        shown in oncoprint. If a file is provided only genes from
+        the file can be included in the top 15 shown in the oncoprint.
+    '''
+    if genes_file:
+        data = pd.read_csv(genes_file, header=None)
+        return data[0].tolist()
+    else:
+        return False
+
 
 def create_project_level(info, pipeline_steps):
     '''
@@ -605,9 +618,13 @@ def create_project_level(info, pipeline_steps):
         meta = info.meta
     except AttributeError:
         meta = False
+    genes = get_genes(genes_file)
     report_info = {
         'out_dir' : info.out_dir + '/compbio/Reports/tmp/' + info.project_name + '/',
         'sample_metadata' : meta,
+        'primary_level' : info.primary_level,
+        'genes' : genes,
+        'group' : info.group,
         'project' : info.project,
         'project_name' : info.project_name,
         'library' : info.library,
