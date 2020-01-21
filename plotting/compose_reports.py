@@ -582,7 +582,7 @@ def make_files(figures):
         #  Section Logo and basic info
         #  =======================
         basic_info = ''.join([''])
-        if results.organism in ['Mouse']:
+        if figures.organism in ['Mouse']:
             basic_info += '\n\n<b>Tumor :</b> ' + results.organism
         logo = '<img src="NY-Genome-Logo.jpg" class="center">' + ('\n' * 4)
         section_content = ''.join([logo, basic_info, '\n\n'])
