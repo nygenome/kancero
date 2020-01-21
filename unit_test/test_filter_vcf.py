@@ -42,10 +42,25 @@ class Input(object):
         self.vcf_file =  parent_dir + '/data/merged_col_for_germ.vcf'
         self.bcf_in = pysam.VariantFile(self.vcf_file)
         self.af = 0.01
+        self.germ_full = '/gpfs/commons/groups/nygcfaculty/kancero/data/gnomad-and-ALL_GRCh38_sites.20170504.normalized.modified.PASS.vcf.gz'
+        self.germ_in_full = pysam.VariantFile(self.germ_full)
 
 
     def tear_down():
         del self.germ_in
+
+
+def test_is_germline_full():
+    '''
+        Test that germline var is detected.
+    '''
+    input = Input()
+    record = input.bcf_in.next() # is germline
+    record.alts = ('A',)
+    record.ref = 'G'
+    record.contig = 'chr1'
+    record.pos = 12774
+    assert filter_vcf.is_germline(input.germ_in_full, record, alt=record.alts[0], af=1.0e-10), 'failed to find germline var'
 
 
 def test_is_germline():
@@ -83,3 +98,8 @@ def test_af_germline():
     alt = record.alts[0]
     print(str(record))
     assert not filter_vcf.is_germline(input.germ_in, record, alt, af=0), 'failed find low AF germline var'
+
+#test_is_germline_full()
+#test_is_germline()
+#test_not_germline()
+#test_af_germline()

@@ -55,11 +55,10 @@ def filter_vcf(bcf_in, bcf_out, germ_in):
             if is_germline(germ_in, record, alt):
                 filter = False
         if not filter:
-            if len(filters) == 1 and filters[0] == 'PASS':
+            if (len(filters) == 1 and (filters[0] == 'PASS')) or (len(filters) == 0):
                 exit_status = bcf_out.write(record)
                 if exit_status != 0:
                     print(exit_status)
-
 
 
 def main():
