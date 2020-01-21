@@ -1056,7 +1056,10 @@ def run_pipeline(info):
                                              run_validate_pipeline=False)
         info.pipe_name = 'annotate'
         info.cores = 16
-        info.h_vmem = '32G'
+        if info.reference in ['Mouse_GRCm38_mm10']:
+            info.h_vmem = '64G' # '32G' failed due to mem for a mouse project
+        else:
+            info.h_vmem = '32G'
         prior_run_steps=['merge_chroms']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate',
                                              filenamer=annotate,
