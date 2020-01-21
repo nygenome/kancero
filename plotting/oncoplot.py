@@ -396,40 +396,36 @@ def draft_layout(patient_meta_data, onco):
     # use 20% of space for counts and patient_meta_data
     # where each patient_meta_data gets half the space the counts get
     '''
-    increment = 0.10 / (len(patient_meta_data.columns) + 2)
-    start = 0.0
     #  ===============================
     #  Layout X-axis for Central plots and Cancer gene census
     #  ===============================
-    #if len(onco.patients) < 10:
-    #    heatmap_len = heatmap_len * len(onco.patients)
-    heatmap_gap_len = 0.005
-    #gene_count_len = 0.1
-    #gene_count_gap_len = 0.01
-    #tier_bar_len = 0.03
-    height = len(onco.genes) * 48
-    width = (20.0 * (len(onco.patients) + 4)) + 250 # add 4 columns for onco role info
-    onco_end = (1-(200.0/width))
     #  ===============================
-    #  Adjust for extra barplots
+    #  Set plot proportions
     #  ===============================
-    per_patient = onco_end / (len(onco.patients) + 7.0)
-    role_len = (per_patient * 6)
-    onco_end -= role_len
-    oncogene_start = onco_end + (per_patient * 1)
-    suppressor_start = oncogene_start + (per_patient * 1.5)
-    fusion_start = suppressor_start + (per_patient * 1.5)
+    height = len(onco.genes) * 40
+    if height < 600:
+        height = (len(onco.genes) * 40) + 300
+    width = 37 * (len(onco.patients) + 3.5)
+    #  ===============================
+    #  Set x-axis proportions
+    #  ===============================
+    start = 0.0
+    onco_end = 1 - (64 / width)
+    oncogene_start = 1 - (55 / width)
+    oncogene_end = 1 - (30 / width)
+    suppressor_start = 1 - (25 / width)
+    suppressor_end = 1.0
     layout = {
         'bargap' : 0.05,
         'height' : height,
-        'width': width + 20,
+        'width': width,
         'paper_bgcolor' : 'rgba(255,255,255,1)',
         'plot_bgcolor' : 'rgba(255,255,255,1)',
         'legend' : {'traceorder' : 'grouped'},
         'barmode' : 'stack',
         'font': {
             'family': 'Arial',
-            'size': 9
+            'size': 7
         },
         'title': '<b>Oncoplot</b> ',
         'xaxis': {
@@ -443,27 +439,26 @@ def draft_layout(patient_meta_data, onco):
 #                              heatmap_len + heatmap_gap_len + gene_count_len],
 #                    'title': '<b>Count</b>'},
         'xaxis4': {'domain': [oncogene_start,
-                              oncogene_start + (per_patient * 1.5)],
+                              oncogene_end],
                     'title': '<b></b>',
                     'tickangle' : 90,
                     'ticks' : '',
                     'showticklabels' : False
         },
         'xaxis5': {'domain': [suppressor_start,
-                              suppressor_start + (per_patient * 1.5)],
+                              suppressor_end],
                     'title': '<b>Role</b>',
-                    'tickangle' : 90,
-                    'ticks' : '',
-                    'showticklabels' : False
-        },
-        'xaxis6': {'domain': [fusion_start,
-                              fusion_start + (per_patient * 1.5)],
-                    'title': '<b></b>',
                     'tickangle' : 90,
                     'ticks' : '',
                     'showticklabels' : False
         }
     }
+    
+    #  ===============================
+    #  Set y-axis proportions
+    #  ===============================
+    start = 0.0
+    increment = 0.025
     #  ===============================
     #  Layout custom tracks
     #  ===============================
@@ -474,18 +469,24 @@ def draft_layout(patient_meta_data, onco):
             else:
                 yaxis = 'yaxis' + str(num + 1)
             if onco.category_continuous[category]:
-                layout[yaxis] = {'domain': [start, start + increment],
+                meta_row_end = start + increment
+                layout[yaxis] = {'domain': [start, meta_row_end],
                                 'title': ' '}
             else:
-                layout[yaxis] = {'domain' : [start, start + increment],
+                meta_row_end = start + increment
+                layout[yaxis] = {'domain' : [start, meta_row_end],
                                 'showgrid' : False,
                                 'tickvals' : [0.5],
                                 'ticktext' : ['<b>' + str(category) + '</b>'],
                                 'title': ' '}
             start += increment
-    #  standard_y_layout
-    heatmap_start = start + 0.005
-    heatmap_end = heatmap_start + 0.88
+    #  ===============================
+    #  Set heatmap y-axis proportions
+    #  ===============================
+    heatmap_start = start + 0.0025
+    heatmap_end = 0.91
+    burden_start = heatmap_end + 0.0025 # y-axis domain for burden
+    burden_end = 1.0
     layout['yaxis' + str(num + 2)] = {
                 'dtick' : 1,
                 'autorange' : 'reversed',
@@ -494,8 +495,6 @@ def draft_layout(patient_meta_data, onco):
                 'zeroline': True,
                 'automargin' : True
             }
-    burden_start = heatmap_end
-    burden_end = 1
     layout['yaxis' + str(num + 3)] = {'domain': [burden_start, burden_end],
                                         'title': '<b>Count</b>'}
     return layout
@@ -577,6 +576,10 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
     #  Make figure
     #  ===============================
     fig = go.Figure(data=fig_data, layout=layout)
+    fig.layout.legend.x = 3
+    fig.layout.legend.y = 0.5
+    fig.layout.legend.xanchor = 'right'
+    fig.layout.legend.yanchor = 'middle'
     fig.update_xaxes(tickangle=45)
     fig.update_layout(margin = dict(t=20,r=5,b=5,l=5))
     fig.layout['xaxis']['fixedrange'] = True
