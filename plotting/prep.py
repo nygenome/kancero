@@ -483,7 +483,13 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, organism, cosmic_cen
     normal_vafs, call_types = ([] for i in range(2))
     color_substitutions, substitutions, fathmms = ([] for i in range(3))
     for record in variants.bcf_in.fetch():
-        var_filter = record.filter.keys()[0]
+        if organism == 'Human':
+            var_filter = record.filter.keys()[0]
+        else:
+            if len(record.filter.keys()) == 0:
+                var_filter = 'PASS'
+            else:
+                var_filter = 'FAIL'
         if var_filter == 'PASS':
             variants.set_cgc_dicts(record)
             cgc_dicts = variants.cgc_dicts
@@ -592,8 +598,8 @@ def get_normal_vaf(record):
     samples = record.samples.keys()
     assert len(samples) == 1, 'ERROR: Haplotypecaller VCF must have only one normal sample for the tumor normal somatic pipeline.'
     sample_name = samples[0]
-    alt_ad = record.samples[sample_name]['AD'][1]
-    if 'DP' in record.samples[sample_name].keys():
+    if 'DP' in record.samples[sample_name].keys() and 'AD' in record.samples[sample_name].keys():
+        alt_ad = record.samples[sample_name]['AD'][1]
         dp = record.samples[sample_name]['DP']
         if dp == 0:
             return 0
