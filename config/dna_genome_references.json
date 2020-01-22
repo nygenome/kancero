@@ -314,8 +314,8 @@
         "organism" : "Human",
         "production_key": "GRCh38_external",
         "reference" : "/gpfs/commons/home/gnarzisi/software/10x/refdata-GRCh38-2.1.0/fasta/genome.fa",
-        "chrom_fasta_dir" : "/gpfs/commons/groups/nygcfaculty/kancero/data/Reference_genomes/Homo_sapiens/GRCh38_full_analysis_set_plus_decoy_hla/chromosomes/",
-        "reference_2bit" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/external/GRCh38_full_analysis_set_plus_decoy_hla.2bit",
+        "chrom_fasta_dir" : "/gpfs/commons/groups/nygcfaculty/kancero/data/Human_GRCh38_external/chromosomes/",
+        "reference_2bit" : "/gpfs/commons/groups/nygcfaculty/kancero/data/Human_GRCh38_external/genome.2bit",
         "dict" : "/gpfs/commons/home/gnarzisi/software/10x/refdata-GRCh38-2.1.0/fasta/genome.dict",
         "gene_id_entrez" : "",
         "blacklist_snv" : "",
@@ -403,7 +403,7 @@
                 "reference" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/mmuGRCm38.70-hsaGRCh38_full_analysis_set_plus_decoy_hla.fasta"
             }
         },
-        "hs_metrics_intervals" : "/gpfs/commons/groups/nygcfaculty/kancero/data/wgs_capture_intervals/window1kb_step10kb.GRCh38.interval_list",
+        "hs_metrics_intervals" : "/gpfs/commons/groups/nygcfaculty/kancero/data/Human_GRCh38_external/window1kb_step10kb.genome.GRCh38.interval_list",
         "chrom_lengths" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/chrom_lengths.txt",
         "ref_seq_gene_list" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/refGene_GRCh38_filt_sort.txt",
         "conpair" : {

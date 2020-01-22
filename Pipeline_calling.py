@@ -1852,7 +1852,7 @@ def run_pipeline(info):
         info.pipe_name = 'lumpy'
         info.cores = 4
     #    info.h_vmem = '120G' # 90G failed on 10X genomics data
-        info.h_vmem = '140G' # 120G failed on 10X genomics data
+        info.h_vmem = '140G' # 120G failed on 10X genomics data. Now 140G failed on a linked reads set
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lumpy,
                                              prior_segments=prior_segments,

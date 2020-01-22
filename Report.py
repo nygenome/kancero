@@ -355,11 +355,18 @@ def make_manifest(info, pair_name):
                           json_templates_file='config/Pipeline_plus.json',
                           steps=['calc_baf'])
     report_info['baf_file'] = [baf_txt]
-    hc_vcf = resolve(info,
-                      older_dir=info.sample_info[normal].sample_dir_in[0],
-                      newer_dir=info.sample_info[normal].sample_dir[0],
-                      path='/variants/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf',
-                      steps=['germ_vep_mouse', 'germ_vep'])
+    if info.genome_templates[info.reference]['organism'] == 'Human':
+        hc_vcf = resolve(info,
+                          older_dir=info.sample_info[normal].sample_dir_in[0],
+                          newer_dir=info.sample_info[normal].sample_dir[0],
+                          path='/variants/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf',
+                          steps=['germ_vep'])
+    else:
+        hc_vcf = resolve(info,
+                         older_dir=info.sample_info[normal].sample_dir_in[0],
+                         newer_dir=info.sample_info[normal].sample_dir[0],
+                         path='/variants/' + normal + '.haplotypeCalls.norm.annotated.downsample.vcf',
+                         steps=['germ_vep_mouse'])
     report_info['hc_vcf'] = [hc_vcf]
     if info.library == 'WGS':
         sv_bedpe = resolve(info,
@@ -810,7 +817,6 @@ def run_reports(info):
     info.pipe_name = 'create_project_level'
     info.cores = 1
     info.h_vmem = '24G'
-    prior_segments.append('create_reports')
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_project_level',
                                          filenamer=create_project_level,
                                          prior_segments=prior_segments,

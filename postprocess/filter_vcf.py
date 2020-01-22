@@ -56,7 +56,7 @@ def test_af(record, alt_index, af=0.01):
         for sample_name in samples:
             if not 'AF' in record.format.keys():
                 return True
-            if record.samples[sample_name]['AF'][alt_index] > 0.01:
+            if record.samples[sample_name]['AF'][alt_index] > af:
                 return True
         return False
     return True
@@ -67,13 +67,12 @@ def is_germline(germ_in, record, alt, af=0.01):
         Check if matching variant is in the GRM VCF.
     '''
     for germ_record in germ_in.fetch(record.contig, record.pos - 1, record.pos):
-        germline = False
         if germ_record.ref == record.ref:
             for alt_index, germ_alt in enumerate(germ_record.alts):
                 if test_af(germ_record, alt_index, af=af):
                     if germ_alt == alt:
-                        germline = True
-        return germline
+                        return True
+    return False
 
 
 def filter_vcf(bcf_in, bcf_out, germ_in):

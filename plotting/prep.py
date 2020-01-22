@@ -483,7 +483,13 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, organism, cosmic_cen
     normal_vafs, call_types = ([] for i in range(2))
     color_substitutions, substitutions, fathmms = ([] for i in range(3))
     for record in variants.bcf_in.fetch():
-        var_filter = record.filter.keys()[0]
+        if organism == 'Human':
+            var_filter = record.filter.keys()[0]
+        else:
+            if len(record.filter.keys()) == 0:
+                var_filter = 'PASS'
+            else:
+                var_filter = 'FAIL'
         if var_filter == 'PASS':
             variants.set_cgc_dicts(record)
             cgc_dicts = variants.cgc_dicts
@@ -592,8 +598,8 @@ def get_normal_vaf(record):
     samples = record.samples.keys()
     assert len(samples) == 1, 'ERROR: Haplotypecaller VCF must have only one normal sample for the tumor normal somatic pipeline.'
     sample_name = samples[0]
-    alt_ad = record.samples[sample_name]['AD'][1]
-    if 'DP' in record.samples[sample_name].keys():
+    if 'DP' in record.samples[sample_name].keys() and 'AD' in record.samples[sample_name].keys():
+        alt_ad = record.samples[sample_name]['AD'][1]
         dp = record.samples[sample_name]['DP']
         if dp == 0:
             return 0
@@ -1098,6 +1104,27 @@ class CGC():
             for i, alt in enumerate(record.alts):
                 self.set_annotation(i, record)
                 self.cgc_dicts[i]['Tier'] = self.tier
+
+    def lookup_role_in_cancer(self, gene):
+        '''
+            Check if gene is listed as a oncogene or supressor (TSG)
+        '''
+        self.tsg = 0
+        self.oncogene = 0
+        self.fusion = 0
+        if gene in self.cosmic_census['Gene Symbol'].values:
+            role = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                               'Role in Cancer'].values[0]
+            try:
+                roles = [role.strip() for role in role.split(',')]
+            except AttributeError:
+                roles = []
+            if 'TSG' in roles:
+                self.tsg = 1
+            if 'fusion' in roles:
+                self.fusion = 1
+            if 'oncogene' in roles:
+                self.oncogene = 1
 
 
 class VCF(CGC):
