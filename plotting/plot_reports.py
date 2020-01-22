@@ -113,7 +113,7 @@ class CNV_plot():
         fig_log.layout['yaxis2'] =  {'anchor': 'x', 'overlaying': 'y', 'side': 'right'}
         # add lines
         for i, start in enumerate(self.running_lengths[:-1]):
-            fig_log.add_trace(add_lines(x=start), secondary_y=True)
+            fig_log.add_trace(self.add_lines(x=start), secondary_y=True)
         # format lines
         fig_log.layout['yaxis2']['range'] = [0.1, 0.9]
         # format chrom axis

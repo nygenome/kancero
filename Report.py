@@ -658,7 +658,8 @@ def create_project_level(info, pipeline_steps):
                                   steps=[])
     report_info['t_t_concordance_file'] = [t_t_concordance_txt]
     report_info['t_n_concordance_file'] = [t_n_concordance_txt]
-    write_report_config(report_info, pipe.create_reports_json)
+    if not info.project_json_written:
+        write_report_config(report_info, pipe.create_reports_json)
     pipe.report_project = parent_dir + '/plotting/report_project.py'
     pipe.report_md_external = [reports_tmp_dir + '/' + info.project_name + '.v6.final.report.md']
     pipe.report_md_internal = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report.md']
@@ -674,22 +675,22 @@ def create_project_level(info, pipeline_steps):
         pipe.nav = [pipe.pandoc_toc_sidebar_dir[0] + 'nav_wgs']
     elif info.library == 'Exome':
         pipe.nav = [pipe.pandoc_toc_sidebar_dir[0] + 'nav_exome']
-    # external
-    pipe.report_md = list(pipe.report_md_external)
-    pipe.report_html = list(pipe.report_html_external)
-    pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.report_header.txt']
-    step_names.append('report_html')
+    if info.report_type == 'external':
+        # external
+        pipe.report_md = list(pipe.report_md_external)
+        pipe.report_html = list(pipe.report_html_external)
+        pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.report_header.txt']
+        step_names.append('report_html')
+    elif info.report_type == 'internal':
+        # plot internal
+        step_names = ['project_report_md_internal']
+        step_names.append('report_html')
+        pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report_header.txt']
+        pipe.report_md = list(pipe.report_md_internal)
+        pipe.report_html = list(pipe.report_html_internal)
     pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      shell_id=info.report_type,
                                       info=info)
-    # plot internal
-#    step_names = ['project_report_md_internal']
-#    step_names.append('report_html')
-#    pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report_header.txt']
-#    pipe.report_md = list(pipe.report_md_internal)
-#    pipe.report_html = list(pipe.report_html_internal)
-#    pipeline_steps += pipe.make_chain(step_names=step_names,
-#                                      new_script_file=False,
-#                                      info=info)
     return pipeline_steps, 1
 
 
@@ -718,12 +719,9 @@ def create_reports(info, pipeline_steps, sample):
     pipe.create_reports_json = [reports_tmp_dir + '/' + pair_name
                                 + '_v'  + pipe.pipeline_version
                                 + '.json']
-#    sample_dir, tumor_dir, normal_dir = get_dir(info, pair_name)
     report_info = make_manifest(info, pair_name)
-#    sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert = get_dir(info, pair_name, invert=True)
-#    report_info_alt = make_manifest(info, pair_name, sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert)
-#    report_info = reconcile(report_info, report_info_alt)
-    write_report_config(report_info, pipe.create_reports_json)
+    if not info.sample_json_written:
+        write_report_config(report_info, pipe.create_reports_json)
     # ========================
     # Organize input
     # ========================
@@ -743,10 +741,12 @@ def create_reports(info, pipeline_steps, sample):
     # ========================
     # Make sample reports
     # ========================
-    step_names.append('report_md_internal')
-    step_names.append('report_md_internal_exome')
-    step_names.append('report_md_external')
-    step_names.append('report_md_external_exome')
+    if info.report_type == 'internal':
+        step_names.append('report_md_internal')
+        step_names.append('report_md_internal_exome')
+    elif info.report_type == 'external':
+        step_names.append('report_md_external')
+        step_names.append('report_md_external_exome')
     pipe.prep_vcf = parent_dir + '/plotting/prep_vcf.py'
     pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.supplemental.report.html']
     pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.final.report.html']
@@ -764,9 +764,6 @@ def create_reports(info, pipeline_steps, sample):
     pipe.sv_position = [reports_tmp_dir  + '/' + 'sv_position'  + '.html']
     pipe.variants_all_plots = [reports_tmp_dir  + '/' + 'variants_all_plots'  + '.html']
     pipe.legend = [reports_tmp_dir  + '/' + 'legend'  + '.html']
-    # plot internal
-    step_names.append('report_html')
-    pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.report_header.txt']
     pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
     pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
     pipe.nav = [reports_tmp_dir + '/nav']
@@ -774,21 +771,19 @@ def create_reports(info, pipeline_steps, sample):
              out_file=pipe.nav[0],
              path=pipe.pandoc_toc_sidebar_dir[0],
              library=info.library)
-#    if info.library == 'WGS':
-#        pipe.nav = 'nav_wgs'
-#    elif info.library == 'Exome':
-#        pipe.nav = 'nav_exome'
+    if info.report_type == 'external':
+        # plot external
+        step_names.append('report_html')
+        pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.report_header.txt']
+    elif info.report_type == 'internal':
+        # plot internal
+        step_names = ['report_html']
+        pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.supplemental.report_header.txt']
+        pipe.report_md = list(pipe.report_md_internal)
+        pipe.report_html = list(pipe.report_html_internal)
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
-                                      info=info)
-    # plot internal
-    step_names = ['report_html']
-    pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.supplemental.report_header.txt']
-    pipe.report_md = list(pipe.report_md_internal)
-    pipe.report_html = list(pipe.report_html_internal)
-    pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      sample=pair_name,
-                                      new_script_file=False,
+                                      shell_id=info.report_type,
                                       info=info)
     return pipeline_steps, len(set(info.pair_names))
 
@@ -805,9 +800,18 @@ def run_reports(info):
                        'bicseq2', 'optitype', 'kourami', 'annotate', 'annotate_sv_cnv',
                        'deliver', 'deconstructsig', 'baf', 'haplotypecaller', 'haplotypecaller_post', 'annotate_hap']
     for pair_name in set(info.pair_names):
+        info.sample_json_written = False
+        info.report_type = 'external'
         info.pipe_name = 'create_reports'
         info.cores = 1
         info.h_vmem = '24G'
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
+                                             filenamer=create_reports,
+                                             prior_segments=prior_segments,
+                                             sample=pair_name,
+                                             pipeline_steps=pipeline_steps)
+        info.sample_json_written = True
+        info.report_type = 'internal'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                              filenamer=create_reports,
                                              prior_segments=prior_segments,
@@ -817,6 +821,14 @@ def run_reports(info):
     info.pipe_name = 'create_project_level'
     info.cores = 1
     info.h_vmem = '24G'
+    info.project_json_written = False
+    info.report_type = 'external'
+    pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_project_level',
+                                         filenamer=create_project_level,
+                                         prior_segments=prior_segments,
+                                         pipeline_steps=pipeline_steps)
+    info.project_json_written = True
+    info.report_type = 'internal'
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_project_level',
                                          filenamer=create_project_level,
                                          prior_segments=prior_segments,
