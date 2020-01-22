@@ -173,12 +173,12 @@ def haplotypecaller_post(info, pipeline_steps, sample):
     pipe.vcf_compressed = [pipe.concat_vcf[0] + '.gz']
     pipe.vcf_compressed_index = [pipe.concat_vcf[0] + '.gz.tbi']
     step_names.append('index_vcf')
+    #  =================
+    #  Genotype (both mouse and human)
+    #  =================
+    step_names.append('gentotype_gvcfs')
+    pipe.haplotypecaller_geno_vcf = [tmp_out_prefix + '/' + normal + '.genotypeGVCFs.vcf']
     if info.genome_templates[info.reference]['organism'] == 'Human':
-        #  =================
-        #  Genotype
-        #  =================
-        step_names.append('gentotype_gvcfs')
-        pipe.haplotypecaller_geno_vcf = [tmp_out_prefix + '/' + normal + '.genotypeGVCFs.vcf']
         #  =================
         #  Recalibration
         #  =================
@@ -236,7 +236,7 @@ def haplotypecaller_post(info, pipeline_steps, sample):
         pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.vcf.gz']
     elif info.genome_templates[info.reference]['organism'] == 'Mouse':
         new_script_file = True
-        pipe.haplotypecaller_recal_vcf = list(pipe.vcf_compressed)
+        pipe.haplotypecaller_recal_vcf = list(pipe.haplotypecaller_geno_vcf)
         pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.norm.vcf.gz']
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=normal,
