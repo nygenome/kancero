@@ -13,6 +13,7 @@ from collections import OrderedDict
 import plotly.offline as po
 import plotly.graph_objects as go
 import plotly.express as px
+from plotly.subplots import SubplotRef
 from plotly import tools
 from plotly.subplots import make_subplots
 import colorlover as cl

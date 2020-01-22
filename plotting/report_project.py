@@ -39,6 +39,10 @@ class Data():
         self.t_n_concordance_file = self.project_info['t_n_concordance_file'][0]
         self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples'] # ordered samples
         self.pair_names = self.sample_ids[list(self.sample_ids.keys())[0]]['pair_names'] # ordered pairnames
+        self.chroms = self.project_info['sample_ids'][self.pair_names[0]]['chroms']
+        self.organism = self.project_info['sample_ids'][self.pair_names[0]]['organism']
+        self.lengths, self.running_lengths = prep.describe_genome(self.project_info['sample_ids'][self.pair_names[0]]['union_annotated_vaf'][0],
+                                                                  self.chroms)
         self.cosmic_census_file = self.project_info['sample_ids'][self.pair_names[0]]['cosmic_census'][0]
         self.tumor_list = set([self.sample_ids[o]['tumor'] for o in self.sample_ids])
         self.normal_list = set([self.sample_ids[o]['normal'] for o in self.sample_ids])
@@ -304,7 +308,6 @@ class Figs(Data):
         self.header_file = self.out_dir + '/' + self.project_name + '.v6.report_header.txt'
         self.header_supplemental_file = self.out_dir + '/' + self.project_name + '.v6.supplemental.report_header.txt'
         self.library = self.project_info['library']
-        self.organism = self.project_info['sample_ids'][self.pair_names[0]]['organism']
         self.report_sort_varcount_by_sample = self.project_info['report_sort_varcount_by_sample']
         self.report_sort_qc_by_sample = self.project_info['report_sort_qc_by_sample']
         count, format = self.set_count(count=len(self.pair_names), qc=False)
@@ -644,15 +647,16 @@ class Figs(Data):
                                                 'autoScale2d',
                                                 'select2d',
                                                 'lasso2d'])
-        self.onco_fig = Fig(self.onco_fig,
-                            remove_buttons=['zoom2d',
-                                            'zoomIn2d',
-                                            'zoomOut2d',
-                                            'sendDataToCloud',
-                                            'toggleSpikelines',
-                                            'autoScale2d',
-                                            'select2d',
-                                            'lasso2d'])
+        if self.internal:
+            self.onco_fig = Fig(self.onco_fig,
+                                remove_buttons=['zoom2d',
+                                                'zoomIn2d',
+                                                'zoomOut2d',
+                                                'sendDataToCloud',
+                                                'toggleSpikelines',
+                                                'autoScale2d',
+                                                'select2d',
+                                                'lasso2d'])
         self.resource_fig = Fig(resource_fig,
                                   remove_buttons=['zoom2d',
                                                   'zoomIn2d',
@@ -677,11 +681,12 @@ class Figs(Data):
 
 
 def main():
-    if len(sys.argv) > 1:
-        project_info_file = sys.argv[1]
+    project_info_file = sys.argv[1]
+    if len(sys.argv) > 2 and sys.argv[2] == '--internal':
+        internal = True
     else:
-        project_info_file = "/gpfs/commons/groups/compbio/jshelton/Project_MIL_13859_B01_SOM_AnalysisOnly/compbio/Reports/tmp/project_report_v6.json"
-    figures = Figs(project_info_file)
+        internal = False
+    figures = Figs(project_info_file, internal=internal)
 
 
 

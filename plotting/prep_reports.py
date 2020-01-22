@@ -305,19 +305,21 @@ class CNV():
             Data is padded to include any missing intervals and sorted.
             Length is also calculated for barplot.
         '''
-        data = self.prep_annotated_cnv(cnv_file=cnv_file, chroms=self.chroms,
-                                       running_lengths=self.running_lengths,
-                                       organism=self.organism,
-                                       cosmic_census_file=self.cosmic_census_file)
+        cnv_data = self.prep_annotated_cnv(cnv_file=cnv_file, chroms=self.chroms,
+                                           running_lengths=self.running_lengths,
+                                           organism=self.organism,
+                                           cosmic_census_file=self.cosmic_census_file)
         rel_cnv_data = cnv_data[['chr', 'start', 'end', 'cumulative_start_pos', 'cumulative_end_pos', 'log2', 'Cancer_census', 'Cancer_census_tier1', 'Cancer_census_tier2']].copy()
         pad_cnv_data = self.pad_cnv(rel_cnv_data)
         pad_cnv_data['sample_id'] = sample_id
         pad_cnv_data['coordinates'] = pad_cnv_data.apply(lambda row: row.chr + ':' + str(row.start) + '-' + str(row.end), axis=1)
         pad_cnv_data['length'] = pad_cnv_data.apply(lambda row: row.end - row.start, axis=1)
-        self.cnv_data_list.append(data)
+        self.cnv_data_list.append(pad_cnv_data)
     
     def join_samples(self):
+        print('start join')
         self.cnv_data = pd.concat(self.cnv_data_list, ignore_index=True)
+        print('start join')
 
     def prep_annotated_cnv(self, cnv_file, chroms, running_lengths,
                            organism=False, cosmic_census_file=False):
@@ -335,7 +337,7 @@ class CNV():
         earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
         if cnv_data.empty:
             cnv_data = cnv_data.assign(cumulative_start_pos=None, cumulative_end_pos=None,
-                                       length=None, Cancer_census=None,
+                                       Cancer_census=None,
                                        Cancer_census_tier1=None, Cancer_census_tier2=None)
         else:
             cnv_data['Cancer_census'] = cnv_data.apply(lambda row: self.cnvs.get_genes(row), axis=1)
@@ -343,7 +345,6 @@ class CNV():
             cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: self.cnvs.get_tier(row, 'Tier2'), axis=1)
             cnv_data['cumulative_start_pos'] = cnv_data.apply(lambda row: row.start + earlier_bases[str(row.chr)], axis=1)
             cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
-            cnv_data['length'] = cnv_data.apply(lambda row: row.end - row.start, axis=1)
         return cnv_data
 
     def insert_row(self, idx, data, data_insert):
