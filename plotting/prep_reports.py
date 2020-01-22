@@ -7,6 +7,7 @@ import oncoprep_order
 from collections import defaultdict
 import collections
 import logging as log
+import prep
 
 import plotly.offline as po
 import plotly.graph_objects as go
@@ -266,6 +267,120 @@ def prep_sample_level(data, main_class, sample_ids):
             except KeyError:
                 sample_level[row[1][main_class]] = [row[1].pair_name]
     return sample_level
+
+
+class CNV():
+    '''
+        Prep Copy number data.
+    '''
+    def __init__(self, chroms, running_lengths,
+                 organism=False, cosmic_census_file=False):
+        self.chroms = chroms
+        self.running_lengths = running_lengths
+        self.organism = organism
+        self.cosmic_census_file = cosmic_census_file
+        self.cnv_data_list = []
+        self.cnvs = prep.CNV_SV(organism=self.organism,
+                                cosmic_census_file=self.cosmic_census_file)
+
+    def add_sample(self, cnv_file, sample_id):
+        '''
+            Add samples to list before concating dataframe
+            Data is padded to include any missing intervals and sorted.
+            Length is also calculated for barplot.
+        '''
+        data = self.prep_annotated_cnv(cnv_file=cnv_file, chroms=self.chroms,
+                                       running_lengths=self.running_lengths,
+                                       organism=self.organism,
+                                       cosmic_census_file=self.cosmic_census_file)
+        rel_cnv_data = cnv_data[['chr', 'start', 'end', 'cumulative_start_pos', 'cumulative_end_pos', 'log2', 'Cancer_census', 'Cancer_census_tier1', 'Cancer_census_tier2']].copy()
+        pad_cnv_data = self.pad_cnv(rel_cnv_data)
+        pad_cnv_data['sample_id'] = sample_id
+        pad_cnv_data['coordinates'] = pad_cnv_data.apply(lambda row: row.chr + ':' + str(row.start) + '-' + str(row.end), axis=1)
+        pad_cnv_data['length'] = pad_cnv_data.apply(lambda row: row.end - row.start, axis=1)
+        self.cnv_data_list.append(data)
+    
+    def join_samples(self):
+        self.cnv_data = pd.concat(self.cnv_data_list, ignore_index=True)
+
+    def prep_annotated_cnv(self, cnv_file, chroms, running_lengths,
+                           organism=False, cosmic_census_file=False):
+        '''
+            Prep CNV data for CNV plot.
+        '''
+        with open(cnv_file) as cnv:
+            for line in cnv:
+                if line.startswith('#'):
+                    header = line.rstrip().replace('#', '')
+        names = header.split('\t')
+        cnv_data = pd.read_csv(cnv_file, sep='\t', comment='#',
+                               names=names, dtype={'chr' : str})
+        cnv_data = cnv_data[(~cnv_data.chr.isin(['Y', 'chrY', 'M', 'chrM']))].copy() # remove y to match other plots
+        earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
+        if cnv_data.empty:
+            cnv_data = cnv_data.assign(cumulative_start_pos=None, cumulative_end_pos=None,
+                                       length=None, Cancer_census=None,
+                                       Cancer_census_tier1=None, Cancer_census_tier2=None)
+        else:
+            cnv_data['Cancer_census'] = cnv_data.apply(lambda row: self.cnvs.get_genes(row), axis=1)
+            cnv_data['Cancer_census_tier1'] = cnv_data.apply(lambda row: self.cnvs.get_tier(row, 'Tier1'), axis=1)
+            cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: self.cnvs.get_tier(row, 'Tier2'), axis=1)
+            cnv_data['cumulative_start_pos'] = cnv_data.apply(lambda row: row.start + earlier_bases[str(row.chr)], axis=1)
+            cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
+            cnv_data['length'] = cnv_data.apply(lambda row: row.end - row.start, axis=1)
+        return cnv_data
+
+    def insert_row(self, idx, data, data_insert):
+        ''' Insert new row within dataframe'''
+        first_data = data.iloc[:idx, ]
+        last_data = data.iloc[idx:, ]
+        inserted = first_data.append(data_insert).append(last_data).reset_index(drop=True)
+        return inserted
+
+    def pad_cnv(self, cnv_data):
+        ''' Add intervals skipped by CNV caller.'''
+        # chroms, lengths, running_lengths
+        chrom_starts = {self.chroms[i] : self.running_lengths[i] for i in range(len(self.chroms))}
+        chrom_prevs = {self.chroms[i] : self.chroms[i-1] for i in range(len(self.chroms))}
+        previous_end = -1
+        # sort by sample and start positions
+        sorted_cnv_data = cnv_data.sort_values(by=['cumulative_start_pos', 'cumulative_end_pos'])
+        padded_cnv_data = sorted_cnv_data.copy()
+        idx_offset = 0
+        for row in sorted_cnv_data.iterrows():
+            # if a gap exists
+            idx = row[0] + idx_offset
+            if (previous_end + 1) < row[1].cumulative_start_pos:
+                chrom = row[1].chr
+                # insert Null section for previous chrom
+                if chrom_starts[chrom] > (previous_end + 1):
+                    cumulative_start_pos = previous_end + 1
+                    cumulative_end_pos = chrom_starts[chrom] - 1
+                    prev_chrom = chrom_prevs[chrom]
+                    start = cumulative_start_pos - chrom_starts[prev_chrom]
+                    end = cumulative_end_pos - chrom_starts[prev_chrom]
+                    new_row = pd.DataFrame({'chr': [prev_chrom], 'start' : [start], 'end' : [end],
+                                             'cumulative_start_pos' : [cumulative_start_pos],
+                                             'cumulative_end_pos' : [cumulative_end_pos],
+                                            'log2' : [np.nan]})
+                    padded_cnv_data = self.insert_row(idx, padded_cnv_data, new_row)
+                    idx_offset += 1
+                    idx += 1
+                    previous_end = cumulative_end_pos
+            # add padding to current chromosome
+            if (previous_end + 1) < row[1].cumulative_start_pos:
+                cumulative_start_pos = previous_end + 1
+                cumulative_end_pos = row[1].cumulative_start_pos - 1
+                start = cumulative_start_pos - chrom_starts[chrom]
+                end = cumulative_end_pos - chrom_starts[chrom]
+                new_row = pd.DataFrame({'chr': [chrom], 'start' : [start], 'end' : [end],
+                                         'cumulative_start_pos' : [cumulative_start_pos],
+                                         'cumulative_end_pos' : [cumulative_end_pos],
+                                        'log2' : [np.nan]})
+                padded_cnv_data = self.insert_row(idx, padded_cnv_data, new_row) #
+                idx_offset += 1
+            previous_end = row[1].cumulative_end_pos
+        return padded_cnv_data
 
 
 class Onco():

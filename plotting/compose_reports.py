@@ -765,6 +765,20 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
+        if contents.audience == 'internal':
+            section_content = 'Plot showing copy number variantion (CNV) along by genomic position.  Dark grey indicates regions where no log2 was calculated (e.g. gaps in the reference genome. Dashed lines divide each chromosome.\n\n'
+            lines = [contents.add_line(content=section_content,
+                                       libraries=['WGS', 'Exome'],
+                                       types=['tumor_only', 'paired'],
+                                       audiences=['internal'])]
+            all_section_content = join_ignore_none(lines)
+            md_content.update_doc(section_header='CNV plot',
+                                  center_content=all_section_content,
+                                  figures=[(figures.cnv_plot.script,
+                                            figures.cnv_plot.div)])
+        #  =======================
+        #  Section
+        #  =======================
         section_content = 'Resources and their version numbers\n\n'
 
         lines = [contents.add_line(content=section_content,

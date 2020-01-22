@@ -161,14 +161,20 @@ class Data():
         Prep and store data for plotting.
     '''
     
-    def __init__(self, project_info_file):
+    def __init__(self, project_info_file, internal):
         self.plot_colors = plot.Colors()
+        self.internal = internal
         self.project_info = self.read_json(project_info_file)
         self.sample_ids = self.project_info['sample_ids'] # dictionary with the pairnames for keys
         self.meta_file = self.project_info['sample_metadata']
-        self.primary_level = self.project_info['primary_level']
-        self.group = self.project_info['group']
-        self.genes = self.project_info['genes']
+        try:
+            self.primary_level = self.project_info['primary_level']
+            self.group = self.project_info['group']
+            self.genes = self.project_info['genes']
+        except KeyError:
+            self.primary_level = False
+            self.group = False
+            self.genes = False
         self.t_t_concordance_file = self.project_info['t_t_concordance_file'][0]
         self.t_n_concordance_file = self.project_info['t_n_concordance_file'][0]
         self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples'] # ordered samples
@@ -216,36 +222,55 @@ class Data():
                                       primary_level=self.primary_level,
                                       group=self.group,
                                       genes=self.genes)
+        if self.internal:
+            #  ==================================
+            #  Prep CNV heatmap
+            #  ==================================
+            self.cnv = prep_reports.CNV(chroms=self.chroms,
+                                        running_lengths=self.running_lengths,
+                                        organism=self.organism,
+                                        cosmic_census_file=self.cosmic_census_file)
+        #  ==================================
+        #  Prep data for all figs for each sample
+        #  ==================================
         for sample_id in self.pair_names:
             self.general_prep(sample_id)
-        self.onco.full_data = self.onco.join_samples(self.onco.full_list)
-        self.onco.heat_map = self.onco.join_samples_heatmap(self.onco.heat_maps)
+        if self.internal:
+            #  ==================================
+            #  Join CNV heatmap
+            #  ==================================
+            self.cnv.join_samples() # create sorted annotated table of CNVs
+        #  ==================================
+        #  Prep Onco heatmap
+        #  ==================================
+        if self.internal:
+            self.onco.full_data = self.onco.join_samples(self.onco.full_list)
+            self.onco.heat_map = self.onco.join_samples_heatmap(self.onco.heat_maps)
+            self.onco.sorted_complex_heatmap = self.onco.prep_onco(self.onco.heat_map)
         self.onco.full_data_cgc = self.onco.join_samples(self.onco.full_list_cgc)
         self.onco.heat_map_cgc = self.onco.join_samples_heatmap(self.onco.heat_maps_cgc)
-        self.onco.sorted_complex_heatmap = self.onco.prep_onco(self.onco.heat_map)
         self.onco.sorted_complex_heatmap_cgc = self.onco.prep_onco(self.onco.heat_map_cgc)
         #pd.set_option('display.width', 150)
         # Small onco plot of all variants
-        self.onco_plot_components = prep_reports.Onco_plot_components(self.meta,
-                                                                      self.main_class,
-                                                                      self.onco.sorted_complex_heatmap.head(rows),
-                                                                      self.onco.full_data)
-        # plot oncoplot
-        data = self.onco_plot_components.cnv_heatmap
-#        filename = self.onco_plot_components.filename
-        meta_data = self.onco_plot_components.meta_data
-        patient_meta_data = self.onco_plot_components.patient_meta_data
-        self.onco_fig = oncoplot.draft(data, self.onco_plot_components.sorted_complex_heatmap,
-                             meta_data, patient_meta_data,
-                             self.onco_plot_components)
+        if self.internal:
+            self.onco_plot_components = prep_reports.Onco_plot_components(self.meta,
+                                                                          self.main_class,
+                                                                          self.onco.sorted_complex_heatmap.head(rows),
+                                                                          self.onco.full_data)
+            # plot oncoplot
+            data = self.onco_plot_components.cnv_heatmap
+            meta_data = self.onco_plot_components.meta_data
+            patient_meta_data = self.onco_plot_components.patient_meta_data
+            self.onco_fig = oncoplot.draft(data,
+                                           self.onco_plot_components.sorted_complex_heatmap,
+                                           meta_data, patient_meta_data,
+                                           self.onco_plot_components)
 #        oncoplot.plot(fig, filename)
         # make dictionary for main class {'brain' : [sample1, sample2], 'lung' : [sample3, sample5]}
         #  ==================================
         #  CGC oncoplot
         #  ==================================
         # Small onco plot of all variants
-        #print(self.onco.sorted_complex_heatmap_cgc)
-        #print(self.onco.sorted_complex_heatmap_cgc.head(rows).to_csv())
         self.onco_plot_components_cgc = prep_reports.Onco_plot_components(self.meta,
                                                                           self.main_class,
                                                                           self.onco.sorted_complex_heatmap_cgc.head(rows),
@@ -314,6 +339,8 @@ class Data():
                                cosmic_census_file=self.cosmic_census_file)
         data = prep_reports.prep_data(supplemental_vcf)
         self.onco.add_sample(data, cnv_file, sample_id, supplemental_vcf)
+        if self.internal:
+            self.cnv.add_sample(cnv_file=cnv_file, sample_id=sample_id)
         self.vaf_cols[sample_id] = prep_reports.prep_vafs(data, sample_id)
         self.confidence_cols_sv[sample_id] = prep_reports.prep_sv(sv_bedpe_file, sv_bedpe_high_file,
                                                                   sample_id, library=self.project_info['library'])
@@ -387,7 +414,7 @@ class Figs(Data):
     '''Draft all figure objects'''
     def __init__(self, project_info_file, internal=False):
         self.internal = internal
-        Data.__init__(self, project_info_file)
+        Data.__init__(self, project_info_file, internal=self.internal)
         self.out_dir = self.project_info['out_dir']
         if not os.path.exists(self.out_dir):
             os.makedirs(self.out_dir)
@@ -408,6 +435,13 @@ class Figs(Data):
         
         count, format = self.set_count(count=len(self.pair_names), qc=False)
         vaf_fig = plot_reports.plot_vaf(self.vaf_data, self.pair_names, count, format)
+        if self.internal:
+            #  ==================================
+            #  Plot CNV heatmap
+            #  ==================================
+            cnv_plot = plot_reports.CNV_plot(cnv_data=self.cnv.cnv_data,
+                                             running_lengths=self.running_lengths,
+                                             chroms=self.chroms)
         confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv,
                                                           sample_ids=plot_reports.reorder_samples(
                                                               self.report_sort_varcount_by_sample,
@@ -549,6 +583,16 @@ class Figs(Data):
                                                     showlegends=[[False, True, False]],
                                                     barmode='stack')
         self.coverage_fig = Fig(coverage_fig_join)
+        if self.internal:
+            self.cnv_fig = Fig(cnv_fig,
+                               remove_buttons=['zoom2d',
+                                               'zoomIn2d',
+                                               'zoomOut2d',
+                                               'sendDataToCloud',
+                                               'toggleSpikelines',
+                                               'autoScale2d',
+                                               'select2d',
+                                               'lasso2d'])
         self.vaf_fig = Fig(vaf_fig,
                            remove_buttons=['zoom2d',
                                            'zoomIn2d',

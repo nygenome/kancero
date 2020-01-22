@@ -84,6 +84,71 @@ def style_plot(fig):
     fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=25,b=15))
     return fig
 
+class CNV_plot():
+    '''Plot CNVs accross all samples'''
+
+    def __init__(self, cnv_data, running_lengths, chroms):
+        self.cnv_data = cnv_data
+        self.running_lengths = running_lengths
+        self.chroms = chroms
+        self.fig = self.plot()
+    
+    def plot(self):
+        '''
+            draft plot for all CNVs.
+        '''
+        fig_log = px.bar(self.cnv_data, x="length", y="sample_id", color='log2', orientation='h',
+                         hover_data=['coordinates'], barmode='relative',
+                         color_continuous_scale=[(0, "blue"),
+                                                 (self.get_colorscale(),"white"),
+                                                 (1, "red")])
+        # add secondary yaxis
+        fig_log._grid_str = 'This is the format of your plot grid:\n[ (1,1) x,y,y2 ]\n'
+        fig_log._grid_ref = [[(SubplotRef(subplot_type='xy', layout_keys=('xaxis', 'yaxis'),
+                                          trace_kwargs={'xaxis': 'x', 'yaxis': 'y'}),
+                               SubplotRef(subplot_type='xy', layout_keys=('xaxis', 'yaxis2'),
+                                          trace_kwargs={'xaxis': 'x', 'yaxis': 'y2'}))]]
+        fig_log._layout['yaxis2'] = {'anchor': 'x', 'overlaying': 'y', 'side': 'right'}
+        fig_log.layout['yaxis2'] =  {'anchor': 'x', 'overlaying': 'y', 'side': 'right'}
+        # add lines
+        for i, start in enumerate(self.running_lengths[:-1]):
+            fig_log.add_trace(add_lines(x=start), secondary_y=True)
+        # format lines
+        fig_log.layout['yaxis2']['range'] = [0.1, 0.9]
+        # format chrom axis
+        centers = []
+        for i, length in enumerate(self.running_lengths[:-1]):
+            centers.append(length + ((self.running_lengths[i + 1] - length)/float(2)))
+        fig_log.layout['xaxis']['tickvals'] = centers
+        fig_log.layout['xaxis']['ticktext'] = self.chroms
+        fig_log.layout['xaxis']['tickfont']['size'] = 8
+        fig_log.layout['yaxis']['tickfont']['size'] = 10
+        fig_log.layout['yaxis2']['showticklabels'] = False
+        # format bars
+        fig_log.layout['bargap'] = 0.0
+        # format plot
+        fig_log.layout.plot_bgcolor = 'white'
+
+        fig_log.update_yaxes(title_text='')
+        fig_log.update_xaxes(title_text='Genomic position')
+        return fig_log
+
+    def get_colorscale(self):
+        '''Find midpoint'''
+        co_range = self.cnv_data.log2.max() - self.cnv_data.log2.min()
+        return 1 - (self.cnv_data.log2.max() / co_range)
+    
+    def add_lines(self, x):
+        ''' add dashed lines between chroms'''
+        line_data = pd.DataFrame({'x' : [x, x],
+                                 'y': [0.0, 1.0]})
+        line = px.line(line_data, x="x", y="y", width=10,
+                      color_discrete_sequence=['grey'])
+        line.data[0]['line']['dash'] = 'dash'
+        line.data[0]['line']['width'] = 0.5
+        return line.data[0]
+
+
 
 def plot_vaf(data, pair_names, count, format):
     '''
