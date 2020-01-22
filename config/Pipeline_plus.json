@@ -732,7 +732,7 @@
         "libraries" : ["WGS", "Exome"],
         "inhouse" : "True",
         "dependencies" : [],
-        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/report/bin:$PATH"],
         "input_exist": [["cosmic_census", "txt"]],
         "input_runtime": [["vcf_annotated_vep", "vcf_formatless_germ"]],
         "program": "random_filter",
