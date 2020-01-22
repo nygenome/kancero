@@ -355,11 +355,18 @@ def make_manifest(info, pair_name):
                           json_templates_file='config/Pipeline_plus.json',
                           steps=['calc_baf'])
     report_info['baf_file'] = [baf_txt]
-    hc_vcf = resolve(info,
-                      older_dir=info.sample_info[normal].sample_dir_in[0],
-                      newer_dir=info.sample_info[normal].sample_dir[0],
-                      path='/variants/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf',
-                      steps=['germ_vep_mouse', 'germ_vep'])
+    if info.genome_templates[info.reference]['organism'] == 'Human':
+        hc_vcf = resolve(info,
+                          older_dir=info.sample_info[normal].sample_dir_in[0],
+                          newer_dir=info.sample_info[normal].sample_dir[0],
+                          path='/variants/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf',
+                          steps=['germ_vep'])
+    else:
+        hc_vcf = resolve(info,
+                         older_dir=info.sample_info[normal].sample_dir_in[0],
+                         newer_dir=info.sample_info[normal].sample_dir[0],
+                         path='/variants/' + normal + '.haplotypeCalls.norm.annotated.downsample.vcf',
+                         steps=['germ_vep_mouse'])
     report_info['hc_vcf'] = [hc_vcf]
     if info.library == 'WGS':
         sv_bedpe = resolve(info,
