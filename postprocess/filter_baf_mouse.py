@@ -207,6 +207,7 @@ class Downsample(Novel):
         return [prob_false, prob_true]
 
     def roll(self):
+        ''' Roll for true given probability needed to downsample'''
         return bool(np.random.choice(a=[0, 1], p=self.prob))
 
 
@@ -215,7 +216,8 @@ def filter_vcf(vcf_file, cosmic_census_file, out_file):
     '''
         Skip printing random records.
     '''
-    down = Downsample(vcf_file, cosmic_census_file, out_file)
+    down = Downsample(vcf_file=vcf_file, cosmic_census_file=cosmic_census_file,
+                      out_file=out_file)
     for record in down.bcf_in.fetch():
         write = False
         if down.prob:
@@ -248,14 +250,7 @@ def main():
     assert os.path.isdir(os.path.dirname(out_file)), 'Failed to find directory for ' + out_file
     print('Loading vcf')
     filter_vcf(vcf_file=vcf_file, cosmic_census_file=cgc_file, out_file=out_file)
-#    searches = Novel(vcf_file=vcf_file, cosmic_census_file=cgc_file)
-#    for record in bcf_in.fetch():
-#        if searches.filter_novel(record):
-#            print(str(record))
-#    bcf_in = read_vcf(vcf_file)
-#    bcf_out = pysam.VariantFile(out_file, 'w', header=bcf_in.header)
-#    print('filtering vcf')
-#    filter_vcf(vcf_file, bcf_in, bcf_out)
+
 
 
 ##########################################################################

@@ -84,10 +84,8 @@ def baf(info, pipeline_steps, sample):
         # filter for known variants
         step_names.append('filter_baf')
         pipe.filter_baf = info.parent_dir + '/postprocess/filter_baf.py'
-    else:
-        pipe.het_vcf = list(pipe.haplotypecaller_norm_vcf)
     pipe.known_het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.known.het.vcf']
-    if info.library != 'WGS':
+    if info.library != 'WGS' or info.genome_templates[info.reference]['organism'] != 'Human':
         pipe.known_het_vcf = list(pipe.het_vcf)
     # allele_counts
     step_names.append('allele_counts')
