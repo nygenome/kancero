@@ -309,17 +309,22 @@ class CNV():
                                            running_lengths=self.running_lengths,
                                            organism=self.organism,
                                            cosmic_census_file=self.cosmic_census_file)
-        rel_cnv_data = cnv_data[['chr', 'start', 'end', 'cumulative_start_pos', 'cumulative_end_pos', 'log2', 'Cancer_census', 'Cancer_census_tier1', 'Cancer_census_tier2']].copy()
+        rel_cnv_data = cnv_data[['chr', 'start', 'end', 'cumulative_start_pos',
+                                 'cumulative_end_pos', 'log2', 'Cancer_census',
+                                 'Cancer_census_tier1_wrap', 'Cancer_census_tier2']].copy()
         pad_cnv_data = self.pad_cnv(rel_cnv_data)
         pad_cnv_data['sample_id'] = sample_id
         pad_cnv_data['coordinates'] = pad_cnv_data.apply(lambda row: row.chr + ':' + str(row.start) + '-' + str(row.end), axis=1)
         pad_cnv_data['length'] = pad_cnv_data.apply(lambda row: row.end - row.start, axis=1)
         self.cnv_data_list.append(pad_cnv_data)
-    
+
     def join_samples(self):
-        print('start join')
         self.cnv_data = pd.concat(self.cnv_data_list, ignore_index=True)
-        print('start join')
+    
+    def wrap_cnvs(self, cancer_census, n=6):
+        '''wrap list of GCG genes from annotation'''
+        new_string = ', '.join(gene + '<br>' if ((i % n) - (n-1)) == 0 else gene for i, gene in enumerate(cancer_census.split(', ')))
+        return new_string
 
     def prep_annotated_cnv(self, cnv_file, chroms, running_lengths,
                            organism=False, cosmic_census_file=False):
@@ -338,10 +343,11 @@ class CNV():
         if cnv_data.empty:
             cnv_data = cnv_data.assign(cumulative_start_pos=None, cumulative_end_pos=None,
                                        Cancer_census=None,
-                                       Cancer_census_tier1=None, Cancer_census_tier2=None)
+                                       Cancer_census_tier1_wrap=None, Cancer_census_tier2=None)
         else:
             cnv_data['Cancer_census'] = cnv_data.apply(lambda row: self.cnvs.get_genes(row), axis=1)
             cnv_data['Cancer_census_tier1'] = cnv_data.apply(lambda row: self.cnvs.get_tier(row, 'Tier1'), axis=1)
+            cnv_data['Cancer_census_tier1_wrap'] = cnv_data.apply(lambda row: self.wrap_cnvs(cancer_census=row.Cancer_census_tier1), axis=1)
             cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: self.cnvs.get_tier(row, 'Tier2'), axis=1)
             cnv_data['cumulative_start_pos'] = cnv_data.apply(lambda row: row.start + earlier_bases[str(row.chr)], axis=1)
             cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
@@ -351,11 +357,11 @@ class CNV():
         ''' Insert new row within dataframe'''
         first_data = data.iloc[:idx, ]
         last_data = data.iloc[idx:, ]
-        inserted = first_data.append(data_insert).append(last_data).reset_index(drop=True)
+        inserted = first_data.append(data_insert, sort=True).append(last_data, sort=True).reset_index(drop=True)
         return inserted
 
     def pad_cnv(self, cnv_data):
-        ''' Add intervals skipped by CNV caller.'''
+        ''' Add intervals skipped by CNV caller. Set log2 to np.nan (null)'''
         # chroms, lengths, running_lengths
         chrom_starts = {self.chroms[i] : self.running_lengths[i] for i in range(len(self.chroms))}
         chrom_prevs = {self.chroms[i] : self.chroms[i-1] for i in range(len(self.chroms))}
@@ -363,10 +369,8 @@ class CNV():
         # sort by sample and start positions
         sorted_cnv_data = cnv_data.sort_values(by=['cumulative_start_pos', 'cumulative_end_pos'])
         padded_cnv_data = sorted_cnv_data.copy()
-        idx_offset = 0
         for row in sorted_cnv_data.iterrows():
             # if a gap exists
-            idx = row[0] + idx_offset
             if (previous_end + 1) < row[1].cumulative_start_pos:
                 chrom = row[1].chr
                 # insert Null section for previous chrom
@@ -376,13 +380,13 @@ class CNV():
                     prev_chrom = chrom_prevs[chrom]
                     start = cumulative_start_pos - chrom_starts[prev_chrom]
                     end = cumulative_end_pos - chrom_starts[prev_chrom]
-                    new_row = pd.DataFrame({'chr': [prev_chrom], 'start' : [start], 'end' : [end],
-                                             'cumulative_start_pos' : [cumulative_start_pos],
-                                             'cumulative_end_pos' : [cumulative_end_pos],
-                                            'log2' : [np.nan]})
-                    padded_cnv_data = self.insert_row(idx, padded_cnv_data, new_row)
-                    idx_offset += 1
-                    idx += 1
+                    new_row = pd.DataFrame({'Cancer_census' : [''], 'Cancer_census_tier1_wrap': [''],
+                                           'Cancer_census_tier2': [''],
+                                           'chr': [prev_chrom], 'start' : [start], 'end' : [end],
+                                           'cumulative_start_pos' : [cumulative_start_pos],
+                                           'cumulative_end_pos' : [cumulative_end_pos],
+                                           'log2' : [np.nan]})
+                    padded_cnv_data =  padded_cnv_data.append(new_row, sort=True).reset_index(drop=True)
                     previous_end = cumulative_end_pos
             # add padding to current chromosome
             if (previous_end + 1) < row[1].cumulative_start_pos:
@@ -390,13 +394,16 @@ class CNV():
                 cumulative_end_pos = row[1].cumulative_start_pos - 1
                 start = cumulative_start_pos - chrom_starts[chrom]
                 end = cumulative_end_pos - chrom_starts[chrom]
-                new_row = pd.DataFrame({'chr': [chrom], 'start' : [start], 'end' : [end],
-                                         'cumulative_start_pos' : [cumulative_start_pos],
-                                         'cumulative_end_pos' : [cumulative_end_pos],
-                                        'log2' : [np.nan]})
-                padded_cnv_data = self.insert_row(idx, padded_cnv_data, new_row) #
-                idx_offset += 1
+                new_row = pd.DataFrame({'Cancer_census' : [''], 'Cancer_census_tier1_wrap': [''],
+                                       'Cancer_census_tier2': [''],
+                                       'chr': [chrom], 'start' : [start], 'end' : [end],
+                                       'cumulative_start_pos' : [cumulative_start_pos],
+                                       'cumulative_end_pos' : [cumulative_end_pos],
+                                       'log2' : [np.nan]})
+                padded_cnv_data =  padded_cnv_data.append(new_row, sort=True).reset_index(drop=True)
             previous_end = row[1].cumulative_end_pos
+        padded_cnv_data = padded_cnv_data.sort_values(by=['cumulative_start_pos',
+                                                          'cumulative_end_pos']).copy()
         return padded_cnv_data
 
 

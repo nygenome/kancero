@@ -69,15 +69,15 @@ class Data():
             maf = self.project_info['sample_ids'][sample_id]['maf'][0]
             self.mafs.append(maf)
         # make metadata table
-        rows=15
         self.meta, self.main_class, self.main_class_types = prep_reports.prep_meta(self.meta_file,
                                                                                    self.pair_names,
                                                                                    self.mafs,
                                                                                    main_row=1)
         # get data needed from each sample
         #  ==================================
-        #  full oncoplot
+        #  oncoprint object for all genes
         #  ==================================
+        rows=15
         self.onco = prep_reports.Onco(sample_ids=self.pair_names,
                                       main_class=self.main_class,
                                       rows=rows,
@@ -413,7 +413,7 @@ class Figs(Data):
                                                              columns=['Tumor', 'Normal'])
         if self.internal:
             # CNV plot
-            self.cnv_fig = Fig(cnv_plot,
+            self.cnv_plot = Fig(cnv_plot.fig,
                                remove_buttons=['zoom2d',
                                                'zoomIn2d',
                                                'zoomOut2d',
