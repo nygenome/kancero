@@ -84,7 +84,9 @@ class Data():
                                       meta=self.meta,
                                       primary_level=self.primary_level,
                                       group=self.group,
-                                      genes=self.genes)
+                                      genes=self.genes,
+                                      organism=self.organism,
+                                      cosmic_census_file=self.cosmic_census_file)
         if self.internal:
             #  ==================================
             #  Prep CNV heatmap
@@ -123,7 +125,7 @@ class Data():
             data = self.onco_plot_components.cnv_heatmap
             meta_data = self.onco_plot_components.meta_data
             patient_meta_data = self.onco_plot_components.patient_meta_data
-            self.onco_fig = oncoplot.draft(data,
+            self.onco_plot = oncoplot.draft(data,
                                            self.onco_plot_components.sorted_complex_heatmap,
                                            meta_data, patient_meta_data,
                                            self.onco_plot_components)
@@ -648,7 +650,7 @@ class Figs(Data):
                                                 'select2d',
                                                 'lasso2d'])
         if self.internal:
-            self.onco_fig = Fig(self.onco_fig,
+            self.onco_fig = Fig(self.onco_plot,
                                 remove_buttons=['zoom2d',
                                                 'zoomIn2d',
                                                 'zoomOut2d',

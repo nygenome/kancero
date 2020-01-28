@@ -412,7 +412,8 @@ class Onco():
         Preps and sorts a heatmap.
     '''
     
-    def __init__(self, meta, sample_ids, rows, main_class=None, primary_level=None, group=False, genes=None):
+    def __init__(self, meta, sample_ids, rows, main_class=None, primary_level=None, group=False, genes=None,
+                 organism=False, cosmic_census_file=False):
         self.silent_consequences = ['intergenic_variant', 'upstream_gene_variant',
                                     '5_prime_UTR_variant',
                                     'synonymous_variant', 'stop_retained_variant',
@@ -440,6 +441,10 @@ class Onco():
         self.full_list = []
         self.heat_maps_cgc = []
         self.full_list_cgc = []
+        self.organism = organism
+        self.cosmic_census_file = cosmic_census_file
+        self.cnvs = prep.CNV_SV(organism=self.organism,
+                                cosmic_census_file=self.cosmic_census_file)
 
     def add_sample(self, data, cnv_file, sample_id, supplemental_vcf):
         '''
@@ -540,14 +545,6 @@ class Onco():
                                                                              sample_id), axis=1)
         return heat_map
 
-    def get_genes(self, row, field='Cancer_census'):
-        '''
-            Retrieve from inconsistantly annotated fields.
-        '''
-        if field in row['info']:
-            return row['info'].split(field + '=')[1].split(';')[0].split(',')
-        return []
-
     def prep_annotated_cnv(self, cnv_file):
         '''
             Prep oncoplot. WARNING: uses TYPE to determine amplification and deletion.
@@ -580,22 +577,31 @@ class Onco():
         cnv_data.loc[cnv_data['log2'] <= -1, 'kind'] = 'DEEP DEL'
         cnv_data.loc[cnv_data['log2'] >= 0.2, 'kind'] = 'AMP'
         cnv_data.loc[cnv_data['log2'] >= 0.584, 'kind'] = 'HIGH AMP'
-        cnv_data['Cancer_census'] = cnv_data.apply(lambda row: self.get_genes(row), axis=1)
+        cnv_data['Cancer_census'] = cnv_data.apply(lambda row: self.cnvs.get_genes(row), axis=1)
+        cnv_data['Cancer_census_tier1'] = cnv_data.apply(lambda row: self.cnvs.get_tier(row, 'Tier1'), axis=1)
+        cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: self.cnvs.get_tier(row, 'Tier2'), axis=1)
         for row in cnv_data.iterrows():
             if row[1].kind in ['AMP', 'DEL','HIGH AMP', 'DEEP DEL']:
                 for gene in row[1].Cancer_census:
-                    tiers[gene.split('|')[0]] = gene.split('|')[1]
-                    types[gene.split('|')[0]] = row[1].kind
-                    self.supplemental_vcf.lookup_role_in_cancer(gene.split('|')[0]) # lookup in CGC table
-                    tsgs[gene.split('|')[0]] = self.supplemental_vcf.tsg
-                    fusions[gene.split('|')[0]] = self.supplemental_vcf.fusion
-                    oncogenes[gene.split('|')[0]] = self.supplemental_vcf.oncogene
+                    gene_symbol = gene.split('|')[0]
+                    types[gene_symbol] = row[1].kind
+                    if row[1].Cancer_census_tier1 != '':
+                        tier = '1'
+                    elif row[1].Cancer_census_tier2 != '':
+                        tier = '2'
+                    else:
+                        tier = ''
+                    tiers[gene_symbol] = tier
+                    self.supplemental_vcf.lookup_role_in_cancer(gene_symbol) # lookup in CGC table
+                    tsgs[gene_symbol] = self.supplemental_vcf.tsg
+                    fusions[gene_symbol] = self.supplemental_vcf.fusion
+                    oncogenes[gene_symbol] = self.supplemental_vcf.oncogene
                     if row[1].kind == 'AMP' or row[1].kind == 'HIGH AMP':
-                        log2_amps[gene.split('|')[0]] = str(round(row[1].log2, 2))
-                        log2_dels[gene.split('|')[0]] = np.nan
+                        log2_amps[gene_symbol] = str(round(row[1].log2, 2))
+                        log2_dels[gene_symbol] = np.nan
                     elif row[1].kind == 'DEL' or row[1].kind == 'DEEP DEL':
-                        log2_dels[gene.split('|')[0]] = str(round(row[1].log2, 2))
-                        log2_amps[gene.split('|')[0]] = np.nan
+                        log2_dels[gene_symbol] = str(round(row[1].log2, 2))
+                        log2_amps[gene_symbol] = np.nan
         genes = types.keys()
         tsg_list = [tsgs[gene] for gene in genes]
         fusion_list = [fusions[gene] for gene in genes]

@@ -983,20 +983,26 @@ class CNV_SV():
         if cosmic_census_file:
             self.cosmic_census = pd.read_csv(cosmic_census_file, dtype={'Tier': str})
     
-    def get_genes(self, row, field='Cancer_census'):
+    def get_genes(self, row, field='Cancer_census', other_fields=['Contained', 'DisruptR', 'DisruptL']):
         '''
             Retrieve from inconsistantly annotated fields.
             For bar separated list in CNV and SV files
         '''
-        if field in row['info']:
-            return row['info'].split(field + '=')[1].split(';')[0].split(',')
+        if field == 'Cancer_census' and not self.cgc:
+            # lookup for mouse
+            genes = []
+            for field in other_fields:
+                genes += row['info'].split(field + '=')[1].split(';')[0].split(',')
+            return genes
+        else:
+            if field in row['info']:
+                return row['info'].split(field + '=')[1].split(';')[0].split(',')
         return []
 
     def get_tier(self, row, tier='Tier1', other_fields=['Contained', 'DisruptR', 'DisruptL']):
         '''
             Retrieve from inconsistantly annotated fields.
             For bar separated list in CNV and SV files.
-            
             Can also lookup Tier from ortholog CGC list for mouse.
         '''
         tier_map = {'Tier1' : '1', 'Tier2' : '2'}
@@ -1008,12 +1014,12 @@ class CNV_SV():
                         tier_dict[hit.split('|')[1]].append(hit.split('|')[0])
                     if tier in tier_dict:
                         return ', '.join(tier_dict[tier])
-                #return row.Cancer_census # temp return all genes for both cols while testing
         else:
             # lookup for mouse
-            genes = []
-            for field in other_fields:
-                genes += self.get_genes(row, field=field)
+            if 'Cancer_census' in row:
+                genes = row.Cancer_census
+            else:
+                genes = self.get_genes(row, field='Cancer_census')
             tier_dict = {'1' : [], '2' : []}
             for gene in set(genes):
                 if gene in self.cosmic_census['Gene Symbol'].values:
