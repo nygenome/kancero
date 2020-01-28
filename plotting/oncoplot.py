@@ -405,15 +405,17 @@ def draft_layout(patient_meta_data, onco):
     height = len(onco.genes) * 40
     if height < 600:
         height = (len(onco.genes) * 40) + 300
-    width = 37 * (len(onco.patients) + 3.5)
+    width = 37 * (len(onco.patients) + 3.7)
+    # requires 25 for each oncogene column
+    onco_heat_end = width - 50
     #  ===============================
     #  Set x-axis proportions
     #  ===============================
     start = 0.0
-    onco_end = 1 - (64 / width)
-    oncogene_start = 1 - (55 / width)
-    oncogene_end = 1 - (30 / width)
-    suppressor_start = 1 - (25 / width)
+    onco_end = onco_heat_end / width
+    oncogene_start = (width - 49)/width
+    oncogene_end = (width - 26)/width
+    suppressor_start = (width - 25)/width
     suppressor_end = 1.0
     layout = {
         'bargap' : 0.05,
@@ -503,6 +505,8 @@ def draft_layout(patient_meta_data, onco):
 def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
     '''
         Compose oncoplot
+        meta_data include informatino about each gene in the oncoprint
+        patient_meta_data includes information about each sample_id
     '''
     ys = [x + 1 for x in range(len(patient_meta_data.columns))] + [len(patient_meta_data.columns) + 1, len(patient_meta_data.columns) + 2]
     #  ===============================
@@ -576,7 +580,11 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco):
     #  Make figure
     #  ===============================
     fig = go.Figure(data=fig_data, layout=layout)
-    fig.layout.legend.x = 3
+    num_samples = len(onco.patients)
+    legend_x = 1 + (5/(num_samples - 1))
+    if num_samples < 5:
+        legend_x = 2
+    fig.layout.legend.x = legend_x
     fig.layout.legend.y = 0.5
     fig.layout.legend.xanchor = 'right'
     fig.layout.legend.yanchor = 'middle'
