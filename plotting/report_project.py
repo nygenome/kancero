@@ -87,24 +87,24 @@ class Data():
                                       genes=self.genes,
                                       organism=self.organism,
                                       cosmic_census_file=self.cosmic_census_file)
-        if self.internal:
-            #  ==================================
-            #  Prep CNV heatmap
-            #  ==================================
-            self.cnv = prep_reports.CNV(chroms=self.chroms,
-                                        running_lengths=self.running_lengths,
-                                        organism=self.organism,
-                                        cosmic_census_file=self.cosmic_census_file)
+#        if self.internal:
+        #  ==================================
+        #  Prep CNV heatmap
+        #  ==================================
+        self.cnv = prep_reports.CNV(chroms=self.chroms,
+                                    running_lengths=self.running_lengths,
+                                    organism=self.organism,
+                                    cosmic_census_file=self.cosmic_census_file)
         #  ==================================
         #  Prep data for all figs for each sample
         #  ==================================
         for sample_id in self.pair_names:
             self.general_prep(sample_id)
-        if self.internal:
-            #  ==================================
-            #  Join CNV heatmap
-            #  ==================================
-            self.cnv.join_samples() # create sorted annotated table of CNVs
+#        if self.internal:
+        #  ==================================
+        #  Join CNV heatmap
+        #  ==================================
+        self.cnv.join_samples() # create sorted annotated table of CNVs
         #  ==================================
         #  Prep Onco heatmap
         #  ==================================
@@ -199,8 +199,8 @@ class Data():
                                     cosmic_census_file=self.cosmic_census_file)
         data = prep_reports.prep_data(supplemental_vcf)
         self.onco.add_sample(data, cnv_file, sample_id, supplemental_vcf)
-        if self.internal:
-            self.cnv.add_sample(cnv_file=cnv_file, sample_id=sample_id)
+#        if self.internal:
+        self.cnv.add_sample(cnv_file=cnv_file, sample_id=sample_id)
         self.vaf_cols[sample_id] = prep_reports.prep_vafs(data, sample_id)
         self.confidence_cols_sv[sample_id] = prep_reports.prep_sv(sv_bedpe_file, sv_bedpe_high_file,
                                                                   sample_id, library=self.project_info['library'])
@@ -314,13 +314,13 @@ class Figs(Data):
         self.report_sort_qc_by_sample = self.project_info['report_sort_qc_by_sample']
         count, format = self.set_count(count=len(self.pair_names), qc=False)
         vaf_fig = plot_reports.plot_vaf(self.vaf_data, self.pair_names, count, format)
-        if self.internal:
-            #  ==================================
-            #  Plot CNV heatmap
-            #  ==================================
-            cnv_plot = plot_reports.CNV_plot(cnv_data=self.cnv.cnv_data,
-                                             running_lengths=self.running_lengths,
-                                             chroms=self.chroms)
+#        if self.internal:
+        #  ==================================
+        #  Plot CNV heatmap
+        #  ==================================
+        cnv_plot = plot_reports.CNV_plot(cnv_data=self.cnv.cnv_data,
+                                         running_lengths=self.running_lengths,
+                                         chroms=self.chroms)
         confidence_fig_snv = plot_reports.plot_confidence(self.confidence_data_snv,
                                                           sample_ids=plot_reports.reorder_samples(
                                                               self.report_sort_varcount_by_sample,
@@ -413,17 +413,17 @@ class Figs(Data):
         if self.t_n_concordance_data is not None:
             t_n_concordance_fig = plot_reports.plot_concordance(self.t_n_concordance_data,
                                                              columns=['Tumor', 'Normal'])
-        if self.internal:
-            # CNV plot
-            self.cnv_plot = Fig(cnv_plot.fig,
-                               remove_buttons=['zoom2d',
-                                               'zoomIn2d',
-                                               'zoomOut2d',
-                                               'sendDataToCloud',
-                                               'toggleSpikelines',
-                                               'autoScale2d',
-                                               'select2d',
-                                               'lasso2d'])
+#        if self.internal:
+        # CNV plot
+        self.cnv_plot = Fig(cnv_plot.fig,
+                           remove_buttons=['zoom2d',
+                                           'zoomIn2d',
+                                           'zoomOut2d',
+                                           'sendDataToCloud',
+                                           'toggleSpikelines',
+                                           'autoScale2d',
+                                           'select2d',
+                                           'lasso2d'])
         if self.organism != 'Human':
             #  =======================
             #  Mouse projects
