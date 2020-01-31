@@ -1094,7 +1094,7 @@ def parse_args():
     all_flags = set()
     store_true_flags = set(['--driverless', '--recordless', '--spark', '--severe',
                             '--gatk3', '--port', '--pdx', '--concordance_only',
-                            '--group', '--not-colorized', '--report_sort_varcount_by_sample',
+                            '--group', '--not_colorized', '--not-colorized', '--report_sort_varcount_by_sample',
                             '--report_sort_qc_by_sample'])
     # match store_true_flags with util/general reconstruct_commandline()
     # parent_parser_keys
