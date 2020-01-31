@@ -32,6 +32,7 @@ sys.path.append(parent_dir + '/..')
 import make_maf
 import pysam
 import itertools
+import mygene
 
 
 class Input(object):
@@ -49,6 +50,7 @@ class Input(object):
         self.civic_chrom = '2'
         self.pos_GRCh37 = 29443625
         self.pos = 29220759 # GRCh38
+        self.mg = mygene.MyGeneInfo()
         self.ref = 'C'
         self.alt = 'T'
         self.vcf_file = parent_dir + '/data/vep.vcf'
@@ -73,7 +75,7 @@ def test_get_variant_classification():
     '''
         Check conversion from VEP consequence to MAF variant_classification
     '''
-    consequences = 'intron_variant&NMD_transcript_variant'
+    consequences = 'NMD_transcript_variant'
     type = 'SNV'
     ref = 'A'
     alt = 'T'
@@ -93,17 +95,6 @@ def test_get_variant_classification():
     assert make_maf.get_variant_classification(consequences, type, ref, alt) == 'Missense_Mutation', 'failed to find Missense_Mutation'
 
 
-def test_get_variant_classification_multi():
-    '''
-        Check conversion from VEP consequence to MAF variant_classification
-        '''
-    consequences = 'intron_variant&missense_variant'
-    type = 'MNV'
-    ref = 'AGC'
-    alt = 'TCG'
-    print(make_maf.get_variant_classification(consequences, type, ref, alt))
-    correct = ['Missense_Mutation,Silent', 'Silent,Missense_Mutation']
-    assert make_maf.get_variant_classification(consequences, type, ref, alt) in correct, 'failed to find Missense_Mutation and Silent'
 
 def test_get_variant_classification_frame():
     '''
@@ -140,7 +131,7 @@ def test_ensembl_gene_id_entrez_id():
         Test gene id conversion
     '''
     input = Input()
-    entrez_id = make_maf.ensembl_gene_id_entrez_id(input.ensembl_gene_id)
+    entrez_id = make_maf.ensembl_gene_id_entrez_id(input.ensembl_gene_id, input.mg)
     print(entrez_id)
     assert '238' == entrez_id, 'failed to match entrez id'
 
@@ -190,7 +181,7 @@ def test_make_row():
         maf_rows.append(maf_row)
         print('maf_row', maf_row)
     print('maf_rows', maf_rows)
-    correct = ['ABHD2\t11057\tNYGenome\tGRCh38\tchr15\t89185612\t89185612\t+\tSilent\tDEL\tA\tA\t-\trs951262372\tbySubmitter\tCA-0103T-D-E\tCA-0103N-D-E\t\t\t\t\t\t\tUnknown\tUntested\tSomatic\tPhase_I\tWGS\tnone\t\t\tIllumina\t7\t186\t1\t84\tENST00000352732.9:c.815+106del\t\tABHD2\tHGNC\n']
+    correct = ['ABHD2\t11057\tNYGenome\tGRCh38\tchr15\t89185612\t89185612\t+\tSilent\tDEL\tA\tA\t-\trs951262372\tbySubmitter\tCA-0103T-D-E\tCA-0103N-D-E\t\t\t\t\t\t\tUnknown\tUntested\tSomatic\tPhase_I\tWGS\tnone\t\t\tIllumina\t7\t186\t1\t84\tENST00000352732.9:c.815+106del\t\t\tABHD2\tHGNC\n']
     assert maf_rows == correct, 'failed to write expected MAF row'
 
 def test_row_length():
@@ -198,7 +189,7 @@ def test_row_length():
         Compare row and header length.
     '''
     input = Input()
-    header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'SYMBOL', 'SYMBOL_SOURCE']
+    header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'HGVSp_Short', 'SYMBOL', 'SYMBOL_SOURCE']
     record = input.bcf_in.next()
     maf_rows = []
     for maf_row in make_maf.make_row(record, input.csq_columns, input.bcf_in, library = 'WGS', normal='CA-0103N-D-E', tumor='CA-0103T-D-E', VEP_version='GRCH38'):

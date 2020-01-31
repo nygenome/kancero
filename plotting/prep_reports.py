@@ -7,12 +7,15 @@ import oncoprep_order
 from collections import defaultdict
 import collections
 import logging as log
-
+import prep
+import json
 import plotly.offline as po
 import plotly.graph_objects as go
 import plotly.express as px
 from plotly import tools
 import colorlover as cl
+
+import prep
 
 
 pd.set_option('display.max_columns', 500)
@@ -102,13 +105,10 @@ def prep_data(supplemental_vcf):
     callers_aggree, supporters_aggree, confidences = ([] for i in range(3))
     for record in supplemental_vcf.bcf_in.fetch():
         var_filter = record.filter.keys()[0] # 'PASS', 'SUPPORT' are passing values
-        csq_dicts = supplemental_vcf.get_csqs(record,
-                                              supplemental_vcf.csq_columns,
-                                              vcf_backup=supplemental_vcf.vcf_backup)
-        cgc_dicts = supplemental_vcf.get_csqs(record,
-                                              supplemental_vcf.cgc_columns,
-                                              source='CancerGeneCensus',
-                                              vcf_backup=supplemental_vcf.vcf_backup)
+        supplemental_vcf.set_cgc_dicts(record)
+        cgc_dicts = supplemental_vcf.cgc_dicts
+        csq_dicts = prep.get_csqs(record, supplemental_vcf.csq_columns,
+                                  vcf_backup=supplemental_vcf.vcf_backup)
         for i, alt in enumerate(record.alts):
             if 'called_by' in record.info:
                 current_tools = tuple(record.info['called_by'])
@@ -128,25 +128,42 @@ def prep_data(supplemental_vcf):
         clin_sig = csq_dicts[i]['CLIN_SIG']
         sift = csq_dicts[i]['SIFT']
         HGVSp = csq_dicts[i]['HGVSp']
-        fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
-        fathmm_class = fathmm_somatic.split('(')[0]
-        try:
-            fathmm_pred = float(fathmm_somatic.split('(')[-1].split(')')[0])
-        except ValueError:
-            fathmm_pred = 1000
+        if 'FATHMM_SOMATIC' in csq_dicts[i]:
+            fathmm_somatic = csq_dicts[i]['FATHMM_SOMATIC']
+            fathmm_class = fathmm_somatic.split('(')[0]
+            try:
+                fathmm_pred = float(fathmm_somatic.split('(')[-1].split(')')[0])
+            except ValueError:
+                fathmm_pred = 1000
+        else:
+            fathmm_somatic = ''
+            fathmm_class = ''
+            fathmm_pred = ''
         tier = cgc_dicts[i]['Tier']
-        polyphen = csq_dicts[i]['PolyPhen']
-        cosmic = csq_dicts[i]['CosmicCoding']
-        if gene != '':
-            gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
+        if 'PolyPhen' in csq_dicts[i]:
+            polyphen = csq_dicts[i]['PolyPhen']
         else:
-            gene_link = 'https://www.genecards.org'
-        if cosmic != '':
-            link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
+            polyphen = ''
+        if 'CosmicCoding' in csq_dicts[i]:
+            cosmic = csq_dicts[i]['CosmicCoding']
+            if gene != '':
+                gene_link = 'https://www.genecards.org/cgi-bin/carddisp.pl?gene=' + gene
+            else:
+                gene_link = 'https://www.genecards.org'
+            if cosmic != '':
+                link = 'https://cancer.sanger.ac.uk/cosmic/mutation/overview?id=' + cosmic.replace('COSM', '')
+            else:
+                link = 'https://cancer.sanger.ac.uk/cosmic'
+            cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
         else:
-            link = 'https://cancer.sanger.ac.uk/cosmic'
-        cosmic_count = csq_dicts[i]['CosmicCoding_CNT']
-        hallmark = cgc_dicts[i]['Hallmark']
+            cosmic = ''
+            cosmic_count = ''
+            gene_link = ''
+            link = ''
+        if 'Hallmark' in cgc_dicts.keys():
+            hallmark = cgc_dicts[i]['Hallmark']
+        else:
+            hallmark = ''
         vaf, normal_vaf = calc_vaf(record, supplemental_vcf.bcf_in, tumor, normal)
         count = len(current_tools)
         support_count = 0
@@ -228,7 +245,7 @@ def prep_data(supplemental_vcf):
     return data
 
 
-def prep_meta(meta_file, sample_ids, mafs, main_row=1):
+def prep_meta(meta_file, sample_ids, main_row=1):
     '''
         make table of all groups for a samples.
         take first column as the main group to sort on.
@@ -236,36 +253,154 @@ def prep_meta(meta_file, sample_ids, mafs, main_row=1):
     if meta_file:
         data = pd.read_csv(meta_file)
         main_class = data.columns[main_row] # take first group as main type
-        data_maf = pd.DataFrame({'pair_name' : sample_ids,
-                                'maf' : mafs})
-        data = data.join(data_maf.set_index('pair_name'), on='pair_name')
         data.index = data.pair_name.to_list() # useful for quick lookup
         main_class_types = data[main_class].unique()
     else:
         main_class = 'default'
         main_class_types = ['Tumor']
         data = pd.DataFrame({'pair_name' : sample_ids,
-                            'maf' : mafs,
                             'default' : ['Tumor'] * len(sample_ids)})
         data = data.set_index(pd.Index(sample_ids)) # useful for quick lookup
-    data = data[pd.notna(data['maf'])].copy()
+    data = data[data['pair_name'].isin(sample_ids)]
     return data, main_class, main_class_types
     
     
-def prep_sample_group(data, main_class, sample_ids):
+def prep_sample_level(data, main_class, sample_ids):
     '''
-        make dictionary of groups and the samples included in them
+        make dictionary of levels and the samples included in them
         make dictionary for main class
         {'brain' : [sample1, sample2], 'lung' : [sample3, sample5]}
     '''
-    sample_groups = {}
+    sample_level = {}
     for row in data.iterrows():
         if row[1].pair_name in sample_ids:
             try:
-                sample_groups[row[1][main_class]].append(row[1].pair_name)
+                sample_level[row[1][main_class]].append(row[1].pair_name)
             except KeyError:
-                sample_groups[row[1][main_class]] = [row[1].pair_name]
-    return sample_groups
+                sample_level[row[1][main_class]] = [row[1].pair_name]
+    return sample_level
+
+
+class CNV():
+    '''
+        Prep Copy number data.
+    '''
+    def __init__(self, chroms, running_lengths,
+                 organism=False, cosmic_census_file=False):
+        self.chroms = chroms
+        self.running_lengths = running_lengths
+        self.organism = organism
+        self.cosmic_census_file = cosmic_census_file
+        self.cnv_data_list = []
+        self.cnvs = prep.CNV_SV(organism=self.organism,
+                                cosmic_census_file=self.cosmic_census_file)
+
+    def add_sample(self, cnv_file, sample_id):
+        '''
+            Add samples to list before concating dataframe
+            Data is padded to include any missing intervals and sorted.
+            Length is also calculated for barplot.
+        '''
+        cnv_data = self.prep_annotated_cnv(cnv_file=cnv_file, chroms=self.chroms,
+                                           running_lengths=self.running_lengths,
+                                           organism=self.organism,
+                                           cosmic_census_file=self.cosmic_census_file)
+        rel_cnv_data = cnv_data[['chr', 'start', 'end', 'cumulative_start_pos',
+                                 'cumulative_end_pos', 'log2', 'Cancer_census',
+                                 'Cancer_census_tier1_wrap', 'Cancer_census_tier2']].copy()
+        pad_cnv_data = self.pad_cnv(rel_cnv_data)
+        pad_cnv_data['sample_id'] = sample_id
+        pad_cnv_data['coordinates'] = pad_cnv_data.apply(lambda row: row.chr + ':' + str(row.start) + '-' + str(row.end), axis=1)
+        pad_cnv_data['length'] = pad_cnv_data.apply(lambda row: row.end - row.start, axis=1)
+        self.cnv_data_list.append(pad_cnv_data)
+
+    def join_samples(self):
+        self.cnv_data = pd.concat(self.cnv_data_list, ignore_index=True)
+    
+    def wrap_cnvs(self, cancer_census, n=6):
+        '''wrap list of GCG genes from annotation'''
+        new_string = ', '.join(gene + '<br>' if ((i % n) - (n-1)) == 0 else gene for i, gene in enumerate(cancer_census.split(', ')))
+        return new_string
+
+    def prep_annotated_cnv(self, cnv_file, chroms, running_lengths,
+                           organism=False, cosmic_census_file=False):
+        '''
+            Prep CNV data for CNV plot.
+        '''
+        with open(cnv_file) as cnv:
+            for line in cnv:
+                if line.startswith('#'):
+                    header = line.rstrip().replace('#', '')
+        names = header.split('\t')
+        cnv_data = pd.read_csv(cnv_file, sep='\t', comment='#',
+                               names=names, dtype={'chr' : str})
+        cnv_data = cnv_data[(~cnv_data.chr.isin(['Y', 'chrY', 'M', 'chrM']))].copy() # remove y to match other plots
+        earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
+        if cnv_data.empty:
+            cnv_data = cnv_data.assign(cumulative_start_pos=None, cumulative_end_pos=None,
+                                       Cancer_census=None,
+                                       Cancer_census_tier1_wrap=None, Cancer_census_tier2=None)
+        else:
+            cnv_data['Cancer_census'] = cnv_data.apply(lambda row: self.cnvs.get_genes(row), axis=1)
+            cnv_data['Cancer_census_tier1'] = cnv_data.apply(lambda row: self.cnvs.get_tier(row, 'Tier1'), axis=1)
+            cnv_data['Cancer_census_tier1_wrap'] = cnv_data.apply(lambda row: self.wrap_cnvs(cancer_census=row.Cancer_census_tier1), axis=1)
+            cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: self.cnvs.get_tier(row, 'Tier2'), axis=1)
+            cnv_data['cumulative_start_pos'] = cnv_data.apply(lambda row: row.start + earlier_bases[str(row.chr)], axis=1)
+            cnv_data['cumulative_end_pos'] = cnv_data.apply(lambda row: row.end + earlier_bases[str(row.chr)], axis=1)
+        return cnv_data
+
+    def insert_row(self, idx, data, data_insert):
+        ''' Insert new row within dataframe'''
+        first_data = data.iloc[:idx, ]
+        last_data = data.iloc[idx:, ]
+        inserted = first_data.append(data_insert, sort=True).append(last_data, sort=True).reset_index(drop=True)
+        return inserted
+
+    def pad_cnv(self, cnv_data):
+        ''' Add intervals skipped by CNV caller. Set log2 to np.nan (null)'''
+        # chroms, lengths, running_lengths
+        chrom_starts = {self.chroms[i] : self.running_lengths[i] for i in range(len(self.chroms))}
+        chrom_prevs = {self.chroms[i] : self.chroms[i-1] for i in range(len(self.chroms))}
+        previous_end = -1
+        # sort by sample and start positions
+        sorted_cnv_data = cnv_data.sort_values(by=['cumulative_start_pos', 'cumulative_end_pos'])
+        padded_cnv_data = sorted_cnv_data.copy()
+        for row in sorted_cnv_data.iterrows():
+            # if a gap exists
+            if (previous_end + 1) < row[1].cumulative_start_pos:
+                chrom = row[1].chr
+                # insert Null section for previous chrom
+                if chrom_starts[chrom] > (previous_end + 1):
+                    cumulative_start_pos = previous_end + 1
+                    cumulative_end_pos = chrom_starts[chrom] - 1
+                    prev_chrom = chrom_prevs[chrom]
+                    start = cumulative_start_pos - chrom_starts[prev_chrom]
+                    end = cumulative_end_pos - chrom_starts[prev_chrom]
+                    new_row = pd.DataFrame({'Cancer_census' : [''], 'Cancer_census_tier1_wrap': [''],
+                                           'Cancer_census_tier2': [''],
+                                           'chr': [prev_chrom], 'start' : [start], 'end' : [end],
+                                           'cumulative_start_pos' : [cumulative_start_pos],
+                                           'cumulative_end_pos' : [cumulative_end_pos],
+                                           'log2' : [np.nan]})
+                    padded_cnv_data =  padded_cnv_data.append(new_row, sort=True).reset_index(drop=True)
+                    previous_end = cumulative_end_pos
+            # add padding to current chromosome
+            if (previous_end + 1) < row[1].cumulative_start_pos:
+                cumulative_start_pos = previous_end + 1
+                cumulative_end_pos = row[1].cumulative_start_pos - 1
+                start = cumulative_start_pos - chrom_starts[chrom]
+                end = cumulative_end_pos - chrom_starts[chrom]
+                new_row = pd.DataFrame({'Cancer_census' : [''], 'Cancer_census_tier1_wrap': [''],
+                                       'Cancer_census_tier2': [''],
+                                       'chr': [chrom], 'start' : [start], 'end' : [end],
+                                       'cumulative_start_pos' : [cumulative_start_pos],
+                                       'cumulative_end_pos' : [cumulative_end_pos],
+                                       'log2' : [np.nan]})
+                padded_cnv_data =  padded_cnv_data.append(new_row, sort=True).reset_index(drop=True)
+            previous_end = row[1].cumulative_end_pos
+        padded_cnv_data = padded_cnv_data.sort_values(by=['cumulative_start_pos',
+                                                          'cumulative_end_pos']).copy()
+        return padded_cnv_data
 
 
 class Onco():
@@ -273,7 +408,8 @@ class Onco():
         Preps and sorts a heatmap.
     '''
     
-    def __init__(self, meta, sample_ids, rows, main_class=None):
+    def __init__(self, meta, sample_ids, rows, main_class=None, primary_level=None, group=False, genes=None,
+                 organism=False, cosmic_census_file=False):
         self.silent_consequences = ['intergenic_variant', 'upstream_gene_variant',
                                     '5_prime_UTR_variant',
                                     'synonymous_variant', 'stop_retained_variant',
@@ -290,7 +426,10 @@ class Onco():
                                     'transcript_amplification',
                                     'transcript_amplification',
                                     'start_retained_variant']
-        self.main_class = main_class
+        self.main_class = main_class # class from metadata used to organize oncoprint
+        self.primary_level = primary_level # level from the main class used to order genes
+        self.group = group # whether or not to order genes by level as well as gene burden
+        self.genes = genes # optional list of genes to filter final oncoprint by
         self.meta = meta
         self.rows = rows
         self.sample_ids = sample_ids
@@ -298,6 +437,10 @@ class Onco():
         self.full_list = []
         self.heat_maps_cgc = []
         self.full_list_cgc = []
+        self.organism = organism
+        self.cosmic_census_file = cosmic_census_file
+        self.cnvs = prep.CNV_SV(organism=self.organism,
+                                cosmic_census_file=self.cosmic_census_file)
 
     def add_sample(self, data, cnv_file, sample_id, supplemental_vcf):
         '''
@@ -366,6 +509,7 @@ class Onco():
         data['heat_map'] = data.apply(lambda row: self.join_row(row), axis=1)
         data['sample_id'] = sample_id
         if cgc:
+            print('appending cgc')
             data_cgc = data[data.tier.isin(['1'])].copy()
             self.heat_maps_cgc.append(pd.DataFrame({sample_id : data_cgc.heat_map.to_list()},
                                                    index=data_cgc.gene))
@@ -397,14 +541,6 @@ class Onco():
             heat_map[sample_id] = heat_map.apply(lambda row: self.finish_row(row, current_class,
                                                                              sample_id), axis=1)
         return heat_map
-
-    def get_genes(self, row, field='Cancer_census'):
-        '''
-            Retrieve from inconsistantly annotated fields.
-        '''
-        if field in row['info']:
-            return row['info'].split(field + '=')[1].split(';')[0].split(',')
-        return []
 
     def prep_annotated_cnv(self, cnv_file):
         '''
@@ -438,22 +574,31 @@ class Onco():
         cnv_data.loc[cnv_data['log2'] <= -1, 'kind'] = 'DEEP DEL'
         cnv_data.loc[cnv_data['log2'] >= 0.2, 'kind'] = 'AMP'
         cnv_data.loc[cnv_data['log2'] >= 0.584, 'kind'] = 'HIGH AMP'
-        cnv_data['Cancer_census'] = cnv_data.apply(lambda row: self.get_genes(row), axis=1)
+        cnv_data['Cancer_census'] = cnv_data.apply(lambda row: self.cnvs.get_genes(row), axis=1)
+        cnv_data['Cancer_census_tier1'] = cnv_data.apply(lambda row: self.cnvs.get_tier(row, 'Tier1'), axis=1)
+        cnv_data['Cancer_census_tier2'] = cnv_data.apply(lambda row: self.cnvs.get_tier(row, 'Tier2'), axis=1)
         for row in cnv_data.iterrows():
             if row[1].kind in ['AMP', 'DEL','HIGH AMP', 'DEEP DEL']:
                 for gene in row[1].Cancer_census:
-                    tiers[gene.split('|')[0]] = gene.split('|')[1]
-                    types[gene.split('|')[0]] = row[1].kind
-                    self.supplemental_vcf.lookup_role_in_cancer(gene.split('|')[0]) # lookup in CGC table
-                    tsgs[gene.split('|')[0]] = self.supplemental_vcf.tsg
-                    fusions[gene.split('|')[0]] = self.supplemental_vcf.fusion
-                    oncogenes[gene.split('|')[0]] = self.supplemental_vcf.oncogene
+                    gene_symbol = gene.split('|')[0]
+                    types[gene_symbol] = row[1].kind
+                    if row[1].Cancer_census_tier1 != '':
+                        tier = '1'
+                    elif row[1].Cancer_census_tier2 != '':
+                        tier = '2'
+                    else:
+                        tier = ''
+                    tiers[gene_symbol] = tier
+                    self.supplemental_vcf.lookup_role_in_cancer(gene_symbol) # lookup in CGC table
+                    tsgs[gene_symbol] = self.supplemental_vcf.tsg
+                    fusions[gene_symbol] = self.supplemental_vcf.fusion
+                    oncogenes[gene_symbol] = self.supplemental_vcf.oncogene
                     if row[1].kind == 'AMP' or row[1].kind == 'HIGH AMP':
-                        log2_amps[gene.split('|')[0]] = str(round(row[1].log2, 2))
-                        log2_dels[gene.split('|')[0]] = np.nan
+                        log2_amps[gene_symbol] = str(round(row[1].log2, 2))
+                        log2_dels[gene_symbol] = np.nan
                     elif row[1].kind == 'DEL' or row[1].kind == 'DEEP DEL':
-                        log2_dels[gene.split('|')[0]] = str(round(row[1].log2, 2))
-                        log2_amps[gene.split('|')[0]] = np.nan
+                        log2_dels[gene_symbol] = str(round(row[1].log2, 2))
+                        log2_amps[gene_symbol] = np.nan
         genes = types.keys()
         tsg_list = [tsgs[gene] for gene in genes]
         fusion_list = [fusions[gene] for gene in genes]
@@ -533,20 +678,29 @@ class Onco():
         '''
             Select and order and filter data for oncoplot.
             Returns the rows intended to be in the final plot.
+            
+            # sample_level records which level of the main metadata type the samples belong to
+            sample_level = {'brain' : [sample1, sample2],
+                            'lung' : [sample3, sample5]}
+            levels = ['brain', 'lung'] #list of levels to the main metadata type
+            # group
+            group = a boolean indicating whether or not to group samples by level
         '''
-        self.sample_groups = prep_sample_group(self.meta,
+        self.sample_level = prep_sample_level(self.meta,
                                                self.main_class,
                                                self.sample_ids)
-        group_uniq = list(set(self.sample_groups.keys()))
+        levels = list(set(self.sample_level.keys()))
         complex_heatmaps = []
         columns = list(heat_map.columns)
         heat_map = heat_map[heat_map.apply(lambda row: self.filter_cnv(row, columns), axis=1)]
         # no group sort yet
-        for complex_heatmap, group in oncoprep_order.order_data(heat_map,
-                                                                self.sample_groups,
-                                                                group_uniq,
-                                                                rows=self.rows,
-                                                                group=False):
+        for complex_heatmap in oncoprep_order.order_data(heat_map,
+                                                         self.sample_level,
+                                                         levels,
+                                                         rows=self.rows,
+                                                         group=self.group,
+                                                         genes=self.genes,
+                                                         primary_level=self.primary_level):
             complex_heatmaps.append(complex_heatmap)
         sorted_complex_heatmap = pd.concat(complex_heatmaps,
                                            axis=1, sort=False)
@@ -608,16 +762,16 @@ class Onco_plot_components():
     
     def __init__(self, meta, main_class,
                  sorted_complex_heatmap, full_data,
-                 cgc=False):
+                 cgc=False, kind_colors=False):
         self.main_class = main_class
-        self.meta = meta.drop(['maf'], axis=1)
+        self.meta = meta.copy()
         self.full_data = full_data
         self.sorted_complex_heatmap = sorted_complex_heatmap
         self.onco_colors = {'AMP' : '#f75f5f', #light red
                             'HIGH AMP' : '#aa1b1b', #dark red
                             'DEL' : '#6e93e6', #light blue
                             'DEEP DEL' : '#31487b', #dark blue
-                            'MODERATE' : '#ffb53f', #dark green
+                            'MODERATE' : '#008b00', #dark green
                             'HIGH' : 'black', #black
                             'MODIFIER' : '#05E5D1', #aqua
                             'non-coding' : '#707B7C', # grey
@@ -630,7 +784,7 @@ class Onco_plot_components():
                                                     'start' : 0.10, 'end' : 0.20}),#light blue
                                                    ('MODIFIER', {'color' : '#05E5D1',
                                                     'start' : 0.20, 'end' : 0.30}),#aqua
-                                                   ('MODERATE IMPACT' , {'color' : '#ffb53f',
+                                                   ('MODERATE IMPACT' , {'color' : '#008b00',
                                                     'start' : 0.3, 'end' : 0.40}),#dark green
                                                    ('HIGH AMP', {'color' : '#aa1b1b',
                                                     'start' : 0.40, 'end' : 0.50}),#dark red
@@ -650,7 +804,7 @@ class Onco_plot_components():
                             'Tier2': {'color' : '#ccff00', 'name' : 'Tier 2'}
                             }
         self.role_colors = {'suppressor' : {'color' : '#a559ce', 'name' : 'Suppressor'},
-                                'oncogene': {'color' : '#008b00', 'name' : 'Oncogene'},
+                                'oncogene': {'color' : '#ffb53f', 'name' : 'Oncogene'},
                                 'fusion': {'color' : 'black', 'name' : 'Fusion'}
                     }
         # data
@@ -658,13 +812,26 @@ class Onco_plot_components():
         self.patients = list(self.sorted_complex_heatmap.columns)
         self.moderate_coordinates = self.prep_snv_indel_coordinates('MODERATE')
         self.high_coordinates = self.prep_snv_indel_coordinates('HIGH')
+        self.all_coordinates = self.prep_all_coordinates()
         self.cnv_heatmap = self.prep_cnvs()
         self.meta_values = self.prep_meta_values()
         self.meta_data = pd.DataFrame(self.meta_values, index=self.genes)
         self.patient_meta_data = self.meta.drop(['pair_name'], axis=1)
-        self.dark_colors = ['#333366', '#990033', '#FF9900'] + cl.scales['5']['qual']['Set1'] + cl.scales['5']['qual']['Dark2']
-        self.palettes = cl.scales['5']['qual']['Set2'] + cl.scales['5']['qual']['Accent'] + cl.scales['12']['qual']['Paired'] + cl.scales['12']['qual']['Set3']
+        self.dark_colors = (['#333366', '#990033', '#FF9900'] + cl.scales['5']['qual']['Set1'] + cl.scales['5']['qual']['Dark2'] ) + ['rgb(145,63,22)', 'rgb(9,224,165)', 'rgb(159,101,148)', 'rgb(210,236,255)', 'rgb(113,230,52)', 'rgb(211,248,152)', 'rgb(244,151,154)', 'rgb(10,18,179)', 'rgb(194,244,23)', 'rgb(245,192,140)', 'rgb(237,181,73)', 'rgb(235,243,35)', 'rgb(121,62,185)', 'rgb(80,172,103)', 'rgb(159,121,24)', 'rgb(173,173,134)', 'rgb(6,170,5)', 'rgb(49,40,188)', 'rgb(116,240,134)', 'rgb(2,171,176)', 'rgb(127,214,75)', 'rgb(71,237,132)', 'rgb(112,12,84)', 'rgb(153,1,57)', 'rgb(157,199,96)', 'rgb(42,250,97)', 'rgb(98,112,131)', 'rgb(83,72,41)', 'rgb(58,59,247)', 'rgb(114,109,20)', 'rgb(230,220,5)', 'rgb(228,111,211)', 'rgb(126,9,78)', 'rgb(252,101,38)', 'rgb(107,89,63)', 'rgb(102,45,222)', 'rgb(232,163,198)', 'rgb(13,56,173)', 'rgb(222,213,54)', 'rgb(119,182,6)', 'rgb(184,68,49)', 'rgb(168,60,171)', 'rgb(183,81,140)', 'rgb(38,112,230)', 'rgb(43,81,253)', 'rgb(5,252,53)', 'rgb(109,213,33)', 'rgb(139,37,152)', 'rgb(170,177,113)', 'rgb(168,20,217)', 'rgb(242,194,210)', 'rgb(54,37,148)', 'rgb(199,141,179)', 'rgb(132,102,123)', 'rgb(158,132,172)', 'rgb(161,231,231)', 'rgb(84,58,63)', 'rgb(138,78,2)', 'rgb(142,76,144)', 'rgb(120,90,247)', 'rgb(240,131,181)', 'rgb(161,60,94)', 'rgb(164,226,201)', 'rgb(238,108,60)', 'rgb(66,251,168)', 'rgb(239,230,202)', 'rgb(231,232,205)', 'rgb(58,81,202)', 'rgb(159,221,123)', 'rgb(2,154,63)', 'rgb(120,169,237)', 'rgb(125,104,204)', 'rgb(91,92,47)', 'rgb(88,216,224)', 'rgb(51,224,50)', 'rgb(214,3,119)', 'rgb(229,251,125)', 'rgb(223,85,228)', 'rgb(23,213,50)', 'rgb(42,244,230)', 'rgb(200,184,228)', 'rgb(86,193,86)', 'rgb(200,96,108)', 'rgb(74,81,209)', 'rgb(182,163,144)', 'rgb(73,190,76)', 'rgb(68,199,23)', 'rgb(35,115,156)', 'rgb(195,202,131)', 'rgb(152,43,187)', 'rgb(106,172,61)', 'rgb(200,56,218)', 'rgb(151,254,101)', 'rgb(60,7,70)', 'rgb(76,232,214)', 'rgb(97,71,146)', 'rgb(176,84,240)', 'rgb(130,32,131)', 'rgb(5,245,215)', 'rgb(61,76,65)']
+        self.palettes = (cl.scales['5']['qual']['Set2'] + cl.scales['5']['qual']['Accent'] + cl.scales['12']['qual']['Paired'] ) + ['rgb(201,201,130)', 'rgb(56,45,150)', 'rgb(185,8,161)', 'rgb(175,79,133)', 'rgb(118,80,254)', 'rgb(30,35,115)', 'rgb(163,60,44)', 'rgb(202,183,109)', 'rgb(189,6,217)', 'rgb(224,106,152)', 'rgb(119,97,37)', 'rgb(159,11,254)', 'rgb(177,69,75)', 'rgb(159,248,124)', 'rgb(243,97,3)', 'rgb(159,63,62)', 'rgb(33,125,193)', 'rgb(115,15,215)', 'rgb(84,29,101)', 'rgb(33,69,251)', 'rgb(197,5,243)', 'rgb(46,162,134)', 'rgb(51,238,248)', 'rgb(37,150,237)', 'rgb(70,30,9)', 'rgb(33,158,48)', 'rgb(17,210,228)', 'rgb(100,141,14)', 'rgb(51,99,238)', 'rgb(228,248,174)', 'rgb(60,71,237)', 'rgb(70,62,27)', 'rgb(214,179,178)', 'rgb(27,162,86)', 'rgb(135,51,192)', 'rgb(4,246,250)', 'rgb(53,104,174)', 'rgb(227,221,100)', 'rgb(171,230,170)', 'rgb(184,148,105)', 'rgb(154,216,131)', 'rgb(110,153,247)', 'rgb(85,228,100)', 'rgb(112,212,141)', 'rgb(184,89,100)', 'rgb(149,22,119)', 'rgb(10,107,163)', 'rgb(91,157,24)', 'rgb(31,188,152)', 'rgb(35,61,237)', 'rgb(64,132,164)', 'rgb(181,158,223)', 'rgb(150,119,250)', 'rgb(41,149,127)', 'rgb(190,119,156)', 'rgb(112,145,92)', 'rgb(71,172,128)', 'rgb(101,245,202)', 'rgb(23,62,92)', 'rgb(130,100,94)', 'rgb(143,243,17)', 'rgb(116,14,65)', 'rgb(108,76,224)', 'rgb(30,170,165)', 'rgb(224,176,238)', 'rgb(133,3,183)', 'rgb(208,228,76)', 'rgb(94,82,56)', 'rgb(174,243,104)', 'rgb(150,106,242)', 'rgb(140,229,57)', 'rgb(127,217,28)', 'rgb(33,80,103)', 'rgb(152,145,124)', 'rgb(109,67,55)', 'rgb(251,91,128)', 'rgb(112,156,161)', 'rgb(197,139,87)', 'rgb(209,160,146)', 'rgb(136,127,254)', 'rgb(242,94,111)', 'rgb(248,233,186)', 'rgb(196,105,24)', 'rgb(177,169,178)', 'rgb(90,217,168)', 'rgb(162,11,33)', 'rgb(232,141,7)', 'rgb(142,4,178)', 'rgb(39,162,108)', 'rgb(182,9,174)', 'rgb(189,53,81)', 'rgb(57,65,234)', 'rgb(223,116,153)', 'rgb(161,187,229)', 'rgb(168,240,104)', 'rgb(125,141,230)', 'rgb(247,23,3)', 'rgb(1,71,145)', 'rgb(175,227,51)', 'rgb(25,46,61)']
+        # add known kind-color combos
+        if not kind_colors:
+            self.kind_colors = {}
+        else:
+            self.kind_colors = kind_colors
+            self.palettes = [color for color in self.palettes if color not in self.kind_colors.values()]
         self.category_continuous = {}
+    
+    def random_color(self):
+        '''Generate random colors
+        '''
+        colors = list(np.random.choice(range(256), size=3))
+        return 'rgb(' + ','.join([str(color) for color in colors]) + ')'
 
     def set_height(self, axis_len):
         '''
@@ -674,6 +841,21 @@ class Onco_plot_components():
         if height < 500:
             return 500
         return height
+    
+    def prep_all_coordinates(self, kinds=['MODERATE', 'HIGH', 'DEEP DEL', 'DEL', 'HIGH AMP', 'AMP']):
+            '''
+                Prep coordinates for INDELs
+            '''
+            indels = {'gene' : [],
+                      'sample_id' : []}
+            for sample_id in self.patients:
+                for gene in self.genes:
+                    for attribute in self.sorted_complex_heatmap.loc[gene, sample_id].split(';'):
+                        if attribute in kinds:
+                            indels['gene'].append(gene)
+                            indels['sample_id'].append(sample_id)
+            indel_coodinates = pd.DataFrame(indels)
+            return indel_coodinates
     
     def prep_snv_indel_coordinates(self, kind):
             '''
@@ -731,7 +913,6 @@ class Onco_plot_components():
                     meta_values_dict[sample_id].append(Make_meta())
         return meta_values_dict
 
-                                                             
     def make_color_range(self, data):
         '''
         Generate a color scheme for the heatmap.
@@ -740,27 +921,39 @@ class Onco_plot_components():
         '''
         max_val = data.max().max()
         min_val = data.min().min()
+        # adjust WT to be the range start rather than end
+        if max_val == 1.0:
+            max_val = 0.9
+        if min_val == 1.0:
+            min_val = 0.9
         variants = []
         startends = []
         colors = []
         for var in self.onco_types:
-            if self.onco_types[var]['start'] <= max_val:
-                startends.append(self.onco_types[var]['start'])
-                startends.append(self.onco_types[var]['end'])
+            color_range_start = self.onco_types[var]['start']
+            color_range_end = self.onco_types[var]['end']
+            if color_range_start <= max_val and color_range_start >= min_val:
+                startends.append(color_range_start - min_val)
+                startends.append(color_range_end - min_val)
                 colors.append(self.onco_types[var]['color'])
                 colors.append(self.onco_types[var]['color'])
         for i in range(len(startends)):
             variants.append([startends[i] * len(self.onco_types)/(len(startends)/2), colors[i]])
+        variants[-1] = [1.0, variants[-1][1]] # reset range from 0-1
         return variants
-
 
     def get_kind_colors(self, kinds, category):
         '''
             Return a gradiant to start from if kinds are numeric.
             If variables are catagorical return colors from a palette.
+            Colors for catagorical variables can be loaded from a json
         '''
         if type(list(kinds)[0]) == str:
-            self.kind_colors = {kind : self.palettes[num] for num, kind in enumerate(kinds)}
+            i = 0
+            for kind in kinds:
+                if not kind in self.kind_colors:
+                    self.kind_colors[kind] = self.palettes[i]
+                    i += 1
             self.palettes = [color for color in self.palettes if color not in self.kind_colors.values()]
             self.continuous = False
         else:
@@ -768,6 +961,13 @@ class Onco_plot_components():
             self.dark_colors = list(self.dark_colors[1:])
             self.continuous = True
         self.category_continuous[category] = self.continuous
+
+    def record_kind_colors(self, kind_colors_filename):
+        '''Write out colors for use in other plots'''
+        if kind_colors_filename:
+            kind_colors_json = json.dumps(self.kind_colors)
+            with open(kind_colors_filename, 'w') as out:
+                out.write(kind_colors_json)
 
 
 
@@ -859,6 +1059,8 @@ def prep_signatures(signatures, sample_id):
     '''
         Pre tables for mutSig table
     '''
+    if signatures == 'NA':
+        return None
     tumor = sample_id.split('--')[0]
     signatures_data = pd.read_csv(signatures, sep='\t')
     signatures_data = signatures_data.loc[:, (signatures_data != 0).any(axis=0)]
@@ -979,11 +1181,11 @@ def prep_flagstat(flagstat, sample_id):
         mapped = flagstat_data.loc[flagstat_data['value'] == 'mapped', 'flagstat'].values[0]
         unmapped = total - mapped
         output = pd.DataFrame([
-                           ['duplicates', (duplicates/float(total)) * 100.0],
-                           ['mate_diff_chr', (mate_diff_chr/float(total)) * 100.0],
-                           ['not_paired', (not_paired/float(total)) * 100.0],
-                           ['singletons', (singletons/float(total)) * 100.0],
-                           ['unmapped', (unmapped/float(total)) * 100.0]
+                               ['duplicates', (duplicates/float(total)) * 100.0],
+                               ['mate_diff_chr', (mate_diff_chr/float(total)) * 100.0],
+                               ['not_paired', (not_paired/float(total)) * 100.0],
+                               ['singletons', (singletons/float(total)) * 100.0],
+                               ['unmapped', (unmapped/float(total)) * 100.0]
                            ])
         output.columns = ['flagstat','value']
         output['sample_ids'] = sample_id
@@ -994,6 +1196,8 @@ def prep_mantis(mantis, sample_id):
     '''
         Prep MSI status info. Use final mantis file with adjusted threshold.
     '''
+    if mantis == 'NA':
+        return None
     mantis_data = pd.read_csv(mantis, sep='\t')
     mantis_data = pd.DataFrame(mantis_data.iloc[0])
     mantis_data = mantis_data.T
@@ -1002,11 +1206,15 @@ def prep_mantis(mantis, sample_id):
     mantis_data['filler'] = 1 
     return mantis_data
 
-def prep_autocorr(autocorr, sample_id, sample_type):
-    if autocorr == 'NA':
+def prep_autocorr(autocorr, sample_id, sample_type, library):
+    '''
+        Get Autocorrelation value for a sample_id. Autocorrelation is only calculated for WGS.
+    '''
+    if library == 'Exome':
+        return None
+    elif autocorr == 'NA':
         print('WARNING: missing autocorrelation QC file. passing for sample ' + sample_id)
         return None
-#        return pd.DataFrame({'autocorrelation':[0], 'sample_id':sample_id, 'sample_type':sample_type})
     else:
         autocorr_data = pd.read_csv(autocorr, sep='\t', header=None)
         return pd.DataFrame({'autocorrelation':[autocorr_data.iloc[0,0]], 'sample_id':sample_id, 'sample_type':sample_type})
@@ -1036,9 +1244,11 @@ def prep_contamination(contamination, tumor, normal, sample_id):
         return data
 
 def prep_resources(align, calling, annot):
+    '''
+        Prep list of software with version info for a table in the appendix.
+    '''
     resources = pd.concat([pd.DataFrame(align),pd.DataFrame(calling),pd.DataFrame(annot)])
     resources = resources.loc[resources['Version'] != False]
     resources.drop_duplicates(inplace = True)
-    #print(resources)
     return resources
 

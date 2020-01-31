@@ -13,6 +13,7 @@ from collections import OrderedDict
 import plotly.offline as po
 import plotly.graph_objects as go
 import plotly.express as px
+from plotly.subplots import SubplotRef
 from plotly import tools
 from plotly.subplots import make_subplots
 import colorlover as cl
@@ -84,12 +85,103 @@ def style_plot(fig):
     fig.update_layout(template='plotly_white', margin=dict(l=5,r=5,t=25,b=15))
     return fig
 
+class CNV_plot():
+    '''Plot CNVs accross all samples'''
+
+    def __init__(self, cnv_data, running_lengths, chroms):
+        self.cnv_data = cnv_data
+        self.running_lengths = running_lengths
+        self.chroms = chroms
+        self.plot_colors = plot.Colors()
+        self.fig = self.plot()
+    
+    def plot(self):
+        '''
+            draft plot for all CNVs.
+        '''
+        amplification = self.get_colorscale(log2=2.0)
+        neutral = self.get_colorscale()
+        deletion = self.get_colorscale(log2=-2.0)
+        hover_data = ['coordinates', 'log2', 'Cancer_census_tier1_wrap']
+#        height = set_height(count=len(self.cnv_data.sample_id.unique())) * 2
+        fig_log = px.bar(self.cnv_data, x="length", y="sample_id", color='log2', orientation='h',
+                         hover_data=hover_data,
+                         hover_name='sample_id',
+#                         height=height,
+                         barmode='relative',
+                         color_continuous_scale=[(0, self.plot_colors.deep_deletion),
+                                                 (deletion, self.plot_colors.deletion),
+                                                 (neutral,"white"),
+                                                 (amplification, self.plot_colors.amplification),
+                                                 (1, self.plot_colors.high_amplification)])
+        # add secondary yaxis
+        fig_log._grid_str = 'This is the format of your plot grid:\n[ (1,1) x,y,y2 ]\n'
+        fig_log._grid_ref = [[(SubplotRef(subplot_type='xy', layout_keys=('xaxis', 'yaxis'),
+                                          trace_kwargs={'xaxis': 'x', 'yaxis': 'y'}),
+                               SubplotRef(subplot_type='xy', layout_keys=('xaxis', 'yaxis2'),
+                                          trace_kwargs={'xaxis': 'x', 'yaxis': 'y2'}))]]
+        fig_log._layout['yaxis2'] = {'anchor': 'x', 'overlaying': 'y', 'side': 'right'}
+        fig_log.layout['yaxis2'] =  {'anchor': 'x', 'overlaying': 'y', 'side': 'right'}
+        # add lines
+        for i, start in enumerate(self.running_lengths[:-1]):
+            fig_log.add_trace(self.add_lines(x=start), secondary_y=True)
+        # format lines
+        fig_log.layout['yaxis2']['range'] = [0.1, 0.9]
+        # format chrom axis
+        centers = []
+        for i, length in enumerate(self.running_lengths[:-1]):
+            centers.append(length + ((self.running_lengths[i + 1] - length)/float(2)))
+        template='<b>%{hovertext}</b><br>Coordinates: %{customdata[0]}<br>Log2: %{customdata[1]:.2f}<br>CGC: %{customdata[2]}'
+        fig_log = style_hover(fig_log, template=template, hovermode='closest')
+        fig_log.layout['xaxis']['tickvals'] = centers
+        fig_log.layout['xaxis']['ticktext'] = self.chroms
+        fig_log.layout['xaxis']['tickfont']['size'] = 8
+#        fig_log.layout['yaxis']['tickfont']['size'] = 10
+        fig_log.layout['yaxis']['showticklabels'] = False
+        fig_log.layout['yaxis2']['showticklabels'] = False
+        fig_log.layout['xaxis']['showspikes'] = True
+        fig_log.layout['xaxis']['spikethickness'] = 1
+        fig_log.layout['xaxis']['spikesnap'] = 'cursor'
+        fig_log.layout['xaxis']['spikemode'] = 'across'
+        # format bars
+        fig_log.layout['bargap'] = 0.0
+        # format plot
+        fig_log.layout.plot_bgcolor = 'white'
+        fig_log.update_yaxes(title_text='')
+        fig_log.update_xaxes(title_text='Genomic position')
+        return fig_log
+
+    def get_colorscale(self, log2=0.0):
+        '''Find midpoint'''
+        co_range = self.cnv_data.log2.max() - self.cnv_data.log2.min()
+        increment = 1.0 / co_range
+        center = 1 - (self.cnv_data.log2.max() / co_range)
+        return center + (log2 * increment)
+
+    def add_lines(self, x):
+        ''' add dashed lines between chroms'''
+        line_data = pd.DataFrame({'x' : [x, x],
+                                 'y': [0.0, 1.0]})
+        line = px.line(line_data, x="x", y="y", width=10,
+                       color_discrete_sequence=['grey'])
+        line.data[0]['line']['dash'] = 'dash'
+        line.data[0]['line']['width'] = 0.5
+        line.update_traces(hovertemplate=None,
+                           hoverinfo='skip'
+                           )
+        return line.data[0]
+
+
 
 def plot_vaf(data, pair_names, count, format):
     '''
         Plot VAF distribution for each sample_id
+        Susample (except for projects with too few variants to subsample).
     '''
-    data = data.sample(n=30000, random_state=1)
+    try:
+        data = data.sample(n=30000, random_state=1)
+    except ValueError:
+        pass
     if format == 'full':
         height = set_height(data=data) * 2.5
     else:
@@ -209,37 +301,6 @@ def plot_substitutions(data, mutsig_dict,
         data_list.append(band)
     fig = go.Figure(data=data_list, layout=layout)
     return fig
-
-
-def create_html(fig, remove_buttons=['sendDataToCloud',
-                                           'toggleSpikelines',
-                                           'autoScale2d',
-                                           'select2d',
-                                           'lasso2d']):
-    '''
-        Get div for fig
-        ['sendDataToCloud',
-        'toggleSpikelines',
-        'hoverCompareCartesian',
-        'zoom2d',
-        'zoomIn2d',
-        'zoomOut2d',
-        'autoScale2d',
-        'resetScale2d',
-        'select2d',
-        'lasso2d']
-    '''
-    plotly_div = po.plot(fig,
-                         include_plotlyjs=False,
-                         output_type='div',
-                         config={'modeBarButtonsToRemove':
-                             remove_buttons},
-                         auto_open=False)
-    plotly_div = re.sub(r'\n\s+' , '\n', plotly_div)
-    div_list = plotly_div.split('</div>')
-    div = '\n' + div_list[0].strip() + '</div>\n'
-    script = '\n' + div_list[1].split('<div')[-1] + '\n'
-    return script, div
 
 
 def plot_confidence(data, sample_ids):
@@ -460,9 +521,9 @@ def plot_autocorr(data, sample_ids, library='WGS'):
     if library == 'WGS':
         line_data = pd.DataFrame({'x' : [0.1] * len(sample_ids),
                                  'y': sample_ids,
-                                 'threshold' : ['Max acceptable autocorrelation'] * len(sample_ids)})
+                                 'threshold' : ['High autocorrelation'] * len(sample_ids)})
         line = px.line(line_data, x="x", y="y", hover_name='threshold')
-        line = style_hover(line, hovermode='closest', template='Max acceptable autocorrelation')
+        line = style_hover(line, hovermode='closest', template='High autocorrelation')
         fig.add_trace(line.data[0])
     template = '<b>Sample:</b> %{hovertext}<br><b>Autocorrelation:</b> %{x:.2f}'
     #fig = style_hover(fig, hovermode='closest', template=template)
@@ -553,8 +614,8 @@ class Sub_plots():
         assert axis_type in ['xaxis', 'yaxis'], 'Axis choices are only xaxis or yaxis : ' + axis_type
         short_axis = self.axes[row][col][axis_type]['short']
         axis = self.axes[row][col][axis_type]['axis']
-        print('short_axis', short_axis)
-        print('matches', self.layout[axis]['matches'])
+#        print('short_axis', short_axis)
+#        print('matches', self.layout[axis]['matches'])
         self.layout[axis]['matches'] = short_axis # list axis to apply show rules to
         self.layout[axis]['showticklabels'] = False
         self.layout[axis]['title_text'] = ''
@@ -591,14 +652,13 @@ def reorder_samples(bysample ,data, by, sample_list, ascending=False):
         sample_list_sort = sample_list_sort + list(set(sample_list).difference(sample_list_sort))
     else:
         sample_list_sort = sample_list
-    #print(sample_list_sort)
     return sample_list_sort
     
 def join_plots(figs, names, count,
                xs, ys,
                format='full',
                shared_yaxes=False,
-               yaxes=True, xaxes=[[True]], showlegends=None,
+               yaxes=True, xaxes=False, showlegends=None,
                barmode='stack',
                col_widths=None
               ):
@@ -614,6 +674,9 @@ def join_plots(figs, names, count,
     rows_count = len(xs)
     rows = list(range(1, rows_count + 1))
     cols = list(range(1, cols_count + 1))
+    # set xaxes
+    if not xaxes:
+        xaxes = [['True' for j in cols] for i in cols]
     if showlegends == None:
         showlegends = [[True, True]] * rows_count
     if col_widths == None:
@@ -693,9 +756,9 @@ def plot_contamination(data, sample_ids, library='WGS'):
     if library == 'WGS':
         line_data = pd.DataFrame({'x' : [1.0] * len(sample_ids),
                                  'y': sample_ids,
-                                 'threshold' : ['Max acceptable contamination'] * len(sample_ids)})
+                                 'threshold' : ['High contamination'] * len(sample_ids)})
         line = px.line(line_data, x="x", y="y", hover_name='threshold')
-        line = style_hover(line, hovermode='closest', template='Max acceptable contamination')
+        line = style_hover(line, hovermode='closest', template='High contamination')
         fig.add_trace(line.data[0])
     height = set_height(count=(len(data.sample_id.unique()) * 2))
     fig.update_layout(height=height)

@@ -226,7 +226,7 @@ def read_sv(sv_bedpe):
                 columns = line.split()
                 columns[0] = columns[0].replace('#', '')
     sv_data = pd.read_csv(sv_bedpe, delim_whitespace=True,
-                          comment='#', names=columns)
+                          comment='#', names=columns, dtype={'chr1' : str, 'chr2' : str})
     return sv_data
 
 
@@ -236,6 +236,7 @@ def read_fusions(sv_bedpe):
     '''
     data = read_sv(sv_bedpe)
     sv_data = data[["chr1", "start1", "strand1", "chr2", "start2", "strand2"]]
+    #    Should remove following 2 lines now that chr1 and 2 dtype is set
     sv_data.loc[:,'chr1'] = sv_data.chr1.astype(str, copy=True)
     sv_data.loc[:,'chr2'] = sv_data.chr2.astype(str, copy=True)
     sv_data = sv_data[(~sv_data.chr1.isin(['Y', 'chrY']))].copy() # remove y to match other plots
@@ -466,10 +467,12 @@ def get_baf(baf_data, chrom, pos):
     return baf_sub.BAF.values.tolist()[0]
 
 
-def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, cosmic_census_file=False):
+def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, organism, cosmic_census_file=False):
     '''
         Find the BAF for variants that are rare. Excludes variants that don't pass filters
     '''
+    if hc_vcf == 'NA':
+        return None
     variants = VCF(hc_vcf,
                    cosmic_census_file=cosmic_census_file)
     # make some lists...
@@ -480,7 +483,13 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, cosmic_census_file=F
     normal_vafs, call_types = ([] for i in range(2))
     color_substitutions, substitutions, fathmms = ([] for i in range(3))
     for record in variants.bcf_in.fetch():
-        var_filter = record.filter.keys()[0]
+        if organism == 'Human':
+            var_filter = record.filter.keys()[0]
+        else:
+            if len(record.filter.keys()) == 0:
+                var_filter = 'PASS'
+            else:
+                var_filter = 'FAIL'
         if var_filter == 'PASS':
             variants.set_cgc_dicts(record)
             cgc_dicts = variants.cgc_dicts
@@ -573,6 +582,8 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, cosmic_census_file=F
                 'substitution' : substitutions,
                 'color_substitution' : color_substitutions})
     pd.set_option('display.max_columns', 500)
+    if data.empty:
+        return None
     data['coordinates'] = data.apply(lambda row: '{}:{}'.format(row.chrom,
                                                                 row.position), axis=1)
     earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
@@ -587,8 +598,8 @@ def get_normal_vaf(record):
     samples = record.samples.keys()
     assert len(samples) == 1, 'ERROR: Haplotypecaller VCF must have only one normal sample for the tumor normal somatic pipeline.'
     sample_name = samples[0]
-    alt_ad = record.samples[sample_name]['AD'][1]
-    if 'DP' in record.samples[sample_name].keys():
+    if 'DP' in record.samples[sample_name].keys() and 'AD' in record.samples[sample_name].keys():
+        alt_ad = record.samples[sample_name]['AD'][1]
         dp = record.samples[sample_name]['DP']
         if dp == 0:
             return 0
@@ -972,20 +983,26 @@ class CNV_SV():
         if cosmic_census_file:
             self.cosmic_census = pd.read_csv(cosmic_census_file, dtype={'Tier': str})
     
-    def get_genes(self, row, field='Cancer_census'):
+    def get_genes(self, row, field='Cancer_census', other_fields=['Contained', 'DisruptR', 'DisruptL']):
         '''
             Retrieve from inconsistantly annotated fields.
             For bar separated list in CNV and SV files
         '''
-        if field in row['info']:
-            return row['info'].split(field + '=')[1].split(';')[0].split(',')
+        if field == 'Cancer_census' and not self.cgc:
+            # lookup for mouse
+            genes = []
+            for field in other_fields:
+                genes += row['info'].split(field + '=')[1].split(';')[0].split(',')
+            return genes
+        else:
+            if field in row['info']:
+                return row['info'].split(field + '=')[1].split(';')[0].split(',')
         return []
 
     def get_tier(self, row, tier='Tier1', other_fields=['Contained', 'DisruptR', 'DisruptL']):
         '''
             Retrieve from inconsistantly annotated fields.
             For bar separated list in CNV and SV files.
-            
             Can also lookup Tier from ortholog CGC list for mouse.
         '''
         tier_map = {'Tier1' : '1', 'Tier2' : '2'}
@@ -997,12 +1014,12 @@ class CNV_SV():
                         tier_dict[hit.split('|')[1]].append(hit.split('|')[0])
                     if tier in tier_dict:
                         return ', '.join(tier_dict[tier])
-                #return row.Cancer_census # temp return all genes for both cols while testing
         else:
             # lookup for mouse
-            genes = []
-            for field in other_fields:
-                genes += self.get_genes(row, field=field)
+            if 'Cancer_census' in row:
+                genes = row.Cancer_census
+            else:
+                genes = self.get_genes(row, field='Cancer_census')
             tier_dict = {'1' : [], '2' : []}
             for gene in set(genes):
                 if gene in self.cosmic_census['Gene Symbol'].values:
@@ -1093,6 +1110,27 @@ class CGC():
             for i, alt in enumerate(record.alts):
                 self.set_annotation(i, record)
                 self.cgc_dicts[i]['Tier'] = self.tier
+
+    def lookup_role_in_cancer(self, gene):
+        '''
+            Check if gene is listed as a oncogene or supressor (TSG)
+        '''
+        self.tsg = 0
+        self.oncogene = 0
+        self.fusion = 0
+        if gene in self.cosmic_census['Gene Symbol'].values:
+            role = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                               'Role in Cancer'].values[0]
+            try:
+                roles = [role.strip() for role in role.split(',')]
+            except AttributeError:
+                roles = []
+            if 'TSG' in roles:
+                self.tsg = 1
+            if 'fusion' in roles:
+                self.fusion = 1
+            if 'oncogene' in roles:
+                self.oncogene = 1
 
 
 class VCF(CGC):

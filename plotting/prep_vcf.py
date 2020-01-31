@@ -146,7 +146,8 @@ class Prep(object):
                                                       self.running_lengths)
             self.cgc_baf_data = prep.read_cgc_baf(self.baf_data, self.hc_vcf,
                                                   self.chroms, self.running_lengths,
-                                                  self.cosmic_census)
+                                                  organism=self.organism,
+                                                  cosmic_census_file=self.cosmic_census)
         else:
             self.baf_file = False
         if self.library == 'WGS':
@@ -290,27 +291,31 @@ class Prep(object):
         #  ==============================
         #  HIGH and MODERATE BAF data
         #  ==============================
+        links = False
+        if self.organism == 'Human':
+            links = True
         if self.baf_file:
-            self.high_cgc_baf_data = prep.clean_var_table(self.cgc_baf_data, impact='HIGH', germ=True)
-            self.mod_cgc_baf_data = prep.clean_var_table(self.cgc_baf_data, impact='MODERATE', germ=True)
-            #link = {'CosmicID' : 'link',
-            #        'Gene' : 'gene_link'}
+            if not isinstance(self.cgc_baf_data, type(None)):
+                self.high_cgc_baf_data = prep.clean_var_table(self.cgc_baf_data, impact='HIGH', germ=True)
+                self.mod_cgc_baf_data = prep.clean_var_table(self.cgc_baf_data, impact='MODERATE', germ=True)
+                #link = {'CosmicID' : 'link',
+                #        'Gene' : 'gene_link'}
             #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link']
-            high_cgc_baf_data = plot.round_table(self.high_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
-            self.p_high_cgc_baf_table = plot.make_html_table(high_cgc_baf_data,
-                                                             name='high_cgc_baf_table',
-                                                             col_widths=['10%','10%','10%','20%',
-                                                                         '20%','10%','10%','10%'],
-                                                             links=True)
-        #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link','polyphen','fathmm_somatic','sift']
-            mod_cgc_baf_data = plot.round_table(self.mod_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
-            self.p_mod_cgc_baf_table = plot.make_html_table(mod_cgc_baf_data,
-                                                            name='mod_cgc_baf_table',
-                                                            col_widths=['10%','10%','10%','10%','5%',
-                                                                        '20%','5%','10%','10%','10%'],
-                                                            links=True,
-                                                            searching=True,
-                                                            scroll=True)
+                high_cgc_baf_data = plot.round_table(self.high_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
+                self.p_high_cgc_baf_table = plot.make_html_table(high_cgc_baf_data,
+                                                                 name='high_cgc_baf_table',
+                                                                 col_widths=['10%','10%','10%','20%',
+                                                                             '20%','10%','10%','10%'],
+                                                                 links=links)
+            #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','normal_vaf','baf','link','gene_link','polyphen','fathmm_somatic','sift']
+                mod_cgc_baf_data = plot.round_table(self.mod_cgc_baf_data, to_round=['Tumor_VAF', 'Normal_VAF'])
+                self.p_mod_cgc_baf_table = plot.make_html_table(mod_cgc_baf_data,
+                                                                name='mod_cgc_baf_table',
+                                                                col_widths=['10%','10%','10%','10%','5%',
+                                                                            '20%','5%','10%','10%','10%'],
+                                                                links=links,
+                                                                searching=True,
+                                                                scroll=True)
         #  ==============================
         #  add SV tables
         #  ==============================
@@ -356,7 +361,7 @@ class Prep(object):
         self.p_high_cgc_table = plot.make_html_table(high_cgc_data,
                                                      name='high_cgc_table',
                                                      col_widths=['10%','10%','10%','20%','20%','10%','10%'],
-                                                     links=True,
+                                                     links=links,
                                                      searching=True,
                                                      scroll=True)
     #['gene','HGVSp_short','coordinates','variant_effect','cosmic','cosmic_count','vaf','link','gene_link','polyphen','fathmm_somatic','sift']
@@ -365,7 +370,7 @@ class Prep(object):
                                                      name='mod_cgc_table',
                                                      col_widths=['10%','10%','10%','15%','10%',
                                                                  '5%','5%','10%','10%','10%'],
-                                                     links=True,
+                                                     links=links,
                                                      searching=True,
                                                      scroll=True)
         # severe

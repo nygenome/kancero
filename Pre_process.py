@@ -473,17 +473,18 @@ def sample_merge_pipe(pipeline_steps, info, sample):
     pipe.interval_list = [info.interval_list]
     if info.library != 'WGS':
         pipe.padding = str(info.padding)
-    if info.reference in ['Human_GRCh38_full_analysis_set_plus_decoy_hla', 'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty']:
+    VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
+    if VEP_version == 'GRCh38':
         if info.library == 'Exome' or info.library == 'Targeted':
             step_names += ['bqsr_38_exome']
         else:
             step_names += ['bqsr_38']
-    elif info.reference in ['Human_GRCh37', 'Human_GRCh37_decoy']:
+    elif VEP_version == 'GRCh37':
         if info.library == 'Exome' or info.library == 'Targeted':
             step_names += ['bqsr_37_exome']
         else:
             step_names += ['bqsr_37']
-    elif info.reference in ['Mouse_GRCm38_mm10']:
+    elif VEP_version == 'GRCm38':
         if info.library == 'Exome' or info.library == 'Targeted':
             step_names += ['bqsr_37_Mouse_GRCm38_mm10_exome']
         else:

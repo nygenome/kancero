@@ -582,6 +582,8 @@ def make_files(figures):
         #  Section Logo and basic info
         #  =======================
         basic_info = ''.join([''])
+        if figures.organism in ['Mouse']:
+            basic_info += '\n\n<b>Tumor :</b> ' + figures.organism
         logo = '<img src="NY-Genome-Logo.jpg" class="center">' + ('\n' * 4)
         section_content = ''.join([logo, basic_info, '\n\n'])
         all_section_content = contents.add_line(content=section_content,
@@ -635,37 +637,50 @@ def make_files(figures):
         #  =======================
         #  QC Section
         #  =======================
-        section_content = '<b>Concordance:</b> Pairwise sample concordance as estimated by Conpair. The left hand panel shows tumor-tumor comparisons, and the right hand panel shows tumor-normal comparisons (y axis: tumor, x axis: normal). The size and color of each point are proportional to the sample concordance.\n' + '<b>Quality by cycle:</b> Phred-scaled base quality score by sequencer cycle for each sample as estimated using GATK CollectMultipleMetrics following base quality score recalibration.\n' + '<b>Insert size:</b> Library insert size distribution in bp for each sample as calculated by GATK CollectMultipleMetrics.\n' + '<b>Flagstat:</b> Bar plot showing the percent (fraction? axis is 0->1, axis label unclear) of reads that are marked as optical or PCR duplicates, map to different chromosomes, do not map in a proper pair, are labeled as singletons, or are unmapped. Metrics are generated with GATK FlagStat.\n' + '<b>Contamination:</b> Cross-individual contamination estimation. If a matched-normal is available, contamination is estimated using the tool Conpair. If no matched-normal is available, the contamination is estimated with GATK CalculateContamination.\n\n'
+        section_content = '<b>Concordance:</b> Pairwise sample concordance as estimated by Conpair. The left hand panel shows tumor-tumor comparisons, and the right hand panel shows tumor-normal comparisons (y axis: tumor, x axis: normal). The size and color of each point are proportional to the sample concordance.\n\n' + '<b>Quality by cycle:</b> Phred-scaled base quality score by sequencer cycle for each sample as estimated using GATK CollectMultipleMetrics following base quality score recalibration.\n\n' + '<b>Insert size:</b> Library insert size distribution in bp for each sample as calculated by GATK CollectMultipleMetrics.\n\n' + '<b>Flagstat:</b> Bar plot showing the percent of reads that are marked as optical or PCR duplicates, map to different chromosomes, do not map in a proper pair, are labeled as singletons, or are unmapped. Metrics are generated with GATK FlagStat.\n\n' + '<b>Contamination:</b> Cross-individual contamination estimation. If a matched-normal is available, contamination is estimated using the tool Conpair. If no matched-normal is available, the contamination is estimated with GATK CalculateContamination.\n\n'
         lines = [contents.add_line(content=section_content,
                                    libraries=['WGS', 'Exome'],
                                    types=['tumor_only', 'paired'],
                                    audiences=['internal', 'external'])]
+        section_content = '<b>Coverage:</b> Sample depth of coverage as calculated by GATK CollectWGS. \n'
+        lines += [contents.add_line(content=section_content,
+                                   libraries=['WGS'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal', 'external'])]
+        section_content = '<b>Coverage:</b> Sample depth of coverage as calculated by GATK DepthOfCoverage. \n\n'
+        lines += [contents.add_line(content=section_content,
+                                    libraries=['Exome'],
+                                    types=['tumor_only', 'paired'],
+                                    audiences=['internal', 'external'])]
+        '<b>Autocorrelation:</b> Metric to give us an indication of unevenness in coverage in sequencing data adapted from "Use of autocorrelation scanning in DNA copy number analysis" (Zhang L, et al., 2013).\n\n '
+        lines += [contents.add_line(content=section_content,
+                                    libraries=['WGS'],
+                                    types=['tumor_only', 'paired'],
+                                    audiences=['internal', 'external'])]
         if hasattr(figures,'coverage_fig'):
-            if hasattr(figures,'autocorr_fig'):
-                section_content = 'Quality control plots for all samples\n\n'
-            else:
-                section_content = 'Quality control plots for all samples\n\n'
-            lines = [contents.add_line(content=section_content,
-                                                libraries=['WGS', 'Exome'],
-                                                types=['tumor_only', 'paired'],
-                                                audiences=['internal', 'external'])]
             all_section_content = join_ignore_none(lines)
-            md_content.update_doc(section_header='QC: Metrics',
-                                  center_content=all_section_content,
-                                  figures=[(figures.concordance_fig.script,
-                                            figures.concordance_fig.div),
-                                           (figures.qual_fig.script,
-                                            figures.qual_fig.div),
-                                           (figures.coverage_fig.script,
-                                            figures.coverage_fig.div)])
+            if figures.organism == 'Human':
+                md_content.update_doc(section_header='QC: Metrics',
+                                      center_content=all_section_content,
+                                      figures=[(figures.concordance_fig.script,
+                                                figures.concordance_fig.div),
+                                               (figures.qual_fig.script,
+                                                figures.qual_fig.div),
+                                               (figures.coverage_fig.script,
+                                                figures.coverage_fig.div)])
+            else:
+               md_content.update_doc(section_header='QC: Metrics',
+                                     center_content=all_section_content,
+                                     figures=[(figures.qual_fig.script,
+                                               figures.qual_fig.div)])
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Variant counts presented for each category of genomic variant\n\n'
+        section_content = 'Horizontal bar plots showing the number of high- and low-confidence single nucleotide variants (SNV), insertion/deletions (INDEL), and structural variants (SV) by sample. Additionally, the microsatellite instability (MSI) status of a given sample is indicated by the rightmost column. \n\n'
         lines = [contents.add_line(content=section_content,
-                                            libraries=['WGS', 'Exome'],
-                                            types=['tumor_only', 'paired'],
-                                            audiences=['internal', 'external'])]
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal', 'external'])]
         all_section_content = join_ignore_none(lines)
         md_content.update_doc(section_header='Variant counts',
                               center_content=all_section_content,
@@ -702,20 +717,21 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'COSMIC v2 signature contributions\n\n'
-        lines = [contents.add_line(content=section_content,
-                                            libraries=['WGS', 'Exome'],
-                                            types=['tumor_only', 'paired'],
-                                            audiences=['internal', 'external'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='Signatures',
-                              center_content=all_section_content,
-                              figures=[(figures.signatures_fig.script,
-                                        figures.signatures_fig.div)])
+        if figures.organism == 'Human':
+            section_content = 'Mutational profile and <a href="https://cancer.sanger.ac.uk/cosmic/signatures_v2" target="_blank">COSMIC signatures v2</a> for the tumor sample as determined by deconstructSigs\n\n'
+            lines = [contents.add_line(content=section_content,
+                                                libraries=['WGS', 'Exome'],
+                                                types=['tumor_only', 'paired'],
+                                                audiences=['internal', 'external'])]
+            all_section_content = join_ignore_none(lines)
+            md_content.update_doc(section_header='Signatures',
+                                  center_content=all_section_content,
+                                  figures=[(figures.signatures_fig.script,
+                                            figures.signatures_fig.div)])
         #  =======================
         #  Section
         #  =======================
-        section_content = 'VAF profiles for each sample\n\n'
+        section_content = 'Variant allele frequency (VAF) distribution of High confidence SNVs\n\n'
         lines = [contents.add_line(content=section_content,
                                             libraries=['WGS', 'Exome'],
                                             types=['tumor_only', 'paired'],
@@ -753,6 +769,20 @@ def make_files(figures):
                                   center_content=all_section_content,
                                   figures=[(figures.onco_fig.script,
                                             figures.onco_fig.div)])
+        #  =======================
+        #  Section
+        #  =======================
+#        if contents.audience == 'internal':
+        section_content = 'Plot showing copy number variantion (CNV) along by genomic position.  Dark grey indicates regions where no log2 was calculated (e.g. gaps in the reference genome. Dashed lines divide each chromosome.\n\n'
+        lines = [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='CNV plot',
+                              center_content=all_section_content,
+                              figures=[(figures.cnv_plot.script,
+                                        figures.cnv_plot.div)])
         #  =======================
         #  Section
         #  =======================
