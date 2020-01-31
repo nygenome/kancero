@@ -870,7 +870,7 @@ def annotate(info, pipeline_steps, sample):
     pipe.vcf_annotated = [final_dir + '/' + pair_name + '.snv.indel.supplemental' + '.v' + info.pipeline_version + '.annotated.vcf']
     pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.pipeline_version + '.vep.annotated.vcf']
     pipe.fathmm_py = [parent_dir + '/postprocess/fathmm.py']
-    if info.reference in ['Mouse_GRCm38_mm10']:
+    if pipe.VEP_version == 'GRCm38':
         step_names.append('vep_mouse')
         step_names.append('annotate_id')
         pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
@@ -968,12 +968,10 @@ def deconstructsig(info, pipeline_steps, sample):
     pipe.highconfidence_png = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.png']
     pipe.highconfidence_txt = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt']
     pipe.reconstructed = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt']
-    if info.reference in ['Human_GRCh38_full_analysis_set_plus_decoy_hla',
-                          'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
-                          'Human_GRCh37_external',
-                          'Human_GRCh38_external']:
+    VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
+    if VEP_version == 'GRCh38':
         step_names = ['deconstructsig_prep_38']
-    elif info.reference in ['Human_GRCh37_decoy']:
+    elif VEP_version == 'GRCh37':
         step_names = ['deconstructsig_prep_37']
     pipe.deconstructSig = parent_dir + '/mutational_sig/run_deconstructSigs.v2.R'
     pipe.plotting = [parent_dir + '/mutational_sig/plotting.R']
@@ -1110,7 +1108,8 @@ def run_pipeline(info):
                                              run_validate_pipeline=False)
         info.pipe_name = 'annotate'
         info.cores = 16
-        if info.reference in ['Mouse_GRCm38_mm10']:
+        VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
+        if VEP_version == 'GRCm38':
             info.h_vmem = '64G' # '32G' failed due to mem for a mouse project
         else:
             info.h_vmem = '32G'
