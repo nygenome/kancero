@@ -61,17 +61,12 @@ class Data():
         self.autocorr_cols = {}
         self.contamination_cols = {}
         self.concordance_cols = {}
-        self.mafs = []
         self.resource_align =  self.sample_ids[list(self.sample_ids.keys())[0]]['align_refs']
         self.resource_calling = self.sample_ids[list(self.sample_ids.keys())[0]]['calling_refs']
         self.resource_annot = self.sample_ids[list(self.sample_ids.keys())[0]]['annot_refs']
-        for sample_id in self.pair_names:
-            maf = self.project_info['sample_ids'][sample_id]['maf'][0]
-            self.mafs.append(maf)
         # make metadata table
         self.meta, self.main_class, self.main_class_types = prep_reports.prep_meta(self.meta_file,
                                                                                    self.pair_names,
-                                                                                   self.mafs,
                                                                                    main_row=1)
         # get data needed from each sample
         #  ==================================
@@ -144,8 +139,8 @@ class Data():
         meta_data = self.onco_plot_components_cgc.meta_data
         patient_meta_data = self.onco_plot_components_cgc.patient_meta_data
         self.onco_fig_cgc = oncoplot.draft(data, self.onco_plot_components_cgc.sorted_complex_heatmap,
-                             meta_data, patient_meta_data,
-                             self.onco_plot_components_cgc)
+                                           meta_data, patient_meta_data,
+                                           self.onco_plot_components_cgc)
         #  ==================================
         #  caller bar plots
         #  ==================================

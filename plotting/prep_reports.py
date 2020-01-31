@@ -8,7 +8,7 @@ from collections import defaultdict
 import collections
 import logging as log
 import prep
-
+import json
 import plotly.offline as po
 import plotly.graph_objects as go
 import plotly.express as px
@@ -245,7 +245,7 @@ def prep_data(supplemental_vcf):
     return data
 
 
-def prep_meta(meta_file, sample_ids, mafs, main_row=1):
+def prep_meta(meta_file, sample_ids, main_row=1):
     '''
         make table of all groups for a samples.
         take first column as the main group to sort on.
@@ -253,19 +253,15 @@ def prep_meta(meta_file, sample_ids, mafs, main_row=1):
     if meta_file:
         data = pd.read_csv(meta_file)
         main_class = data.columns[main_row] # take first group as main type
-        data_maf = pd.DataFrame({'pair_name' : sample_ids,
-                                'maf' : mafs})
-        data = data.join(data_maf.set_index('pair_name'), on='pair_name')
         data.index = data.pair_name.to_list() # useful for quick lookup
         main_class_types = data[main_class].unique()
     else:
         main_class = 'default'
         main_class_types = ['Tumor']
         data = pd.DataFrame({'pair_name' : sample_ids,
-                            'maf' : mafs,
                             'default' : ['Tumor'] * len(sample_ids)})
         data = data.set_index(pd.Index(sample_ids)) # useful for quick lookup
-    data = data[pd.notna(data['maf'])].copy()
+    data = data[data['pair_name'].isin(sample_ids)]
     return data, main_class, main_class_types
     
     
@@ -513,6 +509,7 @@ class Onco():
         data['heat_map'] = data.apply(lambda row: self.join_row(row), axis=1)
         data['sample_id'] = sample_id
         if cgc:
+            print('appending cgc')
             data_cgc = data[data.tier.isin(['1'])].copy()
             self.heat_maps_cgc.append(pd.DataFrame({sample_id : data_cgc.heat_map.to_list()},
                                                    index=data_cgc.gene))
@@ -765,9 +762,9 @@ class Onco_plot_components():
     
     def __init__(self, meta, main_class,
                  sorted_complex_heatmap, full_data,
-                 cgc=False):
+                 cgc=False, kind_colors=False):
         self.main_class = main_class
-        self.meta = meta.drop(['maf'], axis=1)
+        self.meta = meta.copy()
         self.full_data = full_data
         self.sorted_complex_heatmap = sorted_complex_heatmap
         self.onco_colors = {'AMP' : '#f75f5f', #light red
@@ -815,12 +812,19 @@ class Onco_plot_components():
         self.patients = list(self.sorted_complex_heatmap.columns)
         self.moderate_coordinates = self.prep_snv_indel_coordinates('MODERATE')
         self.high_coordinates = self.prep_snv_indel_coordinates('HIGH')
+        self.all_coordinates = self.prep_all_coordinates()
         self.cnv_heatmap = self.prep_cnvs()
         self.meta_values = self.prep_meta_values()
         self.meta_data = pd.DataFrame(self.meta_values, index=self.genes)
         self.patient_meta_data = self.meta.drop(['pair_name'], axis=1)
         self.dark_colors = (['#333366', '#990033', '#FF9900'] + cl.scales['5']['qual']['Set1'] + cl.scales['5']['qual']['Dark2'] ) + ['rgb(145,63,22)', 'rgb(9,224,165)', 'rgb(159,101,148)', 'rgb(210,236,255)', 'rgb(113,230,52)', 'rgb(211,248,152)', 'rgb(244,151,154)', 'rgb(10,18,179)', 'rgb(194,244,23)', 'rgb(245,192,140)', 'rgb(237,181,73)', 'rgb(235,243,35)', 'rgb(121,62,185)', 'rgb(80,172,103)', 'rgb(159,121,24)', 'rgb(173,173,134)', 'rgb(6,170,5)', 'rgb(49,40,188)', 'rgb(116,240,134)', 'rgb(2,171,176)', 'rgb(127,214,75)', 'rgb(71,237,132)', 'rgb(112,12,84)', 'rgb(153,1,57)', 'rgb(157,199,96)', 'rgb(42,250,97)', 'rgb(98,112,131)', 'rgb(83,72,41)', 'rgb(58,59,247)', 'rgb(114,109,20)', 'rgb(230,220,5)', 'rgb(228,111,211)', 'rgb(126,9,78)', 'rgb(252,101,38)', 'rgb(107,89,63)', 'rgb(102,45,222)', 'rgb(232,163,198)', 'rgb(13,56,173)', 'rgb(222,213,54)', 'rgb(119,182,6)', 'rgb(184,68,49)', 'rgb(168,60,171)', 'rgb(183,81,140)', 'rgb(38,112,230)', 'rgb(43,81,253)', 'rgb(5,252,53)', 'rgb(109,213,33)', 'rgb(139,37,152)', 'rgb(170,177,113)', 'rgb(168,20,217)', 'rgb(242,194,210)', 'rgb(54,37,148)', 'rgb(199,141,179)', 'rgb(132,102,123)', 'rgb(158,132,172)', 'rgb(161,231,231)', 'rgb(84,58,63)', 'rgb(138,78,2)', 'rgb(142,76,144)', 'rgb(120,90,247)', 'rgb(240,131,181)', 'rgb(161,60,94)', 'rgb(164,226,201)', 'rgb(238,108,60)', 'rgb(66,251,168)', 'rgb(239,230,202)', 'rgb(231,232,205)', 'rgb(58,81,202)', 'rgb(159,221,123)', 'rgb(2,154,63)', 'rgb(120,169,237)', 'rgb(125,104,204)', 'rgb(91,92,47)', 'rgb(88,216,224)', 'rgb(51,224,50)', 'rgb(214,3,119)', 'rgb(229,251,125)', 'rgb(223,85,228)', 'rgb(23,213,50)', 'rgb(42,244,230)', 'rgb(200,184,228)', 'rgb(86,193,86)', 'rgb(200,96,108)', 'rgb(74,81,209)', 'rgb(182,163,144)', 'rgb(73,190,76)', 'rgb(68,199,23)', 'rgb(35,115,156)', 'rgb(195,202,131)', 'rgb(152,43,187)', 'rgb(106,172,61)', 'rgb(200,56,218)', 'rgb(151,254,101)', 'rgb(60,7,70)', 'rgb(76,232,214)', 'rgb(97,71,146)', 'rgb(176,84,240)', 'rgb(130,32,131)', 'rgb(5,245,215)', 'rgb(61,76,65)']
         self.palettes = (cl.scales['5']['qual']['Set2'] + cl.scales['5']['qual']['Accent'] + cl.scales['12']['qual']['Paired'] ) + ['rgb(201,201,130)', 'rgb(56,45,150)', 'rgb(185,8,161)', 'rgb(175,79,133)', 'rgb(118,80,254)', 'rgb(30,35,115)', 'rgb(163,60,44)', 'rgb(202,183,109)', 'rgb(189,6,217)', 'rgb(224,106,152)', 'rgb(119,97,37)', 'rgb(159,11,254)', 'rgb(177,69,75)', 'rgb(159,248,124)', 'rgb(243,97,3)', 'rgb(159,63,62)', 'rgb(33,125,193)', 'rgb(115,15,215)', 'rgb(84,29,101)', 'rgb(33,69,251)', 'rgb(197,5,243)', 'rgb(46,162,134)', 'rgb(51,238,248)', 'rgb(37,150,237)', 'rgb(70,30,9)', 'rgb(33,158,48)', 'rgb(17,210,228)', 'rgb(100,141,14)', 'rgb(51,99,238)', 'rgb(228,248,174)', 'rgb(60,71,237)', 'rgb(70,62,27)', 'rgb(214,179,178)', 'rgb(27,162,86)', 'rgb(135,51,192)', 'rgb(4,246,250)', 'rgb(53,104,174)', 'rgb(227,221,100)', 'rgb(171,230,170)', 'rgb(184,148,105)', 'rgb(154,216,131)', 'rgb(110,153,247)', 'rgb(85,228,100)', 'rgb(112,212,141)', 'rgb(184,89,100)', 'rgb(149,22,119)', 'rgb(10,107,163)', 'rgb(91,157,24)', 'rgb(31,188,152)', 'rgb(35,61,237)', 'rgb(64,132,164)', 'rgb(181,158,223)', 'rgb(150,119,250)', 'rgb(41,149,127)', 'rgb(190,119,156)', 'rgb(112,145,92)', 'rgb(71,172,128)', 'rgb(101,245,202)', 'rgb(23,62,92)', 'rgb(130,100,94)', 'rgb(143,243,17)', 'rgb(116,14,65)', 'rgb(108,76,224)', 'rgb(30,170,165)', 'rgb(224,176,238)', 'rgb(133,3,183)', 'rgb(208,228,76)', 'rgb(94,82,56)', 'rgb(174,243,104)', 'rgb(150,106,242)', 'rgb(140,229,57)', 'rgb(127,217,28)', 'rgb(33,80,103)', 'rgb(152,145,124)', 'rgb(109,67,55)', 'rgb(251,91,128)', 'rgb(112,156,161)', 'rgb(197,139,87)', 'rgb(209,160,146)', 'rgb(136,127,254)', 'rgb(242,94,111)', 'rgb(248,233,186)', 'rgb(196,105,24)', 'rgb(177,169,178)', 'rgb(90,217,168)', 'rgb(162,11,33)', 'rgb(232,141,7)', 'rgb(142,4,178)', 'rgb(39,162,108)', 'rgb(182,9,174)', 'rgb(189,53,81)', 'rgb(57,65,234)', 'rgb(223,116,153)', 'rgb(161,187,229)', 'rgb(168,240,104)', 'rgb(125,141,230)', 'rgb(247,23,3)', 'rgb(1,71,145)', 'rgb(175,227,51)', 'rgb(25,46,61)']
+        # add known kind-color combos
+        if not kind_colors:
+            self.kind_colors = {}
+        else:
+            self.kind_colors = kind_colors
+            self.palettes = [color for color in self.palettes if color not in self.kind_colors.values()]
         self.category_continuous = {}
     
     def random_color(self):
@@ -837,6 +841,21 @@ class Onco_plot_components():
         if height < 500:
             return 500
         return height
+    
+    def prep_all_coordinates(self, kinds=['MODERATE', 'HIGH', 'DEEP DEL', 'DEL', 'HIGH AMP', 'AMP']):
+            '''
+                Prep coordinates for INDELs
+            '''
+            indels = {'gene' : [],
+                      'sample_id' : []}
+            for sample_id in self.patients:
+                for gene in self.genes:
+                    for attribute in self.sorted_complex_heatmap.loc[gene, sample_id].split(';'):
+                        if attribute in kinds:
+                            indels['gene'].append(gene)
+                            indels['sample_id'].append(sample_id)
+            indel_coodinates = pd.DataFrame(indels)
+            return indel_coodinates
     
     def prep_snv_indel_coordinates(self, kind):
             '''
@@ -923,14 +942,18 @@ class Onco_plot_components():
         variants[-1] = [1.0, variants[-1][1]] # reset range from 0-1
         return variants
 
-
     def get_kind_colors(self, kinds, category):
         '''
             Return a gradiant to start from if kinds are numeric.
             If variables are catagorical return colors from a palette.
+            Colors for catagorical variables can be loaded from a json
         '''
         if type(list(kinds)[0]) == str:
-            self.kind_colors = {kind : self.palettes[num] for num, kind in enumerate(kinds)}
+            i = 0
+            for kind in kinds:
+                if not kind in self.kind_colors:
+                    self.kind_colors[kind] = self.palettes[i]
+                    i += 1
             self.palettes = [color for color in self.palettes if color not in self.kind_colors.values()]
             self.continuous = False
         else:
@@ -938,6 +961,13 @@ class Onco_plot_components():
             self.dark_colors = list(self.dark_colors[1:])
             self.continuous = True
         self.category_continuous[category] = self.continuous
+
+    def record_kind_colors(self, kind_colors_filename):
+        '''Write out colors for use in other plots'''
+        if kind_colors_filename:
+            kind_colors_json = json.dumps(self.kind_colors)
+            with open(kind_colors_filename, 'w') as out:
+                out.write(kind_colors_json)
 
 
 

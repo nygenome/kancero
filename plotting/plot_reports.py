@@ -103,9 +103,11 @@ class CNV_plot():
         neutral = self.get_colorscale()
         deletion = self.get_colorscale(log2=-2.0)
         hover_data = ['coordinates', 'log2', 'Cancer_census_tier1_wrap']
+#        height = set_height(count=len(self.cnv_data.sample_id.unique())) * 2
         fig_log = px.bar(self.cnv_data, x="length", y="sample_id", color='log2', orientation='h',
                          hover_data=hover_data,
                          hover_name='sample_id',
+#                         height=height,
                          barmode='relative',
                          color_continuous_scale=[(0, self.plot_colors.deep_deletion),
                                                  (deletion, self.plot_colors.deletion),
@@ -134,7 +136,8 @@ class CNV_plot():
         fig_log.layout['xaxis']['tickvals'] = centers
         fig_log.layout['xaxis']['ticktext'] = self.chroms
         fig_log.layout['xaxis']['tickfont']['size'] = 8
-        fig_log.layout['yaxis']['tickfont']['size'] = 10
+#        fig_log.layout['yaxis']['tickfont']['size'] = 10
+        fig_log.layout['yaxis']['showticklabels'] = False
         fig_log.layout['yaxis2']['showticklabels'] = False
         fig_log.layout['xaxis']['showspikes'] = True
         fig_log.layout['xaxis']['spikethickness'] = 1

@@ -607,7 +607,6 @@ def create_project_level(info, pipeline_steps):
     pipe.pipeline_version = info.pipeline_version
     pipe.input_vcfs  = []
     pipe.input_files = []
-    step_names = []
     reports_out_dir = info.out_dir + '/compbio/Reports'
     # ========================
     # Make working directory
@@ -625,7 +624,10 @@ def create_project_level(info, pipeline_steps):
         meta = info.meta
     except AttributeError:
         meta = False
-    genes = get_genes(genes_file)
+    if info.genes:
+        genes = get_genes(info.genes)
+    else:
+        genes = info.genes
     report_info = {
         'out_dir' : info.out_dir + '/compbio/Reports/tmp/' + info.project_name + '/',
         'sample_metadata' : meta,
@@ -658,8 +660,7 @@ def create_project_level(info, pipeline_steps):
                                   steps=[])
     report_info['t_t_concordance_file'] = [t_t_concordance_txt]
     report_info['t_n_concordance_file'] = [t_n_concordance_txt]
-    if not info.project_json_written:
-        write_report_config(report_info, pipe.create_reports_json)
+    write_report_config(report_info, pipe.create_reports_json)
     pipe.report_project = parent_dir + '/plotting/report_project.py'
     pipe.report_md_external = [reports_tmp_dir + '/' + info.project_name + '.v6.final.report.md']
     pipe.report_md_internal = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report.md']
@@ -668,29 +669,32 @@ def create_project_level(info, pipeline_steps):
     # ========================
     # Make sample reports
     # ========================
-    step_names.append('project_report_md_external')
-    pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
-    pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
-    if info.library == 'WGS':
-        pipe.nav = [pipe.pandoc_toc_sidebar_dir[0] + 'nav_wgs']
-    elif info.library == 'Exome':
-        pipe.nav = [pipe.pandoc_toc_sidebar_dir[0] + 'nav_exome']
-    if info.report_type == 'external':
-        # external
-        pipe.report_md = list(pipe.report_md_external)
-        pipe.report_html = list(pipe.report_html_external)
-        pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.report_header.txt']
-        step_names.append('report_html')
-    elif info.report_type == 'internal':
-        # plot internal
-        step_names = ['project_report_md_internal']
-        step_names.append('report_html')
-        pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report_header.txt']
-        pipe.report_md = list(pipe.report_md_internal)
-        pipe.report_html = list(pipe.report_html_internal)
-    pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      shell_id=info.report_type,
-                                      info=info)
+    for report_type in ['internal', 'external']:
+        step_names = []
+        pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
+        pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
+        if info.library == 'WGS':
+            pipe.nav = [pipe.pandoc_toc_sidebar_dir[0] + 'nav_wgs']
+        elif info.library == 'Exome':
+            pipe.nav = [pipe.pandoc_toc_sidebar_dir[0] + 'nav_exome']
+
+        if report_type == 'external':
+            # external
+            step_names.append('project_report_md_external')
+            pipe.report_md = list(pipe.report_md_external)
+            pipe.report_html = list(pipe.report_html_external)
+            pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.report_header.txt']
+            step_names.append('report_html')
+        elif report_type == 'internal':
+            # plot internal
+            step_names.append('project_report_md_internal')
+            step_names.append('report_html')
+            pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report_header.txt']
+            pipe.report_md = list(pipe.report_md_internal)
+            pipe.report_html = list(pipe.report_html_internal)
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          shell_id=report_type,
+                                          info=info)
     return pipeline_steps, 1
 
 
@@ -704,7 +708,6 @@ def create_reports(info, pipeline_steps, sample):
     pipe.reference = info.reference
     pipe.parent = [info.parent_dir]
     pipe.pipeline_version = info.pipeline_version
-    step_names = []
     reports_out_dir = info.out_dir + '/compbio/Reports'
     # ========================
     # Make working directory
@@ -720,8 +723,7 @@ def create_reports(info, pipeline_steps, sample):
                                 + '_v'  + pipe.pipeline_version
                                 + '.json']
     report_info = make_manifest(info, pair_name)
-    if not info.sample_json_written:
-        write_report_config(report_info, pipe.create_reports_json)
+    write_report_config(report_info, pipe.create_reports_json)
     # ========================
     # Organize input
     # ========================
@@ -741,50 +743,52 @@ def create_reports(info, pipeline_steps, sample):
     # ========================
     # Make sample reports
     # ========================
-    if info.report_type == 'internal':
-        step_names.append('report_md_internal')
-        step_names.append('report_md_internal_exome')
-    elif info.report_type == 'external':
-        step_names.append('report_md_external')
-        step_names.append('report_md_external_exome')
-    pipe.prep_vcf = parent_dir + '/plotting/prep_vcf.py'
-    pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.supplemental.report.html']
-    pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.final.report.html']
-    pipe.evidence_in_normal_high = [reports_tmp_dir  + '/' + 'evidence_in_normal_high'  + '.html']
-    pipe.cnv = [reports_tmp_dir  + '/' + 'cnv'  + '.html']
-    pipe.evidence_in_normal = [reports_tmp_dir  + '/' + 'evidence_in_normal'  + '.html']
-    pipe.snv_density = [reports_tmp_dir  + '/' + 'snv_density'  + '.html']
-    pipe.vaf_position = [reports_tmp_dir  + '/' + 'vaf_position'  + '.html']
-    pipe.caller_agreement = [reports_tmp_dir  + '/' + 'caller_agreement'  + '.html']
-    pipe.cnv_position = [reports_tmp_dir  + '/' + 'cnv_position'  + '.html']
-    pipe.baf_position = [reports_tmp_dir  + '/' + 'baf_position'  + '.html']
-    pipe.upset_sv_var = [reports_tmp_dir  + '/' + 'upset_sv_var'  + '.html']
-    pipe.upset_small_var = [reports_tmp_dir  + '/' + 'upset_small_var'  + '.html']
-    pipe.upset_large_var = [reports_tmp_dir  + '/' + 'upset_large_var'  + '.html']
-    pipe.sv_position = [reports_tmp_dir  + '/' + 'sv_position'  + '.html']
-    pipe.variants_all_plots = [reports_tmp_dir  + '/' + 'variants_all_plots'  + '.html']
-    pipe.legend = [reports_tmp_dir  + '/' + 'legend'  + '.html']
-    pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
-    pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
-    pipe.nav = [reports_tmp_dir + '/nav']
-    make_nav(pair_name,
-             out_file=pipe.nav[0],
-             path=pipe.pandoc_toc_sidebar_dir[0],
-             library=info.library)
-    if info.report_type == 'external':
-        # plot external
-        step_names.append('report_html')
-        pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.report_header.txt']
-    elif info.report_type == 'internal':
-        # plot internal
-        step_names = ['report_html']
-        pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.supplemental.report_header.txt']
-        pipe.report_md = list(pipe.report_md_internal)
-        pipe.report_html = list(pipe.report_html_internal)
-    pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      sample=pair_name,
-                                      shell_id=info.report_type,
-                                      info=info)
+    for report_type in ['internal', 'external']:
+        step_names = []
+        if report_type == 'internal':
+            step_names.append('report_md_internal')
+            step_names.append('report_md_internal_exome')
+        elif report_type == 'external':
+            step_names.append('report_md_external')
+            step_names.append('report_md_external_exome')
+        pipe.prep_vcf = parent_dir + '/plotting/prep_vcf.py'
+        pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.supplemental.report.html']
+        pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.final.report.html']
+        pipe.evidence_in_normal_high = [reports_tmp_dir  + '/' + 'evidence_in_normal_high'  + '.html']
+        pipe.cnv = [reports_tmp_dir  + '/' + 'cnv'  + '.html']
+        pipe.evidence_in_normal = [reports_tmp_dir  + '/' + 'evidence_in_normal'  + '.html']
+        pipe.snv_density = [reports_tmp_dir  + '/' + 'snv_density'  + '.html']
+        pipe.vaf_position = [reports_tmp_dir  + '/' + 'vaf_position'  + '.html']
+        pipe.caller_agreement = [reports_tmp_dir  + '/' + 'caller_agreement'  + '.html']
+        pipe.cnv_position = [reports_tmp_dir  + '/' + 'cnv_position'  + '.html']
+        pipe.baf_position = [reports_tmp_dir  + '/' + 'baf_position'  + '.html']
+        pipe.upset_sv_var = [reports_tmp_dir  + '/' + 'upset_sv_var'  + '.html']
+        pipe.upset_small_var = [reports_tmp_dir  + '/' + 'upset_small_var'  + '.html']
+        pipe.upset_large_var = [reports_tmp_dir  + '/' + 'upset_large_var'  + '.html']
+        pipe.sv_position = [reports_tmp_dir  + '/' + 'sv_position'  + '.html']
+        pipe.variants_all_plots = [reports_tmp_dir  + '/' + 'variants_all_plots'  + '.html']
+        pipe.legend = [reports_tmp_dir  + '/' + 'legend'  + '.html']
+        pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
+        pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
+        pipe.nav = [reports_tmp_dir + '/nav']
+        make_nav(pair_name,
+                 out_file=pipe.nav[0],
+                 path=pipe.pandoc_toc_sidebar_dir[0],
+                 library=info.library)
+        if report_type == 'external':
+            # plot external
+            step_names.append('report_html')
+            pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.report_header.txt']
+        elif report_type == 'internal':
+            # plot internal
+            step_names.append('report_html')
+            pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.supplemental.report_header.txt']
+            pipe.report_md = list(pipe.report_md_internal)
+            pipe.report_html = list(pipe.report_html_internal)
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          shell_id=report_type,
+                                          info=info)
     return pipeline_steps, len(set(info.pair_names))
 
 
@@ -800,18 +804,9 @@ def run_reports(info):
                        'bicseq2', 'optitype', 'kourami', 'annotate', 'annotate_sv_cnv',
                        'deliver', 'deconstructsig', 'baf', 'haplotypecaller', 'haplotypecaller_post', 'annotate_hap']
     for pair_name in set(info.pair_names):
-        info.sample_json_written = False
-        info.report_type = 'external'
         info.pipe_name = 'create_reports'
         info.cores = 1
         info.h_vmem = '24G'
-        pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
-                                             filenamer=create_reports,
-                                             prior_segments=prior_segments,
-                                             sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
-        info.sample_json_written = True
-        info.report_type = 'internal'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                              filenamer=create_reports,
                                              prior_segments=prior_segments,
@@ -821,14 +816,6 @@ def run_reports(info):
     info.pipe_name = 'create_project_level'
     info.cores = 1
     info.h_vmem = '24G'
-    info.project_json_written = False
-    info.report_type = 'external'
-    pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_project_level',
-                                         filenamer=create_project_level,
-                                         prior_segments=prior_segments,
-                                         pipeline_steps=pipeline_steps)
-    info.project_json_written = True
-    info.report_type = 'internal'
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_project_level',
                                          filenamer=create_project_level,
                                          prior_segments=prior_segments,
