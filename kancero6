@@ -397,6 +397,7 @@ def get_TN_file(args, PROJECT_DIR):
         args['TN_file'] = TN_file
     else:
         TN_file = args['TN_file']
+    TN_file = os.path.abspath(TN_file)
     general.path_check(TN_file)
     return(TN_file)
 
