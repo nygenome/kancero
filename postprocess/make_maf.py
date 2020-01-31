@@ -225,8 +225,6 @@ def get_variant_classification(consequences, type, ref, alt):
                                 'start_retained_variant' : 'Silent',
                                 'coding_sequence_variant' : 'Missense_Mutation'
                             }
-    ##variant_classifications = [consequences_to_class[consequences] for consequences in consequences.split('&') if consequences_to_class[consequences]]
-    ##return ','.join(set(variant_classifications))
     return consequences_to_class[consequences]
 
 def get_HGVSp_Short(HGVSp_string, HGVSc_string, csq_term):

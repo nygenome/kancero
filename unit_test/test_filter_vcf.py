@@ -97,7 +97,7 @@ def test_af_germline():
     record = input.bcf_in.next() # is germline (low AF)
     alt = record.alts[0]
     print(str(record))
-    assert not filter_vcf.is_germline(input.germ_in, record, alt, af=0), 'failed find low AF germline var'
+    assert filter_vcf.is_germline(input.germ_in, record, alt, af=0), 'failed find low AF germline var'
 
 #test_is_germline_full()
 #test_is_germline()
