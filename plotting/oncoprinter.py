@@ -164,9 +164,9 @@ parser.add_argument('-o', '--output-html',
 parser.add_argument('-c', '--color-json',
                     help='Color map for project metadata.',
                     required=False, default=False)
-parser.add_argument('--cgc',
-                    help='Restrict oncoprint to only CGC genes',
-                    default=True, required=False)
+parser.add_argument('--incude-non-cgc',
+                    help='Do not restrict oncoprint to only CGC genes',
+                    action='store_true')
 parser.add_argument('-r', '--rows',
                     help='Number of genes to show in oncoprint (15 is default and recommended)',
                     default=15, required=False)
@@ -200,7 +200,7 @@ args = parser.parse_args()
 
 project_info_file = args.input_json
 filename = args.output_html
-cgc = args.cgc
+cgc = args.incude_non_cgc
 kind_colors = args.color_json
 rows = args.rows
 filter = args.skip_filter
