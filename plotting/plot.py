@@ -65,8 +65,8 @@ class Colors(object):
     def __init__(self):
         self.amplification = '#ff0000' # '#C06C84'
         self.high_amplification = '#8b0000' # '#6C5B7B'
-        self.deletion = '#0000FF' # '#4DBBD5'
-        self.deep_deletion = '#147EFB'  # '#3C5488'
+        self.deletion = '#147EFB' # '#4DBBD5'
+        self.deep_deletion = '#0000FF'  # '#3C5488'
         self.inversion = '#2b2d1f' # black
         self.mnv_mutation = '#39FF14'
         self.mutation = '#458B00' # mint #39FF14 # (neon)

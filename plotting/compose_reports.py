@@ -582,8 +582,8 @@ def make_files(figures):
         #  Section Logo and basic info
         #  =======================
         basic_info = ''.join([''])
-        if results.organism in ['Mouse']:
-            basic_info += '\n\n<b>Tumor :</b> ' + results.organism
+        if figures.organism in ['Mouse']:
+            basic_info += '\n\n<b>Tumor :</b> ' + figures.organism
         logo = '<img src="NY-Genome-Logo.jpg" class="center">' + ('\n' * 4)
         section_content = ''.join([logo, basic_info, '\n\n'])
         all_section_content = contents.add_line(content=section_content,
@@ -659,14 +659,20 @@ def make_files(figures):
                                     audiences=['internal', 'external'])]
         if hasattr(figures,'coverage_fig'):
             all_section_content = join_ignore_none(lines)
-            md_content.update_doc(section_header='QC: Metrics',
-                                  center_content=all_section_content,
-                                  figures=[(figures.concordance_fig.script,
-                                            figures.concordance_fig.div),
-                                           (figures.qual_fig.script,
-                                            figures.qual_fig.div),
-                                           (figures.coverage_fig.script,
-                                            figures.coverage_fig.div)])
+            if figures.organism == 'Human':
+                md_content.update_doc(section_header='QC: Metrics',
+                                      center_content=all_section_content,
+                                      figures=[(figures.concordance_fig.script,
+                                                figures.concordance_fig.div),
+                                               (figures.qual_fig.script,
+                                                figures.qual_fig.div),
+                                               (figures.coverage_fig.script,
+                                                figures.coverage_fig.div)])
+            else:
+               md_content.update_doc(section_header='QC: Metrics',
+                                     center_content=all_section_content,
+                                     figures=[(figures.qual_fig.script,
+                                               figures.qual_fig.div)])
         #  =======================
         #  Section
         #  =======================
@@ -711,16 +717,17 @@ def make_files(figures):
         #  =======================
         #  Section
         #  =======================
-        section_content = 'Mutational profile and <a href="https://cancer.sanger.ac.uk/cosmic/signatures_v2" target="_blank">COSMIC signatures v2</a> for the tumor sample as determined by deconstructSigs\n\n'
-        lines = [contents.add_line(content=section_content,
-                                            libraries=['WGS', 'Exome'],
-                                            types=['tumor_only', 'paired'],
-                                            audiences=['internal', 'external'])]
-        all_section_content = join_ignore_none(lines)
-        md_content.update_doc(section_header='Signatures',
-                              center_content=all_section_content,
-                              figures=[(figures.signatures_fig.script,
-                                        figures.signatures_fig.div)])
+        if figures.organism == 'Human':
+            section_content = 'Mutational profile and <a href="https://cancer.sanger.ac.uk/cosmic/signatures_v2" target="_blank">COSMIC signatures v2</a> for the tumor sample as determined by deconstructSigs\n\n'
+            lines = [contents.add_line(content=section_content,
+                                                libraries=['WGS', 'Exome'],
+                                                types=['tumor_only', 'paired'],
+                                                audiences=['internal', 'external'])]
+            all_section_content = join_ignore_none(lines)
+            md_content.update_doc(section_header='Signatures',
+                                  center_content=all_section_content,
+                                  figures=[(figures.signatures_fig.script,
+                                            figures.signatures_fig.div)])
         #  =======================
         #  Section
         #  =======================
@@ -762,6 +769,20 @@ def make_files(figures):
                                   center_content=all_section_content,
                                   figures=[(figures.onco_fig.script,
                                             figures.onco_fig.div)])
+        #  =======================
+        #  Section
+        #  =======================
+#        if contents.audience == 'internal':
+        section_content = 'Plot showing copy number variantion (CNV) along by genomic position.  Dark grey indicates regions where no log2 was calculated (e.g. gaps in the reference genome. Dashed lines divide each chromosome.\n\n'
+        lines = [contents.add_line(content=section_content,
+                                   libraries=['WGS', 'Exome'],
+                                   types=['tumor_only', 'paired'],
+                                   audiences=['internal'])]
+        all_section_content = join_ignore_none(lines)
+        md_content.update_doc(section_header='CNV plot',
+                              center_content=all_section_content,
+                              figures=[(figures.cnv_plot.script,
+                                        figures.cnv_plot.div)])
         #  =======================
         #  Section
         #  =======================

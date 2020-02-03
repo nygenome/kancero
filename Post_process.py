@@ -29,14 +29,10 @@ import argparse
 import logging as log
 import pipe
 import re
-import Colorer
-import json
-import pandas as pd
-import datetime
 import pairend_distro_function
 import csv
 import numpy as np
-import pipe
+import Report
 ##########################################################################
 ##############                    Functions                   ############
 ##########################################################################
@@ -77,7 +73,7 @@ class Tool_result(object):
         '''
     def __init__(self, info, tool_metadata, tool, type):
         self.delivered = ['manta', 'strelka2_indel', 'strelka2_snv', 'lumpy', 'lancet', 'mutect2',
-                              'svaba_sv', 'svaba_indel', 'bicseq2', 'facets'] # list of tools that do not get delivered to the main directory
+                              'svaba_sv', 'svaba_indel', 'bicseq2', 'facets'] # list of tools that get delivered to the main directory
         self.info = info
         self.tool = tool
         self.type = type
@@ -323,64 +319,122 @@ def prep_vcfs(info):
     return True
 
 
-def deliver(info, pipeline_steps, sample):
+class CNV_files():
+    def __init__(self, info, pair_name):
+        '''
+            Search for files created and "delivered" to a main directory by a perl pipeline.
+        '''
+        self.info = info
+        self.pair_name = pair_name
+        self.cnv_bed = self.lookup(path_from_pair_dir='/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.final.bed')
+        if info.library == 'WGS':
+            self.sv_final_bed_pe = self.lookup(path_from_pair_dir='/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.final.bedpe')
+            self.sv_somatic_final_bed_pe = self.lookup(path_from_pair_dir='/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.final.bedpe')
+            self.sv_somatic_high_final_bed_pe = self.lookup(path_from_pair_dir='/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.final.bedpe')
+    
+    def lookup(self, path_from_pair_dir, steps=['annotate_sv_wgs', 'annotate_cnv_exome']):
+        '''Search first in the current project dir and then in the input project dir for
+            a file'''
+        file = Report.resolve(self.info,
+                              older_dir=self.info.pair_info[self.pair_name].sample_dir_in[0],
+                              newer_dir=self.info.pair_info[self.pair_name].sample_dir[0],
+                              path=path_from_pair_dir,
+                              steps=steps)
+        return file
+
+
+def get_deliverables(info, pair_name):
     '''
         Copy files to main directory.
     '''
-    pair_name = sample
     #  =================
     #  Copy files
     #  =================
     pipe.sample_dir = list(info.pair_info[pair_name].sample_dir)
     if info.library == 'WGS':
-        pipe.manta_vcf = [info.results.final_vcfs['manta'][''][pair_name]] # should be manta filtered for delivery
-        pipe.bicseq2_txt = [info.results.final_vcfs['bicseq2'][''][pair_name]]
-        pipe.bicseq2_png = [pipe.bicseq2_txt[0].replace('.txt', '.png')]
-        pipe.lumpy_vcf = [info.results.final_vcfs['lumpy'][''][pair_name]]
-        pipe.svaba_sv_vcf = [info.results.final_vcfs['svaba']['sv'][pair_name]]
+        manta_vcf = [info.results.final_vcfs['manta'][''][pair_name]] # should be manta filtered for delivery
+        bicseq2_txt = [info.results.final_vcfs['bicseq2'][''][pair_name]]
+        bicseq2_png = [bicseq2_txt[0].replace('.txt', '.png')]
+        lumpy_vcf = [info.results.final_vcfs['lumpy'][''][pair_name]]
+        svaba_sv_vcf = [info.results.final_vcfs['svaba']['sv'][pair_name]]
     if info.library == 'Exome' and \
             info.genome_templates[info.reference]['organism'] == 'Human':
-        pipe.facets_txt = [info.results.final_vcfs['facets']['cnv'][pair_name]]
-        pipe.facets_png = [pipe.facets_txt[0].replace('.txt', '.png')]
-    pipe.lancet_vcf = [info.results.final_vcfs['lancet'][''][pair_name]]
-    pipe.strelka2_indel_vcf = [info.results.final_vcfs['strelka2']['indel'][pair_name]]
-    pipe.strelka2_snv_vcf = [info.results.final_vcfs['strelka2']['snv'][pair_name]]
-    pipe.mutect2_vcf = [info.results.final_vcfs['mutect2'][''][pair_name]]
-    pipe.svaba_indel_vcf = [info.results.final_vcfs['svaba']['indel'][pair_name]]
-    pipe.final_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.pipeline_version + '.annotated.vcf']
-    pipe.final_txt = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.pipeline_version + '.annotated.txt']
+        facets_txt = [info.results.final_vcfs['facets']['cnv'][pair_name]]
+        facets_png = [facets_txt[0].replace('.txt', '.png')]
+    lancet_vcf = [info.results.final_vcfs['lancet'][''][pair_name]]
+    strelka2_indel_vcf = [info.results.final_vcfs['strelka2']['indel'][pair_name]]
+    strelka2_snv_vcf = [info.results.final_vcfs['strelka2']['snv'][pair_name]]
+    mutect2_vcf = [info.results.final_vcfs['mutect2'][''][pair_name]]
+    svaba_indel_vcf = [info.results.final_vcfs['svaba']['indel'][pair_name]]
+    final_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.pipeline_version + '.annotated.vcf']
+    final_txt = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.pipeline_version + '.annotated.txt']
     organism = info.genome_templates[info.reference]['organism']
-    pipe.final_maf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.pipeline_version + '.annotated.maf']
-    pipe.supplemental_vcf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.supplemental.v' + info.pipeline_version + '.annotated.vcf']
+    final_maf = [pipe.sample_dir[0] + '/annotated/' + pair_name + '.snv.indel.final.v' + info.pipeline_version + '.annotated.maf']
+    supplemental_vcf = [pipe.sample_dir[0] + '/' + '/annotated/' + pair_name + '.snv.indel.supplemental.v' + info.pipeline_version + '.annotated.vcf']
+    # bed files
+    cnv_files = CNV_files(info, pair_name)
     if info.library == 'WGS':
-        pipe.deliverables = pipe.manta_vcf + pipe.bicseq2_txt + \
-                            pipe.lumpy_vcf + pipe.svaba_sv_vcf + \
-                            pipe.lancet_vcf + pipe.strelka2_indel_vcf + \
-                            pipe.strelka2_snv_vcf + pipe.mutect2_vcf + \
-                            pipe.svaba_indel_vcf
+        deliverables = manta_vcf + bicseq2_txt + \
+                            lumpy_vcf + svaba_sv_vcf + \
+                            lancet_vcf + strelka2_indel_vcf + \
+                            strelka2_snv_vcf + mutect2_vcf + \
+                            svaba_indel_vcf
+        cnv_deliverables = [cnv_files.cnv_bed, cnv_files.sv_final_bed_pe,
+                            cnv_files.sv_somatic_final_bed_pe, cnv_files.sv_somatic_high_final_bed_pe]
     if info.library == 'Exome':
-        pipe.deliverables = pipe.facets_txt + \
-                            pipe.lancet_vcf + pipe.strelka2_indel_vcf + \
-                            pipe.strelka2_snv_vcf + pipe.mutect2_vcf + \
-                            pipe.svaba_indel_vcf
+        deliverables = facets_txt + \
+                            lancet_vcf + strelka2_indel_vcf + \
+                            strelka2_snv_vcf + mutect2_vcf + \
+                            svaba_indel_vcf
+        cnv_deliverables = [cnv_files.cnv_bed]
     if organism in ['Human']:
-        pipe.deliverables += pipe.final_vcf + \
-                                pipe.final_txt + \
-                                pipe.final_maf + \
-                                pipe.supplemental_vcf
+        deliverables += final_vcf + \
+                                final_txt + \
+                                final_maf + \
+                                supplemental_vcf
     else:
-        pipe.deliverables += pipe.final_vcf + \
-                                pipe.final_txt + \
-                                pipe.supplemental_vcf
-    pipe.deliverables_list = ' '.join(pipe.deliverables)
-    pipe.deliverables_copy = [pipe.sample_dir[0] + '/' + os.path.basename(deliverable)
-                              for deliverable in pipe.deliverables]
+        deliverables += final_vcf + \
+                                final_txt + \
+                                supplemental_vcf
+    deliverables_list = ' '.join(deliverables)
+    deliverables_copy = [pipe.sample_dir[0] + '/' + os.path.basename(deliverable)
+                              for deliverable in deliverables]
+    return deliverables, deliverables_copy, deliverables_list, cnv_deliverables
+
+
+def deliver(info, pipeline_steps, sample):
+    '''
+        Copy files to main directory.
+    '''
+    pair_name = sample
+    pipe.deliverables, pipe.deliverables_copy, pipe.deliverables_list, cnv_deliverables = get_deliverables(info, pair_name)
     step_names = ['deliver_calls']
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       info=info)
     return pipeline_steps, len(info.pair_names)
 
+
+def delivery_email(info, pipeline_steps):
+    '''
+    Compose email for file delivery
+    '''
+    all_deliverables = []
+    all_deliverables_copy = []
+    all_deliverables_list = []
+    all_cnv_deliverables = []
+    for pair_name in set(info.pair_names):
+        deliverables, deliverables_copy, deliverables_list, cnv_deliverables = get_deliverables(info, pair_name)
+        all_deliverables.append(deliverables)
+        all_deliverables_copy.append(deliverables_copy)
+        all_deliverables_list.append(deliverables_list)
+        all_cnv_deliverables.append(cnv_deliverables)
+    import pprint
+    pprint.pprint(all_deliverables_copy)
+    print("CNV")
+    pprint.pprint(all_cnv_deliverables)
+    # Print email
+    return pipeline_steps, len(info.pair_names)
 
 
 def prep(info, pipeline_steps, sample):
@@ -816,7 +870,7 @@ def annotate(info, pipeline_steps, sample):
     pipe.vcf_annotated = [final_dir + '/' + pair_name + '.snv.indel.supplemental' + '.v' + info.pipeline_version + '.annotated.vcf']
     pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + pair_name + '.v' + info.pipeline_version + '.vep.annotated.vcf']
     pipe.fathmm_py = [parent_dir + '/postprocess/fathmm.py']
-    if info.reference in ['Mouse_GRCm38_mm10']:
+    if pipe.VEP_version == 'GRCm38':
         step_names.append('vep_mouse')
         step_names.append('annotate_id')
         pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
@@ -914,12 +968,10 @@ def deconstructsig(info, pipeline_steps, sample):
     pipe.highconfidence_png = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.png']
     pipe.highconfidence_txt = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt']
     pipe.reconstructed = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt']
-    if info.reference in ['Human_GRCh38_full_analysis_set_plus_decoy_hla',
-                          'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
-                          'Human_GRCh37_external',
-                          'Human_GRCh38_external']:
+    VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
+    if VEP_version == 'GRCh38':
         step_names = ['deconstructsig_prep_38']
-    elif info.reference in ['Human_GRCh37_decoy']:
+    elif VEP_version == 'GRCh37':
         step_names = ['deconstructsig_prep_37']
     pipe.deconstructSig = parent_dir + '/mutational_sig/run_deconstructSigs.v2.R'
     pipe.plotting = [parent_dir + '/mutational_sig/plotting.R']
@@ -1056,7 +1108,11 @@ def run_pipeline(info):
                                              run_validate_pipeline=False)
         info.pipe_name = 'annotate'
         info.cores = 16
-        info.h_vmem = '32G'
+        VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
+        if VEP_version == 'GRCm38':
+            info.h_vmem = '64G' # '32G' failed due to mem for a mouse project
+        else:
+            info.h_vmem = '32G'
         prior_run_steps=['merge_chroms']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate',
                                              filenamer=annotate,
@@ -1094,6 +1150,11 @@ def run_pipeline(info):
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipeline_steps = pipeline_steps
+    # step drafts email to send an email to delivery (only after manual review of project)
+    pipeline_steps = pipe.make_pipelines(info, pipe_segment='delivery_email',
+                                         filenamer=delivery_email,
+                                         prior_segments=[],
+                                         pipeline_steps=pipeline_steps)
     return info
 
 

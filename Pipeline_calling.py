@@ -1192,7 +1192,7 @@ def mantis(info, pipeline_steps, sample):
     return pipeline_steps, len(info.pair_names)
 
 
-def mutect2(info, pipeline_steps, sample):
+def mutect2(info, pipeline_steps, sample, filenames=False):
     '''
         Make array jobs for mutect2.
         Mutect2 have padding flag so no need to add padding here
@@ -1251,10 +1251,11 @@ def mutect2(info, pipeline_steps, sample):
         pipe.mutect2_chrom_vcf = [pipe.mutect2_dir[0] + '/' + str(chrom) + '/' + pair_name + '_' + str(chrom) + '.' + tool +  '.v' + mutect2_version + '.vcf']
         mutect2_vcfs.append(pipe.mutect2_chrom_vcf[0])
         mutect2_vcfs_unfiltered.append(pipe.mutect2_chrom_raw_vcf[0])
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
-                                          shell_id=chrom,
-                                          info=info)
+        if not filenames:
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              shell_id=chrom,
+                                              info=info)
     info.run_info.vcfs_to_merge[pair_name] = list(mutect2_vcfs)
     info.run_info.other_vcfs_to_merge[1][pair_name] = {}
     info.run_info.other_vcfs_to_merge[1][pair_name]['suffix'] = 'unfiltered'
@@ -1268,6 +1269,10 @@ def mutect2_post(info, pipeline_steps, sample):
     '''
     pipe.cores = str(info.cores)
     pair_name = sample
+    if not 'run_info' in info.__dict__ \
+            or not pair_name in info.run_info.vcfs_to_merge \
+            or not pair_name in info.run_info.other_vcfs_to_merge:
+        tmp_pipeline_steps, pair_len = mutect2(info, pipeline_steps, pair_name, filenames=True)
     #  ========================================
     #  Create Caller pipeline object for
     #  each sample
@@ -1852,7 +1857,7 @@ def run_pipeline(info):
         info.pipe_name = 'lumpy'
         info.cores = 4
     #    info.h_vmem = '120G' # 90G failed on 10X genomics data
-        info.h_vmem = '140G' # 120G failed on 10X genomics data
+        info.h_vmem = '140G' # 120G failed on 10X genomics data. Now 140G failed on a linked reads set
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lumpy,
                                              prior_segments=prior_segments,

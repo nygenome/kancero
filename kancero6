@@ -8,7 +8,7 @@
 #    usage: kancero [-h] [--project PROJECT]
 #                   [--other_projects [OTHER_PROJECTS [OTHER_PROJECTS ...]]] [-c]
 #                   [--driverless] [--recordless]
-#                   {qc,pipeline,conpair} ...
+#                   {qc,pipeline,conpair} ...create_project_level
 #
 # DESCRIPTION: Command line interface for cancer analysis.
 # Variables are first gathered from the commandline.
@@ -397,6 +397,7 @@ def get_TN_file(args, PROJECT_DIR):
         args['TN_file'] = TN_file
     else:
         TN_file = args['TN_file']
+    TN_file = os.path.abspath(TN_file)
     general.path_check(TN_file)
     return(TN_file)
 
@@ -634,6 +635,22 @@ def parse_args():
                                                     'can be used to classify the pairs. '
                                                     'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
                                       default=False)
+    pipeline_run.add_argument('--primary-level',
+                            help=''.join(['The level from the main class ',
+                                          '(the second column in the metadata)',
+                                          ' that is used to order genes in the oncoprint']),
+                            default=False)
+    pipeline_run.add_argument('--genes',
+                          help=''.join(['A file containing the gene symbols that can be included',
+                                        ' in the oncoprint. One symbol per line. By default all',
+                                        ' genes are considered and the top 15'
+                                        ' are shown.']),
+                          default=False)
+    pipeline_run.add_argument('--group',
+                              help=''.join(['Sort oncoprint columns by level from the main class ',
+                                            '(the second column in the metadata file)']),
+                              action='store_true',
+                              dest='group')
     pipeline_run.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                    action='store_true',
                                    dest='severe')
@@ -683,6 +700,22 @@ def parse_args():
                                               'can be used to classify the pairs. '
                                               'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
                                 default=False)
+    pipeline_post_process.add_argument('--primary-level',
+                              help=''.join(['The level from the main class ',
+                                            '(the second column in the metadata)',
+                                            ' that is used to order genes in the oncoprint']),
+                              default=False)
+    pipeline_post_process.add_argument('--genes',
+                            help=''.join(['A file containing the gene symbols that can be included',
+                                          ' in the oncoprint. One symbol per line. By default all',
+                                          ' genes are considered and the top 15'
+                                          ' are shown.']),
+                            default=False)
+    pipeline_post_process.add_argument('--group',
+                            help=''.join(['Sort oncoprint columns by level from the main class ',
+                                          '(the second column in the metadata file)']),
+                            action='store_true',
+                            dest='group')
     pipeline_post_process.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                       action='store_true',
                                       dest='severe')
@@ -769,6 +802,22 @@ def parse_args():
                                               'can be used to classify the pairs. '
                                               'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
                                 default=False)
+    pipeline_create_reports.add_argument('--primary-level',
+                              help=''.join(['The level from the main class ',
+                                            '(the second column in the metadata)',
+                                            ' that is used to order genes in the oncoprint']),
+                              default=False)
+    pipeline_create_reports.add_argument('--genes',
+                                     help=''.join(['A file containing the gene symbols that can be included',
+                                                   ' in the oncoprint. One symbol per line. By default all',
+                                                   ' genes are considered and the top 15'
+                                                   ' are shown.']),
+                                     default=False)
+    pipeline_create_reports.add_argument('--group',
+                                     help=''.join(['Sort oncoprint columns by level from the main class ',
+                                                   '(the second column in the metadata file)']),
+                                     action='store_true',
+                                     dest='group')
     pipeline_create_reports.add_argument('--report_run_steps', help='Report steps to run. '
                                          'Leave blank space beside flag to skip all steps. '
                                          'Default is to run all steps.',
@@ -1044,7 +1093,9 @@ def parse_args():
              conpair_sample, conpair_CA]
     all_flags = set()
     store_true_flags = set(['--driverless', '--recordless', '--spark', '--severe',
-                            '--gatk3', '--port', '--pdx', '--concordance_only'])
+                            '--gatk3', '--port', '--pdx', '--concordance_only',
+                            '--group', '--not_colorized', '--not-colorized', '--report_sort_varcount_by_sample',
+                            '--report_sort_qc_by_sample'])
     # match store_true_flags with util/general reconstruct_commandline()
     # parent_parser_keys
     for menu in menus:
@@ -1755,6 +1806,9 @@ def pipeline_execute(args, about, genomes, pipelines):
                             testing=False)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.meta = args['meta']
+        info.primary_level = args['primary_level']
+        info.genes = args['genes']
+        info.group = args['group']
         info.project_name = args['project_name']
         info.severe = args['severe']
         info.report_sort_qc_by_sample = args['report_sort_qc_by_sample']
@@ -1869,6 +1923,9 @@ def pipeline_execute(args, about, genomes, pipelines):
                             cwl=args['port'],
                             testing=False)
         info.meta = args['meta']
+        info.primary_level = args['primary_level']
+        info.genes = args['genes']
+        info.group = args['group']
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.read_length = str(about.read_length)
         info.padding = '0'
@@ -1965,6 +2022,9 @@ def pipeline_execute(args, about, genomes, pipelines):
                             need_bams=True,
                             testing=False)
         info.meta = args['meta']
+        info.primary_level = args['primary_level']
+        info.genes = args['genes']
+        info.group = args['group']
         info.read_length = str(about.read_length)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info = Post_process.run_pipeline(info)

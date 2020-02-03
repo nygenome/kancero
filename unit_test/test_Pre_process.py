@@ -72,6 +72,7 @@ def test_pipeline_job_ids():
                         dry_run=False,
                         port=False,
                         testing=True)
+    info.new_bam = False
     info.read_length = '150'
     info.read1_substring = '.R1'
     info.use_header = 'False'
