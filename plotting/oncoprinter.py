@@ -9,15 +9,33 @@ import argparse
 import oncoplot
 import report_project
 import plotly.offline as po
+import pandas as pd
+
+def get_genes(genes_file):
+    '''
+        Get genes candidates for oncoprint from a file.
+        By default all genes are considered and the top 15 are
+        shown in oncoprint. If a file is provided only genes from
+        the file can be included in the top 15 shown in the oncoprint.
+        '''
+    if genes_file:
+        data = pd.read_csv(genes_file, header=None)
+        return data[0].tolist()
+    else:
+        return False
 
 class Oncoprint():
     
-    def __init__(self, project_info_file, filename, cgc=True, rows=15, kind_colors=False):
+    def __init__(self, project_info_file, filename, cgc=True, rows=15,
+                 kind_colors=False, primary_level=False,
+                 group=False, genes=False, filter=True, title='Oncoprint'):
         '''Create and oncoprint alone'''
         self.cgc = cgc
         self.rows=15
         self.filename = filename
         self.project_info = self.read_json(project_info_file)
+        self.filter = filter
+        self.title = title
         if kind_colors:
             self.kind_colors_filename = kind_colors
             self.kind_colors = self.read_json(self.kind_colors_filename)
@@ -26,25 +44,13 @@ class Oncoprint():
             self.kind_colors_filename = self.filename.replace('.html', '.kind_colors.json')
         self.sample_ids = self.project_info['sample_ids'] # dictionary with the pairnames for keys
         self.sample_list = self.sample_ids[list(self.sample_ids.keys())[0]]['samples'] # ordered samples
-        self.pair_names = self.sample_ids[list(self.sample_ids.keys())[0]]['pair_names'] # ordered pairname
-        self.pair_names = ['PM0_Tissue_LM1_A--PM0_D11', 'PM0_Tissue_LM2_A--PM0_D11',
-                           'PM0-PM1-Case-WGS--PM0-BLOOD-Ctrl-WGS', 'PM0-T24-Case-WGS--PM0-BLOOD-Ctrl-WGS',
-                           'PM1024-Z1-1-Case-WGS--PM1024-EBC2-1-WGS', 'PM1070-Z4-1-Case-WGS--PM1070-EBC1-Ctrl-WGS']
-#        self.pair_names = ['PM0_Tissue_LM1_A--PM0_D11', 'PM0_Tissue_LM2_A--PM0_D11',
-#                            'PM0-PM1-Case-WGS--PM0-BLOOD-Ctrl-WGS', 'PM0-T24-Case-WGS--PM0-BLOOD-Ctrl-WGS',
-#                            'PM1024-Z1-1-Case-WGS--PM1024-EBC2-1-WGS', 'PM1070-Z4-1-Case-WGS--PM1070-EBC1-Ctrl-WGS',
-#                           'PM1070-Z5-1-Case-WGS--PM1070-EBC1-Ctrl-WGS', 'PM1070-Z6-1-Case-WGS--PM1070-EBC1-Ctrl-WGS']
+        self.pair_names = self.sample_ids[list(self.sample_ids.keys())[0]]['pair_names'] # ordered pairnames
         self.meta_file = self.project_info['sample_metadata']
         self.organism = self.project_info['sample_ids'][self.pair_names[0]]['organism']
         self.cosmic_census_file = self.project_info['sample_ids'][self.pair_names[0]]['cosmic_census'][0]
-        try:
-            self.primary_level = self.project_info['primary_level']
-            self.group = self.project_info['group']
-            self.genes = self.project_info['genes']
-        except KeyError:
-            self.primary_level = False
-            self.group = False
-            self.genes = False
+        self.primary_level = primary_level
+        self.group = group
+        self.genes = get_genes(genes)
         self.gather_general()
         #  ==================================
         #  Prep data for all figs for each sample
@@ -89,11 +95,13 @@ class Oncoprint():
         if self.cgc:
             self.onco.full_data = self.onco.join_samples(self.onco.full_list_cgc)
             self.onco.heat_map = self.onco.join_samples_heatmap(self.onco.heat_maps_cgc)
-            self.onco.sorted_complex_heatmap = self.onco.prep_onco(self.onco.heat_map)
+            self.onco.sorted_complex_heatmap = self.onco.prep_onco(self.onco.heat_map,
+                                                                   filter=self.filter)
         else:
             self.onco.full_data = self.onco.join_samples(self.onco.full_list)
             self.onco.heat_map = self.onco.join_samples_heatmap(self.onco.heat_maps)
-            self.onco.sorted_complex_heatmap = self.onco.prep_onco(self.onco.heat_map)
+            self.onco.sorted_complex_heatmap = self.onco.prep_onco(self.onco.heat_map,
+                                                                   filter=self.filter)
         self.onco_plot_components = prep_reports.Onco_plot_components(self.meta,
                                                                       self.main_class,
                                                                       self.onco.sorted_complex_heatmap.head(self.rows),
@@ -109,7 +117,8 @@ class Oncoprint():
                                         self.onco_plot_components.sorted_complex_heatmap,
                                         meta_data, patient_meta_data,
                                         self.onco_plot_components,
-                                        self.kind_colors_filename)
+                                        self.kind_colors_filename,
+                                        title=self.title)
         self.onco_fig = report_project.Fig(self.onco_plot,
                                            remove_buttons=['zoom2d',
                                                            'zoomIn2d',
@@ -164,8 +173,12 @@ parser.add_argument('-r', '--rows',
 parser.add_argument('-p', '--primary-level',
                     help=''.join(['The level from the main class ',
                                   '(the second column in the metadata)',
-                                  ' that is used to order genes in the oncoprint'])
+                                  ' that is used to order genes in the oncoprint']),
                     default=False, required=False)
+parser.add_argument('-t', '--title',
+                    help=''.join(['Title for plot ',
+                                  'default=Oncoprint']),
+                    default=Oncoprint, required=False)
 parser.add_argument('-g', '--genes',
                     help=''.join(['A file containing the gene symbols that can be included',
                                   ' in the oncoprint. One symbol per line. By default all',
@@ -175,6 +188,10 @@ parser.add_argument('-g', '--genes',
 parser.add_argument('--group',
                     help=''.join(['Sort oncoprint columns by level from the main class ',
                                   '(the second column in the metadata file)']),
+                    action='store_true')
+parser.add_argument('--skip-filter',
+                    help=''.join(['Do not filter oncoprint to only rows that include a HIGH ',
+                                  'or MODERATE variant in at least one sample.']),
                     action='store_true')
 
 
@@ -186,10 +203,12 @@ filename = args.output_html
 cgc = args.cgc
 kind_colors = args.color_json
 rows = args.rows
+filter = args.skip_filter
+title=args.title
 
-primary_level = args['primary_level']
-genes = args['genes']
-group = args['group']
+primary_level = args.primary_level
+genes = args.genes
+group = args.group
 
 if not filename.endswith('.html'):
     log.error('output file must be an html file')
@@ -198,4 +217,9 @@ Oncoprint(project_info_file=project_info_file,
           filename=filename,
           cgc=cgc,
           rows=rows,
-          kind_colors=kind_colors)
+          kind_colors=kind_colors,
+          primary_level=primary_level,
+          group=group,
+          genes=genes,
+          filter=filter,
+          title=title)
