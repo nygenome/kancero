@@ -78,52 +78,6 @@ def get_custom(patient_meta_data, kind, category):
 #  Make Heatmap
 #  ===============================
 
-def make_hover_all(meta_data, tier=False):
-    '''
-        Add custom caption to heatplot
-        self.impact = impact
-        self.tier = tier
-        self.consequence = consequence
-        self.HGVSp = HGVSp
-        self.log2 = log2
-        self.custom = {}
-    '''
-    x = meta_data.columns # patients
-    y = meta_data.index # genes
-    hovertext = list() # test
-    for yi, gene in enumerate(y):
-        hovertext.append(list())
-        for xi, patient in enumerate(x):
-            cell = meta_data.loc[gene][patient]
-#            text = ''
-            text = str(yi) + ':' + str(xi)
-#            if tier:
-#                if cell.tier != '':
-#                    text += 'Tier: {}'.format(cell.tier)
-            log2 = False
-            if cell.log2_amp != '' or cell.log2_del != '':
-                if cell.log2_amp != '':
-                    log2 = cell.log2_amp
-                if cell.log2_del != '':
-                    log2 = cell.log2_del
-            if cell.consequence != '' and cell.HGVSp != '' and log2 != False:
-                hovertext[-1].append('Consequence:{}<br>HGVSp:{}<br>log2:{}'.format(cell.consequence, cell.HGVSp, log2))
-            elif cell.consequence == '' and cell.HGVSp != '' and log2 != False:
-                hovertext[-1].append('HGVSp:{}<br>log2: {}'.format(cell.HGVSp, log2))
-            elif cell.consequence == '' and cell.HGVSp == '' and log2 != False:
-                hovertext[-1].append('log2:{}'.format(log2))
-            elif cell.consequence == '' and cell.HGVSp == '' and log2 == False:
-                hovertext[-1].append('')
-            elif cell.consequence != '' and cell.HGVSp != '' and log2 == False:
-                hovertext[-1].append('Consequence: {}<br>HGVSp:{}'.format(cell.consequence, cell.HGVSp))
-            elif cell.consequence == '' and cell.HGVSp != '' and log2 != False:
-                hovertext[-1].append('HGVSp:{}<br>log2:{}'.format(cell.HGVSp, log2))
-            else:
-                print(['FORGOT: ',cell.consequence, cell.HGVSp, log2 ])
-    import pprint
-    pprint.pprint(hovertext)
-    return hovertext
-
 
 def make_hover_all(meta_data, hover_xs, hover_ys, tier=False):
     '''
@@ -510,7 +464,7 @@ def make_custom(patient_meta_data, kind, color, yname, category):
     return trace4
 
 
-def draft_layout(patient_meta_data, onco_plot_components):
+def draft_layout(patient_meta_data, onco_plot_components, title='Oncoprint'):
     '''
     # use 75% of y for heatmap
     # use 20% of space for counts and patient_meta_data
@@ -554,7 +508,7 @@ def draft_layout(patient_meta_data, onco_plot_components):
             'family': 'Arial',
             'size': 7
         },
-        'title': '<b>Oncoprint</b> ',
+        'title': '<b>' + title + '</b> ',
         'xaxis': {
             'domain': [0, onco_end],
             'title': '<b>Patient</b>',
@@ -627,7 +581,7 @@ def draft_layout(patient_meta_data, onco_plot_components):
     return layout
 
 
-def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_components, kind_colors_filename=False):
+def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_components, kind_colors_filename=False, title='Oncoprint'):
     '''
         Compose oncoplot
         meta_data include informatino about each gene in the oncoprint
@@ -704,7 +658,7 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_
     onco_plot_components.record_kind_colors(kind_colors_filename)
 
     fig_data += customs
-    layout = draft_layout(patient_meta_data, onco_plot_components)
+    layout = draft_layout(patient_meta_data, onco_plot_components, title=title)
     #  ===============================
     #  Make figure
     #  ===============================

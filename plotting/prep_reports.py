@@ -666,15 +666,18 @@ class Onco():
                                            }, index=genes)
         return onco_snv_indel_data
 
-    def filter_cnv(self, row, columns):
+    def filter_cnv(self, row, columns, filter=True):
         '''Return only lines with small variants'''
         for sample_id in columns:
             for var in row[sample_id].split(';'):
-                if var in ['MODERATE', 'HIGH']:
-                    return True
+                if filter:
+                    if var in ['MODERATE', 'HIGH']:
+                        return True
+                    else:
+                        return True
         return False
 
-    def prep_onco(self, heat_map):
+    def prep_onco(self, heat_map, filter=True):
         '''
             Select and order and filter data for oncoplot.
             Returns the rows intended to be in the final plot.
@@ -692,7 +695,7 @@ class Onco():
         levels = list(set(self.sample_level.keys()))
         complex_heatmaps = []
         columns = list(heat_map.columns)
-        heat_map = heat_map[heat_map.apply(lambda row: self.filter_cnv(row, columns), axis=1)]
+        heat_map = heat_map[heat_map.apply(lambda row: self.filter_cnv(row, columns,filter=filter), axis=1)]
         # no group sort yet
         for complex_heatmap in oncoprep_order.order_data(heat_map,
                                                          self.sample_level,
