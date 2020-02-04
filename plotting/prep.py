@@ -992,7 +992,10 @@ class CNV_SV():
             # lookup for mouse
             genes = []
             for field in other_fields:
-                genes += row['info'].split(field + '=')[1].split(';')[0].split(',')
+                # test because sometimes SV is missing DisruptL and/or DisruptR.
+                # SV is always missing Contained but those are handled in the SV calls by setting other_fields
+                if field + '=' in row['info']:
+                    genes += row['info'].split(field + '=')[1].split(';')[0].split(',')
             return genes
         else:
             if field in row['info']:
@@ -1607,7 +1610,7 @@ def clean_sv_table(sv_data, organism, cosmic_census_file):
     if not sv_data.empty:
         svs = CNV_SV(organism=organism,
                      cosmic_census_file=cosmic_census_file)
-        sv_data['Cancer_census'] = sv_data.apply(lambda row: svs.get_genes(row), axis=1)
+        sv_data['Cancer_census'] = sv_data.apply(lambda row: svs.get_genes(row, other_fields=['DisruptR', 'DisruptL']), axis=1)
         sv_data['DisruptL'] = sv_data.apply(lambda row: svs.get_genes(row, field='DisruptL'), axis=1)
         sv_data['DisruptR'] = sv_data.apply(lambda row: svs.get_genes(row, field='DisruptR'), axis=1)
         sv_data['qualify'] = sv_data.apply(lambda row: svs.get_sv_cgc(row), axis=1)
