@@ -58,14 +58,15 @@ def order_by_common_genes(complex_heatmap, primary_level=False, genes_filter=Fal
         genes = list(complex_heatmap.index)
     common_genes = {}
     for gene in genes:
-        common_genes[gene] = 0
-        for sample_id in sample_ids:
-            alt_list = complex_heatmap.loc[gene, sample_id].split(';')
-            current_level = alt_list[0]
-            variant_counts = len(alt_list) - 1
-            if not primary_level or current_level == primary_level:
-                if (variant_counts) > 0:
-                    common_genes[gene] += variant_counts
+        if gene in complex_heatmap.index:
+            common_genes[gene] = 0
+            for sample_id in sample_ids:
+                alt_list = complex_heatmap.loc[gene, sample_id].split(';')
+                current_level = alt_list[0]
+                variant_counts = len(alt_list) - 1
+                if not primary_level or current_level == primary_level:
+                    if (variant_counts) > 0:
+                        common_genes[gene] += variant_counts
     # order by most occurances in patients
     ordered_common_genes_list = sorted(common_genes.items(),
                                        key=operator.itemgetter(1), reverse=True)
@@ -165,45 +166,49 @@ def binary_sort_patients(complex_heatmap, sample_level,
     for sample_id in sample_ids:
         binary_prep = ''
         for gene in gene_order[0:rows]:
-            vars = complex_heatmap.loc[gene, sample_id].split(';')[1:]
-            tumor_mutateds = ['0'] * 3
-            # check for double hits
-            if len(vars) > 1:
-                tumor_mutateds[0] = '1'
-            # check for large variants
-            elif len(set(vars).intersection(large_vars)) > 0:
-                tumor_mutateds[1] = '1'
-            # check for any single hit small var
-            elif len(vars) == 1:
-                tumor_mutateds[2] = '1'
-            binary_prep += ''.join(tumor_mutateds)
+            if gene in complex_heatmap.index:
+                vars = complex_heatmap.loc[gene, sample_id].split(';')[1:]
+                tumor_mutateds = ['0'] * 3
+                # check for double hits
+                if len(vars) > 1:
+                    tumor_mutateds[0] = '1'
+                # check for large variants
+                elif len(set(vars).intersection(large_vars)) > 0:
+                    tumor_mutateds[1] = '1'
+                # check for any single hit small var
+                elif len(vars) == 1:
+                    tumor_mutateds[2] = '1'
+                binary_prep += ''.join(tumor_mutateds)
         binary_preps[sample_id] = int(binary_prep, 2)
-    sorted_sample_ids = []
-    if group:
-        n = 0
-        # sort levels into groups:
-        level_counts = []
-        for level in levels:
-            current_sample_ids = sample_level[level]
-            sample_ids = sorted(binary_preps.items(),
-                                key=operator.itemgetter(1),
-                                reverse=True)
-            level_total = sum([sample_id[1] for sample_id in sample_ids if sample_id[0] in current_sample_ids])
-            level_counts.append((level, level_total))
-        # sort patients within levels
-        sorted_levels = [level[0] for level in sorted(level_counts,
-                                                       key=operator.itemgetter(1),
-                                                       reverse=True)]
-        for level in sorted_levels:
-            n += 1
-            current_sample_ids = sample_level[level]
-            sorted_sample_ids += [sample_id[0] for sample_id in sorted(binary_preps.items(),
-                                                                       key=operator.itemgetter(1),
-                                                                       reverse=True) if sample_id[0] in current_sample_ids]
+    if len(gene_order) == 0:
+        return sample_ids
     else:
-        sorted_sample_ids = [sample_id[0] for sample_id in sorted(binary_preps.items(),
-                                                                   key=operator.itemgetter(1),
-                                                                   reverse=True)]
+        sorted_sample_ids = []
+        if group:
+            n = 0
+            # sort levels into groups:
+            level_counts = []
+            for level in levels:
+                current_sample_ids = sample_level[level]
+                sample_ids = sorted(binary_preps.items(),
+                                    key=operator.itemgetter(1),
+                                    reverse=True)
+                level_total = sum([sample_id[1] for sample_id in sample_ids if sample_id[0] in current_sample_ids])
+                level_counts.append((level, level_total))
+            # sort patients within levels
+            sorted_levels = [level[0] for level in sorted(level_counts,
+                                                           key=operator.itemgetter(1),
+                                                           reverse=True)]
+            for level in sorted_levels:
+                n += 1
+                current_sample_ids = sample_level[level]
+                sorted_sample_ids += [sample_id[0] for sample_id in sorted(binary_preps.items(),
+                                                                           key=operator.itemgetter(1),
+                                                                           reverse=True) if sample_id[0] in current_sample_ids]
+        else:
+            sorted_sample_ids = [sample_id[0] for sample_id in sorted(binary_preps.items(),
+                                                                       key=operator.itemgetter(1),
+                                                                       reverse=True)]
     return sorted_sample_ids
 
 
