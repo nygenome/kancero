@@ -713,7 +713,7 @@ class Onco():
 class Make_meta(object):
     
     
-    def __init__(self, impact='', tier='',
+    def __init__(self, gene='', impact='', tier='',
                  consequence='',
                  HGVSp='', log2_amp='', log2_del='',
                  oncogene=0.0, suppressor=0.0, fusion=0.0):
@@ -722,6 +722,7 @@ class Make_meta(object):
             ['Tier', 'Hallmark', 'Somatic', 'Germline', 'Tumour Types(Somatic)', 'Tumour Types(Germline)', 'Cancer Syndrome', 'Tissue Type', 'Molecular Genetics', 'Role in Cancer', 'Mutation Types']
             ['Gene', 'BIOTYPE', 'CLN_CLINICAL_SIGNIFICANCE', 'Consequence', 'CosmicCoding', 'CosmicCoding_AA', 'CosmicNonCoding', 'Existing_variation', 'AF_1000G', 'GnomadExomes_AF', 'GnomadGenomes_AF', 'HGVSc', 'HGVSp', 'IMPACT', 'NEAREST', 'PolyPhen', 'FATHMM', 'FATHMM_SOMATIC', 'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
         '''
+        self.gene = gene
         self.oncogene = oncogene
         self.suppressor = suppressor
         self.fusion = fusion
@@ -902,7 +903,8 @@ class Onco_plot_components():
                 cell_data = self.full_data[(self.full_data.gene == gene) &
                                         (self.full_data.sample_id == sample_id)]
                 if not cell_data.empty:
-                    meta_values_dict[sample_id].append(Make_meta(impact=cell_data.snv_indel.values[0],
+                    meta_values_dict[sample_id].append(Make_meta(gene=gene,
+                                                                 impact=cell_data.snv_indel.values[0],
                                                                  tier=cell_data.tier.values[0],
                                                                  consequence=cell_data.consequence.values[0],
                                                                  log2_amp=cell_data.log2_amp.values[0],
