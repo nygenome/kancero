@@ -89,6 +89,7 @@ def get_job_metrics(job_id, components, workflow=np.nan):
         return False
     # get mem, exit status and time from uge
     exit_status_info = re.findall('exit_status\s+(\d+).*\n', results[0])
+    cpu_info = re.findall('cpu\s+(\d+[.]\d+)', results[0])
     ru_wallclock_info = re.findall('ru_wallclock\s+(\d+[.]\d+)', results[0])
     maxvmem_info = re.findall('maxvmem\s+(\d+[.]\d+)(\w+)\n', results[0])
     maxrss_info = re.findall('maxrss\s+(\d+[.]\d+)(\w+)\n', results[0])
@@ -105,6 +106,7 @@ def get_job_metrics(job_id, components, workflow=np.nan):
     taskids = re.findall('taskid\s+(\d+)\s+\n', results[0])
     if exit_status_info is not None:
         for num, exit_status in enumerate(exit_status_info):
+            cpu_time = cpu_info[num][0]
             maxvmem = maxvmem_info[num][0]
             maxrss = maxrss_info[num][0]
             maxrss_units = maxrss_info[num][1]
@@ -161,6 +163,7 @@ def get_job_metrics(job_id, components, workflow=np.nan):
                       'requested_mem_units' : requested_mem_units,
                       'failed_code' : str(failed_code),
                       'failed_message' : failed_message,
+                      'cpu_time' : cpu_time,
                       'workflow' : workflow,
                       'components' : components}]
     return lines
