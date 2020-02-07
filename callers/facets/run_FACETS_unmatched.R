@@ -69,7 +69,8 @@ dev.off()
 
 # write main deliverable outputFile
 fit$cncf$chrom <- mapvalues(fit$cncf$chrom, from=unique(fit$cncf$chrom), to=oo$chromlevels)
-write.table(fit$cncf,file = paste(sampname,suffix,"txt",sep ="."), sep="\t", col.names=TRUE, row.names=FALSE, quote=FALSE)
+
+write.table(format(fit$cncf, scientific=FALSE),file = paste(sampname,suffix,"txt",sep ="."), sep="\t", col.names=TRUE, row.names=FALSE, quote=FALSE)
 
 # Reset to previous random seed
 if(seedexists) .Random.seed <- oldSeed
