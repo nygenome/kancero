@@ -98,6 +98,9 @@ def make_hover_all(meta_data, hover_xs, hover_ys, tier=False):
             text.append('<b>log2:</b> {}'.format(cell.log2_amp))
         elif cell.log2_del != '':
             text.append('<b>log2:</b> {}'.format(cell.log2_del))
+        if len(text) > 0:
+            gene_info = '<b>gene:</b> {}'.format(cell.gene)
+            text = [gene_info] + text
         full_text = r"{}".format(r'<br />'.join(text))
         hovertext.append(full_text)
     return hovertext
