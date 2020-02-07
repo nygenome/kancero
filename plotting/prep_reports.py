@@ -508,8 +508,8 @@ class Onco():
         data = data.rename(columns={'index': 'gene'})
         data['heat_map'] = data.apply(lambda row: self.join_row(row), axis=1)
         data['sample_id'] = sample_id
+        print('appending sample onco data')
         if cgc:
-            print('appending cgc')
             data_cgc = data[data.tier.isin(['1'])].copy()
             self.heat_maps_cgc.append(pd.DataFrame({sample_id : data_cgc.heat_map.to_list()},
                                                    index=data_cgc.gene))
@@ -673,8 +673,8 @@ class Onco():
                 if filter:
                     if var in ['MODERATE', 'HIGH']:
                         return True
-                    else:
-                        return True
+                elif var in ['DEEP DEL', 'DEL', 'HIGH AMP', 'AMP', 'HIGH', 'MODERATE']:
+                    return True
         return False
 
     def prep_onco(self, heat_map, filter=True):
@@ -697,9 +697,9 @@ class Onco():
         columns = list(heat_map.columns)
         heat_map = heat_map[heat_map.apply(lambda row: self.filter_cnv(row, columns,filter=filter), axis=1)]
         # no group sort yet
-        for complex_heatmap in oncoprep_order.order_data(heat_map,
-                                                         self.sample_level,
-                                                         levels,
+        for complex_heatmap in oncoprep_order.order_data(complex_heatmap=heat_map,
+                                                         sample_level=self.sample_level,
+                                                         levels=levels,
                                                          rows=self.rows,
                                                          group=self.group,
                                                          genes=self.genes,
@@ -713,7 +713,7 @@ class Onco():
 class Make_meta(object):
     
     
-    def __init__(self, impact='', tier='',
+    def __init__(self, gene='', impact='', tier='',
                  consequence='',
                  HGVSp='', log2_amp='', log2_del='',
                  oncogene=0.0, suppressor=0.0, fusion=0.0):
@@ -722,6 +722,7 @@ class Make_meta(object):
             ['Tier', 'Hallmark', 'Somatic', 'Germline', 'Tumour Types(Somatic)', 'Tumour Types(Germline)', 'Cancer Syndrome', 'Tissue Type', 'Molecular Genetics', 'Role in Cancer', 'Mutation Types']
             ['Gene', 'BIOTYPE', 'CLN_CLINICAL_SIGNIFICANCE', 'Consequence', 'CosmicCoding', 'CosmicCoding_AA', 'CosmicNonCoding', 'Existing_variation', 'AF_1000G', 'GnomadExomes_AF', 'GnomadGenomes_AF', 'HGVSc', 'HGVSp', 'IMPACT', 'NEAREST', 'PolyPhen', 'FATHMM', 'FATHMM_SOMATIC', 'SIFT', 'SYMBOL', 'SYMBOL_SOURCE']
         '''
+        self.gene = gene
         self.oncogene = oncogene
         self.suppressor = suppressor
         self.fusion = fusion
@@ -902,7 +903,8 @@ class Onco_plot_components():
                 cell_data = self.full_data[(self.full_data.gene == gene) &
                                         (self.full_data.sample_id == sample_id)]
                 if not cell_data.empty:
-                    meta_values_dict[sample_id].append(Make_meta(impact=cell_data.snv_indel.values[0],
+                    meta_values_dict[sample_id].append(Make_meta(gene=gene,
+                                                                 impact=cell_data.snv_indel.values[0],
                                                                  tier=cell_data.tier.values[0],
                                                                  consequence=cell_data.consequence.values[0],
                                                                  log2_amp=cell_data.log2_amp.values[0],

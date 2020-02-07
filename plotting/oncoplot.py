@@ -20,7 +20,7 @@ def count_burden(data, var, onco_types):
     '''
     burden = []
     for patient in data.columns:
-        count = sum([1 for vars in data[patient].to_list() if var in vars.split(';')[1:]])
+        count = sum([1 for vars in data[patient].tolist() if var in vars.split(';')[1:]])
         burden.append(count)
     return burden
 
@@ -49,15 +49,6 @@ def get_cancer_gene_census(meta_data, tier):
         else:
             tier_booleans.append(0)
     return tier_booleans
-
-
-def get_meta_choices(meta_data):
-    '''
-        Return all possible values for a kind of metadata in data.
-    '''
-    for gene in meta_data.index:
-        for patient in meta_data.columns:
-            yield meta_data.loc[gene][patient]
 
 
 #  ===============================
@@ -107,63 +98,11 @@ def make_hover_all(meta_data, hover_xs, hover_ys, tier=False):
             text.append('<b>log2:</b> {}'.format(cell.log2_amp))
         elif cell.log2_del != '':
             text.append('<b>log2:</b> {}'.format(cell.log2_del))
+        if len(text) > 0:
+            gene_info = '<b>gene:</b> {}'.format(cell.gene)
+            text = [gene_info] + text
         full_text = r"{}".format(r'<br />'.join(text))
         hovertext.append(full_text)
-    return hovertext
-
-def make_hover_cnv(meta_data):
-    '''
-        Add custom caption to heatplot
-        self.impact = impact
-        self.tier = tier
-        self.consequence = consequence
-        self.HGVSp = HGVSp
-        self.log2 = log2
-        self.custom = {}
-    '''
-    x = meta_data.columns # patients
-    y = meta_data.index # genes
-    hovertext = []
-    for yi, gene in enumerate(y):
-        hovertext.append(list())
-        for patient in x:
-            cell = meta_data.loc[gene][patient]
-            text = []
-            if cell.tier != '':
-                text.append('Tier: {}'.format(cell.tier))
-            if cell.log2_amp != '':
-                text.append('log2: {}'.format(cell.log2_amp))
-            if cell.log2_del != '':
-                text.append('log2: {}'.format(cell.log2_del))
-            text = '<br />'.join(text)
-            hovertext[-1].append(text)
-    return hovertext
-
-
-def make_hover(xs, ys, meta_data):
-    '''
-        Add custom caption to heatplot
-        self.impact = impact
-        self.tier = tier
-        self.consequence = consequence
-        self.HGVSp = HGVSp
-        self.log2 = log2
-        self.custom = {}
-    '''
-#    x = meta_data.columns # patients
-#    y = meta_data.index # genes
-    hovertext = []
-    for i in range(len(xs)):
-        cell = meta_data.loc[ys[i]][xs[i]]
-        text = []
-        if cell.consequence != '':
-            text.append('Consequence: {}'.format(cell.consequence))
-        if cell.tier != '':
-            text.append('Tier: {}'.format(cell.tier))
-        if cell.HGVSp != '':
-            text.append('HGVSp: {}'.format(cell.HGVSp))
-        text = '<br />'.join(text)
-        hovertext.append(text)
     return hovertext
 
 
@@ -181,7 +120,7 @@ def make_hover_custom(patient_meta_data, category):
     return hovertext
 
 
-def make_heat_map(data, meta_data, colorscale, ys):
+def make_heat_map(data, colorscale, ys):
     '''
         Make heatmap for center of plot
     '''
@@ -209,11 +148,10 @@ def make_heat_map(data, meta_data, colorscale, ys):
     return trace1
 
 
-def make_overlay_moderate(mod_xs, mod_ys, ys, color, meta_data):
+def make_overlay_moderate(mod_xs, mod_ys, ys, color, patients):
     '''
         Make overlay for moderate impact snv/indel
     '''
-    patients = meta_data.columns.tolist() # patients
     if len(patients) < 5:
         size = 18
     if len(patients) < 7:
@@ -244,11 +182,10 @@ def make_overlay_moderate(mod_xs, mod_ys, ys, color, meta_data):
     return traceZ
 
 
-def make_overlay_high(high_xs, high_ys, ys, color, meta_data):
+def make_overlay_high(high_xs, high_ys, ys, color, patients):
     '''
         Make overlay for high impact snv/indel
     '''
-    patients = meta_data.columns.tolist() # patients
     if len(patients) < 5:
         size = 18
     if len(patients) < 7:
@@ -283,8 +220,6 @@ def make_overlay_hover(hover_xs, hover_ys, ys, meta_data, color='white'):
     '''
         Make overlay for hover
     '''
-    x = meta_data.columns # patients
-    y = meta_data.index # genes
     traceZ = {
         'x': hover_xs,
         'y': hover_ys,
@@ -477,14 +412,12 @@ def draft_layout(patient_meta_data, onco_plot_components, title='Oncoprint'):
     #  Set plot proportions
     #  ===============================
     height = len(onco_plot_components.genes) * 40
-    if height < 600:
-        height = (len(onco_plot_components.genes) * 40) + 300
-    width = 25 * (len(onco_plot_components.patients) + 3.7)
-    width *= 1 + (300/width)
-    if len(onco_plot_components.patients) < 3:
-        width = 467
-#    width *= 1 + (275/width)
-    print('width', width)
+    if len(onco_plot_components.genes) < 4:
+        height = 420
+    width = 25 * (len(onco_plot_components.patients) + 3.7) + 300
+    if width < 567.5:
+        width = 567.5
+    print('width', width, 'height', height)
     # requires 25 for each oncogene column
     onco_heat_end = width - 50
     #  ===============================
@@ -516,22 +449,24 @@ def draft_layout(patient_meta_data, onco_plot_components, title='Oncoprint'):
             'tickangle' : 90,
             'automargin' : True
         },
-#        'xaxis2': {'domain': [heatmap_len + heatmap_gap_len,
+#        'xaxis1': {'domain': [heatmap_len + heatmap_gap_len,
 #                              heatmap_len + heatmap_gap_len + gene_count_len],
 #                    'title': '<b>Count</b>'},
-        'xaxis4': {'domain': [oncogene_start,
+        'xaxis2': {'domain': [oncogene_start,
                               oncogene_end],
                     'title': '<b></b>',
                     'tickangle' : 90,
                     'ticks' : '',
-                    'showticklabels' : False
+                    'showticklabels' : False,
+                    'automargin' : True
         },
-        'xaxis5': {'domain': [suppressor_start,
+        'xaxis3': {'domain': [suppressor_start,
                               suppressor_end],
                     'title': '<b>Role</b>',
                     'tickangle' : 90,
                     'ticks' : '',
-                    'showticklabels' : False
+                    'showticklabels' : False,
+                    'automargin' : True
         }
     }
     
@@ -552,6 +487,7 @@ def draft_layout(patient_meta_data, onco_plot_components, title='Oncoprint'):
             if onco_plot_components.category_continuous[category]:
                 meta_row_end = start + increment
                 layout[yaxis] = {'domain': [start, meta_row_end],
+                                'automargin' : True,
                                 'title': ' '}
             else:
                 meta_row_end = start + increment
@@ -559,6 +495,7 @@ def draft_layout(patient_meta_data, onco_plot_components, title='Oncoprint'):
                                 'showgrid' : False,
                                 'tickvals' : [0.5],
                                 'ticktext' : ['<b>' + str(category) + '</b>'],
+                                'automargin' : True,
                                 'title': ' '}
             start += increment
     #  ===============================
@@ -577,6 +514,7 @@ def draft_layout(patient_meta_data, onco_plot_components, title='Oncoprint'):
                 'automargin' : True
             }
     layout['yaxis' + str(num + 3)] = {'domain': [burden_start, burden_end],
+                                        'automargin' : True,
                                         'title': '<b>Count</b>'}
     return layout
 
@@ -591,19 +529,22 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_
     #  ===============================
     #  Central plots
     #  ===============================
-    heat_map = make_heat_map(data, meta_data, onco_plot_components.make_color_range(data), ys)
+    patients = data.index.tolist()
+    genes = data.columns.tolist()
+    # PRINT PARTS:
+    heat_map = make_heat_map(data, onco_plot_components.make_color_range(data), ys)
     over_lay_moderate = make_overlay_moderate(onco_plot_components.moderate_coordinates.sample_id,
                                     onco_plot_components.moderate_coordinates.gene, ys,
-                                    onco_plot_components.onco_colors['MODERATE'], meta_data)
+                                    onco_plot_components.onco_colors['MODERATE'], patients)
     over_lay_high = make_overlay_high(onco_plot_components.high_coordinates.sample_id,
                                     onco_plot_components.high_coordinates.gene, ys,
-                                    onco_plot_components.onco_colors['HIGH'], meta_data)
+                                    onco_plot_components.onco_colors['HIGH'], patients)
     over_lay_hover = make_overlay_hover(onco_plot_components.all_coordinates.sample_id,
                                         onco_plot_components.all_coordinates.gene, ys, meta_data)
     mutation_burdens = []
     vars = []
     for sample_id in sorted_complex_heatmap.columns:
-        all_vars = [vars for vars in sorted_complex_heatmap[sample_id].to_list() if isinstance(vars, str)]
+        all_vars = [vars for vars in sorted_complex_heatmap[sample_id].tolist() if isinstance(vars, str)]
         for var in all_vars:
             if not len(var.split(';')[1:]) == 0:
                 vars += var.split(';')[1:]
@@ -632,7 +573,7 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_
     #  Draw Cancer gene census Tier and Custom tracks
     #  ===============================
     cancer_gene_censuses = []
-    xaxis_list = ['x4', 'x5', 'x6']
+    xaxis_list = ['x2', 'x3', 'x4']
     for i, role in enumerate(['oncogene', 'suppressor']):
         cancer_gene_censuses.append(make_role(meta_data,
                                               role=role,
@@ -663,25 +604,9 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_
     #  Make figure
     #  ===============================
     fig = go.Figure(data=fig_data, layout=layout)
-    num_samples = len(onco_plot_components.patients)
-    if num_samples < 3:
-        legend_x = 3.0
-    elif num_samples < 4:
-        legend_x = 2.0
-    elif num_samples < 10:
-        legend_x = 1.9
-    else:
-        legend_x = 2.0013 * num_samples**(-0.1347)
-    fig.layout.legend.x = legend_x
-    fig.layout.legend.y = 0.5
-    fig.layout.legend.xanchor = 'right'
-    fig.layout.legend.yanchor = 'middle'
-    fig.update_xaxes(tickangle=45)
-    fig.update_layout(margin = dict(t=20,r=75,b=5,l=5))
+    fig.update_xaxes(tickangle=-25)
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
-    print(fig.layout['width'])
-    print('legend_x', legend_x, 'width', fig.layout['width'], 'height', fig.layout['height'])
     return fig
 
 

@@ -17,7 +17,7 @@ def get_genes(genes_file):
         By default all genes are considered and the top 15 are
         shown in oncoprint. If a file is provided only genes from
         the file can be included in the top 15 shown in the oncoprint.
-        '''
+    '''
     if genes_file:
         data = pd.read_csv(genes_file, header=None)
         return data[0].tolist()
@@ -164,9 +164,9 @@ parser.add_argument('-o', '--output-html',
 parser.add_argument('-c', '--color-json',
                     help='Color map for project metadata.',
                     required=False, default=False)
-parser.add_argument('--cgc',
-                    help='Restrict oncoprint to only CGC genes',
-                    default=True, required=False)
+parser.add_argument('--incude-non-cgc',
+                    help='Do not restrict oncoprint to only CGC genes',
+                    action='store_true')
 parser.add_argument('-r', '--rows',
                     help='Number of genes to show in oncoprint (15 is default and recommended)',
                     default=15, required=False)
@@ -200,10 +200,10 @@ args = parser.parse_args()
 
 project_info_file = args.input_json
 filename = args.output_html
-cgc = args.cgc
+cgc = args.incude_non_cgc
 kind_colors = args.color_json
 rows = args.rows
-filter = args.skip_filter
+filter = not args.skip_filter
 title=args.title
 
 primary_level = args.primary_level

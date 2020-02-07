@@ -664,12 +664,12 @@ def create_project_level(info, pipeline_steps):
     pipe.report_project = parent_dir + '/plotting/report_project.py'
     pipe.report_md_external = [reports_tmp_dir + '/' + info.project_name + '.v6.final.report.md']
     pipe.report_md_internal = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report.md']
-    pipe.report_html_internal = [reports_out_dir + '/' + info.project_name + '.v6.supplemental.report.html']
     pipe.report_html_external = [reports_out_dir + '/' + info.project_name + '.v6.final.report.html']
+    pipe.report_html_internal = [reports_out_dir + '/' + info.project_name + '.v6.supplemental.report.html']
     # ========================
     # Make sample reports
     # ========================
-    for report_type in ['internal', 'external']:
+    for report_type in ['external', 'internal']:
         step_names = []
         pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
         pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
@@ -743,7 +743,7 @@ def create_reports(info, pipeline_steps, sample):
     # ========================
     # Make sample reports
     # ========================
-    for report_type in ['internal', 'external']:
+    for report_type in ['external', 'internal']:
         step_names = []
         if report_type == 'internal':
             step_names.append('report_md_internal')
@@ -753,7 +753,9 @@ def create_reports(info, pipeline_steps, sample):
             step_names.append('report_md_external_exome')
         pipe.prep_vcf = parent_dir + '/plotting/prep_vcf.py'
         pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.supplemental.report.html']
+
         pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.final.report.html']
+
         pipe.evidence_in_normal_high = [reports_tmp_dir  + '/' + 'evidence_in_normal_high'  + '.html']
         pipe.cnv = [reports_tmp_dir  + '/' + 'cnv'  + '.html']
         pipe.evidence_in_normal = [reports_tmp_dir  + '/' + 'evidence_in_normal'  + '.html']
