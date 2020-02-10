@@ -66,10 +66,10 @@ def make_pipelines(info, pipe_segment,
         info.chain_name = pipe_segment
         info.pipe_name = pipe_segment
         if sample:
-            info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '_' + sample + '.txt'
+            info.sbatch_commands_file = info.script_dir + '/sbatch_' + pipe_segment + '_' + sample + '.txt'
         else:
-            info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '.txt'
-        with open(info.qsub_commands_file, 'w') as qsub_commands:
+            info.sbatch_commands_file = info.script_dir + '/sbatch_' + pipe_segment + '.txt'
+        with open(info.sbatch_commands_file, 'w') as sbatch_commands:
             pass
         cores = str(info.cores)
         h_vmem = str(info.h_vmem)
@@ -125,7 +125,7 @@ class Pipe(object):
     '''
     def __init__(self, pipeline_steps, old_pipeline_steps=False, pipe_name='',
                  out_dir='', job_type='array', parent_dir='', q_project='',
-                 wait_for=None, script=None, qsub_commands_file=None, cores=1,
+                 wait_for=None, script=None, sbatch_commands_file=None, cores=1,
                  h_vmem='16G', info=False, prior_segments=False, sample='',
                  testing=False, dry_run=False, cwl=False):
         '''
@@ -142,7 +142,7 @@ class Pipe(object):
             self.testing = info.testing
             self.dry_run = info.dry_run
             self.q_project = info.q_project
-            self.qsub_commands_file = info.qsub_commands_file # only needed for array jobsinfo
+            self.sbatch_commands_file = info.sbatch_commands_file # only needed for array jobsinfo
             self.wait_for = info.wait_for
             self.cwl = info.cwl
         else:
@@ -155,7 +155,7 @@ class Pipe(object):
             self.testing = testing
             self.dry_run = dry_run
             self.q_project = q_project
-            self.qsub_commands_file = qsub_commands_file # only needed for array jobs
+            self.sbatch_commands_file = sbatch_commands_file # only needed for array jobs
             self.cwl = cwl
         self.sample = sample
         self.pipeline_steps = pipeline_steps
@@ -179,7 +179,6 @@ class Pipe(object):
                                           sample=self.sample)
         self.script = script
         self.log_dir = self.out_dir + '/compbio/logs/'
-        self.qsub_out_err = self.log_dir
         self.job_id = ''
         #  ========================
         #  Array specific
@@ -187,15 +186,15 @@ class Pipe(object):
         self.array_count = 0
 
     
-    def get_array_count(self, qsub_commands_file):
+    def get_array_count(self, sbatch_commands_file):
         '''
             Calculate the number of scripts listed in the
-            qsub_commands_file. Each line of the file will be 
+            sbatch_commands_file. Each line of the file will be
             executed as an array job.
         '''
-        if os.path.isfile(qsub_commands_file):
-            with open(qsub_commands_file) as qsub_commands:
-                array_count = len(qsub_commands.readlines())
+        if os.path.isfile(sbatch_commands_file):
+            with open(sbatch_commands_file) as sbatch_commands:
+                array_count = len(sbatch_commands.readlines())
         else:
             array_count = 0 # if no steps are to be run (e.g. for this library type)
         return array_count
@@ -211,11 +210,12 @@ class Pipe(object):
         self.job_id = ''
         if self.job_type == 'array':
             script = self.parent_dir + '/util/run_array.sh'
-            self.array_count = self.get_array_count(self.qsub_commands_file)
+            self.array_count = self.get_array_count(self.sbatch_commands_file)
             if self.array_count > 0:
+                self.sbatch_out_err = self.log_dir + '/' + self.pipe_name + '.o.%A.%a'
                 self.job_id = QueueIO.submit_array_job(script=script,
                                                        additional_args=[],
-                                                       logfile=self.qsub_out_err,
+                                                       logfile=self.sbatch_out_err,
                                                        cores=self.cores,
                                                        pipe_name=self.pipe_name,
                                                        job_name=self.file_prefix,
@@ -223,7 +223,7 @@ class Pipe(object):
                                                        wait_for=self.wait_for,
                                                        q_project=self.q_project,
                                                        sync='no',
-                                                       arg_list = [self.qsub_commands_file],
+                                                       arg_list = [self.sbatch_commands_file],
                                                        array_count=self.array_count,
                                                        testing=self.dry_run)
         # =================================
@@ -231,10 +231,11 @@ class Pipe(object):
         # =================================
         if self.job_type == 'batch':
             if os.path.isfile(self.script):
+                self.sbatch_out_err = self.log_dir + '/' + self.pipe_name + '.o.%A'
                 self.job_id = QueueIO.submit_job(script=self.script,
                                                  arg_list = [],
                                                  additional_args=[],
-                                                 logfile=self.qsub_out_err,
+                                                 logfile=self.sbatch_out_err,
                                                  wait_for=self.wait_for,
                                                  cores=self.cores,
                                                  pipe_name=self.pipe_name,
@@ -306,14 +307,14 @@ def get_wait_for(pipeline_steps, id=False, info=False, prior_segments=False, sam
 
 def make_chain(chain_name='', shell_id='', step_names=None, old_job_ids=None,
                old_pipeline_steps=None, json_templates='',
-               qsub_commands_file='', script_dir='', job_type='array',
+               sbatch_commands_file='', script_dir='', job_type='array',
                parent_dir='', library='', sample='', id='',
                split_files=False,  new_script_file=True, first_step=True,
                info=False, testing=False, dry_run=False, port=False, cwl=False):
     '''
         Add chain of steps to growing pipeline if the steps are for the current
         library type. Updates pipeline steps with th name of their shell
-        script and if applicable their qsub commands file.
+        script and if applicable their sbatch commands file.
         
         Will either write all commands in order in the same shell script 
         (split_files False) or will write them each in separate shell scripts
@@ -325,7 +326,7 @@ def make_chain(chain_name='', shell_id='', step_names=None, old_job_ids=None,
     if info:
         chain_name=info.chain_name
         json_templates = info.json_templates_file
-        qsub_commands_file = info.qsub_commands_file
+        sbatch_commands_file = info.sbatch_commands_file
         script_dir = info.script_dir
         job_type = info.job_type
         parent_dir = info.parent_dir
@@ -349,7 +350,7 @@ def make_chain(chain_name='', shell_id='', step_names=None, old_job_ids=None,
                 shell_file = script_dir + '/run_' + sample + '_'+ chain_name + '_' + shell_id + '.sh'
             if new_script_file:
                 with open(shell_file, 'w') as shell:
-                    pass # initialize
+                    shell.write('#!/bin/bash\n') # initialize
     else:
         shell_file = '/fake/fake_shell_script.sh'
     # =================================
@@ -365,7 +366,7 @@ def make_chain(chain_name='', shell_id='', step_names=None, old_job_ids=None,
                     shell_file = script_dir + '/run_' + sample + '_' + step_name + '_' + shell_id + '.sh'
                 if new_script_file:
                     with open(shell_file, 'w') as shell:
-                        pass # initialize
+                        shell.write('#!/bin/bash\n') # initialize
         step_libraries = step_templates[step_name]['libraries']
         if library in step_libraries: # add if this is the correct library type
             any_libraries_match = True
@@ -397,9 +398,9 @@ def make_chain(chain_name='', shell_id='', step_names=None, old_job_ids=None,
                     # Add job to array job list
                     # =================================
                     if not testing and new_script_file:
-                        with open(qsub_commands_file, 'a') as qsub_commands:
-                            qsub_commands.write(shell_file + '\n')
-            new_step.qsub_commands_file = qsub_commands_file
+                        with open(sbatch_commands_file, 'a') as sbatch_commands:
+                            sbatch_commands.write(shell_file + '\n')
+            new_step.sbatch_commands_file = sbatch_commands_file
             new_step.id = id
             new_step.shell_script = shell_file
             old_pipeline_steps.append(new_step)
@@ -418,11 +419,11 @@ def make_chain(chain_name='', shell_id='', step_names=None, old_job_ids=None,
                 # Add job to array job list
                 # =================================
                 if not testing and new_script_file:
-                    with open(qsub_commands_file, 'a') as qsub_commands:
-                        qsub_commands.write(shell_file + '\n')
-    if os.path.isfile(qsub_commands_file):
-        if os.stat(qsub_commands_file).st_size == 0:
-            os.remove(qsub_commands_file)
+                    with open(sbatch_commands_file, 'a') as sbatch_commands:
+                        sbatch_commands.write(shell_file + '\n')
+    if os.path.isfile(sbatch_commands_file):
+        if os.stat(sbatch_commands_file).st_size == 0:
+            os.remove(sbatch_commands_file)
     return(old_pipeline_steps)
 
 
@@ -455,7 +456,7 @@ class Step(object):
         self.testing = testing
         self.vcf_command = ''
         self.command = '# ' + self.step_name + '\n'
-        self.qsub_commands_file = ''
+        self.sbatch_commands_file = ''
         self.shell_script = ''
         self.chain_name = chain_name # can use to narrow wait_for selection
         self.dry_run = dry_run
@@ -1020,7 +1021,7 @@ class Project(object):
     def __init__(self, pipeline_steps, pipe_name, out_dir, project, library,
                  genome_templates_file, json_templates_file, interval_list, reference,
                  TN_file, job_type, parent_dir, q_project, run_steps, wait_for=None,
-                 script=None, qsub_commands_file=None, cores=1, h_vmem='16G',
+                 script=None, sbatch_commands_file=None, cores=1, h_vmem='16G',
                  resolve=False, alternate_project_dirs=False, dry_run=False,
                  testing=False, port=False, cwl=False, interval_templates_file=False,
                  need_bams=True):
@@ -1052,7 +1053,7 @@ class Project(object):
         self.q_project = q_project
         self.wait_for = wait_for
         self.script = script
-        self.qsub_commands_file = qsub_commands_file
+        self.sbatch_commands_file = sbatch_commands_file
         self.cores = cores
         self.h_vmem = h_vmem
         self.resolve = resolve
