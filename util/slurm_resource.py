@@ -121,6 +121,7 @@ class Job_metrics():
     
     def read_blocks(self):
         '''
+            Get either all results for a batch job or results one task ID at a time for array jobs
         '''
         if self.job_type == 'batch':
             self.taskid = np.nan
@@ -146,6 +147,8 @@ class Job_metrics():
         result = re.findall('(\d+[.]*\d+)(\w*)', str(mem).replace('nan', ''))
         if len(result) > 0:
             if units and len(result[0]) > 1:
+                if result[0][1] == '':
+                    return 'B'
                 return result[0][1]
             elif not units:
                 return float(result[0][0])
@@ -193,9 +196,9 @@ class Job_metrics():
                   'taskid' : [self.taskid],
                   'maxvmem' : [self.maxvmem],
                   'maxrss' : [self.maxrss],
-                  'top_mem' : [np.nan],
-                  'top_mem_units' : [np.nan],
-                  'mem_type' : [np.nan],
+                  'top_mem' : [self.maxrss],
+                  'top_mem_units' : [self.maxrss_units],
+                  'mem_type' : ['maxrss'],
                   'maxrss_units' : [self.maxrss_units],
                   'maxvmem_units' : [self.maxvmem_units],
                   'ru_wallclock' : [self.ru_wallclock],
@@ -212,7 +215,7 @@ class Job_metrics():
                   'workflow' :[self.workflow],
                   'components' : [self.components]}
         data = pd.DataFrame(draft)
-        return data
+        return data[(data.end_time != 'Unknown')]
 
 
 
