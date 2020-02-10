@@ -1922,10 +1922,6 @@ def pipeline_execute(args, about, genomes, pipelines):
                             port=args['port'],
                             cwl=args['port'],
                             testing=False)
-        info.meta = args['meta']
-        info.primary_level = args['primary_level']
-        info.genes = args['genes']
-        info.group = args['group']
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.read_length = str(about.read_length)
         info.padding = '0'
@@ -1985,6 +1981,10 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.severe = args['severe']
         info.report_sort_qc_by_sample = args['report_sort_qc_by_sample']
         info.report_sort_varcount_by_sample = args['report_sort_varcount_by_sample']
+        info.meta = args['meta']
+        info.primary_level = args['primary_level']
+        info.genes = args['genes']
+        info.group = args['group']
         info = Report.run_reports(info)
         # ========================
         # Arange porting requirments doc
