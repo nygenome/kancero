@@ -95,11 +95,12 @@ class Convert():
         '''
     def __init__(self, id_data):
         self.id_data = id_data
-        self.id_data['nygc_data'] = self.id_data.apply(lambda row: Job_metrics(row.metrics,
-                                                                                 row.job_id,
-                                                                                 row.workflow,
-                                                                                 row.components).nygc_data, axis=1)
-        self.nygc_data = pd.concat(self.id_data.nygc_data.tolist())
+        self.id_data['metrics_parser'] = self.id_data.apply(lambda row: Job_metrics(row.metrics,
+                                                                               row.job_id,
+                                                                               row.workflow,
+                                                                               row.components), axis=1)
+        self.id_data['nygc_data_entry'] = self.id_data.apply(lambda row: row.metrics_parser.nygc_data, axis=1)
+        self.nygc_data = pd.concat(self.id_data.nygc_data_entry.tolist())
 
 
 class Job_metrics():
@@ -118,7 +119,8 @@ class Job_metrics():
             self.read_job_block(data)
             job_tasks.append(self.make_dataframe())
         self.nygc_data = pd.concat(job_tasks)
-    
+        
+
     def read_blocks(self):
         '''
             Get either all results for a batch job or results one task ID at a time for array jobs
@@ -131,7 +133,7 @@ class Job_metrics():
                 job_ids = [self.job_id + '_' + str(task_id + 1),
                            self.job_id + '_' + str(task_id + 1) + '.batch',
                            self.job_id + '_' + str(task_id + 1) + '.extern']
-                self.taskid = task_id
+                self.taskid = task_id + 1
                 yield self.data[self.data.JobID.isin(job_ids)]
 
     def get_job_type(self):
@@ -146,15 +148,50 @@ class Job_metrics():
         '''
         result = re.findall('(\d+[.]*\d+)(\w*)', str(mem).replace('nan', ''))
         if len(result) > 0:
-            if units and len(result[0]) > 1:
-                if result[0][1] == '':
+            if units:
+                if len(result[0]) > 1:
+                    return result[0][1]
+                else:
                     return 'B'
-                return result[0][1]
-            elif not units:
+            else:
                 return float(result[0][0])
-            elif units:
-                return ''
-        return ''
+        elif units:
+            return 'B'
+        else:
+            return 0
+    
+    def get_mem_g(self, mem_raw):
+        '''
+            Get mem and units and convert to G.
+        '''
+        mem = self.get_mem(mem_raw)
+        mem_units = self.get_mem(mem_raw, units=True)
+        mem_in_g = self.convert_to_GB(mem, mem_units)
+        return mem_in_g
+
+    def convert_to_GB(self, mem, mem_units):
+        '''
+            Convert all units to same scale.
+        '''
+        if str(mem) == 'nan':
+            return 0
+        # convert mem per node (e.g. Mn) to units for mem
+        mem_units = str(mem_units).replace('nan', 'B')
+        mem_units = re.sub('n$', '', mem_units)
+        if str(mem_units) == 'B':
+            mem = mem / 1024.0 / 1024.0 / 1024.0
+            return mem
+        elif mem_units == 'K':
+            mem = mem / 1024.0 / 1024.0
+            return mem
+        elif mem_units == 'M':
+            mem = mem / 1024.0
+            return mem
+        elif mem_units == 'G':
+            return mem
+        else:
+            log.error('Unknown units for mem : ' + str(mem) + '|' + str(mem_units) + '|')
+            sys.exit(0)
 
     def read_job_block(self, data):
         '''
@@ -165,28 +202,18 @@ class Job_metrics():
         self.failed = max([int(code.split(':')[1]) for code in data.ExitCode.values])
         self.exit_status = max([int(code.split(':')[0]) for code in data.ExitCode.values])
         self.jobname = data.JobName.values[0]
-        try:
-            self.maxrss = max([self.get_mem(mem) for mem in data.MaxRSS.values
-                               if not str(mem) in ['nan']])
-        except ValueError:
-            self.maxrss = 0
-        try:
-            self.maxvmem = max([self.get_mem(mem) for mem in data.MaxVMSize.values
-                                if not str(mem) in ['nan']])
-        except ValueError:
-            self.maxvmem = 0
-        self.maxrss_units = ','.join([self.get_mem(mem, units=True) for mem in data.MaxRSS.values
-                                     if not str(mem) in ['nan']]).split(',')[0]
-        self.maxvmem_units = ','.join([self.get_mem(mem, units=True) for mem in data.MaxVMSize.values
-                                       if not str(mem) in ['nan']]).split(',')[0]
+        self.maxrss = max([self.get_mem_g(mem) for mem in data.MaxRSS.values])
+        self.maxvmem = max([self.get_mem_g(mem) for mem in data.MaxVMSize.values])
+        self.maxrss_units = 'G'
+        self.maxvmem_units = 'G'
         self.cpu_time = data.CPUTime.values[0] # Elapsed time * CPU count
         self.ru_wallclock = data.Elapsed.values[0]
         self.sub_time = data.Submit.values[0]
         self.start_time = data.Start.values[0]
         self.end_time = data.End.values[0]
         self.requested_cores = data.AllocCPUS.values[0] # change to cpus
-        self.requested_mem = self.get_mem(data.ReqMem.values[0])
-        self.requested_mem_units = self.get_mem(data.ReqMem.values[0], units=True)
+        self.requested_mem = self.get_mem_g(data.ReqMem.values[0])
+        self.requested_mem_units = 'G'
         self.failed_message = ';'.join([reason for reason in data.Reason.values
                                         if not str(reason) in ['nan', 'None']])
 
@@ -229,27 +256,17 @@ def main():
         #    job_id='421205' # array passed
         #job_id='11379413794'  # fails running
     '''
-    job_ids_file = sys.argv[1]
+#    job_ids_file = sys.argv[1]
+    job_ids_file = '/gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.04.03/calling/Project_somatic_GRCh38_Exome_ER/compbio/logs/test_job_ids.txt'
     job_ids_file_name = os.path.basename(job_ids_file).replace('.txt', '')
     job_ids_dir = os.path.dirname(job_ids_file)
     job_ids_file_prefix = os.path.join(job_ids_dir, job_ids_file_name)
     id_data = Sacct_data(job_ids_file)
-    results = Convert(id_data.id_data).nygc_data
+    results = Convert(id_data.id_data)
     out_job_file = job_ids_file_prefix + '_results.csv'
-    results.to_csv(out_job_file, index=False, quoting=csv.QUOTE_NONE, escapechar='\\')
-    
+    results.nygc_data.to_csv(out_job_file, index=False, quoting=csv.QUOTE_NONE, escapechar='\\')
 
-    #job_id='4387225tr34' # fails not submitted
-#    job_id='113794' # batch failed
-#    job_id='113795' # batch passed
-#    job_id='411034' # array failed
-#    job_id='421205' # array passed
-    #job_id='11379413794'  # fails running
-#    job_ids_file = '/gpfs/commons/groups/compbio/jshelton/test/slurm/test_job_ids.txt'
-#    id_data = Sacct_data(job_ids_file)
-#    print(Convert(id_data.id_data).nygc_data)
-#    out_job_file = out_prefix + '_results.csv'
-#    results.to_csv(out_job_file, index=False, quoting=csv.QUOTE_NONE, escapechar='\\')
+
 
 ##########################################################################
 #####       Execute main unless script is simply imported     ############
