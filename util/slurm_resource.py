@@ -11,6 +11,7 @@ import datetime
 import re
 import os
 import csv
+from datetime import datetime, timedelta
 
 pd.set_option('display.max_columns', 500)
 
@@ -19,10 +20,11 @@ class Sacct_data():
     '''
         Retrieve saact raw data from system call.
         Create table of NYGC metrics for plots.
+        Also recieves mem efficiency info from slurm.
     '''
     def __init__(self, job_ids_file):
         self.id_data = self.get_job_ids(job_ids_file)
-        self.format = 'JobID,JobName,AllocCPUS,State,ExitCode,ReqMem,MaxRSS,MaxVMSize,Reason,Start,End,Elapsed,CPUTime,Submit'
+        self.format = 'JobID,JobName,AllocCPUS,State,ExitCode,ReqMem,MaxRSS,MaxVMSize,Reason,Start,End,Elapsed,CPUTime,NCPUS,Submit,TotalCPU'
         self.id_data['metrics'] = self.id_data.apply(lambda row: self.compose_table(row.job_id, row.name), axis=1)
         self.id_data = self.id_data[[not data.empty for data in self.id_data.metrics]]
     
@@ -81,12 +83,13 @@ class Sacct_data():
             # set false JOB ids to strings of random letters
             log.warning('JOBID appears to be from a draft run that was not submitted ' + job_id)
             return False
-        results = Popen(['sacct' , '-j', job_id , '--format=' + self.format, '--delimiter=,', '-p'], stdout=PIPE).communicate()
+        results = Popen(['sacct' , '-j', job_id , '--units=G', '--format=' + self.format, '--delimiter=,', '-p'], stdout=PIPE).communicate()
         metrics = results[0].decode()
         if 4 > len(metrics.split('\n')):
             log.warning('No record of job ' + job_id + '. Job may still be running.')
             return False
         return metrics
+
 
 class Convert():
     '''
@@ -142,15 +145,18 @@ class Job_metrics():
         else:
             self.job_type = 'batch'
     
-    def get_mem(self, mem, units=False):
+    def get_mem(self, mem_raw, units=False):
         '''
             Get mem or units.
         '''
-        result = re.findall('(\d+[.]*\d+)(\w*)', str(mem).replace('nan', ''))
+        result = re.findall('(\d+[.]*\d+)(\w*)', str(mem_raw).replace('nan', ''))
         if len(result) > 0:
             if units:
                 if len(result[0]) > 1:
-                    return result[0][1]
+                    if result[0][1] != '':
+                        return result[0][1]
+                    else:
+                        return 'B'
                 else:
                     return 'B'
             else:
@@ -193,6 +199,52 @@ class Job_metrics():
             log.error('Unknown units for mem : ' + str(mem) + '|' + str(mem_units) + '|')
             sys.exit(0)
 
+    def get_cpu_eff(self, walltime, ncpus, cputotal):
+        ''' Calc CPU efficiency as the CPUTotal used out of the number
+            of cores reserved times the runtime (or CPUTime)
+            Value is the percent of the core-walltime used.
+            Value matches CPU Efficiency from seff.
+        '''
+        core_walltime = walltime.total_seconds() * float(ncpus)
+        if not core_walltime == 0:
+            cpu_eff = cputotal.total_seconds() / core_walltime * 100
+            return cpu_eff
+        else:
+            return 0
+
+    def get_mem_eff(self, mem, reqmem):
+        ''' Calc memory efficiency as the memory used out of the memory reserved.
+            Value matches Memory Efficiency results from seff.
+        '''
+        if not reqmem == 0:
+            mem_eff = mem / reqmem * 100
+            return mem_eff
+        else:
+            return 0
+
+    def get_delta(self, time):
+        '''
+            Add hours (hh:) to timestamp with only mm:ss.f'''
+        if '-' in time and time.count(':') == 2:
+            t = datetime.strptime(time, '%d-%H:%M:%S')
+            delta = timedelta(days=t.day, hours=t.hour, minutes=t.minute, seconds=t.second)
+        elif '.' in time and time.count(':') == 1:
+            t = datetime.strptime(time, '%M:%S.%f')
+            delta = timedelta(minutes=t.minute, seconds=t.second, microseconds=t.microsecond)
+        elif time.count(':') == 2:
+            t = datetime.strptime(time, '%H:%M:%S')
+            delta = timedelta(hours=t.hour, minutes=t.minute, seconds=t.second)
+        print(time)
+        return delta
+
+#        Convert timestamps to account for strings with %D-%H:%M:%S.%f
+#        from datetime import datetime, timedelta
+#        # we specify the input and the format...
+#        t = datetime.strptime("05:20:25","%H:%M:%S")
+#        # ...and use datetime's hour, min and sec properties to build a timedelta
+#        delta = timedelta(hours=t.hour, minutes=t.minute, seconds=t.second)
+#        return time
+
     def read_job_block(self, data):
         '''
             Get values from the two rows for a batch job and the three
@@ -202,46 +254,61 @@ class Job_metrics():
         self.failed = max([int(code.split(':')[1]) for code in data.ExitCode.values])
         self.exit_status = max([int(code.split(':')[0]) for code in data.ExitCode.values])
         self.jobname = data.JobName.values[0]
-        self.maxrss = max([self.get_mem_g(mem) for mem in data.MaxRSS.values])
-        self.maxvmem = max([self.get_mem_g(mem) for mem in data.MaxVMSize.values])
+        self.ncpus = data.NCPUS.values[0]
+        self.maxrss = sum([self.get_mem_g(mem) for mem in data.MaxRSS.values])
+        self.maxvmem = sum([self.get_mem_g(mem) for mem in data.MaxVMSize.values])
+        self.requested_mem = self.get_mem_g(data.ReqMem.values[0])
+        self.mem_eff = self.get_mem_eff(mem=self.maxrss,
+                                        reqmem=self.requested_mem)
         self.maxrss_units = 'G'
         self.maxvmem_units = 'G'
-        self.cpu_time = data.CPUTime.values[0] # Elapsed time * CPU count
-        self.ru_wallclock = data.Elapsed.values[0]
+        self.cpu_time = self.get_delta(data.CPUTime.values[0]) # Elapsed time * CPU count
+        self.cpu_total = self.get_delta(data.TotalCPU.values[0]) # TotalCPU = sum of the SystemCPU and UserCPU time
+        self.ru_wallclock = self.get_delta(data.Elapsed.values[0])
         self.sub_time = data.Submit.values[0]
         self.start_time = data.Start.values[0]
         self.end_time = data.End.values[0]
         self.requested_cores = data.AllocCPUS.values[0] # change to cpus
-        self.requested_mem = self.get_mem_g(data.ReqMem.values[0])
         self.requested_mem_units = 'G'
         self.failed_message = ';'.join([reason for reason in data.Reason.values
                                         if not str(reason) in ['nan', 'None']])
 
+
     def make_dataframe(self):
         draft = {'jobname' : [self.jobname],
-                  'job_id' : [self.job_id],
-                  'taskid' : [self.taskid],
-                  'maxvmem' : [self.maxvmem],
-                  'maxrss' : [self.maxrss],
-                  'top_mem' : [self.maxrss],
-                  'top_mem_units' : [self.maxrss_units],
-                  'mem_type' : ['maxrss'],
-                  'maxrss_units' : [self.maxrss_units],
-                  'maxvmem_units' : [self.maxvmem_units],
-                  'ru_wallclock' : [self.ru_wallclock],
-                  'exit_status' : [self.exit_status],
-                  'qsub_time' : [self.sub_time],
-                  'start_time' : [self.start_time],
-                  'end_time' : [self.end_time],
-                  'requested_cores' : [self.requested_cores],
-                  'requested_mem' : [self.requested_mem],
-                  'requested_mem_units' : [self.requested_mem_units],
-                  'failed_code' : [self.failed],
-                  'failed_message' : [self.failed_message],
-                  'cpu_time' : [self.cpu_time],
-                  'workflow' :[self.workflow],
-                  'components' : [self.components]}
+                    'job_id' : [self.job_id],
+                    'taskid' : [self.taskid],
+                    'ncpus' : [self.ncpus],
+                    'mem_eff' : [self.mem_eff],
+                    'maxvmem' : [self.maxvmem],
+                    'maxrss' : [self.maxrss],
+                    'top_mem' : [self.maxrss],
+                    'top_mem_units' : [self.maxrss_units],
+                    'mem_type' : ['maxrss'],
+                    'maxrss_units' : [self.maxrss_units],
+                    'maxvmem_units' : [self.maxvmem_units],
+                    'ru_wallclock' : [self.ru_wallclock],
+                    'exit_status' : [self.exit_status],
+                    'qsub_time' : [self.sub_time],
+                    'start_time' : [self.start_time],
+                    'end_time' : [self.end_time],
+                    'requested_cores' : [self.requested_cores],
+                    'requested_mem' : [self.requested_mem],
+                    'requested_mem_units' : [self.requested_mem_units],
+                    'failed_code' : [self.failed],
+                    'failed_message' : [self.failed_message],
+                    'cpu_time' : [self.cpu_time],
+                    'cpu_total' : [self.cpu_total],
+                    'workflow' :[self.workflow],
+                    'components' : [self.components]}
         data = pd.DataFrame(draft)
+#        data['ru_wallclock'] = pd.to_timedelta(data.ru_wallclock)
+        print(data)
+#        data['cpu_total'] = pd.to_timedelta(data.cpu_total)
+        data['cpu_eff'] = data.apply(lambda row: self.get_cpu_eff(walltime=row.ru_wallclock,
+                                                                  ncpus=row.ncpus,
+                                                                  cputotal=row.cpu_total), axis=1)
+        data = data[['jobname'] + [ col for col in data.columns if col != 'jobname' ]]
         return data[(data.end_time != 'Unknown')]
 
 
@@ -256,8 +323,7 @@ def main():
         #    job_id='421205' # array passed
         #job_id='11379413794'  # fails running
     '''
-#    job_ids_file = sys.argv[1]
-    job_ids_file = '/gpfs/commons/groups/compbio/projects/Project_kancero/tag.v6.04.03/calling/Project_somatic_GRCh38_Exome_ER/compbio/logs/test_job_ids.txt'
+    job_ids_file = sys.argv[1]
     job_ids_file_name = os.path.basename(job_ids_file).replace('.txt', '')
     job_ids_dir = os.path.dirname(job_ids_file)
     job_ids_file_prefix = os.path.join(job_ids_dir, job_ids_file_name)
