@@ -108,7 +108,8 @@ def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None,
     sbatch = "/usr/bin/sbatch"
     if len(wait_for) > 0:
 #        wait_for = '--depend=afterok:' + ','.join(set(wait_for))
-        wait_for = '--depend=after:' + ','.join(set(wait_for))
+        # job can begin execution after the specified jobs have terminated
+        wait_for = '--depend=afterany:' + ','.join(set(wait_for))
     else:
         wait_for = ''
     if h_vmem is None:
@@ -234,7 +235,8 @@ def submit_array_job(script, arg_list,
     sbatch = "/usr/bin/sbatch"
     if len(wait_for) > 0:
 #        wait_for = '--depend=afterok:' + ','.join(set(wait_for))
-        wait_for = '--depend=after:' + ','.join(set(wait_for))
+        # job can begin execution after the specified jobs have terminated
+        wait_for = '--depend=afterany:' + ','.join(set(wait_for))
     else:
         wait_for = ''
     if additional_args is None:
