@@ -38,6 +38,7 @@ import itertools
 import collections
 import gzip
 import pysam
+import getpass
 
 #######################################
 # Generic function that calls each
@@ -208,13 +209,18 @@ class Pipe(object):
         # Run arrays
         # =================================
         self.job_id = ''
+        additional_args=[]
+        if self.pipe_name == 'usage':
+            user = getpass.getuser()
+            additional_args = ['--mail-user=' + user + '@nygenome.org',
+                               '--mail-type=END,FAIL']
         if self.job_type == 'array':
             script = self.parent_dir + '/util/run_array.sh'
             self.array_count = self.get_array_count(self.sbatch_commands_file)
             if self.array_count > 0:
                 self.sbatch_out_err = self.log_dir + '/' + self.pipe_name + '.o.%A.%a'
                 self.job_id = QueueIO.submit_array_job(script=script,
-                                                       additional_args=[],
+                                                       additional_args=additional_args,
                                                        logfile=self.sbatch_out_err,
                                                        cores=self.cores,
                                                        pipe_name=self.pipe_name,
@@ -234,7 +240,7 @@ class Pipe(object):
                 self.sbatch_out_err = self.log_dir + '/' + self.pipe_name + '.o.%A'
                 self.job_id = QueueIO.submit_job(script=self.script,
                                                  arg_list = [],
-                                                 additional_args=[],
+                                                 additional_args=additional_args,
                                                  logfile=self.sbatch_out_err,
                                                  wait_for=self.wait_for,
                                                  cores=self.cores,
