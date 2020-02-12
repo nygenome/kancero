@@ -234,7 +234,6 @@ class Job_metrics():
         elif time.count(':') == 2:
             t = datetime.strptime(time, '%H:%M:%S')
             delta = timedelta(hours=t.hour, minutes=t.minute, seconds=t.second)
-        print(time)
         return delta
 
 #        Convert timestamps to account for strings with %D-%H:%M:%S.%f
@@ -302,9 +301,6 @@ class Job_metrics():
                     'workflow' :[self.workflow],
                     'components' : [self.components]}
         data = pd.DataFrame(draft)
-#        data['ru_wallclock'] = pd.to_timedelta(data.ru_wallclock)
-        print(data)
-#        data['cpu_total'] = pd.to_timedelta(data.cpu_total)
         data['cpu_eff'] = data.apply(lambda row: self.get_cpu_eff(walltime=row.ru_wallclock,
                                                                   ncpus=row.ncpus,
                                                                   cputotal=row.cpu_total), axis=1)
