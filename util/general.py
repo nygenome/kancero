@@ -114,7 +114,7 @@ def reconstruct_commandline(args,argv,program,kancero=False,store_true_flags=set
                     command.append(converted_flag + ' ' + ' '.join(value) )
             else:
                 command.append(converted_flag + ' ' + str(value) )
-    return(' \n'.join(command) + '\n')
+    return(' \\\n'.join(command) + '\n')
 
 
 def git_log(program):
