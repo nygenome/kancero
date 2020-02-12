@@ -288,7 +288,7 @@ class Job_metrics():
                     'maxvmem_units' : [self.maxvmem_units],
                     'ru_wallclock' : [self.ru_wallclock],
                     'exit_status' : [self.exit_status],
-                    'qsub_time' : [self.sub_time],
+                    'queue_time' : [self.sub_time],
                     'start_time' : [self.start_time],
                     'end_time' : [self.end_time],
                     'requested_cores' : [self.requested_cores],
