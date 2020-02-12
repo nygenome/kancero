@@ -234,7 +234,32 @@ def main():
     job_ids_dir = os.path.dirname(job_ids_file)
     job_ids_file_prefix = os.path.join(job_ids_dir, job_ids_file_name)
     id_data = Sacct_data(job_ids_file)
-    results = Convert(id_data.id_data).nygc_data
+    if not id_data.id_data.empty:
+        results = Convert(id_data.id_data).nygc_data
+    else:
+        results = pd.DataFrame({'jobname' : [],
+                               'job_id' : [],
+                               'taskid' : [],
+                               'maxvmem' : [],
+                               'maxrss' : [],
+                               'top_mem' : [],
+                               'top_mem_units' : [],
+                               'mem_type' : [],
+                               'maxrss_units' : [],
+                               'maxvmem_units' : [],
+                               'ru_wallclock' : [],
+                               'exit_status' : [],
+                               'queue_time' : [],
+                               'start_time' : [],
+                               'end_time' : [],
+                               'requested_cores' : [],
+                               'requested_mem' : [],
+                               'requested_mem_units' : [],
+                               'failed_code' : [],
+                               'failed_message' : [],
+                               'cpu_time' : [],
+                               'workflow' :[],
+                               'components' : []})
     out_job_file = job_ids_file_prefix + '_results.csv'
     results.to_csv(out_job_file, index=False, quoting=csv.QUOTE_NONE, escapechar='\\')
     
