@@ -285,9 +285,12 @@ def run_analysis(results_file, out_prefix, samples):
         Run program from main or kancero.
     '''
     results = pd.read_csv(results_file)
-    results = format_columns(results, samples)
-    layout(results, out_prefix)
-    report_summary(results, out_prefix)
+    if not results.empty:
+        results = format_columns(results, samples)
+        layout(results, out_prefix)
+        report_summary(results, out_prefix)
+    else:
+        log.warning('No jobs have completed yet')
 
 
 def main():
