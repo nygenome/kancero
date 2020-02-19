@@ -344,7 +344,7 @@ def choose(options_keys, args, flag, driverless=False):
                                      'Which {0}?'.format(flag))
             args[flag] = choice
     else:
-        if commandline_choice not in options_keys and flag != 'wckey':
+        if commandline_choice not in options_keys and flag != 'account':
             log.error('Unknown {0} : {1}.'.format(flag, commandline_choice))
             log.error('Options are:'
                       '\n {0}'.format('\n'.join(list(options_keys))))
@@ -502,8 +502,8 @@ def parse_args():
     qc_pre_calling.add_argument('--TN_file')
     qc_pre_calling.add_argument('--interval-list',
                                        help='File basename for interval list. If not supplied the default (the SureSelect interval list for your genome) will be used')
-    qc_pre_calling.add_argument('--wckey',
-                                help='Sets the --wckey flag for sbatch commands(e.g. compbio, dllab).  [compbio]',
+    qc_pre_calling.add_argument('--account',
+                                help='Sets the --account flag for sbatch commands(e.g. compbio, dllab).  [compbio]',
                                 default='compbio')
     qc_pre_calling.add_argument('--out_dir',
                                 help='Project directory for output files. The default is the input project directory',
@@ -536,8 +536,8 @@ def parse_args():
     qc_contamination = qc_sub.add_parser('contamination',
                                       help='Contamination estimate from GATK4.',
                                       parents=[])
-    qc_contamination.add_argument('--wckey',
-                                help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab).  [compbio]',
+    qc_contamination.add_argument('--account',
+                                help='Sets the --account flag for sbatch commands (e.g. compbio, dllab).  [compbio]',
                                 default='compbio')
     qc_contamination.add_argument('--out_dir',
                                    help='Project directory for output files. The default is the input project directory',
@@ -582,8 +582,8 @@ def parse_args():
                                    'file to edit for HTML or a gitlab page. Also writes a '
                                    'CWL draft of commands [default=False]',
                                    action='store_true', dest='port')
-    pipeline_run.add_argument('--wckey',
-                              help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
+    pipeline_run.add_argument('--account',
+                              help='Sets the --account flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
                               default='compbio')
     pipeline_run.add_argument('--project_name',
                                           help='Project name for report text',
@@ -684,8 +684,8 @@ def parse_args():
                                    default=['create_reports', 'create_project_level'],
                                    dest='report_run_steps',
                                    choices=['create_reports', 'create_project_level']),
-    pipeline_post_process.add_argument('--wckey',
-                              help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
+    pipeline_post_process.add_argument('--account',
+                              help='Sets the --account flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
                               default='compbio')
     pipeline_post_process.add_argument('--project_name',
                                           help='Project name for report text',
@@ -725,8 +725,8 @@ def parse_args():
     pipeline_usage = pipeline_sub.add_parser('usage',
                                              help='Summarize pipeline resource usage from job ids.',
                                              parents=[])
-    pipeline_usage.add_argument('--wckey',
-                             help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
+    pipeline_usage.add_argument('--account',
+                             help='Sets the --account flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
                              default='compbio')
     pipeline_usage.add_argument('--out_dir',
                              help='Project directory for output files. The default is the input project directory',
@@ -771,8 +771,8 @@ def parse_args():
     pipeline_slide_deck.add_argument('--cbc',
                                     help='Plot chrom by coverage plots',
                                     default='False', dest='cbc')
-    pipeline_slide_deck.add_argument('--wckey',
-                                     help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
+    pipeline_slide_deck.add_argument('--account',
+                                     help='Sets the --account flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
                                      default='compbio')
     pipeline_slide_deck.add_argument('--out_dir',
                                      help='Project directory for output files. The default is the input project directory',
@@ -786,8 +786,8 @@ def parse_args():
     pipeline_create_reports.add_argument('--project_name',
                                          help='Project name for report text',
                                          required=False, dest='project_name')
-    pipeline_create_reports.add_argument('--wckey',
-                                         help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
+    pipeline_create_reports.add_argument('--account',
+                                         help='Sets the --account flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
                                          default='compbio')
     pipeline_create_reports.add_argument('--out_dir',
                                          help='Project directory for output files. The default is the input project directory',
@@ -855,8 +855,8 @@ def parse_args():
     pipeline_create_qc_reports.add_argument('--project_name',
                                          help='Project name for report text',
                                          required=False, dest='project_name')
-    pipeline_create_qc_reports.add_argument('--wckey',
-                                         help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
+    pipeline_create_qc_reports.add_argument('--account',
+                                         help='Sets the --account flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
                                          default='compbio')
     pipeline_create_qc_reports.add_argument('--out_dir',
                                          help='Project directory for output files. The default is the input project directory',
@@ -946,8 +946,8 @@ def parse_args():
                             'FASTQ. Use for patient derived xenographs '
                             '(PDX) projects. [default=False]',
                               default=False)
-    pipeline_pre.add_argument('--wckey',
-                              help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
+    pipeline_pre.add_argument('--account',
+                              help='Sets the --account flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
                               default='compbio')
     # ====================================
     # T/N concordance and contamination (Conpair)
@@ -974,15 +974,15 @@ def parse_args():
                                        'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                        'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_project.add_argument('--TN_file')
-    conpair_project.add_argument('--wckey',
-                                help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab).  [compbio]',
+    conpair_project.add_argument('--account',
+                                help='Sets the --account flag for sbatch commands (e.g. compbio, dllab).  [compbio]',
                                  default='compbio')
 
     conpair_summary = conpair_sub.add_parser('summary',
                                              help='Generate a summary report',
                                              parents=[parent_parser_project])
-    conpair_summary.add_argument('--wckey',
-                                help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab).  [compbio]',
+    conpair_summary.add_argument('--account',
+                                help='Sets the --account flag for sbatch commands (e.g. compbio, dllab).  [compbio]',
                                  default='compbio')
     conpair_summary.add_argument('--out_dir',
                               help='Project directory for output files. The default is the '
@@ -1034,8 +1034,8 @@ def parse_args():
                              help='Project directory for output files. The default is the input project directory',
                              default=False)
     conpair_sample.add_argument('--rna_genome')
-    conpair_sample.add_argument('--wckey',
-                                help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
+    conpair_sample.add_argument('--account',
+                                help='Sets the --account flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
                                 default='compbio')
     conpair_sample.add_argument('--concordance_only', default=False,
                                 action='store_true')
@@ -1059,8 +1059,8 @@ def parse_args():
                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_CA.add_argument('--rna_genome')
-    conpair_CA.add_argument('--wckey',
-                            help='Sets the --wckey flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
+    conpair_CA.add_argument('--account',
+                            help='Sets the --account flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
                             default='compbio')
     try:
         args_namespace = parser.parse_args()
@@ -1230,7 +1230,7 @@ def qc_command(args, about, genomes):
                                     TN_file=about.TN_file,
                                     job_type='array',
                                     parent_dir=parent_dir,
-                                    q_project=args['wckey'],
+                                    q_project=args['account'],
                                     run_steps=run_steps,
                                     dry_run=False,
                                     port=args['port'],
@@ -1278,7 +1278,7 @@ def qc_command(args, about, genomes):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['wckey'],
+                            q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1376,7 +1376,7 @@ def conpair_command(args, about, genomes, rna_genomes):
     if about.genome not in ["Human_GRCh37", "Human_GRCh37_decoy", "Human_GRCh38_no_alt",  "Human_GRCh38_full_analysis_set_plus_decoy_hla", "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty", "Mouse_GRCm38_mm10"]:
         log.error('Sorry! This reference genome is not supported yet.\n')
         sys.exit(1)
-    args['wckey'], args = choose(available_projects, args, 'wckey',
+    args['account'], args = choose(available_projects, args, 'account',
                                      driverless=args['driverless'])
     #about.TN_file = get_TN_file(args, about.project)
     if args['conpair_menu'] == "sample":
@@ -1424,7 +1424,7 @@ def conpair_command(args, about, genomes, rna_genomes):
                            TN_file=about.TN_file,
                            job_type='array',
                            parent_dir=parent_dir,
-                           q_project=args['wckey'],
+                           q_project=args['account'],
                            run_steps=run_steps,
                            dry_run=False,
                            testing=False)
@@ -1456,7 +1456,7 @@ def conpair_command(args, about, genomes, rna_genomes):
                            TN_file=about.TN_file,
                            job_type='array',
                            parent_dir=parent_dir,
-                           q_project=args['wckey'],
+                           q_project=args['account'],
                            run_steps=run_steps,
                            dry_run=False,
                            testing=False)
@@ -1608,7 +1608,7 @@ def pipeline_command(args, about, genomes, pipelines):
                                 TN_file=about.TN_file,
                                 job_type='array',
                                 parent_dir=parent_dir,
-                                q_project=args['wckey'],
+                                q_project=args['account'],
                                 run_steps=['place_holder'],
                                 dry_run=False,
                                 testing=False)
@@ -1676,14 +1676,14 @@ def pipeline_command(args, about, genomes, pipelines):
         # ========================
         # Select cluster q_project
         # ========================
-        args['wckey'], args = choose(available_projects, args, 'wckey',
+        args['account'], args = choose(available_projects, args, 'account',
                                      driverless=args['driverless'])
 
         # ========================
         # Select cluster q_project
         # ========================
         if 'request' != args['pipeline_menu']:
-            args['wckey'], args = choose(available_projects, args, 'wckey',
+            args['account'], args = choose(available_projects, args, 'account',
                                          driverless=args['driverless'])
         else:
             # ========================
@@ -1704,7 +1704,7 @@ def pipeline_command(args, about, genomes, pipelines):
                                 TN_file=about.TN_file,
                                 job_type='array',
                                 parent_dir=parent_dir,
-                                q_project=args['wckey'],
+                                q_project=args['account'],
                                 run_steps=run_steps,
                                 dry_run=False,
                                 testing=False)
@@ -1801,7 +1801,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['wckey'],
+                            q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1840,7 +1840,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['wckey'],
+                            q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1873,7 +1873,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['wckey'],
+                            q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
                             testing=False)
@@ -1917,7 +1917,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['wckey'],
+                            q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
@@ -1955,7 +1955,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['wckey'],
+                            q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
@@ -2015,7 +2015,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['wckey'],
+                            q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],
@@ -2092,7 +2092,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             TN_file=about.TN_file,
                             job_type='array',
                             parent_dir=parent_dir,
-                            q_project=args['wckey'],
+                            q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
                             port=args['port'],

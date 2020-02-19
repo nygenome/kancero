@@ -39,7 +39,7 @@ pipeline pre-process \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome/compbio/metadata/tumor_normal_pairs.txt \
 --library Exome \
---wckey compbio \
+--account compbio \
 --out_dir /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome_testing \
 --trim True \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
@@ -50,7 +50,7 @@ pipeline run \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome/compbio/metadata/tumor_normal_pairs.txt \
 --library Exome \
---wckey compbio \
+--account compbio \
 --out_dir /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome_testing \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
 
@@ -61,7 +61,7 @@ pipeline pre-process \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS/compbio/metadata/tumor_normal_pairs.txt \
 --library Exome \
---wckey compbio \
+--account compbio \
 --out_dir /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome_testing
 # WGS calling and report writing
 kancero/kancero6 \
@@ -70,7 +70,7 @@ pipeline run \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS/compbio/metadata/tumor_normal_pairs.txt \
 --library Exome \
---wckey compbio \
+--account compbio \
 --out_dir /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome_testing
 ```
 
@@ -101,7 +101,7 @@ usage: kancero6 pipeline pre-process [-h] [-p] [-s] [-g3] [--TN_file TN_FILE]
         [--out_dir OUT_DIR] [--substr SUBSTR]
         [--header {True,False}]
         [--trim {True,False}] [--pdx PDX]
-        [--wckey wckey]
+        [--account account]
 
 optional arguments:
   -h, --help            show this help message and exit
@@ -136,8 +136,8 @@ optional arguments:
                         Exomes from Exome
   --pdx PDX             Remove mouse reads from FASTQ. Use for patient derived
                         xenographs (PDX) projects. [default=False]
-  --wckey wckey
-                        Sets the --wckey flag for sbatch commands (e.g. compbio, dllab).
+  --account account
+                        Sets the --account flag for sbatch commands (e.g. compbio, dllab).
                         [default=compbio]
 ```
 
@@ -177,7 +177,7 @@ pipeline pre-process \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome/compbio/metadata/tumor_normal_pairs.txt \
 --library Exome \
---wckey compbio \
+--account compbio \
 --out_dir /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome_testing \
 --trim True \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla
@@ -189,7 +189,7 @@ pipeline pre-process \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS/compbio/metadata/tumor_normal_pairs.txt \
 --library Exome \
---wckey compbio \
+--account compbio \
 --out_dir /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome_testing
  ```
 
@@ -210,7 +210,7 @@ pipeline pre-process \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome/compbio/metadata/tumor_normal_pairs.txt \
 --library Exome \
---wckey compbio \
+--account compbio \
 --out_dir /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome_testing \
 --trim True \
 --interval-list SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla \
@@ -223,7 +223,7 @@ pipeline pre-process \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_WGS/compbio/metadata/tumor_normal_pairs.txt \
 --library Exome \
---wckey compbio \
+--account compbio \
 --out_dir /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome_testing \
 --pdx True
  ```
@@ -242,7 +242,7 @@ usage: kancero6 pipeline create-qc-reports [-h] [--TN_file TN_FILE]
                                            [--library {WGS,Exome}]
                                            [--genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh37_external,Human_GRCh38_external,Human_GRCh38_full_analysis_set_plus_decoy_hla,Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty,Mouse_GRCm38_mm10,Rat_Rnor_6_0}]
                                            --project_name PROJECT_NAME
-                                           [--wckey wckey]
+                                           [--account account]
                                            [--out_dir OUT_DIR]
                                            [--no-autocorrelation {True,False}]
 
@@ -259,8 +259,8 @@ optional arguments:
                         runs in your out directory.
   --project_name PROJECT_NAME
                         Project name for report text
-  --wckey wckey
-                        Sets the --wckey flag for sbatch commands (e.g. compbio, dllab).
+  --account account
+                        Sets the --account flag for sbatch commands (e.g. compbio, dllab).
                         [default=compbio]
   --out_dir OUT_DIR     Project directory for output files. The default is the
                         input project directory
@@ -336,7 +336,7 @@ Requires a T/N metadata file
 usage: kancero6 conpair project [-h] [--out_dir OUT_DIR]
                                 [--genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh37_external,Human_GRCh38_external,Human_GRCh38_full_analysis_set_plus_decoy_hla,Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty}]
                                 [--TN_file TN_FILE]
-                                [--wckey wckey]
+                                [--account account]
 ```
 
 
@@ -357,7 +357,7 @@ For a tumor-normal pair, the concordance file currently is `<PROJECT_DIR>/Sample
 To generate concordance summary, run:
 
 ```
-usage: kancero6 conpair summary [-h] [--wckey wckey]
+usage: kancero6 conpair summary [-h] [--account account]
                                 [--out_dir OUT_DIR]
                                 [--genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh37_external,Human_GRCh38_external,Human_GRCh38_full_analysis_set_plus_decoy_hla,Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty}]
                                 [--TN_file TN_FILE]
@@ -389,7 +389,7 @@ usage: kancero6 conpair sample [-h]
                                --sample_library {WGS,Exome,RNA}
                                --sample2_library {WGS,Exome,RNA}
                                [--out_dir OUT_DIR] [--rna_genome RNA_GENOME]
-                               [--wckey wckey]
+                               [--account account]
                                [--concordance_only]
 ```
 
@@ -473,7 +473,7 @@ usage: kancero6 pipeline run [-h]
                              [--genome {Human_GRCh37,Human_GRCh37_decoy,Human_GRCh37_external,Human_GRCh38_external,Human_GRCh38_full_analysis_set_plus_decoy_hla,Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty,Mouse_GRCm38_mm10}]
                              [--TN_file TN_FILE] [--library {WGS,Exome}]
                              [--interval-list INTERVAL_LIST] [-p]
-                             [--wckey wckey] [--out_dir OUT_DIR]
+                             [--account account] [--out_dir OUT_DIR]
                              [--run_steps [{strelka2,lancet,lancet_post,manta,facets,excavator2,lancet_wgs,lancet_post_wgs,svaba,mutect2,mutect2_post,mantis,lumpy,svtyper,lumpy_post,svtyper_filter,bicseq2,optitype,kourami,haplotypecaller,haplotypecaller_post,baf,annotate_hap} [{strelka2,lancet,lancet_post,manta,facets,excavator2,lancet_wgs,lancet_post_wgs,svaba,mutect2,mutect2_post,mantis,lumpy,svtyper,lumpy_post,svtyper_filter,bicseq2,optitype,kourami,haplotypecaller,haplotypecaller_post,baf,annotate_hap} ...]]]
                              [--post_run_steps [{prep,merge_callers,merge_chroms,annotate,deconstructsig,annotate_sv_cnv,deliver} [{prep,merge_callers,merge_chroms,annotate,deconstructsig,annotate_sv_cnv,deliver} ...]]]
                              [--report_run_steps [{create_reports,create_project_level} [{create_reports,create_project_level} ...]]]
@@ -497,8 +497,8 @@ optional arguments:
   -p, --port            Create a log to using when porting. Creates an md file
                         to edit for HTML or a gitlab page. Also writes a CWL
                         draft of commands [default=False]
-  --wckey wckey
-                        Sets the --wckey flag for sbatch commands (e.g. compbio, dllab).
+  --account account
+                        Sets the --account flag for sbatch commands (e.g. compbio, dllab).
                         [default=compbio]
   --out_dir OUT_DIR     Project directory for output files. The default is the
                         input project directory
@@ -524,7 +524,7 @@ kancero/kancero6 \
 --project /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome \ 
 pipeline run \
 --TN_file /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome/compbio/metadata/tumor_normal_pairs.txt \
---wckey compbio \
+--account compbio \
 --out_dir /nfs/sweng/validation/data/analysis/NYGC/myproject_Exome \
 --library Exome \
 --genome Human_GRCh38_full_analysis_set_plus_decoy_hla \
@@ -557,7 +557,7 @@ usage: kancero6 pipeline create-reports [-h]
                                         [--TN_file TN_FILE]
                                         [--library {WGS,Exome}] --project_name
                                         PROJECT_NAME
-                                        [--wckey wckey]
+                                        [--account account]
                                         [--out_dir OUT_DIR] [--severe]
                                         [--meta META]
                                         [--report_run_steps [{create_reports,create_project_level} [{create_reports,create_project_level} ...]]]
