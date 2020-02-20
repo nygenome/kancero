@@ -605,6 +605,7 @@ class Figs(Data):
                                                               barmode='stack',
                                                               col_widths=col_widths
                                                               )
+        confidence_fig_join.layout['yaxis']['tickfont']['size'] = 8
         self.confidence_fig = Fig(confidence_fig_join,
                                   remove_buttons=['zoom2d',
                                                   'zoomIn2d',
@@ -616,6 +617,7 @@ class Figs(Data):
                                                   'lasso2d'])
         self.tool_fig_indel = Fig(tool_fig_indel)
         if self.signatures_data is not None:
+            signatures_fig.layout['hoverlabel']['font']['size'] = 8
             self.signatures_fig = Fig(signatures_fig,
                                       remove_buttons=['zoom2d',
                                                       'zoomIn2d',
