@@ -106,14 +106,21 @@ class CNV_plot():
         self.neutral = self.get_colorscale()
         self.deletion = self.get_colorscale(log2=self.del_threshold)
         hover_data = ['coordinates', 'log2', 'Cancer_census_tier1_wrap']
-#        height = set_height(count=len(self.cnv_data.sample_id.unique())) * 2
         color_continuous_scale = self.compose_color_scale()
-        fig_log = px.bar(self.cnv_data, x="length", y="sample_id", color='log2', orientation='h',
-                         hover_data=hover_data,
-                         hover_name='sample_id',
-#                         height=height,
-                         barmode='relative',
-                         color_continuous_scale=color_continuous_scale)
+        if len(self.cnv_data.sample_id.unique()) < 6:
+            height = len(self.cnv_data.sample_id.unique()) * 100
+            fig_log = px.bar(self.cnv_data, x="length", y="sample_id", color='log2', orientation='h',
+                             hover_data=hover_data,
+                             hover_name='sample_id',
+                             height=height,
+                             barmode='relative',
+                             color_continuous_scale=color_continuous_scale)
+        else:
+            fig_log = px.bar(self.cnv_data, x="length", y="sample_id", color='log2', orientation='h',
+                             hover_data=hover_data,
+                             hover_name='sample_id',
+                             barmode='relative',
+                             color_continuous_scale=color_continuous_scale)
         # add secondary yaxis
         fig_log._grid_str = 'This is the format of your plot grid:\n[ (1,1) x,y,y2 ]\n'
         fig_log._grid_ref = [[(SubplotRef(subplot_type='xy', layout_keys=('xaxis', 'yaxis'),
@@ -246,6 +253,7 @@ def plot_vaf(data, pair_names, count, format):
     fig.update_traces(side='positive', width=3, points=False) # turn off to create violin plots
     fig.update_layout(margin=dict(t=25,b=15,r=250), xaxis_zeroline=False)
     fig = compress_fig(fig, format, axis_type='yaxis')
+    fig.layout['yaxis']['tickfont']['size'] = 8
     return fig
 
 
@@ -282,14 +290,12 @@ def plot_signatures(data, sample_ids, count, format):
     fig = style_hover(fig, template='%{x} %')
     fig.update_yaxes(title_text='')
     fig.update_layout(height=height)
-    fig.update_layout(margin=dict(t=40,b=25,r=250), xaxis_zeroline=False)
+    fig.update_layout(margin=dict(t=40,b=25), xaxis_zeroline=False)
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
     fig.update_traces(marker_line_width=0)
     fig = compress_fig(fig, format, axis_type='yaxis')
-    #independently calculate left margin so sample name can be read while compressed
-    fig.layout['margin']['l'] = 8 * len(max(sample_ids, key=len))
-
+    fig.layout['yaxis']['tickfont']['size'] = 8
     return fig
 
 
@@ -350,6 +356,7 @@ def plot_confidence(data, sample_ids):
     fig.update_layout(barmode='stack', height=height)
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
+    fig.layout['yaxis']['tickfont']['size'] = 8
     return fig
 
 
