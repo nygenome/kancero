@@ -107,10 +107,15 @@ def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None,
     ################################
     sbatch = "sbatch"
     if len(wait_for) > 0:
-#        wait_for = '--depend=afterok:' + ','.join(set(wait_for))
-        wait_for = '--depend=afterany:' + ','.join(set(wait_for))
+        if pipe_name == 'usage':
+            wait_for = '--depend=afterany:' + ','.join(set(wait_for))
+            wait_for_flag = ''
+        else:
+            wait_for = '--depend=afterok:' + ','.join(set(wait_for))
+            wait_for_flag = '--kill-on-invalid-dep=yes'
     else:
         wait_for = ''
+        wait_for_flag = ''
     if h_vmem is None:
         h_vmem = '1G'
     add_args = " ".join(additional_args) # additional args to sbatch go here
@@ -125,6 +130,7 @@ def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None,
                     '-n', str(cores),
                     '--mem=' + h_vmem,
                     wait_for,
+                    wait_for_flag,
                     script] + arg_list
     command_line = ' '.join(command_list)
     sys.stdout.write(command_line + '\n')
@@ -233,28 +239,21 @@ def submit_array_job(script, arg_list,
     ################################
     sbatch = "sbatch"
     if len(wait_for) > 0:
-#        wait_for = '--depend=afterok:' + ','.join(set(wait_for))
-        wait_for = '--depend=afterany:' + ','.join(set(wait_for))
+        if pipe_name == 'usage':
+            wait_for = '--depend=afterany:' + ','.join(set(wait_for))
+            wait_for_flag = ''
+        else:
+            wait_for = '--depend=afterok:' + ','.join(set(wait_for))
+            wait_for_flag = '--kill-on-invalid-dep=yes'
     else:
         wait_for = ''
+        wait_for_flag = ''
     if additional_args is None:
         additional_args=[]
     add_args = " ".join(additional_args)
     ################################
     # Write comand
     ################################
-    command_list = [sbatch,
-                    '-o', logfile,
-                    add_args,
-                    '--account', q_project,
-                    '--job-name=' + pipe_name,
-                    '-n', str(cores),
-                    '--mem=' + h_vmem,
-                    wait_for,
-                    script] + arg_list
-    command_line = ' '.join(command_list)
-    
-    
     command_list = [sbatch, add_args,
                     '-o', logfile,
                     '--array=1-' + str(array_count) + '%200',
@@ -263,6 +262,7 @@ def submit_array_job(script, arg_list,
                     '--mem=' + h_vmem,
                     '--job-name=' + pipe_name,
                     wait_for,
+                    wait_for_flag,
                     script] + arg_list
     command_line = ' '.join(command_list) # Join for grammatically correct command :)
     sys.stdout.write(command_line + '\n')
