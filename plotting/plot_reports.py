@@ -88,7 +88,10 @@ def style_plot(fig):
 class CNV_plot():
     '''Plot CNVs accross all samples'''
 
-    def __init__(self, cnv_data, running_lengths, chroms):
+    def __init__(self, cnv_data, running_lengths, chroms,
+                 amp_threshold=2.0, del_threshold=-0.235):
+        self.amp_threshold = amp_threshold
+        self.del_threshold = del_threshold
         self.cnv_data = cnv_data
         self.running_lengths = running_lengths
         self.chroms = chroms
@@ -99,21 +102,18 @@ class CNV_plot():
         '''
             draft plot for all CNVs.
         '''
-        amplification = self.get_colorscale(log2=2.0)
-        neutral = self.get_colorscale()
-        deletion = self.get_colorscale(log2=-2.0)
+        self.amplification = self.get_colorscale(log2=self.amp_threshold)
+        self.neutral = self.get_colorscale()
+        self.deletion = self.get_colorscale(log2=self.del_threshold)
         hover_data = ['coordinates', 'log2', 'Cancer_census_tier1_wrap']
 #        height = set_height(count=len(self.cnv_data.sample_id.unique())) * 2
+        color_continuous_scale = self.compose_color_scale()
         fig_log = px.bar(self.cnv_data, x="length", y="sample_id", color='log2', orientation='h',
                          hover_data=hover_data,
                          hover_name='sample_id',
 #                         height=height,
                          barmode='relative',
-                         color_continuous_scale=[(0, self.plot_colors.deep_deletion),
-                                                 (deletion, self.plot_colors.deletion),
-                                                 (neutral,"white"),
-                                                 (amplification, self.plot_colors.amplification),
-                                                 (1, self.plot_colors.high_amplification)])
+                         color_continuous_scale=color_continuous_scale)
         # add secondary yaxis
         fig_log._grid_str = 'This is the format of your plot grid:\n[ (1,1) x,y,y2 ]\n'
         fig_log._grid_ref = [[(SubplotRef(subplot_type='xy', layout_keys=('xaxis', 'yaxis'),
@@ -131,7 +131,7 @@ class CNV_plot():
         centers = []
         for i, length in enumerate(self.running_lengths[:-1]):
             centers.append(length + ((self.running_lengths[i + 1] - length)/float(2)))
-        template='<b>%{hovertext}</b><br>Coordinates: %{customdata[0]}<br>Log2: %{customdata[1]:.2f}<br>CGC: %{customdata[2]}'
+        template='<b>%{hovertext}</b><br>Coordinates: %{customdata[0]}<br>Log2: %{customdata[1]:.4f}<br>CGC: %{customdata[2]}'
         fig_log = style_hover(fig_log, template=template, hovermode='closest')
         fig_log.layout['xaxis']['tickvals'] = centers
         fig_log.layout['xaxis']['ticktext'] = self.chroms
@@ -150,13 +150,30 @@ class CNV_plot():
         fig_log.update_yaxes(title_text='')
         fig_log.update_xaxes(title_text='Genomic position')
         return fig_log
+    
+    def compose_color_scale(self):
+        '''Create list of tuples with the threshold and its color on the CNV plot'''
+        scale = []
+        if self.cnv_data.log2.min() > self.del_threshold:
+            scale.append((0, self.plot_colors.deletion))
+        else:
+            scale.append((0, self.plot_colors.deep_deletion))
+            scale.append((self.deletion, self.plot_colors.deletion))
+        scale.append((self.neutral, "white"))
+        if self.cnv_data.log2.max() < self.amp_threshold:
+             scale.append((1, self.plot_colors.amplification))
+        else:
+             scale.append((self.amplification, self.plot_colors.amplification))
+             scale.append((1, self.plot_colors.high_amplification))
+        return scale
 
     def get_colorscale(self, log2=0.0):
         '''Find midpoint'''
-        co_range = self.cnv_data.log2.max() - self.cnv_data.log2.min()
-        increment = 1.0 / co_range
-        center = 1 - (self.cnv_data.log2.max() / co_range)
-        return center + (log2 * increment)
+        max_value = self.cnv_data.log2.max()
+        min_value = self.cnv_data.log2.min()
+        co_range = max_value - min_value
+        dist_from_min = log2 - min_value
+        return dist_from_min / co_range
 
     def add_lines(self, x):
         ''' add dashed lines between chroms'''
