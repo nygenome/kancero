@@ -474,10 +474,11 @@ class Onco():
         return ';'.join(results)
     
     def join_role(self, row, key):
-        if isinstance(row[key + '_cnv'], float):
-            return row[key + '_cnv']
+        '''specify if value from cnv or indel should be used'''
+        if isinstance(row[key + '_cnv'], float) and str(row[key + '_cnv']) != 'nan':
+              return row[key + '_cnv']
         else:
-            return row[key + '_snv_indel']
+              return row[key + '_snv_indel']
     
     def join_tier(self, row):
         if isinstance(row.tier_cnv, str):
@@ -637,7 +638,6 @@ class Onco():
                 tsgs[row[1].gene] = self.supplemental_vcf.tsg
                 fusions[row[1].gene] = self.supplemental_vcf.fusion
                 oncogenes[row[1].gene] = self.supplemental_vcf.oncogene
-                
                 if row[1].impact == 'HIGH':
                     impacts[row[1].gene] = row[1].impact
                     consequences[row[1].gene] = row[1].consequence

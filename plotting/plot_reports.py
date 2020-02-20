@@ -282,13 +282,14 @@ def plot_signatures(data, sample_ids, count, format):
     fig = style_hover(fig, template='%{x} %')
     fig.update_yaxes(title_text='')
     fig.update_layout(height=height)
-    fig.update_layout(margin=dict(t=40,b=25,r=250),xaxis_zeroline=False)
+    fig.update_layout(margin=dict(t=40,b=25,r=250), xaxis_zeroline=False)
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
     fig.update_traces(marker_line_width=0)
     fig = compress_fig(fig, format, axis_type='yaxis')
     #independently calculate left margin so sample name can be read while compressed
     fig.layout['margin']['l'] = 8 * len(max(sample_ids, key=len))
+
     return fig
 
 
