@@ -1617,21 +1617,25 @@ def clean_sv_table(sv_data, organism, cosmic_census_file):
         sv_data = sv_data[(sv_data.qualify)].copy()
         if not sv_data.empty:
             sv_data['pos1'] = sv_data.apply(lambda row: '{}:{}-{}'.format(row.chr1,
-                                                                                  row.start1,
-                                                                                  row.end1), axis=1)
+                                                                          row.start1,
+                                                                          row.end1), axis=1)
             sv_data['pos2'] = sv_data.apply(lambda row: '{}:{}-{}'.format(row.chr2,
-                                                                                    row.start2,
-                                                                                    row.end2), axis=1)
+                                                                          row.start2,
+                                                                          row.end2), axis=1)
         else:
             sv_data = sv_data.assign(pos1=None, pos2=None,
                                      type=None, DisruptL=None, DisruptR=None)
     else:
         sv_data = sv_data.assign(pos1=None, pos2=None,
                                  type=None, DisruptL=None, DisruptR=None)
-    sv_data['DisruptL'] = sv_data.apply(lambda row: ' '.join(row.DisruptL), axis=1)
-    sv_data['DisruptR'] = sv_data.apply(lambda row: ' '.join(row.DisruptR), axis=1)
-    sv_table_data = sv_data[['pos1', 'pos2', 'type', 'DisruptL', 'DisruptR']].copy()
-    sv_table_data.columns = ['Coordinates1', 'Coordinates2', 'Type', 'DisruptL', 'DisruptR']
+    if not sv_data.empty:
+        sv_data['DisruptL'] = sv_data.apply(lambda row: ' '.join(row.DisruptL), axis=1)
+        sv_data['DisruptR'] = sv_data.apply(lambda row: ' '.join(row.DisruptR), axis=1)
+        sv_table_data = sv_data[['pos1', 'pos2', 'type', 'DisruptL', 'DisruptR']].copy()
+        sv_table_data.columns = ['Coordinates1', 'Coordinates2', 'Type', 'DisruptL', 'DisruptR']
+    else:
+        sv_table_data = pd.DataFrame({'Coordinates1' : [], 'Coordinates2' : [],
+                                     'Type' : [], 'DisruptL' : [], 'DisruptR' : []})
     return sv_table_data
 
 
