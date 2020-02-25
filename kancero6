@@ -1101,8 +1101,7 @@ def parse_args():
     store_true_flags = set(['--driverless', '--recordless', '--spark', '--severe',
                             '--gatk3', '--port', '--pdx', '--concordance_only',
                             '--group', '--not_colorized', '--not-colorized', '--report_sort_varcount_by_sample',
-                            '--report_sort_qc_by_sample', '--meta',
-                            '--genes', '--primary-level'])
+                            '--report_sort_qc_by_sample', '--genes', '--primary-level'])
     # match store_true_flags with util/general reconstruct_commandline()
     # parent_parser_keys
     for menu in menus:
