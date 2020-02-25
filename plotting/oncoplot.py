@@ -255,16 +255,20 @@ def make_mutation_burden(data, sorted_complex_heatmap, var, onco_types, ys):
     '''
         Make bar graph heights for one type of variant
     '''
+    #adjustment required to make legend HIGH to HIGH IMPACT
+    var_title = var
+    if var in ['MODERATE', 'HIGH']:
+        var_title = var + ' IMPACT'
     trace2 = {
         'x': sorted_complex_heatmap.columns,
         'y': count_burden(sorted_complex_heatmap, var, onco_types),
-        'name': '<b>' + var + '</b>',
+        'name': '<b>' + var_title + '</b>',
         'type': 'bar',
         'hovertemplate' : '<b>sample: %{x}</b><br><b>count: %{y}</b>',
         'xaxis': 'x1',
         'yaxis': 'y' + str(ys[-1]),
         'legendgroup' : '<b>Variants</b>',
-        'marker' : {'color' : onco_types[var]['color'], 'line': {'width':0}}
+        'marker' : {'color' : onco_types[var_title]['color'], 'line': {'width':0}}
     }
     return trace2
 
@@ -319,19 +323,22 @@ def make_role(gene_meta_data, role, role_colors, ys, xaxis):
     for num, gene in enumerate(gene_meta_data.index):
         if role == 'suppressor':
             try:
-                suppressor = max([pat.suppressor for pat in gene_meta_data.loc[gene] if pat.suppressor > -0.05])
+                suppressor = max([pat.suppressor for pat in gene_meta_data.loc[gene]
+                                  if pat.suppressor > -0.05])
             except ValueError:
                 suppressor = 0.0
             x.append(suppressor)
         elif role == 'oncogene':
             try:
-                oncogene = max([pat.oncogene for pat in gene_meta_data.loc[gene] if pat.oncogene > -0.05])
+                oncogene = max([pat.oncogene for pat in gene_meta_data.loc[gene]
+                                if pat.oncogene > -0.05])
             except ValueError:
                 oncogene = 0.0
             x.append(oncogene)
         elif role == 'fusion':
             try:
-                fusion = max([pat.fusion for pat in gene_meta_data.loc[gene] if pat.fusion > -0.05])
+                fusion = max([pat.fusion for pat in gene_meta_data.loc[gene]
+                              if pat.fusion > -0.05])
             except ValueError:
                 fusion = 0.0
             x.append(fusion)
@@ -412,7 +419,9 @@ def draft_layout(patient_meta_data, onco_plot_components, title='Oncoprint'):
     #  Set plot proportions
     #  ===============================
     height = len(onco_plot_components.genes) * 40
-    if len(onco_plot_components.genes) < 4:
+#    if height < 560:
+#        height = 560
+    if height < 420:
         height = 420
     width = 25 * (len(onco_plot_components.patients) + 3.7) + 300
     if width < 567.5:
@@ -549,9 +558,6 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_
             if not len(var.split(';')[1:]) == 0:
                 vars += var.split(';')[1:]
     for var in set(vars):
-        #adjustment required to make legend HIGH to HIGH IMPACT
-        if var == 'MODERATE' or var == 'HIGH':
-            var = var + ' IMPACT'
         mutation_burdens.append(make_mutation_burden(data, sorted_complex_heatmap, var,
                                                      onco_plot_components.onco_types, ys))
 #    gene_prevalences = []
