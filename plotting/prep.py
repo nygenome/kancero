@@ -647,6 +647,9 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths, organism, cosmic_censu
     '''
         Prep CNV data for CNV plot. WARNING: uses TYPE to determine amplification and deletion.
     '''
+    if cnv_file == 'NA':
+        cnv_data = False
+        return cnv_data
     with open(cnv_file) as cnv:
         for line in cnv:
             if line.startswith('#'):
