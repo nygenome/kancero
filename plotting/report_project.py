@@ -117,13 +117,15 @@ class Data():
                                                                           self.onco.sorted_complex_heatmap.head(rows),
                                                                           self.onco.full_data)
             # plot oncoplot
-            data = self.onco_plot_components.cnv_heatmap
+            cnv_heatmap = self.onco_plot_components.cnv_heatmap
+            snv_indel_heatmap = self.onco_plot_components.snv_indel_heatmap
             meta_data = self.onco_plot_components.meta_data
             patient_meta_data = self.onco_plot_components.patient_meta_data
-            self.onco_plot = oncoplot.draft(data,
-                                           self.onco_plot_components.sorted_complex_heatmap,
-                                           meta_data, patient_meta_data,
-                                           self.onco_plot_components)
+            self.onco_plot = oncoplot.draft(cnv_heatmap,
+                                            snv_indel_heatmap,
+                                            self.onco_plot_components.sorted_complex_heatmap,
+                                            meta_data, patient_meta_data,
+                                            self.onco_plot_components)
         # make dictionary for main class {'brain' : [sample1, sample2], 'lung' : [sample3, sample5]}
         #  ==================================
         #  CGC oncoplot
@@ -135,10 +137,13 @@ class Data():
                                                                           self.onco.full_data_cgc,
                                                                           cgc=True)
         # plot oncoplot
-        data = self.onco_plot_components_cgc.cnv_heatmap
+        cnv_heatmap = self.onco_plot_components_cgc.cnv_heatmap
+        snv_indel_heatmap = self.onco_plot_components_cgc.snv_indel_heatmap
         meta_data = self.onco_plot_components_cgc.meta_data
         patient_meta_data = self.onco_plot_components_cgc.patient_meta_data
-        self.onco_fig_cgc = oncoplot.draft(data, self.onco_plot_components_cgc.sorted_complex_heatmap,
+        self.onco_fig_cgc = oncoplot.draft(cnv_heatmap,
+                                           snv_indel_heatmap,
+                                           self.onco_plot_components_cgc.sorted_complex_heatmap,
                                            meta_data, patient_meta_data,
                                            self.onco_plot_components_cgc)
         #  ==================================

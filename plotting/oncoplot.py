@@ -119,6 +119,33 @@ def make_hover_custom(patient_meta_data, category):
             hovertext[-1].append('{}: {}'.format(cat, patient_meta_data.loc[patient][cat]))
     return hovertext
 
+def make_inner_heatmap(data, colorscale, ys):
+    '''
+        Make heatmap for center of plot (SNVs and INDELs)
+    '''
+    trace1 = {
+        'x': data.columns,
+        'y': data.index,
+        'z': data.values,
+        'hoverinfo' : 'none',
+        'name' : 'SNV_INDEL',
+        'xaxis': 'x1',
+        'yaxis': 'y' + str(ys[-2]),
+        'hoverlabel' : {'namelength' : -1},
+        'colorbar': {
+            'x': 0.99,
+            'y': 0.35,
+            'len': 0.75,
+            'thickness': 15
+        },
+        'colorscale': colorscale,
+        'showscale' : False,
+        'type': 'heatmap',
+        'xgap': 20,
+        'ygap': 20
+    }
+    return trace1
+
 
 def make_heat_map(data, colorscale, ys):
     '''
@@ -268,7 +295,7 @@ def make_mutation_burden(data, sorted_complex_heatmap, var, onco_types, ys):
         'xaxis': 'x1',
         'yaxis': 'y' + str(ys[-1]),
         'legendgroup' : '<b>Variants</b>',
-        'marker' : {'color' : onco_types[var_title]['color'], 'line': {'width':0}}
+        'marker' : {'color' : onco_types[var]['color'], 'line': {'width':0}}
     }
     return trace2
 
@@ -441,7 +468,7 @@ def draft_layout(patient_meta_data, onco_plot_components, title='Oncoprint'):
     layout = {
         'bargap' : 0.05,
         'height' : height,
-        'width': width,
+#        'width': width,
         'paper_bgcolor' : 'rgba(255,255,255,1)',
         'plot_bgcolor' : 'rgba(255,255,255,1)',
         'legend' : {'traceorder' : 'grouped'},
@@ -528,20 +555,23 @@ def draft_layout(patient_meta_data, onco_plot_components, title='Oncoprint'):
     return layout
 
 
-def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_components, kind_colors_filename=False, title='Oncoprint'):
+def draft(cnv_heatmap, snv_indel_heatmap,
+          sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_components, kind_colors_filename=False, title='Oncoprint'):
     '''
         Compose oncoplot
-        meta_data include informatino about each gene in the oncoprint
-        patient_meta_data includes information about each sample_id
+        meta_data include information about each gene in the oncoprint
+        patient_meta_data includes information about each sample_id.
+        cnv_heatmap and snv_indel_heatmap are heatmaps that represent the variants as numbers
     '''
     ys = [x + 1 for x in range(len(patient_meta_data.columns))] + [len(patient_meta_data.columns) + 1, len(patient_meta_data.columns) + 2]
     #  ===============================
     #  Central plots
     #  ===============================
-    patients = data.index.tolist()
-    genes = data.columns.tolist()
+    patients = cnv_heatmap.index.tolist()
+    genes = cnv_heatmap.columns.tolist()
     # PRINT PARTS:
-    heat_map = make_heat_map(data, onco_plot_components.make_color_range(data), ys)
+    heat_map = make_heat_map(cnv_heatmap, onco_plot_components.make_color_range(cnv_heatmap), ys)
+    small_heat_map = make_inner_heatmap(snv_indel_heatmap, onco_plot_components.make_color_range(snv_indel_heatmap), ys)
     over_lay_moderate = make_overlay_moderate(onco_plot_components.moderate_coordinates.sample_id,
                                     onco_plot_components.moderate_coordinates.gene, ys,
                                     onco_plot_components.onco_colors['MODERATE'], patients)
@@ -558,13 +588,14 @@ def draft(data, sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_
             if not len(var.split(';')[1:]) == 0:
                 vars += var.split(';')[1:]
     for var in set(vars):
-        mutation_burdens.append(make_mutation_burden(data, sorted_complex_heatmap, var,
+        mutation_burdens.append(make_mutation_burden(cnv_heatmap, sorted_complex_heatmap, var,
                                                      onco_plot_components.onco_types, ys))
 #    gene_prevalences = []
 #    for var in set(vars):
-#        gene_prevalences.append(make_gene_prevalences(data, sorted_complex_heatmap, var, onco_plot_components.onco_types, ys))
+#        gene_prevalences.append(make_gene_prevalences(cnv_heatmap, sorted_complex_heatmap, var, onco_plot_components.onco_types, ys))
 #    fig_data = [heat_map, over_lay_moderate, over_lay_high] + mutation_burdens + gene_prevalences
-    fig_data = [heat_map, over_lay_moderate, over_lay_high, over_lay_hover] + mutation_burdens
+    fig_data = [heat_map, small_heat_map, over_lay_hover] + mutation_burdens
+#    fig_data = [heat_map, over_lay_moderate, over_lay_high, over_lay_hover] + mutation_burdens
     #  ===============================
     #  Draw Cancer gene census Tier and Custom tracks
     #  ===============================
