@@ -466,8 +466,18 @@ def prep(info, pipeline_steps, sample):
         step_names = ['rename_metadata']
         pipe.rename_metadata = parent_dir + '/postprocess/rename_metadata.py'
         if tool_name == 'manta':
-            # manta delivers and the filtered file but merges the regular
-            pipe.caller_vcf = [info.results.final_vcfs[tool_name][tool_type][pair_name].replace('.filtered.fixed.vcf', '.vcf').replace('.filtered.vcf', '.vcf')] # is manta unfiltered for small variant validation
+            # manta delivers the filtered file but merges the regular
+            file = [info.results.final_vcfs[tool_name][tool_type][pair_name].replace('.filtered.fixed.vcf', '.vcf').replace('.filtered.vcf', '.vcf')] # is manta unfiltered for small variant validation
+            if not 'manta_wgs' in info.prior_run_segments:
+                file_path = Report.resolve(info,
+                                      older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                                      newer_dir=info.pair_info[pair_name].sample_dir[0],
+                                      path='/' + tool_name,
+                                      path_post_tool=['/' + os.path.basename(file[0])],
+                                      json_templates_file='config/Pipeline_calling.json',
+                                      steps=['manta_wgs'])
+                file = [file_path]
+            pipe.caller_vcf = file
         else:
             pipe.caller_vcf = [info.results.final_vcfs[tool_name][tool_type][pair_name]]
         pipe.tool = tool_name
@@ -772,22 +782,25 @@ def merge_callers(info, pipeline_steps, sample):
             pipe.pon_file = [info.genome_templates[info.reference]['panel_of_normals']['wgs']]
         elif info.library == 'Exome':
             pipe.pon_file = [info.genome_templates[info.reference]['panel_of_normals']['exome']]
-        if pipe.pon_file[0] != '':
-            step_names = ['filter_pon']
-            pipe.filter_pon = parent_dir + '/postprocess/filter_pon.py'
-            pipe.counts_chrom_vcf = list(pipe.counts_chrom_vcf)
-            pipe.chrom = chrom
-            filter = '.pon'
-            pipe.pon_out_file = [pipe.temp_chrom_dir[0] + '/' + pair_name + filter + '.' + 'final' + '.v' + info.pipeline_version + '.vcf']
+        if info.no_filter == False:
+            if pipe.pon_file[0] != '':
+                step_names = ['filter_pon']
+                pipe.filter_pon = parent_dir + '/postprocess/filter_pon.py'
+                pipe.counts_chrom_vcf = list(pipe.counts_chrom_vcf)
+                pipe.chrom = chrom
+                filter = '.pon'
+                pipe.pon_out_file = [pipe.temp_chrom_dir[0] + '/' + pair_name + filter + '.' + 'final' + '.v' + info.pipeline_version + '.vcf']
+            else:
+                pipe.pon_out_file = list(pipe.counts_chrom_vcf)
+            #  =================
+            #  Filter Germline
+            #  =================
+            step_names.append('filter_vcf')
+            pipe.filter_vcf = parent_dir + '/postprocess/filter_vcf.py'
+            pipe.filtered_out_file = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'final' + '.v' + info.pipeline_version + '.filtered.vcf']
+            pipe.germ_file = [info.genome_templates[info.reference]['known_germline_variants']]
         else:
-            pipe.pon_out_file = list(pipe.counts_chrom_vcf)
-        #  =================
-        #  Filter Germline
-        #  =================
-        step_names.append('filter_vcf')
-        pipe.filter_vcf = parent_dir + '/postprocess/filter_vcf.py'
-        pipe.filtered_out_file = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'final' + '.v' + info.pipeline_version + '.filtered.vcf']
-        pipe.germ_file = [info.genome_templates[info.reference]['known_germline_variants']]
+            pipe.filtered_out_file = list(pipe.counts_chrom_vcf)
         #  =================
         #  Join SNVs to MNVs
         #  =================

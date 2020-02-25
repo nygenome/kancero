@@ -654,6 +654,9 @@ def parse_args():
     pipeline_run.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                    action='store_true',
                                    dest='severe')
+    pipeline_run.add_argument('--no-filter', help='Skip filtering calls for germline or panel of normal calls',
+                             action='store_true',
+                             dest='no_filter')
     # ====================================
     # Run a post-processing  menu (v6 beta)
     # ====================================
@@ -719,6 +722,9 @@ def parse_args():
     pipeline_post_process.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                       action='store_true',
                                       dest='severe')
+    pipeline_post_process.add_argument('--no-filter', help='Skip filtering calls for germline or panel of normal calls',
+                                        action='store_true',
+                                        dest='no_filter')
     # ====================================
     # Summarize pipeline usage (v6 beta)
     # ====================================
@@ -1967,6 +1973,7 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.pair_info[pair_name].tumor_final_bam = caller_info.pair_info[pair_name].tumor_final_bam
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
+        info.no_filter = args['no_filter']
         info = Post_process.run_pipeline(info)
         info.project_name = args['project_name']
         if info.genome_templates[info.reference]['organism'] != 'Human':
@@ -2026,6 +2033,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.primary_level = args['primary_level']
         info.genes = args['genes']
         info.group = args['group']
+        info.no_filter = args['no_filter']
         info.read_length = str(about.read_length)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info = Post_process.run_pipeline(info)
