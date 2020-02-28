@@ -141,8 +141,8 @@ def make_inner_heatmap(data, colorscale, ys):
         'colorscale': colorscale,
         'showscale' : False,
         'type': 'heatmap',
-        'xgap': 20,
-        'ygap': 20
+        'xgap': 8,
+        'ygap': 8
     }
     return trace1
 
@@ -468,7 +468,7 @@ def draft_layout(patient_meta_data, onco_plot_components, title='Oncoprint'):
     layout = {
         'bargap' : 0.05,
         'height' : height,
-#        'width': width,
+        'width': width,
         'paper_bgcolor' : 'rgba(255,255,255,1)',
         'plot_bgcolor' : 'rgba(255,255,255,1)',
         'legend' : {'traceorder' : 'grouped'},
