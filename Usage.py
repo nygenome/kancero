@@ -25,6 +25,7 @@ util_dir = os.path.abspath(parent_dir + '/util')
 sys.path.append(util_dir)
 import logging as log
 import pipe
+import host
 ##########################################################################
 ##############                    Functions                   ############
 ##########################################################################
@@ -41,9 +42,14 @@ def usage(info, pipeline_steps):
     '''
         Make array jobs for Usage.
     '''
-    tool = 'usage'
-    type = 'usage'
-    step_names = ['usage']
+    host_info = host.Host()
+    if not host_info.host:
+        tool = 'usage'
+        type = 'usage'
+    else:
+        tool = 'usage_' + host_info.host
+        type = 'usage_' + host_info.host
+    step_names = [tool]
     pipe.job_ids_file = [info.job_ids_file]
     pipe.slurm_resource = info.parent_dir + '/util/slurm_resource.py'
     pipe.job_ids_results_file = [info.job_ids_file.replace('_job_ids.txt',

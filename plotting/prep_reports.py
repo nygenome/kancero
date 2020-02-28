@@ -788,11 +788,11 @@ class Onco_plot_components():
                                                     'start' : 0.10, 'end' : 0.20}),#light blue
                                                    ('MODIFIER', {'color' : '#05E5D1',
                                                     'start' : 0.20, 'end' : 0.30}),#aqua
-                                                   ('MODERATE IMPACT' , {'color' : '#008b00',
+                                                   ('MODERATE' , {'color' : '#008b00',
                                                     'start' : 0.3, 'end' : 0.40}),#dark green
                                                    ('HIGH AMP', {'color' : '#aa1b1b',
                                                     'start' : 0.40, 'end' : 0.50}),#dark red
-                                                   ('HIGH IMPACT', {'color' : 'black',
+                                                   ('HIGH', {'color' : 'black',
                                                     'start' : 0.50, 'end' : 0.60}),#black
                                                     ('DEEP DEL', {'color' : '#31487b',
                                                     'start' : 0.60, 'end' : 0.70}),#dark blue
@@ -818,6 +818,7 @@ class Onco_plot_components():
         self.high_coordinates = self.prep_snv_indel_coordinates('HIGH')
         self.all_coordinates = self.prep_all_coordinates()
         self.cnv_heatmap = self.prep_cnvs()
+        self.snv_indel_heatmap = self.prep_snv_indels()
         self.meta_values = self.prep_meta_values()
         self.meta_data = pd.DataFrame(self.meta_values, index=self.genes)
         self.patient_meta_data = self.meta.drop(['pair_name'], axis=1)
@@ -891,6 +892,31 @@ class Onco_plot_components():
         cnv_heatmap = pd.DataFrame(cnvs, index=self.genes)
         return cnv_heatmap
 
+    def prep_snv_indels(self):
+        '''
+            Prep coordinates for SNVs or INDELs.
+            This table will be printed as a heatmap.
+            Set to high if both moderate and high occur in one sample.
+            Print color underneath if no SNV or INDEL is found because no clear color can be used.
+        '''
+        snv_indels = {}
+        for sample_id in self.patients:
+            snv_indels[sample_id] = [1.0] * len(self.genes)
+            for i,gene in enumerate(self.genes):
+                vars = self.sorted_complex_heatmap.loc[gene, sample_id].split(';')
+                if any([(var in ['HIGH', 'MODERATE']) for var in vars]):
+                    for attribute in vars:
+                        if attribute in ['HIGH']:
+                            snv_indels[sample_id][i] = self.c[attribute]['start']
+                        elif attribute in ['MODERATE']:
+                            snv_indels[sample_id][i] = self.onco_types[attribute]['start']
+                else:
+                    for attribute in vars:
+                        if attribute in ['DEL','AMP','HIGH AMP','DEEP DEL']:
+                            snv_indels[sample_id][i] = self.onco_types[attribute]['start']
+        snv_indel_heatmap = pd.DataFrame(snv_indels, index=self.genes)
+        return snv_indel_heatmap
+
     def prep_meta_values(self):
         '''
             Prep values for hover.
@@ -924,6 +950,7 @@ class Onco_plot_components():
         MUST: be cropped to last color used or the heat
         plot will stretch colors to match ranges.
         '''
+        onco_types = self.onco_types
         max_val = data.max().max()
         min_val = data.min().min()
         # adjust WT to be the range start rather than end
@@ -934,16 +961,16 @@ class Onco_plot_components():
         variants = []
         startends = []
         colors = []
-        for var in self.onco_types:
-            color_range_start = self.onco_types[var]['start']
-            color_range_end = self.onco_types[var]['end']
+        for var in onco_types:
+            color_range_start = onco_types[var]['start']
+            color_range_end = onco_types[var]['end']
             if color_range_start <= max_val and color_range_start >= min_val:
                 startends.append(color_range_start - min_val)
                 startends.append(color_range_end - min_val)
-                colors.append(self.onco_types[var]['color'])
-                colors.append(self.onco_types[var]['color'])
+                colors.append(onco_types[var]['color'])
+                colors.append(onco_types[var]['color'])
         for i in range(len(startends)):
-            variants.append([startends[i] * len(self.onco_types)/(len(startends)/2), colors[i]])
+            variants.append([startends[i] * len(onco_types)/(len(startends)/2), colors[i]])
         variants[-1] = [1.0, variants[-1][1]] # reset range from 0-1
         return variants
 
