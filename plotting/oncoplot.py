@@ -256,6 +256,7 @@ def make_mutation_burden(data, sorted_complex_heatmap, var, onco_types, ys):
         Make bar graph heights for one type of variant
     '''
     #adjustment required to make legend HIGH to HIGH IMPACT
+    var_title = var
     if var in ['MODERATE', 'HIGH']:
         var_title = var + ' IMPACT'
     trace2 = {
