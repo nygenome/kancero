@@ -613,10 +613,10 @@ class Onco():
                 for gene in row[1].Cancer_census:
                     gene_symbol = gene.split('|')[0]
                     types[gene_symbol] = row[1].kind
-                    if row[1].kind == 'AMP' or row[1].kind == 'HIGH AMP':
+                    if row[1].kind in ['AMP', 'HIGH AMP']:
                         log2_amps[gene_symbol] = str(round(row[1].log2, 2))
                         log2_dels[gene_symbol] = np.nan
-                    elif row[1].kind == 'DEL' or row[1].kind == 'DEEP DEL':
+                    elif row[1].kind in ['DEL','DEEP DEL']:
                         log2_dels[gene_symbol] = str(round(row[1].log2, 2))
                         log2_amps[gene_symbol] = np.nan
         genes = types.keys()

@@ -106,11 +106,11 @@ class Data():
             self.onco.full_data = self.onco.join_samples(self.onco.full_list)
             self.onco.heat_map = self.onco.join_samples_heatmap(self.onco.heat_maps)
             self.onco.sorted_complex_heatmap = self.onco.prep_onco(self.onco.heat_map)
+#            self.onco.heat_map.to_csv('heatmap.csv')
+#            self.onco.full_data.to_csv('full_data.csv')
         self.onco.full_data_cgc = self.onco.join_samples(self.onco.full_list_cgc)
         self.onco.heat_map_cgc = self.onco.join_samples_heatmap(self.onco.heat_maps_cgc)
         self.onco.sorted_complex_heatmap_cgc = self.onco.prep_onco(self.onco.heat_map_cgc)
-#        self.onco.heat_map.to_csv('heatmap.csv')
-#        self.onco.full_data.to_csv('full_data.csv')
         # Small onco plot of all variants
         if self.internal:
             self.onco_plot_components = prep_reports.Onco_plot_components(self.meta,
