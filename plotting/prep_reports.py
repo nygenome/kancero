@@ -261,7 +261,7 @@ def prep_meta(meta_file, sample_ids, main_row=1):
         make table of all groups for a samples.
         take first column as the main group to sort on.
     '''
-    if meta_file:
+    if meta_file and str(meta_file) != 'False':
         data = pd.read_csv(meta_file)
         main_class = data.columns[main_row] # take first group as main type
         data.index = data.pair_name.tolist() # useful for quick lookup
