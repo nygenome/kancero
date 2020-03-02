@@ -1125,6 +1125,8 @@ class CGC():
         self.oncogene = 0
         self.fusion = 0
         if gene in self.cosmic_census['Gene Symbol'].values:
+            self.tier = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                               'Tier'].values[0]
             role = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
                                                'Role in Cancer'].values[0]
             try:

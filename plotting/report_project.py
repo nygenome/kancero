@@ -118,11 +118,13 @@ class Data():
                                                                           self.onco.full_data)
             # plot oncoplot
             cnv_heatmap = self.onco_plot_components.cnv_heatmap
+            sv_heatmap = self.onco_plot_components.sv_heatmap
             snv_indel_heatmap = self.onco_plot_components.snv_indel_heatmap
             meta_data = self.onco_plot_components.meta_data
             patient_meta_data = self.onco_plot_components.patient_meta_data
             self.onco_plot = oncoplot.draft(cnv_heatmap,
                                             snv_indel_heatmap,
+                                            sv_heatmap,
                                             self.onco_plot_components.sorted_complex_heatmap,
                                             meta_data, patient_meta_data,
                                             self.onco_plot_components)
@@ -138,11 +140,13 @@ class Data():
                                                                           cgc=True)
         # plot oncoplot
         cnv_heatmap = self.onco_plot_components_cgc.cnv_heatmap
+        sv_heatmap = self.onco_plot_components_cgc.sv_heatmap
         snv_indel_heatmap = self.onco_plot_components_cgc.snv_indel_heatmap
         meta_data = self.onco_plot_components_cgc.meta_data
         patient_meta_data = self.onco_plot_components_cgc.patient_meta_data
         self.onco_fig_cgc = oncoplot.draft(cnv_heatmap,
                                            snv_indel_heatmap,
+                                           sv_heatmap,
                                            self.onco_plot_components_cgc.sorted_complex_heatmap,
                                            meta_data, patient_meta_data,
                                            self.onco_plot_components_cgc)
@@ -198,7 +202,7 @@ class Data():
         supplemental_vcf = prep.VCF(vcf_file,
                                     cosmic_census_file=self.cosmic_census_file)
         data = prep_reports.prep_data(supplemental_vcf)
-        self.onco.add_sample(data, cnv_file, sample_id, supplemental_vcf)
+        self.onco.add_sample(data, cnv_file, sample_id, supplemental_vcf, sv_bedpe_file)
 #        if self.internal:
         self.cnv.add_sample(cnv_file=cnv_file, sample_id=sample_id)
         self.vaf_cols[sample_id] = prep_reports.prep_vafs(data, sample_id)

@@ -294,7 +294,8 @@ def plot_signatures(data, sample_ids, count, format):
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
     fig.update_traces(marker_line_width=0)
-    fig = compress_fig(fig, format, axis_type='yaxis')
+    fig = compress_fig(fig, format, axis_type='yaxis',
+                       keep_label_width=True)
     fig.layout['yaxis']['tickfont']['size'] = 8
     return fig
 
@@ -654,12 +655,15 @@ class Sub_plots():
 
 
 
-def compress_fig(fig, format, axis_type='yaxis'):
+def compress_fig(fig, format, axis_type='yaxis', keep_label_width=False):
     '''
         Hide axis for
     '''
     if format == 'compress':
-        fig.layout[axis_type]['showticklabels'] = False
+        if not keep_label_width:
+            fig.layout[axis_type]['showticklabels'] = False
+        else:
+            fig.layout[axis_type]['tickfont']['color'] = 'white'
     elif format != 'full':
         log.error('format must be either compress or full not :' + format)
     return fig
@@ -685,7 +689,8 @@ def join_plots(figs, names, count,
                shared_yaxes=False,
                yaxes=True, xaxes=False, showlegends=None,
                barmode='stack',
-               col_widths=None
+               col_widths=None,
+               keep_label_width=False
               ):
     '''
         Join two plots side by side. names are a list
@@ -750,7 +755,10 @@ def join_plots(figs, names, count,
                     if not xaxes[i][j]:
                         fig_info.hide_axis_label(row, col, axis_type='xaxis')
                 if format == 'compress':
-                    fig_info.hide_axis_label(row, col, axis_type='yaxis')
+                    if not keep_label_width:
+                        fig_info.hide_axis_label(row, col, axis_type='yaxis')
+                    else:
+                        fig.layout['yaxis']['tickfont']['color'] = 'white'
                 elif format != 'full':
                     log.error('format must be either compress or full not :' + format)
             n += 1
