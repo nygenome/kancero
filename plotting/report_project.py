@@ -95,7 +95,6 @@ class Data():
         #  ==================================
         for sample_id in self.pair_names:
             self.general_prep(sample_id)
-#        if self.internal:
         #  ==================================
         #  Join CNV heatmap
         #  ==================================
@@ -110,6 +109,8 @@ class Data():
         self.onco.full_data_cgc = self.onco.join_samples(self.onco.full_list_cgc)
         self.onco.heat_map_cgc = self.onco.join_samples_heatmap(self.onco.heat_maps_cgc)
         self.onco.sorted_complex_heatmap_cgc = self.onco.prep_onco(self.onco.heat_map_cgc)
+#        self.onco.heat_map.to_csv('heatmap.csv')
+#        self.onco.full_data.to_csv('full_data.csv')
         # Small onco plot of all variants
         if self.internal:
             self.onco_plot_components = prep_reports.Onco_plot_components(self.meta,
