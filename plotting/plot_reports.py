@@ -105,7 +105,7 @@ class CNV_plot():
         '''
             draft plot for all CNVs.
         '''
-        hover_data = ['coordinates', 'log2', 'kind', 'Cancer_census_tier1_wrap']
+        hover_data = ['coordinates', 'log2_hover', 'kind', 'Cancer_census_tier1_wrap']
         color_continuous_scale = self.compose_color_scale()
 #        color_continuous_scale = self.compose_color_scale_discrete()
         color_discrete_map = {'HIGH AMP' : self.plot_colors.high_amplification,
@@ -149,7 +149,7 @@ class CNV_plot():
         centers = []
         for i, length in enumerate(self.running_lengths[:-1]):
             centers.append(length + ((self.running_lengths[i + 1] - length)/float(2)))
-        template='<b>%{hovertext}</b><br>Coordinates: %{customdata[0]}<br>Log2: %{customdata[1]:.4f}<br>Kind: %{customdata[2]}<br>CGC: %{customdata[3]}'
+        template='<b>%{hovertext}</b><br>Coordinates: %{customdata[0]}<br>Log2: %{customdata[1]}<br>Kind: %{customdata[2]}<br>CGC: %{customdata[3]}'
         fig_log = style_hover(fig_log, template=template, hovermode='closest')
         fig_log.layout['xaxis']['tickvals'] = centers
         fig_log.layout['xaxis']['ticktext'] = self.chroms
@@ -214,13 +214,13 @@ class CNV_plot():
         self.deletion = self.get_colorscale(log2=self.del_threshold)
         self.deep_deletion = self.get_colorscale(log2=self.deep_del_threshold)
         scale = [[0, '#223256'], #dark deep del
-                 [self.deep_deletion, self.plot_colors.deep_deletion],
-                 [self.deletion, self.plot_colors.deletion],
-                 [self.almost_deletion, '#F0F4FC'], # pale del
-                 [self.neutral, 'white'],
-                 [self.almost_amplification, '#FEEFEF'], #  pale amp
-                 [self.amplification, self.plot_colors.amplification],
-                 [self.high_amplification, self.plot_colors.high_amplification],
+                 [self.deep_deletion, self.plot_colors.deep_deletion], # 0.584
+                 [self.deletion, self.plot_colors.deletion], # -0.235
+                 [self.almost_deletion, '#F0F4FC'], # pale del -0.225
+                 [self.neutral, 'white'], # 0
+                 [self.almost_amplification, '#FEEFEF'], #  pale amp 0.19
+                 [self.amplification, self.plot_colors.amplification], # 0.2
+                 [self.high_amplification, self.plot_colors.high_amplification], #0.584
                  [1, '#440A0A']] # dark high amp
         if self.deep_deletion < 0:
              scale = scale[1:]

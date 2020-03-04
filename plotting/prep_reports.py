@@ -307,6 +307,13 @@ class CNV():
         self.cnv_data_list = []
         self.cnvs = prep.CNV_SV(organism=self.organism,
                                 cosmic_census_file=self.cosmic_census_file)
+    
+    def bound(self, log2):
+        if log2 < -5:
+            return -5
+        if log2 > 5:
+            return 5
+        return log2
 
     def add_sample(self, cnv_file, sample_id):
         '''
@@ -321,6 +328,8 @@ class CNV():
         rel_cnv_data = cnv_data[['chr', 'start', 'end', 'cumulative_start_pos',
                                  'cumulative_end_pos', 'log2', 'kind', 'Cancer_census',
                                  'Cancer_census_tier1_wrap', 'Cancer_census_tier2']].copy()
+        rel_cnv_data['log2'] = rel_cnv_data.apply(lambda  row: self.bound(row.log2), axis=1)
+        rel_cnv_data['log2_hover'] = rel_cnv_data.apply(lambda  row: str(round(row.log2, 4)), axis=1)
         pad_cnv_data = self.pad_cnv(rel_cnv_data)
         pad_cnv_data['sample_id'] = sample_id
         pad_cnv_data['coordinates'] = pad_cnv_data.apply(lambda row: row.chr + ':' + str(row.start) + '-' + str(row.end), axis=1)
@@ -406,7 +415,8 @@ class CNV():
                                            'chr': [prev_chrom], 'start' : [start], 'end' : [end],
                                            'cumulative_start_pos' : [cumulative_start_pos],
                                            'cumulative_end_pos' : [cumulative_end_pos],
-                                           'log2' : [np.nan]})
+                                           'log2' : [np.nan],
+                                           'log2_hover' : ['']})
                     padded_cnv_data =  padded_cnv_data.append(new_row, sort=True).reset_index(drop=True)
                     previous_end = cumulative_end_pos
             # add padding to current chromosome
@@ -421,7 +431,9 @@ class CNV():
                                        'chr': [chrom], 'start' : [start], 'end' : [end],
                                        'cumulative_start_pos' : [cumulative_start_pos],
                                        'cumulative_end_pos' : [cumulative_end_pos],
-                                       'log2' : [np.nan]})
+                                       'log2' : [np.nan],
+                                       'log2_hover' : ['']
+                                       })
                 padded_cnv_data =  padded_cnv_data.append(new_row, sort=True).reset_index(drop=True)
             previous_end = row[1].cumulative_end_pos
         padded_cnv_data = padded_cnv_data.sort_values(by=['cumulative_start_pos',
