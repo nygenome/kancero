@@ -319,7 +319,7 @@ class CNV():
                                            organism=self.organism,
                                            cosmic_census_file=self.cosmic_census_file)
         rel_cnv_data = cnv_data[['chr', 'start', 'end', 'cumulative_start_pos',
-                                 'cumulative_end_pos', 'log2', 'Cancer_census',
+                                 'cumulative_end_pos', 'log2', 'kind', 'Cancer_census',
                                  'Cancer_census_tier1_wrap', 'Cancer_census_tier2']].copy()
         pad_cnv_data = self.pad_cnv(rel_cnv_data)
         pad_cnv_data['sample_id'] = sample_id
@@ -348,6 +348,17 @@ class CNV():
         cnv_data = pd.read_csv(cnv_file, sep='\t', comment='#',
                                names=names, dtype={'chr' : str})
         cnv_data = cnv_data[(~cnv_data.chr.isin(['Y', 'chrY', 'M', 'chrM']))].copy() # remove y to match other plots
+        cnv_data['kind'] = 'neutral'
+        #cnv_data.loc[(cnv_data['log2'] > 0.2 ),
+        #          'kind'] = 'Amplification'
+        #cnv_data.loc[(cnv_data['log2'] < -0.235),
+        #          'kind'] = 'Deletion'
+        #cnv_data.loc[cnv_data['type'] == 'DUP', 'kind'] = 'AMP'
+        #cnv_data.loc[cnv_data['type'] == 'DEL', 'kind'] = 'DEL'
+        cnv_data.loc[cnv_data['log2'] <= -0.2375, 'kind'] = 'DEL'
+        cnv_data.loc[cnv_data['log2'] <= -1, 'kind'] = 'DEEP DEL'
+        cnv_data.loc[cnv_data['log2'] >= 0.2, 'kind'] = 'AMP'
+        cnv_data.loc[cnv_data['log2'] >= 0.584, 'kind'] = 'HIGH AMP'
         earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
         if cnv_data.empty:
             cnv_data = cnv_data.assign(cumulative_start_pos=None, cumulative_end_pos=None,
@@ -391,6 +402,7 @@ class CNV():
                     end = cumulative_end_pos - chrom_starts[prev_chrom]
                     new_row = pd.DataFrame({'Cancer_census' : [''], 'Cancer_census_tier1_wrap': [''],
                                            'Cancer_census_tier2': [''],
+                                           'kind': [''],
                                            'chr': [prev_chrom], 'start' : [start], 'end' : [end],
                                            'cumulative_start_pos' : [cumulative_start_pos],
                                            'cumulative_end_pos' : [cumulative_end_pos],
@@ -405,6 +417,7 @@ class CNV():
                 end = cumulative_end_pos - chrom_starts[chrom]
                 new_row = pd.DataFrame({'Cancer_census' : [''], 'Cancer_census_tier1_wrap': [''],
                                        'Cancer_census_tier2': [''],
+                                       'kind': [''],
                                        'chr': [chrom], 'start' : [start], 'end' : [end],
                                        'cumulative_start_pos' : [cumulative_start_pos],
                                        'cumulative_end_pos' : [cumulative_end_pos],
