@@ -27,6 +27,8 @@ class Data():
         self.project_info = self.read_json(project_info_file)
         self.sample_ids = self.project_info['sample_ids'] # dictionary with the pairnames for keys
         self.meta_file = self.project_info['sample_metadata']
+        if self.meta_file == 'False':
+            self.meta_file = False
         try:
             self.primary_level = self.project_info['primary_level']
             self.group = self.project_info['group']

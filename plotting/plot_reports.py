@@ -213,13 +213,25 @@ class CNV_plot():
         self.almost_deletion = self.get_colorscale(log2=self.del_threshold + 0.010)
         self.deletion = self.get_colorscale(log2=self.del_threshold)
         self.deep_deletion = self.get_colorscale(log2=self.deep_del_threshold)
+#        scale = [[0, '#223256'], #dark deep del
+#                 [self.deep_deletion, self.plot_colors.deep_deletion], # 0.584
+#                 [self.deletion, self.plot_colors.deletion], # -0.235
+#                 [self.almost_deletion, '#FFFEF2'], # white -0.225
+#                 [self.neutral, 'white'], # 0
+#                 [self.almost_amplification, '#FFFEF2'], #  white 0.19
+#                 [self.amplification, self.plot_colors.amplification], # 0.2
+#                 [self.high_amplification, self.plot_colors.high_amplification], #0.584
+#                 [1, '#440A0A']] # dark high amp
         scale = [[0, '#223256'], #dark deep del
                  [self.deep_deletion, self.plot_colors.deep_deletion], # 0.584
-                 [self.deletion, self.plot_colors.deletion], # -0.235
-                 [self.almost_deletion, '#F0F4FC'], # pale del -0.225
-                 [self.neutral, 'white'], # 0
-                 [self.almost_amplification, '#FEEFEF'], #  pale amp 0.19
-                 [self.amplification, self.plot_colors.amplification], # 0.2
+                 [self.deletion - 0.010, self.plot_colors.deletion], # -0.245
+                 [self.deletion - 0.001, self.plot_colors.deletion], # -0.234
+                 [self.deletion, '#F0F4FC'], # -0.235
+                 [self.almost_deletion, 'white'], # white -0.225
+                 [self.almost_amplification, 'white'], #  white 0.19
+                 [self.amplification, '#FEEFEF'], # 0.2
+                 [self.amplification + 0.001, self.plot_colors.amplification], # 0.201
+                 [self.amplification + 0.010, self.plot_colors.amplification], # 0.210
                  [self.high_amplification, self.plot_colors.high_amplification], #0.584
                  [1, '#440A0A']] # dark high amp
         if self.deep_deletion < 0:

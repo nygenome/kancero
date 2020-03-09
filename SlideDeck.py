@@ -167,8 +167,8 @@ def slide_deck(info, pipeline_steps):
     pipe.summary_slide_manifest = [summary_out_dir + '/summary_slide_manifest.csv']
     summary_data.to_csv(pipe.summary_slide_manifest[0],
                         index=False)
-    pipe.amp_log2_cutoff = info.amp_log2_cutoff
-    pipe.del_log2_cutoff = info.del_log2_cutoff
+    pipe.amp_log2_cutoff = str(info.amp_log2_cutoff)
+    pipe.del_log2_cutoff = str(info.del_log2_cutoff)
     pipe.goal_covs = info.goal_covs
     pipe.output_prefix = summary_out_dir + '/' + info.project_name
     if info.two_plus == 'True':
