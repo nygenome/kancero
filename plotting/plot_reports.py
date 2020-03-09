@@ -222,15 +222,27 @@ class CNV_plot():
 #                 [self.amplification, self.plot_colors.amplification], # 0.2
 #                 [self.high_amplification, self.plot_colors.high_amplification], #0.584
 #                 [1, '#440A0A']] # dark high amp
+#        scale = [[0, '#223256'], #dark deep del
+#                 [self.deep_deletion, self.plot_colors.deep_deletion], # 0.584
+#                 [self.deletion - 0.010, self.plot_colors.deletion], # -0.245
+#                 [self.deletion - 0.001, self.plot_colors.deletion], # -0.234
+#                 [self.deletion, '#F0F4FC'], # -0.235
+#                 [self.almost_deletion, 'white'], # white -0.225
+#                 [self.almost_amplification, 'white'], #  white 0.19
+#                 [self.amplification, '#FEEFEF'], # 0.2
+#                 [self.amplification + 0.001, self.plot_colors.amplification], # 0.201
+#                 [self.amplification + 0.010, self.plot_colors.amplification], # 0.210
+#                 [self.high_amplification, self.plot_colors.high_amplification], #0.584
+#                 [1, '#440A0A']] # dark high amp
         scale = [[0, '#223256'], #dark deep del
                  [self.deep_deletion, self.plot_colors.deep_deletion], # 0.584
                  [self.deletion - 0.010, self.plot_colors.deletion], # -0.245
-                 [self.deletion - 0.001, self.plot_colors.deletion], # -0.234
+                 [self.deletion - 0.0001, self.plot_colors.deletion], # -0.234
                  [self.deletion, '#F0F4FC'], # -0.235
-                 [self.almost_deletion, 'white'], # white -0.225
-                 [self.almost_amplification, 'white'], #  white 0.19
+                 [self.deletion + 0.0001, 'white'], # -0.235
+                 [self.amplification - 0.0001, 'white'], #  white 0.19
                  [self.amplification, '#FEEFEF'], # 0.2
-                 [self.amplification + 0.001, self.plot_colors.amplification], # 0.201
+                 [self.amplification + 0.0001, self.plot_colors.amplification], # 0.201
                  [self.amplification + 0.010, self.plot_colors.amplification], # 0.210
                  [self.high_amplification, self.plot_colors.high_amplification], #0.584
                  [1, '#440A0A']] # dark high amp
