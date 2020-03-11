@@ -243,7 +243,7 @@ class Kancero(object):
             for line in tn:
                 if line.rstrip() != '':
                     if not comment_pattern.match(line):
-                        pair = re.split('\t', line.rstrip())
+                        pair = line.rstrip().split()
                         (tumor,normal) = pair[0],pair[1]
                         self.samples.append(tumor)
                         self.samples.append(normal)
