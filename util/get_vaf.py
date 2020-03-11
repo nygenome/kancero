@@ -206,21 +206,14 @@ class VCF_compare():
         '''add missing records'''
         for row in self.high_conf.iterrows():
             self.alt = row[1].ALT
-            self.ref = row[1].CHROM
+            self.ref = row[1].REF
             self.pos = row[1].POS
             self.chrom = row[1].CHROM
             self.csq = row[1].INFO.replace('CSQ=', '')
-#        for union_record in self.high_conf.fetch():
-            # get union VCF values
-#            self.alt = union_record.alts[0]
-#            self.ref = union_record.ref
-#            self.pos = union_record.pos
-#            self.chrom = union_record.contig
-#            self.csq = union_record.info['CSQ']
             # search for matching record in VCF
             if not self.is_too_long(self.ref, self.alt):
                 for record in self.bcf_in.fetch(self.chrom, self.pos - 1, self.pos):
-                    if not self.union_in_vcf(record):
+                    if not self.union_in_vcf(record) and not self.is_too_long(record.ref, record.alts[0]):
                         variant_type = record.info['TYPE']
                         self.t_bam.create_record(self.chrom, self.pos, self.ref, self.alt, variant_type)
                         self.n_bam.create_record(self.chrom, self.pos, self.ref, self.alt, variant_type)
