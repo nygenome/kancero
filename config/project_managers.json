@@ -42,6 +42,10 @@
     "None testing" : {
         "name" : "None testing",
         "email" : "jshelton@nygenome.org"
+    },
+    "Samuel Phillips" : {
+        "name" : "Samuel Phillips",
+        "email" : "sphillips@nygenome.org"
     }
 }
 

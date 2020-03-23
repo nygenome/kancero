@@ -327,10 +327,13 @@ class CNV_files():
         self.info = info
         self.pair_name = pair_name
         self.cnv_bed = self.lookup(path_from_pair_dir='/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.final.bed')
+        self.cnv_bed_supp = self.lookup(path_from_pair_dir='/SVAnnotation/CNV/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.supplemental.bed')
         if info.library == 'WGS':
             self.sv_final_bed_pe = self.lookup(path_from_pair_dir='/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.final.bedpe')
             self.sv_somatic_final_bed_pe = self.lookup(path_from_pair_dir='/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.final.bedpe')
             self.sv_somatic_high_final_bed_pe = self.lookup(path_from_pair_dir='/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.final.bedpe')
+            self.sv_supp_bed_pe = self.lookup(path_from_pair_dir='/SVAnnotation/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.supplemental.bedpe')
+            self.sv_somatic_supp_bed_pe = self.lookup(path_from_pair_dir='/SVAnnotation/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.supplemental.bedpe')
     
     def lookup(self, path_from_pair_dir, steps=['annotate_sv_wgs', 'annotate_cnv_exome']):
         '''Search first in the current project dir and then in the input project dir for
