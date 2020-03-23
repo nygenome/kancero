@@ -221,7 +221,8 @@ class VCF_compare():
                         if self.t_bam.vaf > 0:
                             new_record = self.bcf_out.new_record(contig=self.chrom,
                                                                  alleles=(self.ref, self.alt),
-                                                                 start=self.pos-1, stop=self.pos)
+                                                                 start=self.pos-1, stop=self.pos,
+                                                                 filter='PASS')
                             new_record.samples[self.tumor]['DP'] = self.t_bam.dp
                             new_record.samples[self.normal]['DP'] = self.n_bam.dp
                             new_record.samples[self.tumor]['AD'] = (self.t_bam.ref_count, self.t_bam.alt_count)
