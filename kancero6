@@ -665,6 +665,9 @@ def parse_args():
     pipeline_delivery = pipeline_sub.add_parser('delivery',
                                         help='Deliver files from a v6 pipeline for a project.',
                                         parents=[parent_parser_project_info])
+    pipeline_delivery.add_argument('--out_dir',
+                                   help='Project directory for output files. The default is the input project directory',
+                                   default=False)
     pipeline_delivery.add_argument('-c', '--customer-name',
                                    help='Customer name used for delivery portal',
                                    dest='customer_name', default=False)

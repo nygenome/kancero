@@ -20,7 +20,7 @@ def lookup(info, path_from_pair_dir, steps=['report_html']):
         a file'''
     file = Report.resolve(info,
                           older_dir=info.out_dir + '/compbio/Reports',
-                          newer_dir=info.out_dir + '/Reports',
+                          newer_dir=info.project + '/compbio/Reports',
                           path=path_from_pair_dir,
                           steps=steps)
     return file
@@ -36,6 +36,7 @@ def get_deliverables(info, pair_name):
     sample_dir_in = list(info.pair_info[pair_name].sample_dir_in)
     tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
     normal_final_bam = info.pair_info[pair_name].normal_final_bam
+    normal = info.pair_info[pair_name].normal
     bams = [tumor_final_bam[0], normal_final_bam[0]]
     if info.library == 'WGS':
         manta_vcf = [info.results.final_vcfs['manta'][''][pair_name]] # should be manta filtered for delivery
@@ -85,19 +86,32 @@ def get_deliverables(info, pair_name):
     deliverables_copy = []
     for file in deliverables:
         non_compbio_sample_dir = sample_dir[0].replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio')
-        non_compbio_sample_dir_in = sample_dir[0].replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio')
+        non_compbio_sample_dir_in = sample_dir_in[0].replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio')
         path_after_sample = file.replace(sample_dir[0], '').replace(sample_dir_in[0], '')
         path_after_sample = path_after_sample.replace(non_compbio_sample_dir, '').replace(non_compbio_sample_dir_in, '')
         if len(path_after_sample.replace('//', '/').split('/')) > 2:
             path_after_sample = '/'.join(path_after_sample.replace('//', '/').split('/')[2:]) # skip the directory
-        found_file = info.resolve_input_path([sample_dir_in[0] + '/' + path_after_sample], fast=True)
+        found_file = info.resolve_input_path([sample_dir_in[0] + '/' + path_after_sample], fast=True) #try input dir path
         if not found_file:
             found_file = info.resolve_input_path([sample_dir[0] + '/' + path_after_sample], fast=True)
             if not found_file:
-                found_file = 'NA'
+                found_file = info.resolve_input_path([sample_dir[0] + '/' + path_after_sample], fast=True)
+                if not found_file:
+                    found_file = 'NA'
         if not found_file == 'NA':
             found_file = found_file[0]
         deliverables_copy.append(found_file)
+    # add files outside of pair directory
+    if not normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
+        haplotypecaller_dir = info.sample_info[normal].sample_dir_in[0] + '/variants/'
+        if info.genome_templates[info.reference]['organism'] == 'Mouse':
+            vcf_annotated = haplotypecaller_dir + '/' + normal + '.haplotypeCalls.norm.annotated.vcf'
+        elif info.genome_templates[info.reference]['organism'] == 'Human':
+            vcf_annotated = haplotypecaller_dir + '/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf'
+        found_file = info.resolve_input_path([vcf_annotated], fast=True)
+        if not found_file:
+            found_file = 'NA'
+        deliverables_copy.append(found_file[0])
     report = [get_reports(info, pair_name)]
     pair_names = [pair_name] * (len(deliverables_copy) + len(cnv_deliverables) + len(report) + len(bams))
     return deliverables_copy, cnv_deliverables, report, bams, pair_names
@@ -116,9 +130,6 @@ def summarize_files(info, all_files, all_pair_names):
         file_abbrv = [file.replace(project_dir, '') for file in file_abbrv]
     file_abbrv = [file.replace(normal, '*') for file in file_abbrv]
     file_abbrv = [file.replace(tumor, '*') for file in file_abbrv]
-    import pprint
-    print('file_abbrv')
-    pprint.pprint(file_abbrv)
     return file_abbrv
 
 def check_email():
@@ -150,7 +161,7 @@ def send_email(email_body, header, to_list, from_address):
     log.info('Done!\n A delivery request has been sent to ' + ', '.join(to_list))
 
 
-def send_delivery_email(info, all_files, all_pair_names, manifest_file):
+def send_delivery_email(info, all_files, all_pair_names, manifest_file, test=False):
     '''Compose and send email'''
     summary = summarize_files(info, all_files, all_pair_names)
     lines = []
@@ -175,9 +186,11 @@ def send_delivery_email(info, all_files, all_pair_names, manifest_file):
     header = 'Delivery request for: ' + info.project_name
     print(email_body)
     if check_email():
-#        delivery_help_email = 'delivery-help@nygenome.org'
-        delivery_help_email = 'jshelton@nygenome.org'
-        info.project_manager_email = 'jshelton@nygenome.org' # remove after testing
+        if not test:
+            delivery_help_email = 'delivery-help@nygenome.org'
+        else:
+            delivery_help_email = 'jshelton@nygenome.org'
+            info.project_manager_email = 'jshelton@nygenome.org' # remove after testing
         whoiam = getpass.getuser()
         my_email_address = whoiam + '@nygenome.org'
         send_email(email_body, header,
@@ -187,7 +200,7 @@ def send_delivery_email(info, all_files, all_pair_names, manifest_file):
                    from_address=my_email_address)
 
 
-def delivery_email(info, pipeline_steps):
+def delivery_email(info, pipeline_steps, test=False):
     '''
     Compose email for file delivery
     '''
@@ -211,7 +224,7 @@ def delivery_email(info, pipeline_steps):
     manifest_file = manifest_dir + 'delivery_manifest.csv'
     with open(manifest_file, 'w') as manifest:
         manifest.write(('\n').join(all_files) + '\n')
-    send_delivery_email(info, all_files, all_pair_names, manifest_file)
+    send_delivery_email(info, all_files, all_pair_names, manifest_file, test=test)
     return pipeline_steps, len(info.pair_names)
 
 
