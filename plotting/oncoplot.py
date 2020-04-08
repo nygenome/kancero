@@ -324,7 +324,7 @@ def make_mutation_burden(data, sorted_complex_heatmap, var, onco_types, ys):
         'xaxis': 'x1',
         'yaxis': 'y' + str(ys[-1]),
         'legendgroup' : '<b>Variants</b>',
-        'marker' : {'color' : onco_types[var_title]['color'], 'line': {'width':0}}
+        'marker' : {'color' : onco_types[var]['color'], 'line': {'width':0}}
     }
     return trace2
 
