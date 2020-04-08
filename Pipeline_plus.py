@@ -57,7 +57,10 @@ def baf(info, pipeline_steps, sample):
     pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
     tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/baf/tmp'
     baf_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/baf'
-    annotated_ext = '.recalibrated.haplotypeCalls.norm.annotated.vcf'
+    if info.genome_templates[info.reference]['organism'] == 'Human':
+        annotated_ext = '.recalibrated.haplotypeCalls.norm.annotated.vcf'
+    elif info.genome_templates[info.reference]['organism'] == 'Mouse':
+        annotated_ext = '.haplotypeCalls.norm.annotated.downsample.vcf'
     pipe.cores = str(info.cores)
     pipe.h_vmem = str(info.h_vmem)
     haplotypecaller_version = info.get_software_version('haplotypecaller')
@@ -77,13 +80,12 @@ def baf(info, pipeline_steps, sample):
     step_names.append('filter_for_het_snps')
     pipe.normal = normal
     pipe.het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.het.vcf']
-    if info.library == 'WGS' and \
-            info.genome_templates[info.reference]['organism'] == 'Human':
+    if info.genome_templates[info.reference]['organism'] == 'Human':
         # filter for known variants
         step_names.append('filter_baf')
         pipe.filter_baf = info.parent_dir + '/postprocess/filter_baf.py'
-        pipe.known_het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.known.het.vcf']
-    else:
+    pipe.known_het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.known.het.vcf']
+    if info.library != 'WGS' or info.genome_templates[info.reference]['organism'] != 'Human':
         pipe.known_het_vcf = list(pipe.het_vcf)
     # allele_counts
     step_names.append('allele_counts')
@@ -149,107 +151,120 @@ def haplotypecaller_post(info, pipeline_steps, sample):
     '''
     normal = sample
     pipe.reference_fa = info.reference_fa
+    pipe.dict = info.add_to_pipe('dict')
     step_names = []
     tmp_out_prefix = info.sample_info[normal].sample_dir[0] + '/analysis/tmp'
+    pipe.temp_dir = [tmp_out_prefix]
     #  =================
     #  Merge VCFs
     #  =================
-    step_names.append('vcf_concat')
+    step_names.append('gatk4_merge_sort_vcf')
     if not normal in info.vcfs_to_merge:
         make_filenames(info, normal)
     pipe.temp_chrom_vcfs = info.vcfs_to_merge[normal]
     pipe.temp_chrom_vcfs_list = ' '.join(info.vcfs_to_merge[normal])
     pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/analysis/']
-    pipe.haplotypecaller_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.er.raw.vcf']
-    pipe.concat_vcf = list(pipe.haplotypecaller_vcf)
+    pipe.haplotypecaller_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.er.raw.vcf'] # change to cause gatk to output compressed (after testing)
+    pipe.sorted_vcf = list(pipe.haplotypecaller_vcf)
+    pipe.sorted_vcf_idx = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.er.raw.vcf.idx']
     #  =================
     #  Compress files
     #  =================
-    pipe.temp_dir = [tmp_out_prefix]
     step_names.append('compress_vcf')
-    pipe.vcf = list(pipe.concat_vcf)
-    pipe.vcf_compressed = [pipe.concat_vcf[0] + '.gz']
-    pipe.vcf_compressed_index = [pipe.concat_vcf[0] + '.gz.tbi']
+    pipe.vcf = list(pipe.sorted_vcf)
+    pipe.vcf_compressed = [pipe.sorted_vcf[0] + '.gz']
+    pipe.vcf_compressed_index = [pipe.sorted_vcf[0] + '.gz.tbi']
     step_names.append('index_vcf')
     #  =================
-    #  Genotype
+    #  Genotype (both mouse and human)
     #  =================
     step_names.append('gentotype_gvcfs')
     pipe.haplotypecaller_geno_vcf = [tmp_out_prefix + '/' + normal + '.genotypeGVCFs.vcf']
-    #  =================
-    #  Recalibration
-    #  =================
-    pipe.recal_snp = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.recal']
-    pipe.tranches_snp = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.tranches']
-    pipe.recalibrate_plots = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP_plots.R']
     if info.genome_templates[info.reference]['organism'] == 'Human':
+        #  =================
+        #  Recalibration
+        #  =================
+        pipe.recal_snp = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.recal']
+        pipe.tranches_snp = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP.tranches']
+        pipe.recalibrate_plots = [tmp_out_prefix + '/' + normal + '.recalibrate_SNP_plots.R']
         step_names.append('recal_vcfs_snp')
         pipe.dbsnp = [info.genome_templates[info.reference]['hc_files']['dbsnp']]
         pipe.omni = [info.genome_templates[info.reference]['hc_files']['omni']]
         pipe.hapmap = [info.genome_templates[info.reference]['hc_files']['hapmap']]
         pipe.onekG = [info.genome_templates[info.reference]['hc_files']['onekG']]
         step_names.append('recal_vcfs_indel')
-    elif info.genome_templates[info.reference]['organism'] == 'Mouse':
-        step_names.append('recal_vcfs_snp_mouse')
-        pipe.dbsnp = [info.genome_templates[info.reference]['dbsnp']]
-        pipe.dbsnp_nonvalid = [info.genome_templates[info.reference]['dbsnp_nonvalid']]
-        pipe.dbsnp_valid = [info.genome_templates[info.reference]['dbsnp_valid']]
-        pipe.mgp = [info.genome_templates[info.reference]['mgp']]
-        step_names.append('recal_vcfs_indel_mouse')
-    else:
-        log.error('Recalibration is only supported for mouse and human currently')
-    pipe.mills = [info.genome_templates[info.reference]['hc_files']['mills']]
-    pipe.recal_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.recal']
-    pipe.tranches_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.tranches']
-    pipe.recalibrate_plots_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL_plots.R']
+        pipe.mills = [info.genome_templates[info.reference]['hc_files']['mills']]
+        pipe.recal_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.recal']
+        pipe.tranches_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL.tranches']
+        pipe.recalibrate_plots_indel = [tmp_out_prefix + '/' + normal + '.recalibrate_INDEL_plots.R']
+        #  =================
+        #  Apply Recalibration
+        #  =================
+        step_names.append('apply_recal')
+        pipe.recal = list(pipe.recal_snp)
+        pipe.tranches = list(pipe.tranches_snp)
+        pipe.haplotypecaller_geno_vcf_apply = list(pipe.haplotypecaller_geno_vcf)
+        pipe.haplotypecaller_geno_vcf_apply_snp_indel = [tmp_out_prefix + '/' + normal + '.SNP.apply_vqsr.vcf']
+        pipe.mode = 'SNP'
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=normal,
+                                          info=info)
+        step_names = ['apply_recal']
+        pipe.recal = list(pipe.recal_indel)
+        pipe.tranches = list(pipe.tranches_indel)
+        pipe.haplotypecaller_geno_vcf_apply = list(pipe.haplotypecaller_geno_vcf_apply_snp_indel)
+        pipe.haplotypecaller_geno_vcf_apply_snp_indel = [tmp_out_prefix + '/' + normal + '.SNP.INDEL.apply_vqsr.vcf']
+        pipe.mode = 'INDEL'
+        #  =================
+        #  Filter VCF
+        #  =================
+        step_names.append('var_filter')
+        pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/variants/']
+        pipe.haplotypecaller_recal_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.vcf']
+        #  =================
+        #  Compress files
+        #  =================
+        step_names.append('compress_vcf')
+        pipe.vcf = list(pipe.haplotypecaller_recal_vcf)
+        pipe.vcf_compressed = [pipe.haplotypecaller_recal_vcf[0] + '.gz']
+        pipe.vcf_compressed_index = [pipe.haplotypecaller_recal_vcf[0] + '.gz.tbi']
+        step_names.append('index_vcf')
     #  =================
-    #  Apply Recalibration
-    #  =================
-    step_names.append('apply_recal')
-    pipe.recal = list(pipe.recal_snp)
-    pipe.tranches = list(pipe.tranches_snp)
-    pipe.haplotypecaller_geno_vcf_apply = list(pipe.haplotypecaller_geno_vcf)
-    pipe.haplotypecaller_geno_vcf_apply_snp_indel = [tmp_out_prefix + '/' + normal + '.SNP.apply_vqsr.vcf']
-    pipe.mode = 'SNP'
-    pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      sample=normal,
-                                      info=info)
-    step_names = ['apply_recal']
-    pipe.recal = list(pipe.recal_indel)
-    pipe.tranches = list(pipe.tranches_indel)
-    pipe.haplotypecaller_geno_vcf_apply = list(pipe.haplotypecaller_geno_vcf_apply_snp_indel)
-    pipe.haplotypecaller_geno_vcf_apply_snp_indel = [tmp_out_prefix + '/' + normal + '.SNP.INDEL.apply_vqsr.vcf']
-    pipe.mode = 'INDEL'
-    #  =================
-    #  Filter VCF
-    #  =================
-    step_names.append('var_filter')
-    pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/variants/']
-    pipe.haplotypecaller_recal_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.vcf']
-    #  =================
-    #  Compress files
-    #  =================
-    step_names.append('compress_vcf')
-    pipe.vcf = list(pipe.haplotypecaller_recal_vcf)
-    pipe.vcf_compressed = [pipe.haplotypecaller_recal_vcf[0] + '.gz']
-    pipe.vcf_compressed_index = [pipe.haplotypecaller_recal_vcf[0] + '.gz.tbi']
-    step_names.append('index_vcf')
-    #  =================
-    #  Normalize files
+    #  Normalize files (both mouse and human)
     #  =================
     step_names.append('vcf_norm')
-    pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.vcf.gz']
+    if info.genome_templates[info.reference]['organism'] == 'Human':
+        new_script_file = False
+        pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.vcf.gz']
+    elif info.genome_templates[info.reference]['organism'] == 'Mouse':
+        new_script_file = True
+        pipe.haplotypecaller_recal_vcf = list(pipe.haplotypecaller_geno_vcf)
+        pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.norm.vcf.gz']
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=normal,
-                                      new_script_file=False,
+                                      new_script_file=new_script_file,
                                       info=info)
     step_names = ['index_vcf']
     pipe.vcf_compressed = list(pipe.haplotypecaller_norm_vcf)
     pipe.vcf_compressed_index = [pipe.haplotypecaller_norm_vcf[0] + '.tbi']
-    step_names.append('var_eval')
-    pipe.var_report = [pipe.haplotypecaller_dir[0] + '/' + normal + '.VariantEval.report.jg.txt']
-    step_names.append('var_sum')
-    pipe.var_summary = [pipe.haplotypecaller_dir[0] + '/' + normal + '.VariantEval.summary.jg.txt']
+    # =====================
+    #  summarize variants
+    # =====================
+    if info.genome_templates[info.reference]['organism'] == 'Human':
+        step_names.append('var_eval')
+        pipe.var_report = [pipe.haplotypecaller_dir[0] + '/' + normal + '.VariantEval.report.jg.txt']
+        step_names.append('var_sum')
+        pipe.var_summary = [pipe.haplotypecaller_dir[0] + '/' + normal + '.VariantEval.summary.jg.txt']
+    elif info.genome_templates[info.reference]['organism'] == 'Mouse':
+        # =====================
+        #  Filter non-germline Mouse for BAF
+        # =====================
+        step_names.append('filter_for_germ')
+        pipe.filter_for_germ = parent_dir + '/postprocess/filter_for_germ.py'
+        pipe.haplotypecaller_norm_germ_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.norm.germ.vcf.gz']
+        pipe.dbsnp = [info.genome_templates[info.reference]['dbsnp']]
+    else:
+        log.error('Post processing is only supported for mouse and human currently')
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=normal,
                                       new_script_file=False,
@@ -262,8 +277,12 @@ def annotate_hap(info, pipeline_steps, sample):
        Annotate VCF files.
     '''
     normal = sample
-    norm_ext = '.recalibrated.haplotypeCalls.norm.vcf.gz'
-#    norm_ext = '.recalibrated.haplotypeCalls.vcf.gz' # for tests CHANGE!!!
+    if info.genome_templates[info.reference]['organism'] == 'Human':
+        norm_ext = '.recalibrated.haplotypeCalls.norm.vcf.gz'
+    elif info.genome_templates[info.reference]['organism'] == 'Mouse':
+        norm_ext = '.haplotypeCalls.norm.germ.vcf.gz'
+    else:
+        log.error('Post processing is only supported for mouse and human currently')
     step_names = []
     tool = 'annotated'
 #    haplotypecaller_version = info.get_software_version('haplotypecaller')
@@ -286,18 +305,21 @@ def annotate_hap(info, pipeline_steps, sample):
     pipe.vep_fastaReference = [info.genome_templates[info.reference]['annotation']['vep_fastaReference']]
     pipe.pluginDir = ['/gpfs/commons/resources/vep_pipeline_custom/Plugins']
     # ================
-    # final VCF naming
+    # final VCF annotating and downsampling
     # ================
-    pipe.vcf_compressed = list(pipe.haplotypecaller_vcf)
-    pipe.vcf_annotated = [pipe.haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf']
-    if info.reference in ['Mouse_GRCm38_mm10']:
-        pipe.vcf_annotated_vep = list(pipe.vcf_annotated)
-    else:
-        pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.vep.annotated.vcf']
     pipe.fathmm_py = [parent_dir + '/postprocess/fathmm.py']
-    if info.reference in ['Mouse_GRCm38_mm10']:
+    pipe.vcf_compressed = list(pipe.haplotypecaller_vcf)
+    if info.genome_templates[info.reference]['organism'] == 'Mouse':
+        pipe.vcf_annotated = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.norm.annotated.vcf']
+        pipe.vcf_annotated_vep = list(pipe.vcf_annotated)
         step_names.append('germ_vep_mouse')
-    else:
+        pipe.random_filter = parent_dir + '/postprocess/filter_baf_mouse.py'
+        pipe.vcf_annotated_downsample_vep = pipe.vcf_annotated = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.norm.annotated.downsample.vcf']
+        pipe.cosmic_census = [info.genome_templates[info.reference]['cosmic_census']]
+        step_names.append('random_filter')
+    elif info.genome_templates[info.reference]['organism'] == 'Human':
+        pipe.vcf_annotated = [pipe.haplotypecaller_dir[0] + '/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf']
+        pipe.vcf_annotated_vep = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.vep.annotated.vcf']
         #  =================
         #  Human steps
         #  =================
@@ -326,9 +348,9 @@ def annotate_hap(info, pipeline_steps, sample):
         pipe.vcf_annotated_cancer_gene_census = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.cosmic_census.vep.annotated.vcf']
         pipe.add_cancer_gene_census = parent_dir + '/postprocess/add_cancer_gene_census.py'
         step_names.append('add_cosmic')
-#        pipe.add_civic =  parent_dir + '/postprocess/add_civic.py'
-#        pipe.vcf_annotated_civic = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.civic.vep.annotated.vcf']
-#        step_names.append('add_civic')
+        #        pipe.add_civic =  parent_dir + '/postprocess/add_civic.py'
+        #        pipe.vcf_annotated_civic = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.civic.vep.annotated.vcf']
+        #        step_names.append('add_civic')
         pipe.genome = info.reference
         step_names.append('add_cancer_resistance_mutations')
         pipe.cancer_resistance_mutations = [info.genome_templates[info.reference]['cancer_resistance_mutations']]
@@ -337,11 +359,11 @@ def annotate_hap(info, pipeline_steps, sample):
         step_names.append('annotate_id')
         pipe.annotate_id = parent_dir + '/postprocess/annotate_id.py'
         pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.id.vep.annotated.vcf']
-#        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.id.vep.annotated.vcf']
-#        step_names.append('chasmplus')
-#        pipe.chasmplus_version = info.genome_templates[info.reference]['annotation']['chasmplus_version']
-#        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.chasmplus.vep.annotated.vcf']
-#        pipe.out_basename = os.path.basename(pipe.vcf_annotated_chasmplus[0])
+        #        pipe.vcf_annotated_id = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.id.vep.annotated.vcf']
+        #        step_names.append('chasmplus')
+        #        pipe.chasmplus_version = info.genome_templates[info.reference]['annotation']['chasmplus_version']
+        #        pipe.vcf_annotated_chasmplus = [pipe.temp_dir[0] + '/' + normal + '.v' + info.pipeline_version + '.chasmplus.vep.annotated.vcf']
+        #        pipe.out_basename = os.path.basename(pipe.vcf_annotated_chasmplus[0])
         step_names.append('rename_csq_vcf')
         pipe.rename_csq_vcf = parent_dir + '/postprocess/rename_csq_vcf.py'
         pipe.vcf_csq_renamed = list(pipe.vcf_annotated)

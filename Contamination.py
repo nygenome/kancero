@@ -69,7 +69,7 @@ def calculate_contamination(pipeline_steps, info, sample):
     # Run tumor-only
     # =================================
     step_names.append('calculate_contamination')
-    pipe.contamination_table = [pipe.contamination_dir[0] + '/' + info.pair_info[pair_name].tumor + '_contamination.table']
+    pipe.contamination_table = [pipe.contamination_dir[0] + '/' + info.pair_info[pair_name].tumor + '.contamination.table']
     pipe.pileups_table = list(pipe.tumor_pileups_table)
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
@@ -80,7 +80,7 @@ def calculate_contamination(pipeline_steps, info, sample):
     # =================================
     step_names = ['calculate_contamination_paired']
     pipe.contamination_dir_final = [info.pair_info[pair_name].sample_dir[0] + '/calculate_contamination']
-    pipe.contamination_table = [pipe.contamination_dir_final[0] + '/' + pair_name + '_contamination_paired.table']
+    pipe.contamination_table = [pipe.contamination_dir_final[0] + '/' + pair_name + '.contamination_paired.table']
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       new_script_file=False,
@@ -108,7 +108,7 @@ def calculate_contam_single(pipeline_steps, info, sample):
     # =================================
     step_names.append('calculate_contamination')
     pipe.contamination_dir_final = [info.sample_info[sample].sample_dir[0] + '/qc']
-    pipe.contamination_table = [pipe.contamination_dir_final[0] + '/' + sample + '_contamination.table']
+    pipe.contamination_table = [pipe.contamination_dir_final[0] + '/' + sample + '.contamination.table']
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=sample,
                                       info=info)

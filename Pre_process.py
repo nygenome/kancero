@@ -133,7 +133,7 @@ def sample_info_gen(info):
     '''
     read2_substring = get_read2_substring(info.read1_substring)
     for sample in list(set(info.samples)):
-        sample_dir = info.sample_info[sample].sample_dir[0] # directory for compbio output
+        sample_dir = info.sample_info[sample].sample_dir_in[0] # directory for compbio output
         fastq_dir_er =  info.sample_info[sample].sample_dir_in[0].replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio') + '/fastq/' # directory ER reads
         fastq_dir_kancero = sample_dir + '/fastq/' # directory compbio reads
         alternate_project_er_fastq_dirs = [glob.glob(dir + '/Sample_' + sample + '/fastq/') for dir in info.alternate_project_dirs]
@@ -476,17 +476,18 @@ def sample_merge_pipe(pipeline_steps, info, sample):
     pipe.interval_list = [info.interval_list]
     if info.library != 'WGS':
         pipe.padding = str(info.padding)
-    if info.reference in ['Human_GRCh38_full_analysis_set_plus_decoy_hla', 'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty']:
+    VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
+    if VEP_version == 'GRCh38':
         if info.library == 'Exome' or info.library == 'Targeted':
             step_names += ['bqsr_38_exome']
         else:
             step_names += ['bqsr_38']
-    elif info.reference in ['Human_GRCh37', 'Human_GRCh37_decoy']:
+    elif VEP_version == 'GRCh37':
         if info.library == 'Exome' or info.library == 'Targeted':
             step_names += ['bqsr_37_exome']
         else:
             step_names += ['bqsr_37']
-    elif info.reference in ['Mouse_GRCm38_mm10']:
+    elif VEP_version == 'GRCm38':
         if info.library == 'Exome' or info.library == 'Targeted':
             step_names += ['bqsr_37_Mouse_GRCm38_mm10_exome']
         else:

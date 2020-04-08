@@ -8,7 +8,7 @@ bai=$1
 name=$(basename $bai)
 
 if [[ -z ${bai} ]]; then
-    echo 'No file provided'
+    echo 'No file provided' >&2
     exit 1
 elif [[ -s ${bai} ]]; then
     echo 'True'

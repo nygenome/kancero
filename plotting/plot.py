@@ -63,10 +63,10 @@ class Colors(object):
         Track colors for a given type of variant or tool.
 #    '''
     def __init__(self):
-        self.amplification = '#ff0000' # '#C06C84'
-        self.high_amplification = '#8b0000' # '#6C5B7B'
-        self.deletion = '#0000FF' # '#4DBBD5'
-        self.deep_deletion = '#147EFB'  # '#3C5488'
+        self.amplification = '#f75f5f' # '#ff0000' # '#C06C84'
+        self.high_amplification = '#aa1b1b' #'#8b0000' # '#6C5B7B'
+        self.deletion = '#6e93e6' # '#147EFB' # '#4DBBD5'
+        self.deep_deletion = '#31487b' #'#0000FF'  # '#3C5488'
         self.inversion = '#2b2d1f' # black
         self.mnv_mutation = '#39FF14'
         self.mutation = '#458B00' # mint #39FF14 # (neon)
@@ -75,7 +75,8 @@ class Colors(object):
         self.high_overall = 'rgba(0,128,255,1)'
         self.low_overall = 'rgba(0,128,255,0.5)'
         self.circos_bg = '#DCDCDC' # grey
-        self.high_impact_mutation = '#39FF14' # (neon) https://www.google.com/search?q=hex+colors+palettes&tbm=isch&source=univ&sa=X&ved=2ahUKEwiNp-jrrvrgAhWDY98KHciaBHsQsAR6BAgDEAE&biw=818&bih=753#imgrc=e7Sj--EtDeU1hM:
+        self.msi = '#39FF14' # (neon) https://www.google.com/search?q=hex+colors+palettes&tbm=isch&source=univ&sa=X&ved=2ahUKEwiNp-jrrvrgAhWDY98KHciaBHsQsAR6BAgDEAE&biw=818&bih=753#imgrc=e7Sj--EtDeU1hM:
+        self.non_msi = '#6B8E23' # olive drab
 #        self.cancer_gene_census = '#00ffff' # teal
 #        self.cancer_gene_census = 'black' # teal
         self.cancer_gene_census = '#FF00FF' # neon magenta
@@ -567,7 +568,7 @@ def bold(string):
 def make_html_table(table_data, name, col_widths, links=False, searching=False, scroll=False):
     pd.set_option('display.max_colwidth', -1)
     if len(table_data.columns) != len(col_widths):
-        log.error('Number of columns in table and col_widdths does not match')
+        log.error('Number of columns in table and col_widths does not match')
         return
     class html_table:
         width_string = ''
@@ -1384,7 +1385,8 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
     if library == 'WGS':
         baf_data = Downsample(baf_data).data
     baf_data = baf_data[['BAF', 'cumulative_position']].copy()
-    cgc_baf_data = cgc_baf_data[['baf', 'cumulative_position', 'gene', 'HGVSp', 'impact', 'variant_effect', 'coordinates']].copy()
+    if not isinstance(cgc_baf_data, type(None)):
+        cgc_baf_data = cgc_baf_data[['baf', 'cumulative_position', 'gene', 'HGVSp', 'impact', 'variant_effect', 'coordinates']].copy()
     source = ColumnDataSource(baf_data)
     tools = ["box_zoom", 'xpan', 'xwheel_zoom', "reset"]
     if library == 'WGS':
@@ -1414,25 +1416,26 @@ def plot_baf_by_position(baf_data, cgc_baf_data, running_lengths, chroms,
              color=plot_colors.germline,
              source=source)
     legend_items.append(("SNV", [leg_i]))
-    cgc_baf_data_clean = cgc_baf_data[(cgc_baf_data.baf != 'MISSING')].copy()
-    source = ColumnDataSource(cgc_baf_data_clean)
-    leg_i = p.circle(x='cumulative_position',
-                     y='baf',
-                     size=5,
-                     alpha=1.0,
-                     line_alpha=0,
-                     fill_color=plot_colors.cancer_gene_census,
-                     source=source,
-                     name='cgc')
-    legend_items.append(("CGC", [leg_i]))
-    TOOL_TIPS = [('gene', '@gene'),
-                 ('HGVSp','@HGVSp'),
-                 ('impact', '@impact'),
-                 ('variant_classification', '@variant_effect'),
-                 ('coordinates', '@coordinates'),
-                 ('BAF', '@baf{1.11}')]
-    hover = HoverTool(tooltips=TOOL_TIPS, names=['cgc'])
-    p.add_tools(hover)
+    if not isinstance(cgc_baf_data, type(None)):
+        cgc_baf_data_clean = cgc_baf_data[(cgc_baf_data.baf != 'MISSING')].copy()
+        source = ColumnDataSource(cgc_baf_data_clean)
+        leg_i = p.circle(x='cumulative_position',
+                         y='baf',
+                         size=5,
+                         alpha=1.0,
+                         line_alpha=0,
+                         fill_color=plot_colors.cancer_gene_census,
+                         source=source,
+                         name='cgc')
+        legend_items.append(("CGC", [leg_i]))
+        TOOL_TIPS = [('gene', '@gene'),
+                     ('HGVSp','@HGVSp'),
+                     ('impact', '@impact'),
+                     ('variant_classification', '@variant_effect'),
+                     ('coordinates', '@coordinates'),
+                     ('BAF', '@baf{1.11}')]
+        hover = HoverTool(tooltips=TOOL_TIPS, names=['cgc'])
+        p.add_tools(hover)
     legend = Legend(items=legend_items,
                     location='center')
     p.add_layout(legend, 'right')

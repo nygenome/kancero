@@ -10,7 +10,7 @@ ext=${name##*.}
 prefix=${txt%.*}
 
 if [[ -z ${txt} ]]; then
-    echo 'No file provided'
+    echo 'No file provided' >&2
     exit 1
 elif [[ -s ${txt} ]]; then
     echo 'True'

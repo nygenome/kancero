@@ -8,5 +8,5 @@ command_file_list=$1
 ######################
 # Get array #
 ######################
-run=$(cat ${command_file_list} | head -n${SGE_TASK_ID}  | tail -n1)
+run=$(cat ${command_file_list} | head -n${SLURM_ARRAY_TASK_ID}  | tail -n1)
 bash ${run}

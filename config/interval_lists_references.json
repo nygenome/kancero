@@ -66,6 +66,25 @@
             "deconstructsigs" : {"fasta" : "/gpfs/commons/groups/nygcfaculty/kancero/data/deconstructSigs/SureSelect_V6plusCOSMIC.target.human_g1k_v37_decoy.deconstructSigs.fasta",
                 "bed" : "/gpfs/commons/home/rsanghvi/repositories/staging/pipelines/somatic/postprocess/deconstructSigs/SureSelect_V6plusCOSMIC.target.b37.interval_list.bed"
             }
+        },
+        "xGenExomeResearchPanelv1.0.chrM.customprobes.CNV_51.7Mb_b37" :{
+            "interval_list" : "/gpfs/internal/resources/Annotation/exome_capture_intervals/idt/xGenExomeResearchPanelv1.0.chrM.customprobes.CNV_51.7Mb_b37.interval_list",
+            "bed" : "/gpfs/internal/resources/Annotation/exome_capture_intervals/idt/xGenExomeResearchPanelv1.0.chrM.customprobes.CNV_51.7Mb_b37.interval_list.bed",
+            "excavator2_bed" : "/gpfs/internal/resources/Annotation/exome_capture_intervals/idt/xGenExomeResearchPanelv1.0.chrM.customprobes.CNV_51.7Mb_b37.interval_list.excavator.bed",
+            "bed_split_prefix" : "/gpfs/internal/resources/Annotation/exome_capture_intervals/idt/xGenExomeResearchPanelv1.0.chrM.customprobes.CNV_51.7Mb_b37.interval_list_bed_splits/xGenExomeResearchPanelv1.0.chrM.customprobes.CNV_51.7Mb_b37.interval_list.",
+            "deconstructsigs" : {"fasta" : "/gpfs/commons/groups/nygcfaculty/kancero/data/deconstructSigs/xGenExomeResearchPanelv1.0.chrM.customprobes.CNV_51.7Mb_b37.human_g1k_v37_decoy.deconstructSigs.fasta",
+                "bed" : "/gpfs/commons/home/tchu/deconstructSigs/xGenExomeResearchPanelv1.0.chrM.customprobes.CNV_51.7Mb_b37.deconstructSigs.interval_list.bed"
+            }
+        },
+        "xGentargets.GRCh37" : {
+            "interval_list" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.GRCh37.interval_list",
+            "bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.GRCh37.bed",
+            "bed_50" : "",
+            "excavator2_bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.GRCh37.excavator.bed",
+            "bed_split_prefix" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.GRCh37.interval_list_bed_splits/xGentargets.GRCh37.",
+            "deconstructsigs" : {"fasta" : "",
+                "bed" : ""
+            }
         }
     },
     "Human_GRCh38_full_analysis_set_plus_decoy_hla" : {
@@ -100,6 +119,16 @@
             "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.",
             "deconstructsigs" : {"fasta" : "/gpfs/commons/groups/nygcfaculty/kancero/data/deconstructSigs/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.deconstructSigs.fasta",
                 "bed" : "/gpfs/commons/home/rsanghvi/repositories/staging/pipelines/somatic/postprocess/deconstructSigs/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.bed"
+            }
+        },
+        "xGentargets.CrossMap.b38" : {
+            "interval_list" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.CrossMap.b38.interval_list",
+            "bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.CrossMap.b38.bed",
+            "bed_50" : "",
+            "excavator2_bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.CrossMap.b38.excavator.bed",
+            "bed_split_prefix" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.CrossMap.b38.interval_list_bed_splits/xGentargets.CrossMap.b38.",
+            "deconstructsigs" : {"fasta" : "",
+                "bed" : ""
             }
         }
     },

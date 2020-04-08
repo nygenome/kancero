@@ -839,10 +839,10 @@ def make_files(results, appendix=False):
     evidence_in_normal_pass = Plot_bokeh(results.vaf_vaf_plots_pass,
                                          name='evidence_in_normal_high',
                                          dir=results.out_dir)
-    if results.library == 'Exome':
-        cov_by_chrom = Plot_bokeh(results.cov_by_chrom_plot,
-                                  name='cov_by_chrom',
-                                  dir=results.out_dir)
+#    if results.library == 'Exome':
+    cov_by_chrom = Plot_bokeh(results.cov_by_chrom_plot,
+                              name='cov_by_chrom',
+                              dir=results.out_dir)
     # CNV
     cnv = Plot_bokeh(gridplot([[results.cnv]],
                               sizing_mode=sizing_mode,
@@ -868,6 +868,8 @@ def make_files(results, appendix=False):
         basic_info = ''.join(['\n\n<b>Tumor :</b> ' + results.tumor +
                               '\n<b>Normal :</b> ' + results.normal +
                               '\n\n<b>Project :</b> ' + results.project_name])
+        if results.organism in ['Mouse']:
+            basic_info += '\n\n<b>Organism :</b> ' + results.organism
         logo = '<img src="NY-Genome-Logo.jpg" class="center">' + ('\n' * 4)
         section_content = ''.join([logo, basic_info, '\n\n'])
         all_section_content = contents.add_line(content=section_content,
@@ -985,12 +987,13 @@ def make_files(results, appendix=False):
                                    types=['tumor_only', 'paired'],
                                    bafs=['baf', 'bafless'],
                                    audiences=['internal', 'external'])]
-        section_content = '\n\n<b>CNV:</b> Amplification: log2 > 0.2, Deletion: log2 < -0.235\n\n'
-        lines += [contents.add_line(content=section_content,
-                                    libraries=['WGS', 'Exome'],
-                                    types=['tumor_only', 'paired'],
-                                    bafs=['baf', 'bafless'],
-                                    audiences=['internal', 'external'])]
+        if results.cnv_file:
+            section_content = '\n\n<b>CNV:</b> Amplification: log2 > 0.2, Deletion: log2 < -0.235\n\n'
+            lines += [contents.add_line(content=section_content,
+                                        libraries=['WGS', 'Exome'],
+                                        types=['tumor_only', 'paired'],
+                                        bafs=['baf', 'bafless'],
+                                        audiences=['internal', 'external'])]
         section_content = '<b>BAF:</b> B-Allele Frequency is the allele frequency of germline, heterozygous SNVs in the tumor sample\n\n'
         lines += [contents.add_line(content=section_content,
                                     libraries=['WGS', 'Exome'],
@@ -1054,7 +1057,7 @@ def make_files(results, appendix=False):
                                     section_content=all_section_content,
                                     figures=[(results.p_mod_cgc_table.script,
                                               results.p_mod_cgc_table.div)])
-        if not results.tumor_only and results.baf_file:
+        if not results.tumor_only and results.baf_file and not isinstance(results.cgc_baf_data, type(None)):
             #  =======================
             #  BAF: High CGC Tables
             #  =======================
@@ -1105,32 +1108,33 @@ def make_files(results, appendix=False):
                                   section_content=all_section_content,
                                   figures=[(results.p_sv_table.script,
                                             results.p_sv_table.div)])
-        #  =======================
-        #  AMP CGC Tables
-        #  =======================
-        all_section_content = 'CNV amplifications overlapping at least one Tier 1 CGC\n'
-        all_section_content = contents.add_line(content=all_section_content,
-                                                libraries=['WGS', 'Exome'],
-                                                types=['tumor_only', 'paired'],
-                                                bafs=['baf', 'bafless'],
-                                                audiences=['internal', 'external'])
-        md_content.update_doc(section_header='CNV amplifications',
-                              section_content=all_section_content,
-                              figures=[(results.p_cnv_amp_table.script,
-                                        results.p_cnv_amp_table.div)])
-        #  =======================
-        #  DEL CGC Tables
-        #  =======================
-        all_section_content = 'CNV deletions overlapping at least one Tier 1 CGC\n'
-        all_section_content = contents.add_line(content=all_section_content,
-                                                libraries=['WGS', 'Exome'],
-                                                types=['tumor_only', 'paired'],
-                                                bafs=['baf', 'bafless'],
-                                                audiences=['internal', 'external'])
-        md_content.update_doc(section_header='CNV deletions',
-                            section_content=all_section_content,
-                            figures=[(results.p_cnv_del_table.script,
-                                      results.p_cnv_del_table.div)])
+        if results.cnv_file:
+            #  =======================
+            #  AMP CGC Tables
+            #  =======================
+            all_section_content = 'CNV amplifications overlapping at least one Tier 1 CGC\n'
+            all_section_content = contents.add_line(content=all_section_content,
+                                                    libraries=['WGS', 'Exome'],
+                                                    types=['tumor_only', 'paired'],
+                                                    bafs=['baf', 'bafless'],
+                                                    audiences=['internal', 'external'])
+            md_content.update_doc(section_header='CNV amplifications',
+                                  section_content=all_section_content,
+                                  figures=[(results.p_cnv_amp_table.script,
+                                            results.p_cnv_amp_table.div)])
+            #  =======================
+            #  DEL CGC Tables
+            #  =======================
+            all_section_content = 'CNV deletions overlapping at least one Tier 1 CGC\n'
+            all_section_content = contents.add_line(content=all_section_content,
+                                                    libraries=['WGS', 'Exome'],
+                                                    types=['tumor_only', 'paired'],
+                                                    bafs=['baf', 'bafless'],
+                                                    audiences=['internal', 'external'])
+            md_content.update_doc(section_header='CNV deletions',
+                                section_content=all_section_content,
+                                figures=[(results.p_cnv_del_table.script,
+                                          results.p_cnv_del_table.div)])
         #  =======================
         #  Severe Tables
         #  =======================

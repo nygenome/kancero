@@ -284,8 +284,7 @@ def create_reports(info, pipeline_steps):
     # ========================
     # Make sample reports
     # ========================
-    pipe.report = [os.path.join(reports_out_dir + '/' + info.project_name
-                               + '.qc.html')]
+    pipe.report = [reports_out_dir + '/' + info.project_name + '.qc.html']
     step_names.append('report')
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=info.project_name,

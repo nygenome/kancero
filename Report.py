@@ -32,6 +32,7 @@ import json
 import pandas as pd
 import datetime
 import getpass
+import bs4
 ##########################################################################
 ##############                    Functions                   ############
 ##########################################################################
@@ -287,7 +288,7 @@ def make_manifest(info, pair_name):
                               newer_dir=info.pair_info[pair_name].sample_dir[0],
                               path='/' + tool,
                               path_post_tool=['/' + pair_name + '.' + tool + '.v',
-                                              '.'  + library + '.txt.status'],
+                                              '.'  + library + '.status.final.tsv'],
                               json_templates_file='config/Pipeline_calling.json',
                               steps=['mantis_exome', 'mantis_wgs'])
         # try old output name
@@ -297,7 +298,7 @@ def make_manifest(info, pair_name):
                                   newer_dir=info.pair_info[pair_name].sample_dir[0],
                                   path='/' + tool,
                                   path_post_tool=['/' + pair_name + '.' + tool + '.v',
-                                                  '.'  + library + '-targeted.txt.status'],
+                                                  '.'  + library + '-targeted.status.final.tsv'],
                                   json_templates_file='config/Pipeline_calling.json',
                                   steps=['mantis_exome', 'mantis_wgs'])
     elif info.library == 'WGS':
@@ -306,7 +307,7 @@ def make_manifest(info, pair_name):
                               newer_dir=info.pair_info[pair_name].sample_dir[0],
                               path='/' + tool,
                               path_post_tool=['/' + pair_name + '.' + tool + '.v',
-                                              '.'  + library + '-targeted.txt.status'],
+                                              '.'  + library + '-targeted.status.final.tsv'],
                               json_templates_file='config/Pipeline_calling.json',
                               steps=['mantis_exome', 'mantis_wgs'])
     report_info['mantis'] = [mantis_file]
@@ -354,11 +355,18 @@ def make_manifest(info, pair_name):
                           json_templates_file='config/Pipeline_plus.json',
                           steps=['calc_baf'])
     report_info['baf_file'] = [baf_txt]
-    hc_vcf = resolve(info,
-                      older_dir=info.sample_info[normal].sample_dir_in[0],
-                      newer_dir=info.sample_info[normal].sample_dir[0],
-                      path='/variants/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf',
-                      steps=['germ_vep_mouse', 'germ_vep'])
+    if info.genome_templates[info.reference]['organism'] == 'Human':
+        hc_vcf = resolve(info,
+                          older_dir=info.sample_info[normal].sample_dir_in[0],
+                          newer_dir=info.sample_info[normal].sample_dir[0],
+                          path='/variants/' + normal + '.recalibrated.haplotypeCalls.norm.annotated.vcf',
+                          steps=['germ_vep'])
+    else:
+        hc_vcf = resolve(info,
+                         older_dir=info.sample_info[normal].sample_dir_in[0],
+                         newer_dir=info.sample_info[normal].sample_dir[0],
+                         path='/variants/' + normal + '.haplotypeCalls.norm.annotated.downsample.vcf',
+                         steps=['germ_vep_mouse'])
     report_info['hc_vcf'] = [hc_vcf]
     if info.library == 'WGS':
         sv_bedpe = resolve(info,
@@ -490,19 +498,55 @@ def make_manifest(info, pair_name):
                           path='/qc/' + tumor + '.autocorroutput.1.100.txt',
                           steps=[])
     report_info['autocorr_file_tumor'] = [autocorr_file_tumor]
-    
-    conpair_contamination_file = resolve(info,
-                          older_dir=info.sample_info[tumor].sample_dir_in[0],
-                          newer_dir=info.sample_info[tumor].sample_dir[0],
-                          path='/qc/' + pair_name + '.contamination.conpair-0.1.txt',
-                          steps=[])
+    #  ==================
+    #  contamination files
+    #  ==================
+    if normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
+        conpair_contamination_file = 'NA'
+        for extension in ['.contamination.table', '_contamination.table']:
+            if conpair_contamination_file == 'NA':
+                conpair_contamination_file = resolve(info,
+                                                     older_dir=info.sample_info[tumor].sample_dir_in[0],
+                                                     newer_dir=info.sample_info[tumor].sample_dir[0],
+                                                     path='/qc/' + tumor + extension,
+                                                     steps=[])
+    else:
+        conpair_contamination_file = 'NA'
+        for extension in ['.contamination.conpair-20160318.01.txt', '.contamination.conpair-0.1.txt']:
+            if conpair_contamination_file == 'NA':
+                conpair_contamination_file = resolve(info,
+                                                     older_dir=info.sample_info[tumor].sample_dir_in[0],
+                                                     newer_dir=info.sample_info[tumor].sample_dir[0],
+                                                     path='/qc/' + pair_name + extension,
+                                                     steps=[])
+        if conpair_contamination_file == 'NA':
+            for extension in ['.contamination.conpair-20160318.01.txt', '.contamination.conpair-0.1.txt']:
+                if conpair_contamination_file == 'NA':
+                    conpair_contamination_file = resolve(info,
+                                                         older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                                                         newer_dir=info.pair_info[pair_name].sample_dir[0],
+                                                         path='/conpair/' + pair_name + extension,
+                                                         steps=[])
     report_info['conpair_contamination_file'] = [conpair_contamination_file]
-    
-    conpair_concordance_file = resolve(info,
-                          older_dir=info.sample_info[tumor].sample_dir_in[0],
-                          newer_dir=info.sample_info[tumor].sample_dir[0],
-                          path='/qc/' + pair_name + '.concordance.all.conpair-0.1.txt',
-                          steps=[])
+    #  ==================
+    #  concordance files
+    #  ==================
+    conpair_concordance_file = 'NA'
+    for extension in ['.concordance.all.conpair-20160318.01.txt', '.concordance.all.conpair-0.1.txt']:
+        if conpair_concordance_file == 'NA':
+            conpair_concordance_file = resolve(info,
+                                  older_dir=info.sample_info[tumor].sample_dir_in[0],
+                                  newer_dir=info.sample_info[tumor].sample_dir[0],
+                                  path='/qc/' + pair_name + extension,
+                                  steps=[])
+    if conpair_concordance_file == 'NA':
+        for extension in ['.concordance.all.conpair-20160318.01.txt', '.concordance.all.conpair-0.1.txt']:
+            if conpair_concordance_file == 'NA':
+                conpair_concordance_file = resolve(info,
+                                                     older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                                                     newer_dir=info.pair_info[pair_name].sample_dir[0],
+                                                     path='/conpair/' + pair_name + extension,
+                                                     steps=[])
     report_info['conpair_concordance_file'] = [conpair_concordance_file]
     
     return report_info
@@ -517,10 +561,39 @@ def write_report_config(report_info, create_reports_json):
     return True
 
 
+def make_nav(sample_id, out_file, path, library):
+    '''
+        Customize Nav bar to include sample name.
+    '''
+    if library == 'WGS':
+        nav_file = path + '/nav_wgs'
+    elif library == 'Exome':
+        nav_file = path + '/nav_exome'
+    with open(nav_file) as nav:
+        soup = bs4.BeautifulSoup(nav, "html.parser")
+        for hyperlink in soup.findAll("a", {"class": "navbar-brand"}):
+            hyperlink.string = hyperlink.string + ': ' + sample_id
+        with open(out_file, 'w') as out:
+            out.write(soup.prettify())
+
+
 #######################################
 # Main function writes shell scripts
 # and organizes output directories
 #######################################
+
+def get_genes(genes_file):
+    '''
+        Get genes candidates for oncoprint from a file.
+        By default all genes are considered and the top 15 are
+        shown in oncoprint. If a file is provided only genes from
+        the file can be included in the top 15 shown in the oncoprint.
+    '''
+    if genes_file:
+        data = pd.read_csv(genes_file, header=None)
+        return data[0].tolist()
+    else:
+        return False
 
 
 def create_project_level(info, pipeline_steps):
@@ -534,7 +607,6 @@ def create_project_level(info, pipeline_steps):
     pipe.pipeline_version = info.pipeline_version
     pipe.input_vcfs  = []
     pipe.input_files = []
-    step_names = []
     reports_out_dir = info.out_dir + '/compbio/Reports'
     # ========================
     # Make working directory
@@ -552,50 +624,77 @@ def create_project_level(info, pipeline_steps):
         meta = info.meta
     except AttributeError:
         meta = False
+    if info.genes:
+        genes = get_genes(info.genes)
+    else:
+        genes = info.genes
     report_info = {
         'out_dir' : info.out_dir + '/compbio/Reports/tmp/' + info.project_name + '/',
         'sample_metadata' : meta,
+        'primary_level' : info.primary_level,
+        'genes' : genes,
+        'group' : info.group,
         'project' : info.project,
         'project_name' : info.project_name,
         'library' : info.library,
+        'report_sort_qc_by_sample': info.report_sort_qc_by_sample,
+        'report_sort_varcount_by_sample': info.report_sort_varcount_by_sample,
         'sample_ids' : {}}
     for pair_name in set(info.pair_names):
         report_info['sample_ids'][pair_name] = make_manifest(info, pair_name)
         pipe.input_vcfs.append(report_info['sample_ids'][pair_name]['union_annotated_vaf'][0])
         pipe.input_files.append(report_info['sample_ids'][pair_name]['maf'][0])
         pipe.input_files.append(report_info['sample_ids'][pair_name]['signatures'][0])
+    # add concordance
+    t_n_concordance_txt = resolve(info,
+                                  older_dir=info.project + '/compbio/Conpair/',
+                                  newer_dir=info.out_dir + '/compbio/Conpair/',
+                                  path='/tumor_normal_concordance_matrix.tab',
+                                  json_templates_file='config/Post_process.json',
+                                  steps=[])
+    t_t_concordance_txt = resolve(info,
+                                  older_dir=info.project + '/compbio/Conpair/',
+                                  newer_dir=info.out_dir + '/compbio/Conpair/',
+                                  path='/tumor_tumor_concordance_matrix.tab',
+                                  json_templates_file='config/Post_process.json',
+                                  steps=[])
+    report_info['t_t_concordance_file'] = [t_t_concordance_txt]
+    report_info['t_n_concordance_file'] = [t_n_concordance_txt]
     write_report_config(report_info, pipe.create_reports_json)
     pipe.report_project = parent_dir + '/plotting/report_project.py'
     pipe.report_md_external = [reports_tmp_dir + '/' + info.project_name + '.v6.final.report.md']
     pipe.report_md_internal = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report.md']
-    pipe.report_html_internal = [reports_out_dir + '/' + info.project_name + '.v6.supplemental.report.html']
     pipe.report_html_external = [reports_out_dir + '/' + info.project_name + '.v6.final.report.html']
+    pipe.report_html_internal = [reports_out_dir + '/' + info.project_name + '.v6.supplemental.report.html']
     # ========================
     # Make sample reports
     # ========================
-    step_names.append('project_report_md_external')
-    if info.library == 'WGS':
-        pipe.nav = 'nav_wgs'
-    elif info.library == 'Exome':
-        pipe.nav = 'nav_exome'
-    pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
-    pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
-    # external
-    pipe.report_md = list(pipe.report_md_external)
-    pipe.report_html = list(pipe.report_html_external)
-    pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.report_header.txt']
-    step_names.append('report_html')
-    pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      info=info)
-    # plot internal
-#    step_names = ['project_report_md_internal']
-#    step_names.append('report_html')
-#    pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report_header.txt']
-#    pipe.report_md = list(pipe.report_md_internal)
-#    pipe.report_html = list(pipe.report_html_internal)
-#    pipeline_steps += pipe.make_chain(step_names=step_names,
-#                                      new_script_file=False,
-#                                      info=info)
+    for report_type in ['external', 'internal']:
+        step_names = []
+        pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
+        pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
+        if info.library == 'WGS':
+            pipe.nav = [pipe.pandoc_toc_sidebar_dir[0] + 'nav_wgs']
+        elif info.library == 'Exome':
+            pipe.nav = [pipe.pandoc_toc_sidebar_dir[0] + 'nav_exome']
+
+        if report_type == 'external':
+            # external
+            step_names.append('project_report_md_external')
+            pipe.report_md = list(pipe.report_md_external)
+            pipe.report_html = list(pipe.report_html_external)
+            pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.report_header.txt']
+            step_names.append('report_html')
+        elif report_type == 'internal':
+            # plot internal
+            step_names.append('project_report_md_internal')
+            step_names.append('report_html')
+            pipe.header_file = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report_header.txt']
+            pipe.report_md = list(pipe.report_md_internal)
+            pipe.report_html = list(pipe.report_html_internal)
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          shell_id=report_type,
+                                          info=info)
     return pipeline_steps, 1
 
 
@@ -609,7 +708,6 @@ def create_reports(info, pipeline_steps, sample):
     pipe.reference = info.reference
     pipe.parent = [info.parent_dir]
     pipe.pipeline_version = info.pipeline_version
-    step_names = []
     reports_out_dir = info.out_dir + '/compbio/Reports'
     # ========================
     # Make working directory
@@ -624,11 +722,7 @@ def create_reports(info, pipeline_steps, sample):
     pipe.create_reports_json = [reports_tmp_dir + '/' + pair_name
                                 + '_v'  + pipe.pipeline_version
                                 + '.json']
-#    sample_dir, tumor_dir, normal_dir = get_dir(info, pair_name)
     report_info = make_manifest(info, pair_name)
-#    sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert = get_dir(info, pair_name, invert=True)
-#    report_info_alt = make_manifest(info, pair_name, sample_dir_in_invert, tumor_dir_in_invert, normal_dir_in_invert)
-#    report_info = reconcile(report_info, report_info_alt)
     write_report_config(report_info, pipe.create_reports_json)
     # ========================
     # Organize input
@@ -649,49 +743,54 @@ def create_reports(info, pipeline_steps, sample):
     # ========================
     # Make sample reports
     # ========================
-    step_names.append('report_md_internal')
-    step_names.append('report_md_internal_exome')
-    step_names.append('report_md_external')
-    step_names.append('report_md_external_exome')
-    pipe.prep_vcf = parent_dir + '/plotting/prep_vcf.py'
-    pipe.circos = [reports_out_dir + '/' + pair_name + '.v6.circos.high-conf.html']
-    pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.supplemental.report.html']
-    pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.final.report.html']
-    pipe.evidence_in_normal_high = [reports_tmp_dir  + '/' + 'evidence_in_normal_high'  + '.html']
-    pipe.cnv = [reports_tmp_dir  + '/' + 'cnv'  + '.html']
-    pipe.evidence_in_normal = [reports_tmp_dir  + '/' + 'evidence_in_normal'  + '.html']
-    pipe.snv_density = [reports_tmp_dir  + '/' + 'snv_density'  + '.html']
-    pipe.vaf_position = [reports_tmp_dir  + '/' + 'vaf_position'  + '.html']
-    pipe.caller_agreement = [reports_tmp_dir  + '/' + 'caller_agreement'  + '.html']
-    pipe.cnv_position = [reports_tmp_dir  + '/' + 'cnv_position'  + '.html']
-    pipe.baf_position = [reports_tmp_dir  + '/' + 'baf_position'  + '.html']
-    pipe.upset_sv_var = [reports_tmp_dir  + '/' + 'upset_sv_var'  + '.html']
-    pipe.upset_small_var = [reports_tmp_dir  + '/' + 'upset_small_var'  + '.html']
-    pipe.upset_large_var = [reports_tmp_dir  + '/' + 'upset_large_var'  + '.html']
-    pipe.sv_position = [reports_tmp_dir  + '/' + 'sv_position'  + '.html']
-    pipe.variants_all_plots = [reports_tmp_dir  + '/' + 'variants_all_plots'  + '.html']
-    pipe.legend = [reports_tmp_dir  + '/' + 'legend'  + '.html']
-    # plot internal
-    step_names.append('report_html')
-    if info.library == 'WGS':
-        pipe.nav = 'nav_wgs'
-    elif info.library == 'Exome':
-        pipe.nav = 'nav_exome'
-    pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.report_header.txt']
-    pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
-    pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
-    pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      sample=pair_name,
-                                      info=info)
-    # plot internal
-    step_names = ['report_html']
-    pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.supplemental.report_header.txt']
-    pipe.report_md = list(pipe.report_md_internal)
-    pipe.report_html = list(pipe.report_html_internal)
-    pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      sample=pair_name,
-                                      new_script_file=False,
-                                      info=info)
+    for report_type in ['external', 'internal']:
+        step_names = []
+        if report_type == 'internal':
+            step_names.append('report_md_internal')
+            step_names.append('report_md_internal_exome')
+        elif report_type == 'external':
+            step_names.append('report_md_external')
+            step_names.append('report_md_external_exome')
+        pipe.prep_vcf = parent_dir + '/plotting/prep_vcf.py'
+        pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.supplemental.report.html']
+
+        pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.final.report.html']
+
+        pipe.evidence_in_normal_high = [reports_tmp_dir  + '/' + 'evidence_in_normal_high'  + '.html']
+        pipe.cnv = [reports_tmp_dir  + '/' + 'cnv'  + '.html']
+        pipe.evidence_in_normal = [reports_tmp_dir  + '/' + 'evidence_in_normal'  + '.html']
+        pipe.snv_density = [reports_tmp_dir  + '/' + 'snv_density'  + '.html']
+        pipe.vaf_position = [reports_tmp_dir  + '/' + 'vaf_position'  + '.html']
+        pipe.caller_agreement = [reports_tmp_dir  + '/' + 'caller_agreement'  + '.html']
+        pipe.cnv_position = [reports_tmp_dir  + '/' + 'cnv_position'  + '.html']
+        pipe.baf_position = [reports_tmp_dir  + '/' + 'baf_position'  + '.html']
+        pipe.upset_sv_var = [reports_tmp_dir  + '/' + 'upset_sv_var'  + '.html']
+        pipe.upset_small_var = [reports_tmp_dir  + '/' + 'upset_small_var'  + '.html']
+        pipe.upset_large_var = [reports_tmp_dir  + '/' + 'upset_large_var'  + '.html']
+        pipe.sv_position = [reports_tmp_dir  + '/' + 'sv_position'  + '.html']
+        pipe.variants_all_plots = [reports_tmp_dir  + '/' + 'variants_all_plots'  + '.html']
+        pipe.legend = [reports_tmp_dir  + '/' + 'legend'  + '.html']
+        pipe.toc_sidebarL = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/toc-sidebar.html']
+        pipe.pandoc_toc_sidebar_dir = ['/gpfs/commons/groups/nygcfaculty/kancero/bin/pandoc-toc-sidebar/']
+        pipe.nav = [reports_tmp_dir + '/nav']
+        make_nav(pair_name,
+                 out_file=pipe.nav[0],
+                 path=pipe.pandoc_toc_sidebar_dir[0],
+                 library=info.library)
+        if report_type == 'external':
+            # plot external
+            step_names.append('report_html')
+            pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.report_header.txt']
+        elif report_type == 'internal':
+            # plot internal
+            step_names.append('report_html')
+            pipe.header_file = [reports_tmp_dir + '/' + pair_name + '.v6.supplemental.report_header.txt']
+            pipe.report_md = list(pipe.report_md_internal)
+            pipe.report_html = list(pipe.report_html_internal)
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          shell_id=report_type,
+                                          info=info)
     return pipeline_steps, len(set(info.pair_names))
 
 
@@ -709,7 +808,7 @@ def run_reports(info):
     for pair_name in set(info.pair_names):
         info.pipe_name = 'create_reports'
         info.cores = 1
-        info.h_vmem = '24G'
+        info.h_vmem = '48G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                              filenamer=create_reports,
                                              prior_segments=prior_segments,
@@ -718,8 +817,7 @@ def run_reports(info):
 
     info.pipe_name = 'create_project_level'
     info.cores = 1
-    info.h_vmem = '24G'
-    prior_segments.append('create_reports')
+    info.h_vmem = '48G'
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_project_level',
                                          filenamer=create_project_level,
                                          prior_segments=prior_segments,

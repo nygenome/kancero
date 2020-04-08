@@ -25,6 +25,7 @@ util_dir = os.path.abspath(parent_dir + '/util')
 sys.path.append(util_dir)
 import logging as log
 import pipe
+import host
 ##########################################################################
 ##############                    Functions                   ############
 ##########################################################################
@@ -41,20 +42,25 @@ def usage(info, pipeline_steps):
     '''
         Make array jobs for Usage.
     '''
-    tool = 'usage'
-    type = 'usage'
-    step_names = ['usage']
+    host_info = host.Host()
+    if not host_info.host:
+        tool = 'usage'
+        type = 'usage'
+    else:
+        tool = 'usage_' + host_info.host
+        type = 'usage_' + host_info.host
+    step_names = [tool]
     pipe.job_ids_file = [info.job_ids_file]
-    pipe.uge_resource = info.parent_dir + '/util/uge_resource.py'
+    pipe.slurm_resource = info.parent_dir + '/util/slurm_resource.py'
     pipe.job_ids_results_file = [info.job_ids_file.replace('_job_ids.txt',
                                                            '_job_ids_results.csv')]
     job_ids_file_dir = os.path.dirname(info.job_ids_file)
     job_ids_filename_prefix = os.path.basename(info.job_ids_file).replace('.txt', '')
     pipe.out_prefix = '/'.join([job_ids_file_dir,
                                 job_ids_filename_prefix])
-    step_names.append('uge_resource_summary')
+    step_names.append('slurm_resource_summary')
     pipe.TN_file = [info.TN_file]
-    pipe.uge_resource_summary = info.parent_dir + '/util/uge_resource_summary.py'
+    pipe.slurm_resource_summary = info.parent_dir + '/util/slurm_resource_summary.py'
     pipe.job_ids_results_plots = [info.job_ids_file.replace('_job_ids.txt',
                                                             '_job_ids_resources.png')]
     pipeline_steps += pipe.make_chain(step_names=step_names,
@@ -72,8 +78,6 @@ def run_usage(info):
     info.h_vmem = '1G'
     prior_segments = [pipeline_step.chain_name for pipeline_step in
                        info.pipeline_steps if pipeline_step.job_id != '']
-#    prior_segments = [pipeline_step.chain_name for pipeline_step in
-#                     info.pipeline_steps]
     pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                          filenamer=usage,
                                          prior_segments=prior_segments,

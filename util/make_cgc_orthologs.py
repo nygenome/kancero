@@ -1,6 +1,10 @@
 import pandas as pd
 
 pd.set_option('display.max_columns', 500)
+# HCOP: Orthology Predictions Search
+# Uploaded list of symbols from the cancer_gene_census.csv
+# Searched for orthologs between 'Human' and 'Mouse'
+# include orthologs from 'HGNC' to create cancer_gene_census_mouse_map.tsv
 # mapped from https://www.genenames.org/tools/hcop/#!/
 
 cgc_human_file = '/gpfs/commons/groups/nygcfaculty/kancero/data/cancer_gene_census.csv'

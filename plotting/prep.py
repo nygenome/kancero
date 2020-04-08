@@ -226,7 +226,7 @@ def read_sv(sv_bedpe):
                 columns = line.split()
                 columns[0] = columns[0].replace('#', '')
     sv_data = pd.read_csv(sv_bedpe, delim_whitespace=True,
-                          comment='#', names=columns)
+                          comment='#', names=columns, dtype={'chr1' : str, 'chr2' : str})
     return sv_data
 
 
@@ -236,6 +236,7 @@ def read_fusions(sv_bedpe):
     '''
     data = read_sv(sv_bedpe)
     sv_data = data[["chr1", "start1", "strand1", "chr2", "start2", "strand2"]]
+    #    Should remove following 2 lines now that chr1 and 2 dtype is set
     sv_data.loc[:,'chr1'] = sv_data.chr1.astype(str, copy=True)
     sv_data.loc[:,'chr2'] = sv_data.chr2.astype(str, copy=True)
     sv_data = sv_data[(~sv_data.chr1.isin(['Y', 'chrY']))].copy() # remove y to match other plots
@@ -349,19 +350,17 @@ def prep_kourami(kourami_file):
 
 def prep_mantis(mantis, normal):
     '''
-        Pre tables for mantis. Adjust threshold for
+        Prep tables for mantis. Use final mantis file with adjusted threshold.
+        (Where the threshold is adjusted for
         projects without matched normals from
-        0.4 to 0.62
+        0.4 to 0.62)
     '''
     mantis_data = pd.read_csv(mantis, sep='\t')
-    mantis_data = mantis_data[(mantis_data['Average Metric Value (Abbr)'] == 'Step-Wise Difference (DIF)')]
-    mantis_table_data = mantis_data[['Status', 'Value', 'Threshold']].copy()
-    if normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
-        mantis_table_data['Threshold'] = 0.62
-        mantis_table_data.loc[(mantis_table_data.Value > mantis_table_data.Threshold), 'Status'] = 'Unstable'
-        mantis_table_data.loc[(mantis_table_data.Value <= mantis_table_data.Threshold), 'Status'] = 'Stable'
-    mantis_table_data.columns = ['MSI Status', 'MSI Score', 'Threshold']
-    return mantis_table_data
+    mantis_data = pd.DataFrame(mantis_data.iloc[0])
+    mantis_data = mantis_data.T
+    mantis_data.columns = ['MSI Status', 'MSI Score', 'Threshold']
+    return mantis_data
+
 
 #  =======================
 #  DeconstructSig table data
@@ -468,10 +467,12 @@ def get_baf(baf_data, chrom, pos):
     return baf_sub.BAF.values.tolist()[0]
 
 
-def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, cosmic_census_file=False):
+def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, organism, cosmic_census_file=False):
     '''
         Find the BAF for variants that are rare. Excludes variants that don't pass filters
     '''
+    if hc_vcf == 'NA':
+        return None
     variants = VCF(hc_vcf,
                    cosmic_census_file=cosmic_census_file)
     # make some lists...
@@ -482,7 +483,13 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, cosmic_census_file=F
     normal_vafs, call_types = ([] for i in range(2))
     color_substitutions, substitutions, fathmms = ([] for i in range(3))
     for record in variants.bcf_in.fetch():
-        var_filter = record.filter.keys()[0]
+        if organism == 'Human':
+            var_filter = record.filter.keys()[0]
+        else:
+            if len(record.filter.keys()) == 0:
+                var_filter = 'PASS'
+            else:
+                var_filter = 'FAIL'
         if var_filter == 'PASS':
             variants.set_cgc_dicts(record)
             cgc_dicts = variants.cgc_dicts
@@ -575,6 +582,8 @@ def read_cgc_baf(baf_data, hc_vcf, chroms, running_lengths, cosmic_census_file=F
                 'substitution' : substitutions,
                 'color_substitution' : color_substitutions})
     pd.set_option('display.max_columns', 500)
+    if data.empty:
+        return None
     data['coordinates'] = data.apply(lambda row: '{}:{}'.format(row.chrom,
                                                                 row.position), axis=1)
     earlier_bases = {str(chrom) : running_lengths[i] for i, chrom in enumerate(chroms)}
@@ -589,8 +598,8 @@ def get_normal_vaf(record):
     samples = record.samples.keys()
     assert len(samples) == 1, 'ERROR: Haplotypecaller VCF must have only one normal sample for the tumor normal somatic pipeline.'
     sample_name = samples[0]
-    alt_ad = record.samples[sample_name]['AD'][1]
-    if 'DP' in record.samples[sample_name].keys():
+    if 'DP' in record.samples[sample_name].keys() and 'AD' in record.samples[sample_name].keys():
+        alt_ad = record.samples[sample_name]['AD'][1]
         dp = record.samples[sample_name]['DP']
         if dp == 0:
             return 0
@@ -638,6 +647,9 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths, organism, cosmic_censu
     '''
         Prep CNV data for CNV plot. WARNING: uses TYPE to determine amplification and deletion.
     '''
+    if cnv_file == 'NA':
+        cnv_data = False
+        return cnv_data
     with open(cnv_file) as cnv:
         for line in cnv:
             if line.startswith('#'):
@@ -974,20 +986,29 @@ class CNV_SV():
         if cosmic_census_file:
             self.cosmic_census = pd.read_csv(cosmic_census_file, dtype={'Tier': str})
     
-    def get_genes(self, row, field='Cancer_census'):
+    def get_genes(self, row, field='Cancer_census', other_fields=['Contained', 'DisruptR', 'DisruptL']):
         '''
             Retrieve from inconsistantly annotated fields.
             For bar separated list in CNV and SV files
         '''
-        if field in row['info']:
-            return row['info'].split(field + '=')[1].split(';')[0].split(',')
+        if field == 'Cancer_census' and not self.cgc:
+            # lookup for mouse
+            genes = []
+            for field in other_fields:
+                # test because sometimes SV is missing DisruptL and/or DisruptR.
+                # SV is always missing Contained but those are handled in the SV calls by setting other_fields
+                if field + '=' in row['info']:
+                    genes += row['info'].split(field + '=')[1].split(';')[0].split(',')
+            return genes
+        else:
+            if field in row['info']:
+                return row['info'].split(field + '=')[1].split(';')[0].split(',')
         return []
 
     def get_tier(self, row, tier='Tier1', other_fields=['Contained', 'DisruptR', 'DisruptL']):
         '''
             Retrieve from inconsistantly annotated fields.
             For bar separated list in CNV and SV files.
-            
             Can also lookup Tier from ortholog CGC list for mouse.
         '''
         tier_map = {'Tier1' : '1', 'Tier2' : '2'}
@@ -999,12 +1020,12 @@ class CNV_SV():
                         tier_dict[hit.split('|')[1]].append(hit.split('|')[0])
                     if tier in tier_dict:
                         return ', '.join(tier_dict[tier])
-                #return row.Cancer_census # temp return all genes for both cols while testing
         else:
             # lookup for mouse
-            genes = []
-            for field in other_fields:
-                genes += self.get_genes(row, field=field)
+            if 'Cancer_census' in row:
+                genes = row.Cancer_census
+            else:
+                genes = self.get_genes(row, field='Cancer_census')
             tier_dict = {'1' : [], '2' : []}
             for gene in set(genes):
                 if gene in self.cosmic_census['Gene Symbol'].values:
@@ -1095,6 +1116,29 @@ class CGC():
             for i, alt in enumerate(record.alts):
                 self.set_annotation(i, record)
                 self.cgc_dicts[i]['Tier'] = self.tier
+
+    def lookup_role_in_cancer(self, gene):
+        '''
+            Check if gene is listed as a oncogene or supressor (TSG)
+        '''
+        self.tsg = 0
+        self.oncogene = 0
+        self.fusion = 0
+        if gene in self.cosmic_census['Gene Symbol'].values:
+            self.tier = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                               'Tier'].values[0]
+            role = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                               'Role in Cancer'].values[0]
+            try:
+                roles = [role.strip() for role in role.split(',')]
+            except AttributeError:
+                roles = []
+            if 'TSG' in roles:
+                self.tsg = 1
+            if 'fusion' in roles:
+                self.fusion = 1
+            if 'oncogene' in roles:
+                self.oncogene = 1
 
 
 class VCF(CGC):
@@ -1571,28 +1615,32 @@ def clean_sv_table(sv_data, organism, cosmic_census_file):
     if not sv_data.empty:
         svs = CNV_SV(organism=organism,
                      cosmic_census_file=cosmic_census_file)
-        sv_data['Cancer_census'] = sv_data.apply(lambda row: svs.get_genes(row), axis=1)
+        sv_data['Cancer_census'] = sv_data.apply(lambda row: svs.get_genes(row, other_fields=['DisruptR', 'DisruptL']), axis=1)
         sv_data['DisruptL'] = sv_data.apply(lambda row: svs.get_genes(row, field='DisruptL'), axis=1)
         sv_data['DisruptR'] = sv_data.apply(lambda row: svs.get_genes(row, field='DisruptR'), axis=1)
         sv_data['qualify'] = sv_data.apply(lambda row: svs.get_sv_cgc(row), axis=1)
         sv_data = sv_data[(sv_data.qualify)].copy()
         if not sv_data.empty:
             sv_data['pos1'] = sv_data.apply(lambda row: '{}:{}-{}'.format(row.chr1,
-                                                                                  row.start1,
-                                                                                  row.end1), axis=1)
+                                                                          row.start1,
+                                                                          row.end1), axis=1)
             sv_data['pos2'] = sv_data.apply(lambda row: '{}:{}-{}'.format(row.chr2,
-                                                                                    row.start2,
-                                                                                    row.end2), axis=1)
+                                                                          row.start2,
+                                                                          row.end2), axis=1)
         else:
             sv_data = sv_data.assign(pos1=None, pos2=None,
                                      type=None, DisruptL=None, DisruptR=None)
     else:
         sv_data = sv_data.assign(pos1=None, pos2=None,
                                  type=None, DisruptL=None, DisruptR=None)
-    sv_data['DisruptL'] = sv_data.apply(lambda row: ' '.join(row.DisruptL), axis=1)
-    sv_data['DisruptR'] = sv_data.apply(lambda row: ' '.join(row.DisruptR), axis=1)
-    sv_table_data = sv_data[['pos1', 'pos2', 'type', 'DisruptL', 'DisruptR']].copy()
-    sv_table_data.columns = ['Coordinates1', 'Coordinates2', 'Type', 'DisruptL', 'DisruptR']
+    if not sv_data.empty:
+        sv_data['DisruptL'] = sv_data.apply(lambda row: ' '.join(row.DisruptL), axis=1)
+        sv_data['DisruptR'] = sv_data.apply(lambda row: ' '.join(row.DisruptR), axis=1)
+        sv_table_data = sv_data[['pos1', 'pos2', 'type', 'DisruptL', 'DisruptR']].copy()
+        sv_table_data.columns = ['Coordinates1', 'Coordinates2', 'Type', 'DisruptL', 'DisruptR']
+    else:
+        sv_table_data = pd.DataFrame({'Coordinates1' : [], 'Coordinates2' : [],
+                                     'Type' : [], 'DisruptL' : [], 'DisruptR' : []})
     return sv_table_data
 
 
