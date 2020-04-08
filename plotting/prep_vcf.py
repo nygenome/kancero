@@ -101,6 +101,8 @@ class Prep(object):
         self.density_datasets_t, self.max_density_t = plot.compile_density(self.cov_by_chrom_t, self.chroms)
         self.cnv_file = info['cnv_file'][0] # file is like biqsec2 but with annotations
 #        self.knownGene_intervals_bed = '/Users/jshelton/pipelines/somatic/data/interval_lists/knownGene_hg19_exons_padding_5_union.bed'
+        if self.cnv_file == 'NA':
+            self.cnv_file = False
         log.info('DATA PREP: genome features')
         self.lengths, self.running_lengths = prep.describe_genome(self.union_annotated_vaf, self.chroms)
         self.plot_chroms = [chrom.replace('chr', '') for chrom in self.chroms]
@@ -111,11 +113,12 @@ class Prep(object):
                                                   running_lengths=self.running_lengths,
                                                   cosmic_census_file=self.cosmic_census)
         log.info('DATA PREP: Copy Number')
-        self.cnv_data = prep.prep_annotated_cnv(self.cnv_file,
-                                                self.chroms,
-                                                self.running_lengths,
-                                                self.organism,
-                                                self.cosmic_census)
+        if self.cnv_file:
+            self.cnv_data = prep.prep_annotated_cnv(self.cnv_file,
+                                                    self.chroms,
+                                                    self.running_lengths,
+                                                    self.organism,
+                                                    self.cosmic_census)
         self.pass_data = prep.filter_non_pass(self.data)
 #        self.support_data = prep.filter_non_support(self.pass_data)
 #        self.unsupport_data = prep.filter_supported(self.pass_data)
@@ -252,15 +255,19 @@ class Prep(object):
                                                 table_bottom=None, library=self.library,
                                                 title='INDELs and COMPLEX')
         # CNV table
-        cnv_types = ['Amplification', 'Deletion']
-        self.cnv_varied = self.cnv_data[(self.cnv_data.kind.isin(cnv_types))].copy()
-        data_count = self.cnv_varied.kind.value_counts()
-        self.cnv_table_data = data_count.rename_axis('call_type').reset_index(name='counts')
-        self.p_upset_cnv_table = plot.make_key(self.cnv_table_data,
-                                                 headers=['CNVs', 'Segment counts'])
+        if self.cnv_file:
+            cnv_types = ['Amplification', 'Deletion']
+            self.cnv_varied = self.cnv_data[(self.cnv_data.kind.isin(cnv_types))].copy()
+            data_count = self.cnv_varied.kind.value_counts()
+            self.cnv_table_data = data_count.rename_axis('call_type').reset_index(name='counts')
+            self.p_upset_cnv_table = plot.make_key(self.cnv_table_data,
+                                                     headers=['CNVs', 'Segment counts'])
 #        self.p_upset_cnv_table = plot.make_table(self.cnv_table_data,
 #                                                 headers=['Variant type', 'counts'],
 #                                                 width=upset_width, height=400)
+        else:
+            self.cnv_table_data = None
+            self.p_upset_cnv_table = None
         if self.library == 'WGS':
             #  =======================
             #  SVs
@@ -332,20 +339,21 @@ class Prep(object):
         #  ==============================
         #  add CNV tables
         #  ==============================
-        self.cnv_data_amp = prep.clean_cnv_table(self.cnv_data, kind='Amplification')
-        self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
-        cnv_data_amp = plot.round_table(self.cnv_data_amp, to_round=False)
-        self.p_cnv_amp_table = plot.make_html_table(cnv_data_amp,
-                                                    name='cnv_amp_table',
-                                                    col_widths=['23%','5%','3%','28%','28%','14%'],
-                                                    searching=True,
-                                                    scroll=True)
-        cnv_data_del = plot.round_table(self.cnv_data_del, to_round=False)
-        self.p_cnv_del_table  = plot.make_html_table(cnv_data_del,
-                                                     name='cnv_del_table',
-                                                     col_widths=['23%','5%','3%','28%','28%','14%'],
-                                                     searching=True,
-                                                     scroll=True)
+        if self.cnv_file:
+            self.cnv_data_amp = prep.clean_cnv_table(self.cnv_data, kind='Amplification')
+            self.cnv_data_del = prep.clean_cnv_table(self.cnv_data, kind='Deletion')
+            cnv_data_amp = plot.round_table(self.cnv_data_amp, to_round=False)
+            self.p_cnv_amp_table = plot.make_html_table(cnv_data_amp,
+                                                        name='cnv_amp_table',
+                                                        col_widths=['23%','5%','3%','28%','28%','14%'],
+                                                        searching=True,
+                                                        scroll=True)
+            cnv_data_del = plot.round_table(self.cnv_data_del, to_round=False)
+            self.p_cnv_del_table  = plot.make_html_table(cnv_data_del,
+                                                         name='cnv_del_table',
+                                                         col_widths=['23%','5%','3%','28%','28%','14%'],
+                                                         searching=True,
+                                                         scroll=True)
 #        self.tool_version_table = plot.make_table(self.tool_versions, width=300, height=375)
 #        self.resource_version_table = plot.make_table(self.resource_versions, width=300, height=375)
 #        self.resource_version_button = plot.get_download_button(table_data=self.resource_versions,
@@ -505,14 +513,18 @@ class Prep(object):
         else:
             shared_x = False
             source = self.source
-        cnv = plot.plot_cnv(self.cnv_data, source=source,
-                            chroms=self.plot_chroms, lengths=self.lengths,
-                            running_lengths=self.running_lengths,
-                            shared_x_range=shared_x, library=self.library)
-        if linked:
-            self.link_cnv = cnv
+        if self.cnv_file:
+            cnv = plot.plot_cnv(self.cnv_data, source=source,
+                                chroms=self.plot_chroms, lengths=self.lengths,
+                                running_lengths=self.running_lengths,
+                                shared_x_range=shared_x, library=self.library)
+            if linked:
+                self.link_cnv = cnv
+            else:
+                self.cnv = cnv
         else:
-            self.cnv = cnv
+            self.link_cnv = None
+            self.cnv = None
 
 
     def plot_fusions(self, linked=False):

@@ -647,6 +647,9 @@ def prep_annotated_cnv(cnv_file, chroms, running_lengths, organism, cosmic_censu
     '''
         Prep CNV data for CNV plot. WARNING: uses TYPE to determine amplification and deletion.
     '''
+    if cnv_file == 'NA':
+        cnv_data = False
+        return cnv_data
     with open(cnv_file) as cnv:
         for line in cnv:
             if line.startswith('#'):
@@ -1122,6 +1125,8 @@ class CGC():
         self.oncogene = 0
         self.fusion = 0
         if gene in self.cosmic_census['Gene Symbol'].values:
+            self.tier = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
+                                               'Tier'].values[0]
             role = self.cosmic_census.loc[(self.cosmic_census['Gene Symbol'] == gene),
                                                'Role in Cancer'].values[0]
             try:

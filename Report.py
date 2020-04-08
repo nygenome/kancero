@@ -808,7 +808,7 @@ def run_reports(info):
     for pair_name in set(info.pair_names):
         info.pipe_name = 'create_reports'
         info.cores = 1
-        info.h_vmem = '24G'
+        info.h_vmem = '48G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                              filenamer=create_reports,
                                              prior_segments=prior_segments,
@@ -817,7 +817,7 @@ def run_reports(info):
 
     info.pipe_name = 'create_project_level'
     info.cores = 1
-    info.h_vmem = '24G'
+    info.h_vmem = '48G'
     pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_project_level',
                                          filenamer=create_project_level,
                                          prior_segments=prior_segments,

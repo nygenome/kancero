@@ -110,10 +110,12 @@ class Oncoprint():
             
     def plot_oncoprint(self):
         ''' create figure'''
-        data = self.onco_plot_components.cnv_heatmap
+        cnv_heatmap = self.onco_plot_components.cnv_heatmap
+        snv_indel_heatmap = self.onco_plot_components.snv_indel_heatmap
         meta_data = self.onco_plot_components.meta_data
         patient_meta_data = self.onco_plot_components.patient_meta_data
-        self.onco_plot = oncoplot.draft(data,
+        self.onco_plot = oncoplot.draft(cnv_heatmap,
+                                        snv_indel_heatmap,
                                         self.onco_plot_components.sorted_complex_heatmap,
                                         meta_data, patient_meta_data,
                                         self.onco_plot_components,

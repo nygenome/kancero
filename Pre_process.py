@@ -133,7 +133,7 @@ def sample_info_gen(info):
     '''
     read2_substring = get_read2_substring(info.read1_substring)
     for sample in list(set(info.samples)):
-        sample_dir = info.sample_info[sample].sample_dir[0] # directory for compbio output
+        sample_dir = info.sample_info[sample].sample_dir_in[0] # directory for compbio output
         fastq_dir_er =  info.sample_info[sample].sample_dir_in[0].replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio') + '/fastq/' # directory ER reads
         fastq_dir_kancero = sample_dir + '/fastq/' # directory compbio reads
         alternate_project_er_fastq_dirs = [glob.glob(dir + '/Sample_' + sample + '/fastq/') for dir in info.alternate_project_dirs]
