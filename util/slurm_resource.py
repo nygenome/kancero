@@ -247,6 +247,9 @@ class Job_metrics():
         # the signal number will be displayed after the exit code, delineated by a colon(:)
         self.failed = max([int(code.split(':')[1]) for code in data.ExitCode.values])
         self.exit_status = max([int(code.split(':')[0]) for code in data.ExitCode.values])
+        if self.exit_status == 0:
+            if 'CANCELLED' in data.State.values:
+                self.exit_status = 1
         self.jobname = data.JobName.values[0]
         self.ncpus = data.NCPUS.values[0]
         self.maxrss = sum([self.get_mem_g(mem) for mem in data.MaxRSS.values])
