@@ -418,28 +418,6 @@ def deliver(info, pipeline_steps, sample):
     return pipeline_steps, len(info.pair_names)
 
 
-def delivery_email(info, pipeline_steps):
-    '''
-    Compose email for file delivery
-    '''
-    all_deliverables = []
-    all_deliverables_copy = []
-    all_deliverables_list = []
-    all_cnv_deliverables = []
-    for pair_name in set(info.pair_names):
-        deliverables, deliverables_copy, deliverables_list, cnv_deliverables = get_deliverables(info, pair_name)
-        all_deliverables.append(deliverables)
-        all_deliverables_copy.append(deliverables_copy)
-        all_deliverables_list.append(deliverables_list)
-        all_cnv_deliverables.append(cnv_deliverables)
-    import pprint
-    pprint.pprint(all_deliverables_copy)
-    print("CNV")
-    pprint.pprint(all_cnv_deliverables)
-    # Print email
-    return pipeline_steps, len(info.pair_names)
-
-
 def prep(info, pipeline_steps, sample):
     '''
         Prep VCF files.
@@ -1156,7 +1134,7 @@ def run_pipeline(info):
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipeline_steps = pipeline_steps
-        prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype', 'annotate', 'merge_chroms', 'annotate_sv_cnv', 'deconstructsig', 'merge_callers', 'prep']
+        prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype', 'annotate', 'merge_chroms', 'deconstructsig', 'merge_callers', 'prep']
         info.pipe_name = 'deliver'
         info.cores = 1
         info.h_vmem = '4G'
@@ -1166,11 +1144,6 @@ def run_pipeline(info):
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipeline_steps = pipeline_steps
-    # step drafts email to send an email to delivery (only after manual review of project)
-    pipeline_steps = pipe.make_pipelines(info, pipe_segment='delivery_email',
-                                         filenamer=delivery_email,
-                                         prior_segments=[],
-                                         pipeline_steps=pipeline_steps)
     return info
 
 
