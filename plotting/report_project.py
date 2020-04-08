@@ -27,6 +27,8 @@ class Data():
         self.project_info = self.read_json(project_info_file)
         self.sample_ids = self.project_info['sample_ids'] # dictionary with the pairnames for keys
         self.meta_file = self.project_info['sample_metadata']
+        if self.meta_file == 'False':
+            self.meta_file = False
         try:
             self.primary_level = self.project_info['primary_level']
             self.group = self.project_info['group']
@@ -95,7 +97,6 @@ class Data():
         #  ==================================
         for sample_id in self.pair_names:
             self.general_prep(sample_id)
-#        if self.internal:
         #  ==================================
         #  Join CNV heatmap
         #  ==================================
@@ -107,6 +108,8 @@ class Data():
             self.onco.full_data = self.onco.join_samples(self.onco.full_list)
             self.onco.heat_map = self.onco.join_samples_heatmap(self.onco.heat_maps)
             self.onco.sorted_complex_heatmap = self.onco.prep_onco(self.onco.heat_map)
+#            self.onco.heat_map.to_csv('heatmap.csv')
+#            self.onco.full_data.to_csv('full_data.csv')
         self.onco.full_data_cgc = self.onco.join_samples(self.onco.full_list_cgc)
         self.onco.heat_map_cgc = self.onco.join_samples_heatmap(self.onco.heat_maps_cgc)
         self.onco.sorted_complex_heatmap_cgc = self.onco.prep_onco(self.onco.heat_map_cgc)
@@ -117,13 +120,17 @@ class Data():
                                                                           self.onco.sorted_complex_heatmap.head(rows),
                                                                           self.onco.full_data)
             # plot oncoplot
-            data = self.onco_plot_components.cnv_heatmap
+            cnv_heatmap = self.onco_plot_components.cnv_heatmap
+            sv_heatmap = self.onco_plot_components.sv_heatmap
+            snv_indel_heatmap = self.onco_plot_components.snv_indel_heatmap
             meta_data = self.onco_plot_components.meta_data
             patient_meta_data = self.onco_plot_components.patient_meta_data
-            self.onco_plot = oncoplot.draft(data,
-                                           self.onco_plot_components.sorted_complex_heatmap,
-                                           meta_data, patient_meta_data,
-                                           self.onco_plot_components)
+            self.onco_plot = oncoplot.draft(cnv_heatmap,
+                                            snv_indel_heatmap,
+                                            sv_heatmap,
+                                            self.onco_plot_components.sorted_complex_heatmap,
+                                            meta_data, patient_meta_data,
+                                            self.onco_plot_components)
         # make dictionary for main class {'brain' : [sample1, sample2], 'lung' : [sample3, sample5]}
         #  ==================================
         #  CGC oncoplot
@@ -135,10 +142,15 @@ class Data():
                                                                           self.onco.full_data_cgc,
                                                                           cgc=True)
         # plot oncoplot
-        data = self.onco_plot_components_cgc.cnv_heatmap
+        cnv_heatmap = self.onco_plot_components_cgc.cnv_heatmap
+        sv_heatmap = self.onco_plot_components_cgc.sv_heatmap
+        snv_indel_heatmap = self.onco_plot_components_cgc.snv_indel_heatmap
         meta_data = self.onco_plot_components_cgc.meta_data
         patient_meta_data = self.onco_plot_components_cgc.patient_meta_data
-        self.onco_fig_cgc = oncoplot.draft(data, self.onco_plot_components_cgc.sorted_complex_heatmap,
+        self.onco_fig_cgc = oncoplot.draft(cnv_heatmap,
+                                           snv_indel_heatmap,
+                                           sv_heatmap,
+                                           self.onco_plot_components_cgc.sorted_complex_heatmap,
                                            meta_data, patient_meta_data,
                                            self.onco_plot_components_cgc)
         #  ==================================
@@ -193,7 +205,7 @@ class Data():
         supplemental_vcf = prep.VCF(vcf_file,
                                     cosmic_census_file=self.cosmic_census_file)
         data = prep_reports.prep_data(supplemental_vcf)
-        self.onco.add_sample(data, cnv_file, sample_id, supplemental_vcf)
+        self.onco.add_sample(data, cnv_file, sample_id, supplemental_vcf, sv_bedpe_file)
 #        if self.internal:
         self.cnv.add_sample(cnv_file=cnv_file, sample_id=sample_id)
         self.vaf_cols[sample_id] = prep_reports.prep_vafs(data, sample_id)

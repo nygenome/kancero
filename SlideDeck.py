@@ -37,49 +37,6 @@ import getpass
 ##########################################################################
 
 
-def make_pipelines(info, pipe_segment,
-                   filenamer,
-                   pipeline_steps,
-                   prior_segments=None,
-                   validate_pipeline=True):
-    '''
-        Creates one pipeline pipe_segment
-        (one step or series of steps) 
-        if pipe_segment in runsteps.
-        If not a dry run then will only
-        validate the pipeline and end.
-        Note: set h_vmem, cores in info first
-    '''
-    # =================================
-    # Run segment
-    # =================================
-    if pipe_segment in info.run_steps:
-        info.chain_name = pipe_segment
-        info.pipe_name = pipe_segment
-        info.qsub_commands_file = info.script_dir + '/qsub_' + pipe_segment + '.txt'
-        with open(info.qsub_commands_file, 'w') as qsub_commands:
-            pass
-        pipe.cores = str(info.cores)
-        pipe.h_vmem = str(info.h_vmem)
-        # Where components are the number of job ids per sample.
-        pipeline_steps, components = filenamer(pipeline_steps=pipeline_steps,
-                                               info=info)
-        if validate_pipeline:
-            pipe.validate_pipeline(pipeline_steps)
-            sys.stdout.write('# pipeline validated\n')
-        # =================================
-        # Create object to run
-        # =================================
-        new_pipe = pipe.Pipe(pipeline_steps=pipeline_steps,
-                             prior_segments=prior_segments,
-                             info=info)
-        # =================================
-        # Submit jobs (updates job ids)
-        # =================================
-        pipeline_steps = new_pipe.submit(components=components)
-    return pipeline_steps
-
-
 def make_manifest(info, titan_ploidy='2'):
     '''
         Make a manifest of resolved paths for slide deck generation.
@@ -210,8 +167,8 @@ def slide_deck(info, pipeline_steps):
     pipe.summary_slide_manifest = [summary_out_dir + '/summary_slide_manifest.csv']
     summary_data.to_csv(pipe.summary_slide_manifest[0],
                         index=False)
-    pipe.amp_log2_cutoff = info.amp_log2_cutoff
-    pipe.del_log2_cutoff = info.del_log2_cutoff
+    pipe.amp_log2_cutoff = str(info.amp_log2_cutoff)
+    pipe.del_log2_cutoff = str(info.del_log2_cutoff)
     pipe.goal_covs = info.goal_covs
     pipe.output_prefix = summary_out_dir + '/' + info.project_name
     if info.two_plus == 'True':
@@ -243,10 +200,11 @@ def run_slide_deck(info):
     info.pipe_name = 'slide_deck'
     info.cores = 1
     info.h_vmem = '18G'
-    pipeline_steps = make_pipelines(info, pipe_segment='slide_deck',
-                                    filenamer=slide_deck,
-                                    prior_segments=[],
-                                    pipeline_steps=pipeline_steps)
+    pipeline_steps = pipe.make_pipelines(info, pipe_segment='slide_deck',
+                                         filenamer=slide_deck,
+                                         prior_segments=[],
+                                         pipeline_steps=pipeline_steps,
+                                         run_validate_pipeline=True)
     info.pipeline_steps = pipeline_steps
     return info
 

@@ -151,27 +151,29 @@ def haplotypecaller_post(info, pipeline_steps, sample):
     '''
     normal = sample
     pipe.reference_fa = info.reference_fa
+    pipe.dict = info.add_to_pipe('dict')
     step_names = []
     tmp_out_prefix = info.sample_info[normal].sample_dir[0] + '/analysis/tmp'
+    pipe.temp_dir = [tmp_out_prefix]
     #  =================
     #  Merge VCFs
     #  =================
-    step_names.append('vcf_concat')
+    step_names.append('gatk4_merge_sort_vcf')
     if not normal in info.vcfs_to_merge:
         make_filenames(info, normal)
     pipe.temp_chrom_vcfs = info.vcfs_to_merge[normal]
     pipe.temp_chrom_vcfs_list = ' '.join(info.vcfs_to_merge[normal])
     pipe.haplotypecaller_dir = [info.sample_info[normal].sample_dir[0] + '/analysis/']
-    pipe.haplotypecaller_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.er.raw.vcf']
-    pipe.concat_vcf = list(pipe.haplotypecaller_vcf)
+    pipe.haplotypecaller_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.er.raw.vcf'] # change to cause gatk to output compressed (after testing)
+    pipe.sorted_vcf = list(pipe.haplotypecaller_vcf)
+    pipe.sorted_vcf_idx = [pipe.haplotypecaller_dir[0] + '/' + normal + '.haplotypeCalls.er.raw.vcf.idx']
     #  =================
     #  Compress files
     #  =================
-    pipe.temp_dir = [tmp_out_prefix]
     step_names.append('compress_vcf')
-    pipe.vcf = list(pipe.concat_vcf)
-    pipe.vcf_compressed = [pipe.concat_vcf[0] + '.gz']
-    pipe.vcf_compressed_index = [pipe.concat_vcf[0] + '.gz.tbi']
+    pipe.vcf = list(pipe.sorted_vcf)
+    pipe.vcf_compressed = [pipe.sorted_vcf[0] + '.gz']
+    pipe.vcf_compressed_index = [pipe.sorted_vcf[0] + '.gz.tbi']
     step_names.append('index_vcf')
     #  =================
     #  Genotype (both mouse and human)

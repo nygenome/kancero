@@ -89,9 +89,12 @@ class CNV_plot():
     '''Plot CNVs accross all samples'''
 
     def __init__(self, cnv_data, running_lengths, chroms,
-                 amp_threshold=2.0, del_threshold=-0.235):
+                 amp_threshold=0.2, del_threshold=-0.235,
+                 high_amp_threshold=0.584, deep_del_threshold=-1.0):
+        self.high_amp_threshold = high_amp_threshold
         self.amp_threshold = amp_threshold
         self.del_threshold = del_threshold
+        self.deep_del_threshold = deep_del_threshold
         self.cnv_data = cnv_data
         self.running_lengths = running_lengths
         self.chroms = chroms
@@ -102,11 +105,16 @@ class CNV_plot():
         '''
             draft plot for all CNVs.
         '''
-        self.amplification = self.get_colorscale(log2=self.amp_threshold)
-        self.neutral = self.get_colorscale()
-        self.deletion = self.get_colorscale(log2=self.del_threshold)
-        hover_data = ['coordinates', 'log2', 'Cancer_census_tier1_wrap']
+        hover_data = ['coordinates', 'log2_hover', 'kind', 'Cancer_census_tier1_wrap']
         color_continuous_scale = self.compose_color_scale()
+#        color_continuous_scale = self.compose_color_scale_discrete()
+        color_discrete_map = {'HIGH AMP' : self.plot_colors.high_amplification,
+                                'AMP' : self.plot_colors.amplification,
+                                'neutral' : 'white',
+                                'DEL' : self.plot_colors.deletion,
+                                'DEEP DEL' : self.plot_colors.deep_deletion,
+                                'UNMEASURED' : 'grey'
+                                }
         if len(self.cnv_data.sample_id.unique()) < 6:
             height = len(self.cnv_data.sample_id.unique()) * 100
             fig_log = px.bar(self.cnv_data, x="length", y="sample_id", color='log2', orientation='h',
@@ -115,12 +123,15 @@ class CNV_plot():
                              height=height,
                              barmode='relative',
                              color_continuous_scale=color_continuous_scale)
+#                             color_discrete_map=color_discrete_map)
         else:
             fig_log = px.bar(self.cnv_data, x="length", y="sample_id", color='log2', orientation='h',
                              hover_data=hover_data,
                              hover_name='sample_id',
                              barmode='relative',
                              color_continuous_scale=color_continuous_scale)
+#                             color_discrete_map=color_discrete_map)
+        fig_log.update_traces(marker_line_width=0)
         # add secondary yaxis
         fig_log._grid_str = 'This is the format of your plot grid:\n[ (1,1) x,y,y2 ]\n'
         fig_log._grid_ref = [[(SubplotRef(subplot_type='xy', layout_keys=('xaxis', 'yaxis'),
@@ -138,7 +149,7 @@ class CNV_plot():
         centers = []
         for i, length in enumerate(self.running_lengths[:-1]):
             centers.append(length + ((self.running_lengths[i + 1] - length)/float(2)))
-        template='<b>%{hovertext}</b><br>Coordinates: %{customdata[0]}<br>Log2: %{customdata[1]:.4f}<br>CGC: %{customdata[2]}'
+        template='<b>%{hovertext}</b><br>Coordinates: %{customdata[0]}<br>Log2: %{customdata[1]}<br>Kind: %{customdata[2]}<br>CGC: %{customdata[3]}'
         fig_log = style_hover(fig_log, template=template, hovermode='closest')
         fig_log.layout['xaxis']['tickvals'] = centers
         fig_log.layout['xaxis']['ticktext'] = self.chroms
@@ -156,22 +167,71 @@ class CNV_plot():
         fig_log.layout.plot_bgcolor = 'white'
         fig_log.update_yaxes(title_text='')
         fig_log.update_xaxes(title_text='Genomic position')
+        fig_log.update_layout(xaxis_showgrid=False,
+                              yaxis_showgrid=False,
+                              showlegend=False)
         return fig_log
+
+        
+    def compose_color_scale_discrete(self):
+        '''Create list of tuples with the threshold and its color on the CNV plot'''
+        # find location
+        self.high_amplification = self.get_colorscale(log2=self.high_amp_threshold)
+        self.amplification = self.get_colorscale(log2=self.amp_threshold)
+        self.neutral = self.get_colorscale()
+        self.deletion = self.get_colorscale(log2=self.del_threshold)
+        self.deep_deletion = self.get_colorscale(log2=self.deep_del_threshold)
+        scale = [[0, self.plot_colors.deep_deletion],
+                 [self.deep_deletion, self.plot_colors.deep_deletion],
+                 [self.deep_deletion, self.plot_colors.deletion],
+                 [self.deletion, self.plot_colors.deletion],
+                 [self.deletion, 'white'],
+                 [self.amplification, 'white'],
+                 [self.amplification, self.plot_colors.amplification],
+                 [self.high_amplification, self.plot_colors.amplification],
+                 [self.high_amplification, self.plot_colors.high_amplification],
+                 [1, self.plot_colors.high_amplification]]
+        if self.deletion < 0:
+            scale = scale[2:]
+            scale[0][0] = 0.0
+        elif self.deep_deletion < 0:
+            scale = scale[1:]
+            scale[0][0] = 0.0
+        if self.amplification > 1:
+            scale = scale[:-2]
+            scale[-1][0] = 1.0
+        elif self.high_amplification > 1:
+            scale = scale[:-1]
+            scale[-1][0] = 1.0
+        return scale
     
     def compose_color_scale(self):
         '''Create list of tuples with the threshold and its color on the CNV plot'''
-        scale = []
-        if self.cnv_data.log2.min() > self.del_threshold:
-            scale.append((0, self.plot_colors.deletion))
-        else:
-            scale.append((0, self.plot_colors.deep_deletion))
-            scale.append((self.deletion, self.plot_colors.deletion))
-        scale.append((self.neutral, "white"))
-        if self.cnv_data.log2.max() < self.amp_threshold:
-             scale.append((1, self.plot_colors.amplification))
-        else:
-             scale.append((self.amplification, self.plot_colors.amplification))
-             scale.append((1, self.plot_colors.high_amplification))
+        self.high_amplification = self.get_colorscale(log2=self.high_amp_threshold)
+        self.amplification = self.get_colorscale(log2=self.amp_threshold)
+        self.almost_amplification = self.get_colorscale(log2=self.amp_threshold - 0.010)
+        self.neutral = self.get_colorscale()
+        self.almost_deletion = self.get_colorscale(log2=self.del_threshold + 0.010)
+        self.deletion = self.get_colorscale(log2=self.del_threshold)
+        self.deep_deletion = self.get_colorscale(log2=self.deep_del_threshold)
+        scale = [[0, '#223256'], #dark deep del
+                 [self.deep_deletion, self.plot_colors.deep_deletion], # 0.584
+                 [self.deletion - 0.010, self.plot_colors.deletion], # -0.245
+                 [self.deletion - 0.0001, self.plot_colors.deletion], # -0.234
+                 [self.deletion, '#F0F4FC'], # -0.235
+                 [self.deletion + 0.0001, 'white'], # -0.235
+                 [self.amplification - 0.0001, 'white'], #  white 0.19
+                 [self.amplification, '#FEEFEF'], # 0.2
+                 [self.amplification + 0.0001, self.plot_colors.amplification], # 0.201
+                 [self.amplification + 0.010, self.plot_colors.amplification], # 0.210
+                 [self.high_amplification, self.plot_colors.high_amplification], #0.584
+                 [1, '#440A0A']] # dark high amp
+        if self.deep_deletion < 0:
+             scale = scale[1:]
+             scale[0][0] = 0.0
+        if self.high_amplification > 1:
+            scale = scale[:-1]
+            scale[-1][0] = 1.0
         return scale
 
     def get_colorscale(self, log2=0.0):
@@ -294,7 +354,8 @@ def plot_signatures(data, sample_ids, count, format):
     fig.layout['xaxis']['fixedrange'] = True
     fig.layout['yaxis']['fixedrange'] = True
     fig.update_traces(marker_line_width=0)
-    fig = compress_fig(fig, format, axis_type='yaxis')
+    fig = compress_fig(fig, format, axis_type='yaxis',
+                       keep_label_width=True)
     fig.layout['yaxis']['tickfont']['size'] = 8
     return fig
 
@@ -654,12 +715,15 @@ class Sub_plots():
 
 
 
-def compress_fig(fig, format, axis_type='yaxis'):
+def compress_fig(fig, format, axis_type='yaxis', keep_label_width=False):
     '''
         Hide axis for
     '''
     if format == 'compress':
-        fig.layout[axis_type]['showticklabels'] = False
+        if not keep_label_width:
+            fig.layout[axis_type]['showticklabels'] = False
+        else:
+            fig.layout[axis_type]['tickfont']['color'] = 'white'
     elif format != 'full':
         log.error('format must be either compress or full not :' + format)
     return fig
@@ -685,7 +749,8 @@ def join_plots(figs, names, count,
                shared_yaxes=False,
                yaxes=True, xaxes=False, showlegends=None,
                barmode='stack',
-               col_widths=None
+               col_widths=None,
+               keep_label_width=False
               ):
     '''
         Join two plots side by side. names are a list
@@ -750,7 +815,10 @@ def join_plots(figs, names, count,
                     if not xaxes[i][j]:
                         fig_info.hide_axis_label(row, col, axis_type='xaxis')
                 if format == 'compress':
-                    fig_info.hide_axis_label(row, col, axis_type='yaxis')
+                    if not keep_label_width:
+                        fig_info.hide_axis_label(row, col, axis_type='yaxis')
+                    else:
+                        fig.layout['yaxis']['tickfont']['color'] = 'white'
                 elif format != 'full':
                     log.error('format must be either compress or full not :' + format)
             n += 1

@@ -63,10 +63,10 @@ class Colors(object):
         Track colors for a given type of variant or tool.
 #    '''
     def __init__(self):
-        self.amplification = '#ff0000' # '#C06C84'
-        self.high_amplification = '#8b0000' # '#6C5B7B'
-        self.deletion = '#147EFB' # '#4DBBD5'
-        self.deep_deletion = '#0000FF'  # '#3C5488'
+        self.amplification = '#f75f5f' # '#ff0000' # '#C06C84'
+        self.high_amplification = '#aa1b1b' #'#8b0000' # '#6C5B7B'
+        self.deletion = '#6e93e6' # '#147EFB' # '#4DBBD5'
+        self.deep_deletion = '#31487b' #'#0000FF'  # '#3C5488'
         self.inversion = '#2b2d1f' # black
         self.mnv_mutation = '#39FF14'
         self.mutation = '#458B00' # mint #39FF14 # (neon)

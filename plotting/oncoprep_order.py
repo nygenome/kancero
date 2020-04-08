@@ -90,7 +90,8 @@ def binary_sort_patients_pat(complex_heatmap, sample_level,
     if not levels:
         levels = sample_level.keys()
     binary_preps = {}
-    large_vars = set(['DEEP DEL', 'DEL', 'HIGH AMP', 'AMP', 'HIGH'])
+    large_vars = set(['DEEP DEL', 'DEL', 'HIGH AMP', 'AMP'])
+    sv_vars = set(['INV', 'TRA', 'DUP', 'SV_DEL'])
     for sample_id in sample_ids:
         binary_prep = ''
         for gene in gene_order[0:rows]:
@@ -100,7 +101,7 @@ def binary_sort_patients_pat(complex_heatmap, sample_level,
             if len(vars) > 1:
                 tumor_mutateds[0] = '1'
             # check for large variants
-            elif len(set(vars).intersection(large_vars)) > 0:
+            elif len(set(vars).intersection(large_vars)) > 0 or len(set(vars).intersection(sv_vars)) > 0:
                 tumor_mutateds[1] = '1'
             # check for any single hit small var
             elif len(vars) == 1:
@@ -163,6 +164,7 @@ def binary_sort_patients(complex_heatmap, sample_level,
         levels = sample_level.keys()
     binary_preps = {}
     large_vars = set(['DEEP DEL', 'DEL', 'HIGH AMP', 'AMP', 'HIGH'])
+    sv_vars = set(['INV', 'TRA', 'DUP', 'SV_DEL'])
     for sample_id in sample_ids:
         binary_prep = ''
         for gene in gene_order[0:rows]:
@@ -173,7 +175,7 @@ def binary_sort_patients(complex_heatmap, sample_level,
                 if len(vars) > 1:
                     tumor_mutateds[0] = '1'
                 # check for large variants
-                elif len(set(vars).intersection(large_vars)) > 0:
+                elif len(set(vars).intersection(large_vars)) > 0 or len(set(vars).intersection(sv_vars)) > 0:
                     tumor_mutateds[1] = '1'
                 # check for any single hit small var
                 elif len(vars) == 1:
