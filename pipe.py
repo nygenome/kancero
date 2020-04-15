@@ -51,7 +51,8 @@ def make_pipelines(info, pipe_segment,
                    pipeline_steps,
                    prior_segments=None,
                    sample=False,
-                   run_validate_pipeline=False):
+                   run_validate_pipeline=False,
+                   time=False):
     '''
         Creates one pipeline pipe_segment
         (one step or series of steps) 
@@ -94,7 +95,8 @@ def make_pipelines(info, pipe_segment,
                         prior_segments=prior_segments,
                         old_pipeline_steps=info.pipeline_steps,
                         sample=sample,
-                        info=info)
+                        info=info,
+                        time=time)
         # =================================
         # Submit jobs (updates job ids)
         # =================================
@@ -128,7 +130,7 @@ class Pipe(object):
                  out_dir='', job_type='array', parent_dir='', q_project='',
                  wait_for=None, script=None, sbatch_commands_file=None, cores=1,
                  h_vmem='16G', info=False, prior_segments=False, sample='',
-                 testing=False, dry_run=False, cwl=False):
+                 testing=False, dry_run=False, cwl=False, time=False):
         '''
             List of pipeline steps to be run in one batch or array job. If 
             testing is true the file system will not be touched.
@@ -146,6 +148,7 @@ class Pipe(object):
             self.sbatch_commands_file = info.sbatch_commands_file # only needed for array jobsinfo
             self.wait_for = info.wait_for
             self.cwl = info.cwl
+            self.time = time
         else:
             self.job_type = job_type # options are batch or array
             self.parent_dir = parent_dir
@@ -158,6 +161,7 @@ class Pipe(object):
             self.q_project = q_project
             self.sbatch_commands_file = sbatch_commands_file # only needed for array jobs
             self.cwl = cwl
+            self.time = False
         self.sample = sample
         self.pipeline_steps = pipeline_steps
         self.prior_segments = prior_segments
@@ -214,6 +218,10 @@ class Pipe(object):
             user = getpass.getuser()
             additional_args = ['--mail-user=' + user + '@nygenome.org',
                                '--mail-type=END,FAIL']
+        if self.time:
+            # shorten to 1:00:00
+            time='--time=' + self.time
+            additional_args.append(time)
         if self.job_type == 'array':
             script = self.parent_dir + '/util/run_array.sh'
             self.array_count = self.get_array_count(self.sbatch_commands_file)

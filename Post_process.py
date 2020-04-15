@@ -1082,7 +1082,8 @@ def run_pipeline(info):
                                              filenamer=prep,
                                              prior_segments=prior_run_steps,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='0:20:00')
         info.pipe_name = 'merge_callers'
         if not info.high_mem:
             info.cores = 4
@@ -1126,17 +1127,19 @@ def run_pipeline(info):
                                              filenamer=annotate,
                                              prior_segments=prior_run_steps,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='0:20:00')
         if info.genome_templates[info.reference]['organism'] == 'Human':
             info.pipe_name = 'deconstructsig'
             info.cores = 1
             info.h_vmem = '8G'
             prior_run_steps=['annotate']
             pipeline_steps = pipe.make_pipelines(info, pipe_segment='deconstructsig',
-                                              filenamer=deconstructsig,
-                                              prior_segments=prior_run_steps,
-                                              sample=pair_name,
-                                              pipeline_steps=pipeline_steps)
+                                                 filenamer=deconstructsig,
+                                                 prior_segments=prior_run_steps,
+                                                 sample=pair_name,
+                                                 pipeline_steps=pipeline_steps,
+                                                 time='0:20:00')
         info.pipe_name = 'annotate_sv_cnv'
         info.cores = 1
         info.h_vmem = '4G'
@@ -1156,7 +1159,8 @@ def run_pipeline(info):
                                              filenamer=deliver,
                                              prior_segments=prior_run_steps,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='0:20:00')
         info.pipeline_steps = pipeline_steps
     return info
 

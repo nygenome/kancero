@@ -1854,7 +1854,8 @@ def run_pipeline(info):
                                              prior_segments=['lancet'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             run_validate_pipeline=False)
+                                             run_validate_pipeline=False,
+                                             time='0:20:00')
         info.pipe_name = 'lancet_wgs'
         if info.library == 'Exome':
             info.cores = 6
@@ -1909,7 +1910,8 @@ def run_pipeline(info):
                                              filenamer=lumpy_post,
                                              prior_segments=['svtyper'],
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='0:20:00')
         info.pipe_name = 'svtyper_filter'
         info.cores = 1
         if not info.high_mem:
@@ -1920,7 +1922,8 @@ def run_pipeline(info):
                                              filenamer=svtyper_filter,
                                              prior_segments=['lumpy_post'],
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='0:20:00')
         info.pipe_name = 'delly2'
         info.cores = 1
         info.h_vmem = '20G'
@@ -1972,7 +1975,8 @@ def run_pipeline(info):
                                              prior_segments=['mutect2'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             run_validate_pipeline=False)
+                                             run_validate_pipeline=False,
+                                             time='0:20:00')
         info.pipe_name = 'svaba'
         if not info.high_mem:
             info.cores = 4
@@ -2014,10 +2018,11 @@ def run_pipeline(info):
         else:
             info.h_vmem = '16G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
-                                          filenamer=kourami,
-                                          prior_segments=prior_segments,
-                                          sample=normal,
-                                          pipeline_steps=pipeline_steps)
+                                             filenamer=kourami,
+                                             prior_segments=prior_segments,
+                                             sample=normal,
+                                             pipeline_steps=pipeline_steps,
+                                             time='0:20:00')
     info.pipeline_steps = pipeline_steps
     return info
 
