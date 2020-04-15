@@ -1786,8 +1786,12 @@ def run_pipeline(info):
     for pair_name in set(info.pair_names):
         if info.library == 'Exome':
             info.pipe_name = 'excavator2'
-            info.cores = 6
-            info.h_vmem = '16G'
+            if not info.high_mem:
+                info.cores = 4
+                info.h_vmem = '8G'
+            else:
+                info.cores = 6
+                info.h_vmem = '16G'
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                  filenamer=excavator2,
                                                  prior_segments=prior_segments,
@@ -1802,30 +1806,48 @@ def run_pipeline(info):
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'strelka2'
-        info.cores = 8
-        if info.library == 'Exome':
-            info.h_vmem = '16G'
-        elif info.library == 'WGS':
-            info.h_vmem = '40G'
+        if not info.high_mem:
+            info.cores = 4
+            if info.library == 'Exome':
+                info.h_vmem = '4G'
+            elif info.library == 'WGS':
+                info.h_vmem = '16G'
+        else:
+            info.cores = 8
+            if info.library == 'Exome':
+                info.h_vmem = '16G'
+            elif info.library == 'WGS':
+                info.h_vmem = '40G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=strelka2,
                                              prior_segments=['manta'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'lancet'
-        if info.library == 'Exome':
-    #        info.cores = 6
-            info.cores = 2
-            info.h_vmem = '16G'
-        elif info.library == 'WGS':
-    #        info.cores = 8
-            info.cores = 2
-            info.h_vmem = '40G'
+        if not info.high_mem:
+            if info.library == 'Exome':
+        #        info.cores = 6
+                info.cores = 2
+                info.h_vmem = '4G'
+            elif info.library == 'WGS':
+        #        info.cores = 8
+                info.cores = 2
+                info.h_vmem = '16G'
+        else:
+            if info.library == 'Exome':
+        #        info.cores = 6
+                info.cores = 6
+                info.h_vmem = '16G'
+            elif info.library == 'WGS':
+        #        info.cores = 8
+                info.cores = 6
+                info.h_vmem = '40G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lancet,
                                              prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
+        info.h_vmem = '8G'
         info.pipe_name = 'lancet_post'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='lancet_post',
                                              filenamer=lancet_post,
@@ -1835,13 +1857,11 @@ def run_pipeline(info):
                                              run_validate_pipeline=False)
         info.pipe_name = 'lancet_wgs'
         if info.library == 'Exome':
-    #        info.cores = 6
-            info.cores = 2
+            info.cores = 6
             info.h_vmem = '16G'
         elif info.library == 'WGS':
-    #        info.cores = 8
-            info.cores = 2
-            info.h_vmem = '40G'
+            info.cores = 6
+            info.h_vmem = '16G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lancet,
                                              prior_segments=prior_segments,
@@ -1855,9 +1875,14 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False)
         info.pipe_name = 'lumpy'
-        info.cores = 4
-    #    info.h_vmem = '120G' # 90G failed on 10X genomics data
-        info.h_vmem = '140G' # 120G failed on 10X genomics data. Now 140G failed on a linked reads set
+        if not info.high_mem:
+            info.cores = 4
+            #    info.h_vmem = '120G' # 90G failed on 10X genomics data
+            info.h_vmem = '60G' # 120G failed on 10X genomics data. Now 140G failed on a linked reads set
+        else:
+            info.cores = 4
+        #    info.h_vmem = '120G' # 90G failed on 10X genomics data
+            info.h_vmem = '140G' # 120G failed on 10X genomics data. Now 140G failed on a linked reads set
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lumpy,
                                              prior_segments=prior_segments,
@@ -1865,7 +1890,10 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'svtyper'
         info.cores = 1
-        info.h_vmem = '50G'
+        if not info.high_mem:
+            info.h_vmem = '4G'
+        else:
+            info.h_vmem = '50G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=svtyper,
                                              prior_segments=['lumpy'],
@@ -1873,7 +1901,10 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'lumpy_post'
         info.cores = 1
-        info.h_vmem = '32G'
+        if not info.high_mem:
+            info.h_vmem = '4G'
+        else:
+            info.h_vmem = '32G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lumpy_post,
                                              prior_segments=['svtyper'],
@@ -1881,7 +1912,10 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'svtyper_filter'
         info.cores = 1
-        info.h_vmem = '20G'
+        if not info.high_mem:
+            info.h_vmem = '4G'
+        else:
+            info.h_vmem = '20G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=svtyper_filter,
                                              prior_segments=['lumpy_post'],
@@ -1897,7 +1931,10 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'facets'
         info.cores = 1
-        info.h_vmem = '20G'
+        if not info.high_mem:
+            info.h_vmem = '4G'
+        else:
+            info.h_vmem = '20G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=facets,
                                              prior_segments=prior_segments,
@@ -1905,7 +1942,10 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'mantis'
         info.cores = 2
-        info.h_vmem = '40G'
+        if not info.high_mem:
+            info.h_vmem = '4G'
+        else:
+            info.h_vmem = '40G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=mantis,
                                              prior_segments=prior_segments,
@@ -1913,13 +1953,20 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'mutect2'
         info.cores = 1
-        info.h_vmem = '32G'
+        if not info.high_mem:
+            info.h_vmem = '8G'
+        else:
+            info.h_vmem = '32G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=mutect2,
                                              prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'mutect2_post'
+        if not info.high_mem:
+            info.h_vmem = '4G'
+        else:
+            info.h_vmem = '8G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=mutect2_post,
                                              prior_segments=['mutect2'],
@@ -1927,8 +1974,12 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False)
         info.pipe_name = 'svaba'
-        info.cores = 8
-        info.h_vmem = '32G'
+        if not info.high_mem:
+            info.cores = 4
+            info.h_vmem = '12G'
+        else:
+            info.cores = 8
+            info.h_vmem = '32G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=svaba,
                                              prior_segments=prior_segments,
@@ -1945,8 +1996,12 @@ def run_pipeline(info):
     info.normals = [normal for tumor, normal in info.pairs]
     for normal in set(info.normals):
         info.pipe_name = 'optitype'
-        info.cores = 8
-        info.h_vmem = '32G'
+        if not info.high_mem:
+            info.cores = 6
+            info.h_vmem = '4G'
+        else:
+            info.cores = 8
+            info.h_vmem = '32G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=optitype,
                                              prior_segments=prior_segments,
@@ -1954,7 +2009,10 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'kourami'
         info.cores = 1
-        info.h_vmem = '16G'
+        if not info.high_mem:
+            info.h_vmem = '8G'
+        else:
+            info.h_vmem = '16G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                           filenamer=kourami,
                                           prior_segments=prior_segments,

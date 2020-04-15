@@ -1073,7 +1073,10 @@ def run_pipeline(info):
     for pair_name in set(info.pair_names):
         info.pipe_name = 'prep'
         info.cores = 2
-        info.h_vmem = '32G'
+        if not info.high_mem:
+            info.h_vmem = '4G'
+        else:
+            info.h_vmem = '32G'
         prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'svaba', 'mutect2', 'mutect2_post']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='prep',
                                              filenamer=prep,
@@ -1081,8 +1084,12 @@ def run_pipeline(info):
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'merge_callers'
-        info.cores = 8
-        info.h_vmem = '60G'
+        if not info.high_mem:
+            info.cores = 4
+            info.h_vmem = '40G'
+        else:
+            info.cores = 8
+            info.h_vmem = '60G'
         prior_run_steps=['prep']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge_callers',
                                              filenamer=merge_callers,
@@ -1091,8 +1098,12 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False)
         info.pipe_name = 'merge_chroms'
-        info.cores = 8
-        info.h_vmem = '16G'
+        if not info.high_mem:
+            info.cores = 4
+            info.h_vmem = '4G'
+        else:
+            info.cores = 8
+            info.h_vmem = '16G'
         prior_run_steps=['merge_callers']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge_chroms',
                                              filenamer=merge_chroms,
@@ -1101,12 +1112,15 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False)
         info.pipe_name = 'annotate'
-        info.cores = 16
+        if not info.high_mem:
+            info.cores = 8
+            info.h_vmem = '8G'
+        else:
+            info.cores = 16
+            info.h_vmem = '32G'
         VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
         if VEP_version == 'GRCm38':
             info.h_vmem = '64G' # '32G' failed due to mem for a mouse project
-        else:
-            info.h_vmem = '32G'
         prior_run_steps=['merge_chroms']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate',
                                              filenamer=annotate,
@@ -1125,7 +1139,7 @@ def run_pipeline(info):
                                               pipeline_steps=pipeline_steps)
         info.pipe_name = 'annotate_sv_cnv'
         info.cores = 1
-        info.h_vmem = '24G'
+        info.h_vmem = '4G'
         sv_prior_run_steps=['manta', 'facets', 'excavator2', 'svaba', 'lumpy',
                             'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_sv_cnv',

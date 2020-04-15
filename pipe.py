@@ -1028,7 +1028,7 @@ class Project(object):
                  genome_templates_file, json_templates_file, interval_list, reference,
                  TN_file, job_type, parent_dir, q_project, run_steps, wait_for=None,
                  script=None, sbatch_commands_file=None, cores=1, h_vmem='16G',
-                 resolve=False, alternate_project_dirs=False, dry_run=False,
+                 resolve=False, alternate_project_dirs=False, dry_run=False, high_mem=False,
                  testing=False, port=False, cwl=False, interval_templates_file=False,
                  need_bams=True):
         self.pipeline_steps = pipeline_steps
@@ -1065,6 +1065,7 @@ class Project(object):
         self.resolve = resolve
         self.run_steps = run_steps # pipe_names to run
         self.dry_run = dry_run
+        self.high_mem = high_mem
         self.testing = testing
         self.script_dir = self.out_dir + '/compbio/scripts'
         self.make_dir(self.script_dir)

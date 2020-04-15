@@ -124,8 +124,12 @@ def run_pipeline(info):
     pipeline_steps = info.pipeline_steps
     for pair_name in set(info.pair_names):
         info.pipe_name = 'calculate_contamination'
-        info.cores = 8
-        info.h_vmem = '40G'
+        if not info.high_mem:
+            info.cores = 4
+            info.h_vmem = '16G'
+        else:
+            info.cores = 8
+            info.h_vmem = '40G'
         pipeline_steps += pipe.make_pipelines(info, pipe_segment='calculate_contamination',
                                               filenamer=calculate_contamination,
                                               prior_segments=[],

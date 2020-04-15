@@ -516,6 +516,9 @@ def parse_args():
                                 'runs in your out directory.',
                                 choices=['WGS', 'Exome'],
                                 required=False)
+    qc_pre_calling.add_argument('-high', '--high-mem',
+                                  help='Run kancero with higher mem and cores requests kancero with where possible. Recommended for high coverage samples.',
+                                  action='store_true', dest='high_mem')
     qc_pre_calling.add_argument('--genome',
                                 help='Genome key to use for pipeline. If not supplied '
                                      'kancero will check the record of any previous kancero '
@@ -541,6 +544,9 @@ def parse_args():
     qc_contamination.add_argument('--account',
                                 help='Sets the --account flag for sbatch commands (e.g. compbio, dllab).  [compbio]',
                                 default='compbio')
+    qc_contamination.add_argument('-high', '--high-mem',
+                                  help='Run kancero with higher mem and cores requests kancero with where possible. Recommended for high coverage samples.',
+                                  action='store_true', dest='high_mem')
     qc_contamination.add_argument('--out_dir',
                                    help='Project directory for output files. The default is the input project directory',
                                    default=False)
@@ -587,6 +593,9 @@ def parse_args():
     pipeline_run.add_argument('--account',
                               help='Sets the --account flag for sbatch commands (e.g. compbio, dllab). [default=compbio]',
                               default='compbio')
+    pipeline_run.add_argument('-high', '--high-mem',
+                            help='Run kancero with higher mem and cores requests kancero with where possible. Recommended for high coverage samples.',
+                            action='store_true', dest='high_mem')
     pipeline_run.add_argument('--project_name',
                                           help='Project name for report text',
                                           required=False, dest='project_name')
@@ -690,6 +699,9 @@ def parse_args():
                                            help='Run filtering and merging.',
                                            parents=[parent_parser_project_info,
                                                     parent_parser_target_info])
+    pipeline_post_process.add_argument('-high', '--high-mem',
+                            help='Run kancero with higher mem and cores requests kancero with where possible. Recommended for high coverage samples.',
+                            action='store_true', dest='high_mem')
     pipeline_post_process.add_argument('-p', '--port',
                                    help='Create a log to using when porting. Creates an md '
                                        'file to edit for HTML or a gitlab page. Also writes a '
@@ -815,6 +827,9 @@ def parse_args():
     pipeline_create_reports = pipeline_sub.add_parser('create-reports',
                                            help='Create reports for a v6 project.',
                                            parents=[parent_parser_project_info])
+    pipeline_create_reports.add_argument('-high', '--high-mem',
+                            help='Run kancero with higher mem and cores requests kancero with where possible. Recommended for high coverage samples.',
+                            action='store_true', dest='high_mem')
     pipeline_create_reports.add_argument('--project_name',
                                          help='Project name for report text',
                                          required=False, dest='project_name')
@@ -863,7 +878,9 @@ def parse_args():
     pipeline_create_qc_reports = pipeline_sub.add_parser('create-qc-reports',
                                            help='Create QC reports for a v6 project.',
                                            parents=[])
-                                           
+    pipeline_create_qc_reports.add_argument('-high', '--high-mem',
+                             help='Run kancero with higher mem and cores requests kancero with where possible. Recommended for high coverage samples.',
+                             action='store_true', dest='high_mem')
     pipeline_create_qc_reports.add_argument('--TN_file')
     pipeline_create_qc_reports.add_argument('--library',
                                             help='Sequence library type. If not supplied '
@@ -915,6 +932,9 @@ def parse_args():
                                             help='Pre-call alignment.',
                                             parents=[]
                                             )
+    pipeline_pre.add_argument('-high', '--high-mem',
+                             help='Run kancero with higher mem and cores requests kancero with where possible. Recommended for high coverage samples.',
+                             action='store_true', dest='high_mem')
     pipeline_pre.add_argument('-p', '--port',
                               help='Create a log to using when porting. '
                               'Creates an md file to edit for HTML or a '
@@ -995,6 +1015,9 @@ def parse_args():
     conpair_project.add_argument('--out_dir',
                              help='Project directory for output files. The default is the input project directory',
                              default=False)
+    conpair_project.add_argument('-high', '--high-mem',
+                             help='Run kancero with higher mem and cores requests kancero with where possible. Recommended for high coverage samples.',
+                             action='store_true', dest='high_mem')
     conpair_project.add_argument('--genome',
                               help='Genome key to use for pipeline. If not '
                                  'supplied kancero will check the record of '
@@ -1009,10 +1032,12 @@ def parse_args():
     conpair_project.add_argument('--account',
                                 help='Sets the --account flag for sbatch commands (e.g. compbio, dllab).  [compbio]',
                                  default='compbio')
-
     conpair_summary = conpair_sub.add_parser('summary',
                                              help='Generate a summary report',
                                              parents=[parent_parser_project])
+    conpair_summary.add_argument('-high', '--high-mem',
+                             help='Run kancero with higher mem and cores requests kancero with where possible. Recommended for high coverage samples.',
+                             action='store_true', dest='high_mem')
     conpair_summary.add_argument('--account',
                                 help='Sets the --account flag for sbatch commands (e.g. compbio, dllab).  [compbio]',
                                  default='compbio')
@@ -1126,8 +1151,10 @@ def parse_args():
     all_flags = set()
     store_true_flags = set(['--driverless', '--recordless', '--spark', '--severe',
                             '--gatk3', '--port', '--pdx', '--concordance_only',
-                            '--group', '--not_colorized', '--not-colorized', '--report_sort_varcount_by_sample',
-                            '--report_sort_qc_by_sample', '--genes', '--primary-level'])
+                            '--group', '--not_colorized', '--not-colorized',
+                            '--high-mem', '--primary-level',
+                            '--report_sort_varcount_by_sample',
+                            '--report_sort_qc_by_sample', '--genes', ])
     # match store_true_flags with util/general reconstruct_commandline()
     # parent_parser_keys
     for menu in menus:
@@ -1264,6 +1291,7 @@ def qc_command(args, about, genomes):
                                     q_project=args['account'],
                                     run_steps=run_steps,
                                     dry_run=False,
+                                    high_mem=args['high_mem'],
                                     port=args['port'],
                                     cwl=args['port'],
                                     testing=False)
@@ -1312,6 +1340,7 @@ def qc_command(args, about, genomes):
                             q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
+                            high_mem=args['high_mem'],
                             testing=False)
         info = Contamination.run_pipeline(info)
         info.record_job_ids('Contamination')
@@ -1756,6 +1785,7 @@ def pipeline_command(args, about, genomes, pipelines):
                                 q_project=args['account'],
                                 run_steps=run_steps,
                                 dry_run=False,
+                                high_mem=args['high_mem'],
                                 testing=False)
             test_pair_name = info.pair_names[0]
             test_bam = info.pair_info[test_pair_name].tumor_final_bam[0]
@@ -1853,6 +1883,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
+                            high_mem=args['high_mem'],
                             testing=False)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.meta = args['meta']
@@ -1892,6 +1923,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
+                            high_mem=args['high_mem'],
                             testing=False)
         info.project_name = args['project_name']
         info.no_autocorrelation = args['no_autocorrelation']
@@ -1969,6 +2001,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
+                            high_mem=args['high_mem'],
                             port=args['port'],
                             cwl=args['port'],
                             testing=False)
@@ -2007,6 +2040,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
+                            high_mem=args['high_mem'],
                             port=args['port'],
                             cwl=args['port'],
                             need_bams=True,
@@ -2068,6 +2102,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
+                            high_mem=args['high_mem'],
                             port=args['port'],
                             cwl=args['port'],
                             need_bams=True,
@@ -2129,6 +2164,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         else:
             config_file = 'config/preprocess_beta.json' # GATK4.0
         run_steps = ['prep_flowcell', 'merge']
+        
         info = pipe.Project(pipeline_steps=[],
                             pipe_name='',
                             out_dir=about.out_dir,
@@ -2146,6 +2182,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             q_project=args['account'],
                             run_steps=run_steps,
                             dry_run=False,
+                            high_mem=args['high_mem'],
                             port=args['port'],
                             cwl=args['port'],
                             testing=False)
