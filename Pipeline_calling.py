@@ -1827,11 +1827,11 @@ def run_pipeline(info):
         if not info.high_mem:
             if info.library == 'Exome':
         #        info.cores = 6
-                info.cores = 2
+                info.cores = 6
                 info.h_vmem = '4G'
             elif info.library == 'WGS':
         #        info.cores = 8
-                info.cores = 2
+                info.cores = 6
                 info.h_vmem = '16G'
         else:
             if info.library == 'Exome':
