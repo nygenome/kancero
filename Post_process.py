@@ -1114,10 +1114,10 @@ def run_pipeline(info):
                                              run_validate_pipeline=False)
         info.pipe_name = 'annotate'
         if not info.high_mem:
-            info.cores = 8
+            info.cores = 4
             info.h_vmem = '8G'
         else:
-            info.cores = 16
+            info.cores = 4
             info.h_vmem = '32G'
         VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
         if VEP_version == 'GRCm38':

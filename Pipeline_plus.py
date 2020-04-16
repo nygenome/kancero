@@ -417,9 +417,9 @@ def run_pipeline(info):
                                           pipeline_steps=pipeline_steps)
         info.pipe_name = 'annotate_hap'
         if not info.high_mem:
-            info.cores = 8
+            info.cores = 4
         else:
-            info.cores = 16
+            info.cores = 4
         if info.library == 'WGS':
             if info.genome_templates[info.reference]['organism'] == 'Human':
                 if not info.high_mem:

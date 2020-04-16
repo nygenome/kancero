@@ -11,7 +11,7 @@
                      ["'aln'"],
                      ["'-q20'"],
                      ["'-Y'"],
-                     ["'-t'", "'10'"],
+                     ["'-t'", "'8'"],
                      ["reference_fa_mouse_human[0]", "read[0]"],
                      ["'>'", "lane_sai_mmu_hsa[0]"]],
         "output": [["lane_sai_mmu_hsa", "txt"]]
@@ -47,7 +47,7 @@
                      ["'mem'"],
                      ["'-Y'"],
                      ["'-K'", "'100000000'"],
-                     ["'-t'", "'16'"],
+                     ["'-t'", "'8'"],
                      ["'-R'", "rg_info"],
                      ["reference_fa_mouse_human[0]", "read1[0]", "read2[0]"],
                      ["'|'", "'samtools'", "'view'"],

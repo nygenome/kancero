@@ -61,7 +61,7 @@ def run_alignment(info):
             info.pipe_name = 'prep_flowcell'
 #            info.run_steps.append(info.pipe_name)
             if not info.high_mem:
-                info.cores = '2'
+                info.cores = '4'
                 info.h_vmem = '24G'
             else:
                 info.cores = '4'
