@@ -75,8 +75,11 @@ def baf(info, pipeline_steps, sample):
         pipe.haplotypecaller_norm_vcf = info.resolve_input_path(haplotypecaller_norm_vcf)
     else:
         pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + annotated_ext]
-    # filter_for_het_snps
+    # multi_merge (join multiallelic sites onto one line)
     pipe.geno_vcf = list(pipe.haplotypecaller_norm_vcf)
+    step_names.append('multi_merge')
+    pipe.multiallelic_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.multiallelic.vcf']
+    # filter_for_het_snps
     step_names.append('filter_for_het_snps')
     pipe.normal = normal
     pipe.het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.het.vcf']
