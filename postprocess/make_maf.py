@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python
 #	USAGE: python make_maf.py VCF MAF LIBRARY GENOME
 #   DESCRIPTION: Makes MAF file from VCF file.
