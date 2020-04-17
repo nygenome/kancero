@@ -1882,7 +1882,7 @@ def run_pipeline(info):
         if not info.high_mem:
             info.cores = 4
             #    info.h_vmem = '120G' # 90G failed on 10X genomics data
-            info.h_vmem = '140G' # 120G failed on 10X genomics data. Now 140G failed on a linked reads set
+            info.h_vmem = '60G' # 120G failed on 10X genomics data. Now 140G failed on a linked reads set
         else:
             info.cores = 4
         #    info.h_vmem = '120G' # 90G failed on 10X genomics data
