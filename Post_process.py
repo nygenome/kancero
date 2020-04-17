@@ -1097,7 +1097,8 @@ def run_pipeline(info):
                                              prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             run_validate_pipeline=False)
+                                             run_validate_pipeline=False,
+                                             time='3:00:00')
         info.pipe_name = 'merge_chroms'
         if not info.high_mem:
             info.cores = 4
@@ -1111,7 +1112,8 @@ def run_pipeline(info):
                                              prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             run_validate_pipeline=False)
+                                             run_validate_pipeline=False,
+                                             time='0:20:00')
         info.pipe_name = 'annotate'
         if not info.high_mem:
             info.cores = 4
@@ -1128,7 +1130,7 @@ def run_pipeline(info):
                                              prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='0:20:00')
+                                             time='3:00:00')
         if info.genome_templates[info.reference]['organism'] == 'Human':
             info.pipe_name = 'deconstructsig'
             info.cores = 1
@@ -1149,7 +1151,8 @@ def run_pipeline(info):
                                              filenamer=annotate_sv_cnv,
                                              prior_segments=sv_prior_run_steps,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='3:00:00')
         info.pipeline_steps = pipeline_steps
         prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype', 'annotate', 'merge_chroms', 'deconstructsig', 'merge_callers', 'prep']
         info.pipe_name = 'deliver'

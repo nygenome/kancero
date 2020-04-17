@@ -1796,7 +1796,8 @@ def run_pipeline(info):
                                                  filenamer=excavator2,
                                                  prior_segments=prior_segments,
                                                  sample=pair_name,
-                                                 pipeline_steps=pipeline_steps)
+                                                 pipeline_steps=pipeline_steps,
+                                                 time='3:00:00')
         info.pipe_name = 'manta'
         info.cores = 8
         info.h_vmem = '64G'
@@ -1804,7 +1805,8 @@ def run_pipeline(info):
                                              filenamer=manta,
                                              prior_segments=prior_segments,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='4:00:00')
         info.pipe_name = 'strelka2'
         if not info.high_mem:
             info.cores = 4
@@ -1822,7 +1824,8 @@ def run_pipeline(info):
                                              filenamer=strelka2,
                                              prior_segments=['manta'],
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='10:00:00')
         info.pipe_name = 'lancet'
         if not info.high_mem:
             if info.library == 'Exome':
@@ -1879,7 +1882,7 @@ def run_pipeline(info):
         if not info.high_mem:
             info.cores = 4
             #    info.h_vmem = '120G' # 90G failed on 10X genomics data
-            info.h_vmem = '60G' # 120G failed on 10X genomics data. Now 140G failed on a linked reads set
+            info.h_vmem = '140G' # 120G failed on 10X genomics data. Now 140G failed on a linked reads set
         else:
             info.cores = 4
         #    info.h_vmem = '120G' # 90G failed on 10X genomics data
@@ -1899,7 +1902,8 @@ def run_pipeline(info):
                                              filenamer=svtyper,
                                              prior_segments=['lumpy'],
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='4:00:00')
         info.pipe_name = 'lumpy_post'
         info.cores = 1
         if not info.high_mem:
@@ -1942,7 +1946,8 @@ def run_pipeline(info):
                                              filenamer=facets,
                                              prior_segments=prior_segments,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='3:00:00')
         info.pipe_name = 'mantis'
         info.cores = 2
         if not info.high_mem:
@@ -1953,7 +1958,8 @@ def run_pipeline(info):
                                              filenamer=mantis,
                                              prior_segments=prior_segments,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='4:00:00')
         info.pipe_name = 'mutect2'
         info.cores = 1
         if not info.high_mem:
@@ -1996,7 +2002,8 @@ def run_pipeline(info):
                                              filenamer=bicseq2,
                                              prior_segments=prior_segments,
                                              sample=pair_name,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='10:00:00')
     info.normals = [normal for tumor, normal in info.pairs]
     for normal in set(info.normals):
         info.pipe_name = 'optitype'
@@ -2010,7 +2017,8 @@ def run_pipeline(info):
                                              filenamer=optitype,
                                              prior_segments=prior_segments,
                                              sample=normal,
-                                             pipeline_steps=pipeline_steps)
+                                             pipeline_steps=pipeline_steps,
+                                             time='4:00:00')
         info.pipe_name = 'kourami'
         info.cores = 1
         if not info.high_mem:
