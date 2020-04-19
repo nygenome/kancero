@@ -2018,7 +2018,7 @@ def run_pipeline(info):
                                              prior_segments=prior_segments,
                                              sample=normal,
                                              pipeline_steps=pipeline_steps,
-                                             time='4:00:00')
+                                             time='10:00:00')
         info.pipe_name = 'kourami'
         info.cores = 1
         if not info.high_mem:
