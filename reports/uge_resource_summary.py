@@ -98,7 +98,7 @@ def format_columns(results, samples):
     '''
         Calculate time elapsed and convert timestamps to datetime objects.
     '''
-    results['qsub_time'] = pd.to_datetime(results.qsub_time, infer_datetime_format=True)
+    results['queue_time'] = pd.to_datetime(results.queue_time, infer_datetime_format=True)
     week = ['Monday',
             'Tuesday',
             'Wednesday',
@@ -106,14 +106,14 @@ def format_columns(results, samples):
             'Friday',
             'Saturday',
             'Sunday']
-    results['qsub_weekday'] = results.apply(lambda row : week[row.qsub_time.weekday()], axis=1)
+    results['queue_weekday'] = results.apply(lambda row : week[row.queue_time.weekday()], axis=1)
     results['start_time'] = pd.to_datetime(results.start_time, infer_datetime_format=True)
     results['end_time'] = pd.to_datetime(results.end_time, infer_datetime_format=True)
-    results['wait_time'] = results['start_time'] - results['qsub_time']
+    results['wait_time'] = results['start_time'] - results['queue_time']
     results['wait_time_m'] = results.apply(lambda row: (row.wait_time.total_seconds() / 60.0), axis=1)
     results['run_time'] = results['end_time'] - results['start_time']
     results['run_time_m'] = results.apply(lambda row: (row.run_time.total_seconds() / 60.0), axis=1)
-    results['wait_run_time'] = results['end_time'] - results['qsub_time']
+    results['wait_run_time'] = results['end_time'] - results['queue_time']
     results['wait_run_time_m'] = results.apply(lambda row: (row.wait_run_time.total_seconds() / 60.0), axis=1)
     results['top_mem'] = results.apply(lambda row: convert_to_GB(row.top_mem, row.top_mem_units), axis=1)
     results['top_mem_units'] = results.apply(lambda row: 'G', axis=1)
@@ -196,8 +196,8 @@ def make_boxplots(axes, results):
     ax3_plot.set_ylabel("Total time (m)",fontsize=16)
     ax3_plot.tick_params(labelsize=10)
     ax3_plot.set_xticklabels(ax3_plot.get_xticklabels(), rotation=65)
-    ax4_plot = sns.boxplot(x="qsub_weekday", y="wait_run_time_m", palette="Set2", data=results, ax=axes[3])
-    ax4_plot = sns.stripplot(x="qsub_weekday", y="wait_run_time_m", data=results,
+    ax4_plot = sns.boxplot(x="queue_weekday", y="wait_run_time_m", palette="Set2", data=results, ax=axes[3])
+    ax4_plot = sns.stripplot(x="queue_weekday", y="wait_run_time_m", data=results,
                              size=4, alpha=0.50, jitter=True, edgecolor="gray", color='black', linewidth=1, ax=axes[3])
     ax4_plot.axes.set_title("Wait time by day queued (m)",fontsize=20)
     ax4_plot.set_xlabel("Day",fontsize=16)
@@ -273,7 +273,7 @@ def report_summary(results, out_prefix):
     '''
         Give project-wide stats.
     '''
-    pipeline_runtime = max(results['end_time']) - min(results['qsub_time'])
+    pipeline_runtime = max(results['end_time']) - min(results['queue_time'])
     out_file = ''.join([out_prefix, '_summary.txt'])
     grouped_results = results.groupby('jobname')
     with open(out_file, 'w') as out:
