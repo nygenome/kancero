@@ -413,7 +413,7 @@
                      ["'-h'"],
                      ["'--threads'", "cores"],
                      ["final_bam[0]"],
-                     ["'|'", "program"],
+                     ["'|'", "'python2.7'", "program"],
                      ["'-i'", "'stdin'"],
                      ["'|'", "'samtools'"],
                      ["'view'"],

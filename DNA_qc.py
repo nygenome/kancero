@@ -45,9 +45,12 @@ def run_qc(info):
         #  build QC
         #  ===============
         info.pipe_name = 'dna_qc'
-        info.cores = 4
-    #    info.h_vmem = '30G'
-        info.h_vmem = '40G'
+        if info.high_mem:
+            info.cores = 4
+            info.h_vmem = '40G'
+        else:
+            info.cores = 2
+            info.h_vmem = '16G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=sample_qc,
                                              prior_segments=prior_segments,

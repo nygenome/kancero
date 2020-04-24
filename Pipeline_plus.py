@@ -75,8 +75,11 @@ def baf(info, pipeline_steps, sample):
         pipe.haplotypecaller_norm_vcf = info.resolve_input_path(haplotypecaller_norm_vcf)
     else:
         pipe.haplotypecaller_norm_vcf = [pipe.haplotypecaller_dir[0] + '/' + normal + annotated_ext]
-    # filter_for_het_snps
+    # multi_merge (join multiallelic sites onto one line)
     pipe.geno_vcf = list(pipe.haplotypecaller_norm_vcf)
+    step_names.append('multi_merge')
+    pipe.multiallelic_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.multiallelic.vcf']
+    # filter_for_het_snps
     step_names.append('filter_for_het_snps')
     pipe.normal = normal
     pipe.het_vcf = [tmp_out_prefix + '/' + pair_name + '.' + tool + '.v' + haplotypecaller_version + '.het.vcf']
@@ -390,8 +393,12 @@ def run_pipeline(info):
     info.normals = [normal for tumor, normal in info.pairs]
     for normal in set(info.normals):
         info.pipe_name = 'haplotypecaller'
-        info.cores = 4
-        info.h_vmem = '32G'
+        if not info.high_mem:
+            info.cores = 2
+            info.h_vmem = '12G'
+        else:
+            info.cores = 4
+            info.h_vmem = '32G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=haplotypecaller,
                                              prior_segments=prior_segments,
@@ -399,8 +406,12 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
 #        if info.genome_templates[info.reference]['organism'] == 'Human':
         info.pipe_name = 'haplotypecaller_post'
-        info.cores = 6
-        info.h_vmem = '48G'
+        if not info.high_mem:
+            info.cores = 4
+            info.h_vmem = '32G'
+        else:
+            info.cores = 6
+            info.h_vmem = '48G'
         prior_run_steps = prior_segments + ['haplotypecaller']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                           filenamer=haplotypecaller_post,
@@ -408,14 +419,20 @@ def run_pipeline(info):
                                           sample=normal,
                                           pipeline_steps=pipeline_steps)
         info.pipe_name = 'annotate_hap'
-        info.cores = 16
+        if not info.high_mem:
+            info.cores = 4
+        else:
+            info.cores = 4
         if info.library == 'WGS':
             if info.genome_templates[info.reference]['organism'] == 'Human':
-                info.h_vmem = '48G' # 32 failed on many cell line WGS projects
+                if not info.high_mem:
+                    info.h_vmem = '28G'
+                else:
+                    info.h_vmem = '48G' # 32 failed on many cell line WGS projects
             else:
                 info.h_vmem = '80G' # 48 failed on mouse WGS projects
         else:
-            info.h_vmem = '32G'
+            info.h_vmem = '28G'
         prior_run_steps = prior_segments + ['haplotypecaller', 'haplotypecaller_post', 'baf']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_hap',
                                            filenamer=annotate_hap,
@@ -426,7 +443,10 @@ def run_pipeline(info):
 #        if info.genome_templates[info.reference]['organism'] == 'Human':
         info.pipe_name = 'baf'
         info.cores = 1
-        info.h_vmem = '24G'
+        if not info.high_mem:
+            info.h_vmem = '12G'
+        else:
+            info.h_vmem = '24G'
         prior_run_steps = prior_segments + ['haplotypecaller', 'haplotypecaller_post', 'annotate_hap']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=baf,

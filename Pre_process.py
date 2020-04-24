@@ -60,11 +60,15 @@ def run_alignment(info):
             pipeline_steps = []
             info.pipe_name = 'prep_flowcell'
 #            info.run_steps.append(info.pipe_name)
-            info.cores = '4'
-            if info.library == 'WGS':# filter bam was reporting mem issues at 40G
-                info.h_vmem = '60G'
+            if not info.high_mem:
+                info.cores = '4'
+                info.h_vmem = '24G'
             else:
-                info.h_vmem = '40G'
+                info.cores = '4'
+                if info.library == 'WGS':# filter bam was reporting mem issues at 40G
+                    info.h_vmem = '60G'
+                else:
+                    info.h_vmem = '40G'
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                  filenamer=prep_flowcell,
                                                  prior_segments=[],
@@ -80,7 +84,10 @@ def run_alignment(info):
                 info.cores = '2'
             else:
                 info.cores = '4'
-            info.h_vmem = '100G' # 60G failed too frequently
+            if not info.high_mem:
+                info.h_vmem = '70G'
+            else:
+                info.h_vmem = '100G' # 60G failed too frequently
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                  filenamer=sample_merge_pipe,
                                                  prior_segments=['prep_flowcell'],
