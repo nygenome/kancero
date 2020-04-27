@@ -52,6 +52,7 @@ def usage(info, pipeline_steps):
     step_names = [tool]
     pipe.job_ids_file = [info.job_ids_file]
     pipe.slurm_resource = info.parent_dir + '/util/slurm_resource.py'
+    time_stamp = os.path.basename(info.job_ids_file).replace('_job_ids.txt', '')
     pipe.job_ids_results_file = [info.job_ids_file.replace('_job_ids.txt',
                                                            '_job_ids_results.csv')]
     job_ids_file_dir = os.path.dirname(info.job_ids_file)
@@ -64,6 +65,7 @@ def usage(info, pipeline_steps):
     pipe.job_ids_results_plots = [info.job_ids_file.replace('_job_ids.txt',
                                                             '_job_ids_resources.png')]
     pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      shell_id=time_stamp,
                                       info=info)
     return pipeline_steps, 1
 
