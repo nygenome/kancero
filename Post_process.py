@@ -1074,23 +1074,27 @@ def run_pipeline(info):
         info.pipe_name = 'prep'
         info.cores = 2
         if not info.high_mem:
-            info.h_vmem = '4G'
+            info.h_vmem = '8G'
+            time='0:20:00'
         else:
             info.h_vmem = '32G'
+            time='24:00:00'
         prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'svaba', 'mutect2', 'mutect2_post']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='prep',
                                              filenamer=prep,
                                              prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='0:20:00')
+                                             time=time)
         info.pipe_name = 'merge_callers'
         if not info.high_mem:
             info.cores = 4
             info.h_vmem = '40G'
+            time='3:00:00'
         else:
             info.cores = 8
             info.h_vmem = '60G'
+            time='24:00:00'
         prior_run_steps=['prep']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge_callers',
                                              filenamer=merge_callers,
@@ -1098,14 +1102,16 @@ def run_pipeline(info):
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False,
-                                             time='3:00:00')
+                                             time=time)
         info.pipe_name = 'merge_chroms'
         if not info.high_mem:
             info.cores = 4
             info.h_vmem = '4G'
+            time='0:20:00'
         else:
             info.cores = 8
             info.h_vmem = '16G'
+            time='24:00:00'
         prior_run_steps=['merge_callers']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge_chroms',
                                              filenamer=merge_chroms,
@@ -1113,14 +1119,16 @@ def run_pipeline(info):
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False,
-                                             time='0:20:00')
+                                             time=time)
         info.pipe_name = 'annotate'
         if not info.high_mem:
             info.cores = 4
             info.h_vmem = '8G'
+            time='3:00:00'
         else:
             info.cores = 4
             info.h_vmem = '32G'
+            time='24:00:00'
         VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
         if VEP_version == 'GRCm38':
             info.h_vmem = '64G' # '32G' failed due to mem for a mouse project
@@ -1130,7 +1138,7 @@ def run_pipeline(info):
                                              prior_segments=prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='3:00:00')
+                                             time=time)
         if info.genome_templates[info.reference]['organism'] == 'Human':
             info.pipe_name = 'deconstructsig'
             info.cores = 1
@@ -1145,6 +1153,10 @@ def run_pipeline(info):
         info.pipe_name = 'annotate_sv_cnv'
         info.cores = 1
         info.h_vmem = '4G'
+        if not info.high_mem:
+            time='3:00:00'
+        else:
+            time='24:00:00'
         sv_prior_run_steps=['manta', 'facets', 'excavator2', 'svaba', 'lumpy',
                             'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='annotate_sv_cnv',
@@ -1152,7 +1164,7 @@ def run_pipeline(info):
                                              prior_segments=sv_prior_run_steps,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='3:00:00')
+                                             time=time)
         info.pipeline_steps = pipeline_steps
         prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype', 'annotate', 'merge_chroms', 'deconstructsig', 'merge_callers', 'prep']
         info.pipe_name = 'deliver'

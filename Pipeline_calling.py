@@ -1789,24 +1789,30 @@ def run_pipeline(info):
             if not info.high_mem:
                 info.cores = 4
                 info.h_vmem = '8G'
+                time='3:00:00'
             else:
                 info.cores = 6
                 info.h_vmem = '16G'
+                time='24:00:00'
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                                  filenamer=excavator2,
                                                  prior_segments=prior_segments,
                                                  sample=pair_name,
                                                  pipeline_steps=pipeline_steps,
-                                                 time='3:00:00')
+                                                 time=time)
         info.pipe_name = 'manta'
         info.cores = 8
         info.h_vmem = '64G'
+        if not info.high_mem:
+            time='4:00:00'
+        else:
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=manta,
                                              prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='4:00:00')
+                                             time=time)
         info.pipe_name = 'strelka2'
         if not info.high_mem:
             info.cores = 4
@@ -1814,18 +1820,20 @@ def run_pipeline(info):
                 info.h_vmem = '4G'
             elif info.library == 'WGS':
                 info.h_vmem = '16G'
+            time='10:00:00'
         else:
             info.cores = 8
             if info.library == 'Exome':
                 info.h_vmem = '16G'
             elif info.library == 'WGS':
                 info.h_vmem = '40G'
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=strelka2,
                                              prior_segments=['manta'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='10:00:00')
+                                             time=time)
         info.pipe_name = 'lancet'
         if not info.high_mem:
             if info.library == 'Exome':
@@ -1852,13 +1860,17 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.h_vmem = '8G'
         info.pipe_name = 'lancet_post'
+        if not info.high_mem:
+            time='0:20:00'
+        else:
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='lancet_post',
                                              filenamer=lancet_post,
                                              prior_segments=['lancet'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False,
-                                             time='0:20:00')
+                                             time=time)
         info.pipe_name = 'lancet_wgs'
         if info.library == 'Exome':
             info.cores = 6
@@ -1895,39 +1907,45 @@ def run_pipeline(info):
         info.pipe_name = 'svtyper'
         info.cores = 1
         if not info.high_mem:
-            info.h_vmem = '4G'
+            info.h_vmem = '8G'
+            time='4:00:00'
         else:
             info.h_vmem = '50G'
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=svtyper,
                                              prior_segments=['lumpy'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='4:00:00')
+                                             time=time)
         info.pipe_name = 'lumpy_post'
         info.cores = 1
         if not info.high_mem:
             info.h_vmem = '4G'
+            time='0:20:00'
         else:
             info.h_vmem = '32G'
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=lumpy_post,
                                              prior_segments=['svtyper'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='0:20:00')
+                                             time=time)
         info.pipe_name = 'svtyper_filter'
         info.cores = 1
         if not info.high_mem:
             info.h_vmem = '4G'
+            time='0:20:00'
         else:
             info.h_vmem = '20G'
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=svtyper_filter,
                                              prior_segments=['lumpy_post'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='0:20:00')
+                                             time=time)
         info.pipe_name = 'delly2'
         info.cores = 1
         info.h_vmem = '20G'
@@ -1940,26 +1958,30 @@ def run_pipeline(info):
         info.cores = 1
         if not info.high_mem:
             info.h_vmem = '4G'
+            time='3:00:00'
         else:
             info.h_vmem = '20G'
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=facets,
                                              prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='3:00:00')
+                                             time=time)
         info.pipe_name = 'mantis'
         info.cores = 2
         if not info.high_mem:
             info.h_vmem = '4G'
+            time='4:00:00'
         else:
             info.h_vmem = '40G'
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=mantis,
                                              prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='4:00:00')
+                                             time=time)
         info.pipe_name = 'mutect2'
         info.cores = 1
         if not info.high_mem:
@@ -1973,16 +1995,18 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps)
         info.pipe_name = 'mutect2_post'
         if not info.high_mem:
-            info.h_vmem = '4G'
+            info.h_vmem = '8G'
+            time='0:20:00'
         else:
             info.h_vmem = '8G'
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=mutect2_post,
                                              prior_segments=['mutect2'],
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False,
-                                             time='0:20:00')
+                                             time=time)
         info.pipe_name = 'svaba'
         if not info.high_mem:
             info.cores = 4
@@ -1998,39 +2022,47 @@ def run_pipeline(info):
         info.pipe_name = 'bicseq2'
         info.cores = 1
         info.h_vmem = '8G'
+        if not info.high_mem:
+            time='10:00:00'
+        else:
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=bicseq2,
                                              prior_segments=prior_segments,
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
-                                             time='10:00:00')
+                                             time=time)
     info.normals = [normal for tumor, normal in info.pairs]
     for normal in set(info.normals):
         info.pipe_name = 'optitype'
         if not info.high_mem:
             info.cores = 6
             info.h_vmem = '4G'
+            time='10:00:00'
         else:
             info.cores = 8
             info.h_vmem = '32G'
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=optitype,
                                              prior_segments=prior_segments,
                                              sample=normal,
                                              pipeline_steps=pipeline_steps,
-                                             time='10:00:00')
+                                             time=time)
         info.pipe_name = 'kourami'
         info.cores = 1
         if not info.high_mem:
             info.h_vmem = '8G'
+            time='0:20:00'
         else:
             info.h_vmem = '16G'
+            time='24:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=kourami,
                                              prior_segments=prior_segments,
                                              sample=normal,
                                              pipeline_steps=pipeline_steps,
-                                             time='0:20:00')
+                                             time=time)
     info.pipeline_steps = pipeline_steps
     return info
 
