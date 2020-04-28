@@ -65,7 +65,7 @@ def usage(info, pipeline_steps):
     pipe.job_ids_results_plots = [info.job_ids_file.replace('_job_ids.txt',
                                                             '_job_ids_resources.png')]
     pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      shell_id=time_stamp,
+                                      sample=time_stamp,
                                       info=info)
     return pipeline_steps, 1
 
