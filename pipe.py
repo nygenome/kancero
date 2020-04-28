@@ -715,9 +715,11 @@ class Step(object):
         for files, type in files_info:
             for file in files:
                 if type == 'dir':
-                    command += 'chmod 770 ' + file + '\n'
+                    chmod_script = os.path.join(self.parent_dir, 'util/chmod_dir.sh')
+                    command += chmod_script + ' ' + file + '\n'
                 else:
-                    command += 'chmod 660 ' + file + '\n'
+                    chmod_script = os.path.join(self.parent_dir, 'util/chmod_file.sh')
+                    command += chmod_script + ' ' + file + '\n'
         return(command)
 
 
@@ -1207,7 +1209,7 @@ class Project(object):
         basename = os.path.basename(file[0])
         # ER output
         likely_paths = glob.glob(os.path.dirname(file[0]).replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio') + '/' + basename)
-        likely_paths +=  glob.glob(caller_pat.sub(r"\1\2*\3", file[0].replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio'))) # try allowing version number after tool directory
+        likely_paths +=  glob.glob(caller_pat.sub(r"\1\2*\3", file[0])) # try allowing version number after tool directory
         # compbio output
         likely_paths += glob.glob(file[0])
         # delivery locations
