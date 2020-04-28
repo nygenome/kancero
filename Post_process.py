@@ -43,9 +43,12 @@ class Tool_basics(object):
     '''
     def __init__(self, tool, step_name, type, info, ext, json_templates_file='config/Pipeline_calling.json', er_suffix=False):
         self.step_name = step_name
-        self.ran_step_name = step_name
+        self.ran_step_name = [step_name]
         if tool == 'lumpy':
-           self.ran_step_name = 'svtyper_filter'
+           self.ran_step_name = ['svtyper_filter']
+        # imperfect
+        elif tool in ['lancet', 'mutect2']:
+            self.ran_step_name = [self.step_name, 'reorder_vcf_columns']
         self.tool = tool
         self.type = type
         self.info = info
@@ -55,10 +58,10 @@ class Tool_basics(object):
         #  ==========================================
         #  check if tool run in current kancero call
         #  ==========================================
-        if self.ran_step_name in info.prior_run_segments:
-            self.run = True
-        else:
-            self.run = False
+        self.run = False
+        for ran_step_name in self.ran_step_name:
+            if ran_step_name in info.prior_run_segments:
+                self.run = True
         self.version = self.get_version()
     
     def get_version(self):

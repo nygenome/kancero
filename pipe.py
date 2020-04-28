@@ -716,10 +716,10 @@ class Step(object):
             for file in files:
                 if type == 'dir':
                     chmod_script = os.path.join(self.parent_dir, 'util/chmod_dir.sh')
-                    command += chmod_script + ' ' + file + '\n'
+                    command += 'bash ' + chmod_script + ' ' + file + '\n'
                 else:
                     chmod_script = os.path.join(self.parent_dir, 'util/chmod_file.sh')
-                    command += chmod_script + ' ' + file + '\n'
+                    command += 'bash ' + chmod_script + ' ' + file + '\n'
         return(command)
 
 

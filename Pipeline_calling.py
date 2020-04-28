@@ -849,7 +849,7 @@ def svtyper_filter(info, pipeline_steps, sample):
     return pipeline_steps, len(info.pair_names)
 
 
-def lancet(info, pipeline_steps, sample):
+def lancet(info, pipeline_steps, sample, filenames=False):
     '''
         Make array jobs for lancet.
         Default lancet padding is 300 so no need to add 300 here
@@ -883,10 +883,11 @@ def lancet(info, pipeline_steps, sample):
         pipe.chrom_bed = [info.interval_list_templates[info.reference][info.interval_list]['bed_split_prefix'] + str(chrom) + '.bed']
         pipe.lancet_chrom_vcf = [pipe.lancet_dir[0] + '/' + str(chrom) + '/' + pair_name + '_' + str(chrom) + '.' + tool + '.v' + lancet_version + '.vcf']
         pipe.lancet_exome_vcfs.append(pipe.lancet_chrom_vcf[0])
-        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=pair_name,
-                                          shell_id=chrom,
-                                          info=info)
+        if not filenames:
+            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                              sample=pair_name,
+                                              shell_id=chrom,
+                                              info=info)
     info.run_info.vcfs_to_merge[pair_name] = list(pipe.lancet_exome_vcfs)
     return pipeline_steps, len(info.pair_names)
 
@@ -897,6 +898,10 @@ def lancet_post(info, pipeline_steps, sample):
     '''
     pipe.cores = str(info.cores)
     pair_name = sample
+    if not 'run_info' in info.__dict__ \
+            or not pair_name in info.run_info.vcfs_to_merge \
+            or not pair_name in info.run_info.other_vcfs_to_merge:
+        tmp_pipeline_steps, pair_len = lancet(info, pipeline_steps, pair_name, filenames=True)
     if info.pipe_name == 'lancet_post_wgs':
         step = 'lancet_wgs'
     else:
