@@ -1096,11 +1096,11 @@ def run_pipeline(info):
         if not info.high_mem:
             info.cores = 4
             info.h_vmem = '40G'
-            time='3:00:00'
+            time='30:00:00'
         else:
             info.cores = 8
             info.h_vmem = '60G'
-            time='24:00:00'
+            time='48:00:00'
         prior_run_steps=['prep']
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='merge_callers',
                                              filenamer=merge_callers,
