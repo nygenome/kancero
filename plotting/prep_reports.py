@@ -1176,10 +1176,16 @@ def prep_sv(sv_bedpe_file, sv_bedpe_high_file, sample_id, library):
         if library == 'WGS':
             log.warning('sv_bedpe file. passing for sample ' + sample_id)
         return None
-    all_count = pd.read_csv(sv_bedpe_file, comment='#',
-                            sep='\t').shape[0]
-    high_count = pd.read_csv(sv_bedpe_high_file, comment='#',
-                             sep='\t').shape[0]
+    try:
+        all_count = pd.read_csv(sv_bedpe_file, comment='#',
+                                sep='\t').shape[0]
+    except pd.errors.EmptyDataError:
+        all_count = 0
+    try:
+        high_count = pd.read_csv(sv_bedpe_high_file, comment='#',
+                                 sep='\t').shape[0]
+    except pd.errors.EmptyDataError:
+        high_count = 0
     data = pd.DataFrame({'confidence' : ['HighConfidence', 'LowConfidence'],
                         'sample_id' : [sample_id, sample_id],
                         'call_type' : ['SV', 'SV'],
