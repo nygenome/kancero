@@ -202,6 +202,8 @@ def fusions(fusion_data, running_lengths, chroms):
     """Returns a list of Fusions from a Pandas dataframe of
        fusions, possibly restricting attention to one chromosome."""
 
+    if fusion_data.empty:
+        return []
     fusion_series = fusion_data.apply(lambda row: fusion_from_row(row, running_lengths, chroms), axis = 1)
     return list(fusion_series)
 
@@ -235,6 +237,9 @@ def read_fusions(sv_bedpe):
     Return a datframe of breakpoints.
     '''
     data = read_sv(sv_bedpe)
+    if data.empty:
+        return pd.DataFrame({"chr1" : [], "start1" : [], "strand1" : [],
+                            "chr2" : [], "start2" : [], "strand2" : []})
     sv_data = data[["chr1", "start1", "strand1", "chr2", "start2", "strand2"]]
     #    Should remove following 2 lines now that chr1 and 2 dtype is set
     sv_data.loc[:,'chr1'] = sv_data.chr1.astype(str, copy=True)
@@ -1500,8 +1505,16 @@ def get_upset(data, bad_callers=['manta', 'strelka2_SNVs', 'svaba'],
         caller that agrees on a call).
     '''
     if sv:
-        data['relevant_callers'] = data.apply(lambda row: tuple(sorted(row.tools.split(','))),axis=1)
-        upset_data = pd.DataFrame(data.relevant_callers.value_counts())
+        if not data.empty:
+            data['relevant_callers'] = data.apply(lambda row: tuple(sorted(row.tools.split(','))),axis=1)
+            upset_data = pd.DataFrame(data.relevant_callers.value_counts())
+        else:
+            upset_data = pd.DataFrame({'counts' : [],
+                                      'relevant_callers' : [],
+                                      'caller_description' : [],
+                                      'agree_count' : []
+                                      })
+            return upset_data
     else:
         data_uniq = data[(data.uniq_call == True)].copy()
         data_uniq['relevant_callers'] = [tuple(sorted([caller for caller in callers if not caller in bad_callers])) for callers in data_uniq.callers]

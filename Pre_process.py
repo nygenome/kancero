@@ -61,10 +61,10 @@ def run_alignment(info):
             info.pipe_name = 'prep_flowcell'
 #            info.run_steps.append(info.pipe_name)
             if not info.high_mem:
-                info.cores = '4'
+                info.cores = '8'
                 info.h_vmem = '24G'
             else:
-                info.cores = '4'
+                info.cores = '8'
                 if info.library == 'WGS':# filter bam was reporting mem issues at 40G
                     info.h_vmem = '60G'
                 else:
