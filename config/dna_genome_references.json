@@ -60,8 +60,8 @@
         "deconstructsigs_bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/deconstructSigs/human_g1k_v37_decoy.chrom_lengths.bed",
         "known_germline_variants" : "/gpfs/commons/groups/nygcfaculty/kancero/data/gnomad-and-ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.normalized.modified.PASS.vcf.gz",
         "panel_of_normals" : {
-            "wgs": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/WGS/Final_files/WGS_PON_GRCh37.bed",
-            "exome": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/Exomes/Final_files/Exome_PON_GRCh37.bed"
+            "wgs": "/gpfs/commons/groups/nygcfaculty/kancero/data/Panel_of_Normals/WGS_PON_GRCh37.bed",
+            "exome": "/gpfs/commons/groups/nygcfaculty/kancero/data/Panel_of_Normals/Exome_PON_GRCh37.bed"
         },
         "preprocess" : {
             "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/Mills_and_1000G_gold_standard.indels.b37.vcf.gz","/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_phase1.indels.b37.vcf.gz"],
@@ -163,8 +163,8 @@
         "deconstructsigs_bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/deconstructSigs/human_g1k_v37_decoy.chrom_lengths.bed",
         "known_germline_variants" : "/gpfs/commons/groups/nygcfaculty/kancero/data/gnomad-and-ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.normalized.modified.PASS.vcf.gz",
         "panel_of_normals" : {
-            "wgs": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/WGS/Final_files/WGS_PON_GRCh37.bed",
-            "exome": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/Exomes/Final_files/Exome_PON_GRCh37.bed"
+            "wgs": "/gpfs/commons/groups/nygcfaculty/kancero/data/Panel_of_Normals/WGS_PON_GRCh37.bed",
+            "exome": "/gpfs/commons/groups/nygcfaculty/kancero/data/Panel_of_Normals/Exome_PON_GRCh37.bed"
         },
         "preprocess" : {
             "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/Mills_and_1000G_gold_standard.indels.b37.vcf.gz","/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_phase1.indels.b37.vcf.gz"],
@@ -266,8 +266,8 @@
         "deconstructsigs_bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/deconstructSigs/GRCh38_full_analysis_set_plus_decoy_hla.chrom_lengths.bed",
         "known_germline_variants" : "/gpfs/commons/groups/nygcfaculty/kancero/data/gnomad-and-ALL_GRCh38_sites.20170504.normalized.modified.PASS.vcf.gz",
         "panel_of_normals" : {
-            "wgs": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/WGS/Final_files/WGS_PON_GRCh38.v1.1.bed",
-            "exome": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/Exomes/Final_files/Exome_PON_GRCh38.bed"
+            "wgs": "/gpfs/commons/groups/nygcfaculty/kancero/data/Panel_of_Normals/WGS_PON_GRCh38.v1.1.bed",
+            "exome": "/gpfs/commons/groups/nygcfaculty/kancero/data/Panel_of_Normals/Exome_PON_GRCh38.bed"
         },
         "facets_markers" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/FACETs_v0.5.2/dbsnp_137--1000Gp3.snv.union.uniq_GRCh38.vcf",
         "facets_genome" :"hg38",
@@ -369,8 +369,8 @@
         "deconstructsigs_bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/deconstructSigs/GRCh38_full_analysis_set_plus_decoy_hla.chrom_lengths.bed",
         "known_germline_variants" : "/gpfs/commons/groups/nygcfaculty/kancero/data/gnomad-and-ALL_GRCh38_sites.20170504.normalized.modified.PASS.vcf.gz",
         "panel_of_normals" : {
-            "wgs": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/WGS/Final_files/WGS_PON_GRCh38.v1.1.bed",
-            "exome": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/Exomes/Final_files/Exome_PON_GRCh38.bed"
+            "wgs": "/gpfs/commons/groups/nygcfaculty/kancero/data/Panel_of_Normals/WGS_PON_GRCh38.v1.1.bed",
+            "exome": "/gpfs/commons/groups/nygcfaculty/kancero/data/Panel_of_Normals/Exome_PON_GRCh38.bed"
         },
         "facets_markers" : "/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/FACETs_v0.5.2/dbsnp_137--1000Gp3.snv.union.uniq_GRCh38.vcf",
         "facets_genome" :"hg38",
@@ -740,7 +740,7 @@
         "known_germline_variants" : "/gpfs/commons/groups/nygcfaculty/kancero/data/gnomad-and-ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.normalized.modified.PASS.chr.vcf.gz",
         "panel_of_normals" : {
             "wgs": "/gpfs/commons/home/jshelton/annotation/WGS_PON_GRCh37.bed",
-            "exome": "/gpfs/commons/groups/compbio/projects/Resources_for_Somatic_Pipeline/Panel_of_Normals/Exomes/Final_files/Exome_PON_GRCh37.bed"
+            "exome": "/gpfs/commons/groups/nygcfaculty/kancero/data/Panel_of_Normals/Exome_PON_GRCh37.bed"
         },
         "preprocess" : {
             "known_germline_for_realign" : ["/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/Mills_and_1000G_gold_standard.indels.b37.vcf.gz","/gpfs/commons/datasets/old-nygc-resources/GatkBundle/2.5/b37/1000G_phase1.indels.b37.vcf.gz"],
