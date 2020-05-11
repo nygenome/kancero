@@ -81,7 +81,7 @@ def run_alignment(info):
             info.pipe_name = 'merge'
 #            info.run_steps.append(info.pipe_name)
             if info.gatk == 'gatk4':
-                info.cores = '2'
+                info.cores = '4'
             else:
                 info.cores = '4'
             if not info.high_mem:
