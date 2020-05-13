@@ -308,7 +308,7 @@
                           "json",
                           "matplotlib",
                           "ggplot"],
-        "environment": ["export PATH=/gpfs/commons/home/jshelton/miniconda2/bin:$PATH"],
+        "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/bin/optitype/miniconda2/bin:$PATH"],
         "input_exist": [],
         "input_runtime": [["binest_cov", "txt"]],
         "program": "plot_bin_cov",

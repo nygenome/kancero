@@ -507,6 +507,7 @@
                 "union" : ""
             }
         },
+        "gnomad_biallelic" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/00-All.normalized_validated.biallelic.fake_af.vcf.gz",
         "known_germline_variants" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/00-All.normalized.vcf.gz",
         "panel_of_normals" : {
             "wgs": "",
@@ -530,7 +531,7 @@
         "dbsnp" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/00-All.normalized.vcf.gz",
         "dbsnp_nonvalid" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/00-All.normalized_non_validated.vcf.gz",
         "dbsnp_valid" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mus_musculus/00-All.normalized_validated.vcf.gz",
-        "mgp" : "/gpfs/internal/datasets/old-nygc-resources/Mus_musculus/GRCm38.70/mgp.v3.snps.pass.vcf.gz",
+        "mgp" : "/gpfs/commons/datasets/old-nygc-resources/Mus_musculus/GRCm38.70/mgp.v3.snps.pass.vcf.gz",
         "genomic_intervals" : "/gpfs/commons/datasets/old-nygc-resources/Mus_musculus/GRCm38.70/Mus_musculus.GRCm38.70.dna.intervals",
         "genomic_exclusions" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mouse_v6_sv_cnv/mm10_exclude_contigs.bed",
         "genomic_bed" : "",
@@ -739,7 +740,7 @@
         "deconstructsigs_bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/deconstructSigs/human_g1k_v37_decoy.chrom_lengths.bed",
         "known_germline_variants" : "/gpfs/commons/groups/nygcfaculty/kancero/data/gnomad-and-ALL.wgs.phase3_shapeit2_mvncall_integrated_v5a.20130502.normalized.modified.PASS.chr.vcf.gz",
         "panel_of_normals" : {
-            "wgs": "/gpfs/commons/home/jshelton/annotation/WGS_PON_GRCh37.bed",
+            "wgs": "/gpfs/commons/groups/nygcfaculty/kancero/data/Panel_of_Normals/WGS_PON_GRCh37.bed",
             "exome": "/gpfs/commons/groups/nygcfaculty/kancero/data/Panel_of_Normals/Exome_PON_GRCh37.bed"
         },
         "preprocess" : {

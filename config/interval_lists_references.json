@@ -185,7 +185,7 @@
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg19_exons_padding_5_union.list",
             "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg19_exons_padding_5_union.bed",
             "bed_50" : "",
-            "bed_split_prefix" : "/gpfs/commons/home/jshelton/annotation/knownGene_hg19_exons_padding_5_union_bed_splits/knownGene_hg19_exons_padding_5_union."
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg19_exons_padding_5_union_bed_splits/knownGene_hg19_exons_padding_5_union."
         },
         "random_interval_list" : {
             "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/GRCh37_decoy/internal/human_g1k_v37_decoy.interval_list"
