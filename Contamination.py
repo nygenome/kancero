@@ -54,31 +54,30 @@ def calculate_contamination(pipeline_steps, info, sample):
     pipe.tumor_pileups_table = [pipe.contamination_dir[0] + '/' + info.pair_info[pair_name].tumor + '_pileups_table.table']
     pipe.normal_pileups_table = [pipe.contamination_dir[0] + '/' + info.pair_info[pair_name].normal + '_pileups_table.table']
     # =================================
-    # Pileups
+    # Pileups tumor
     # =================================
     step_names = ['pileup']
     pipe.final_bam = pipe.tumor_final_bam
     pipe.gnomad_biallelic = info.add_to_pipe('gnomad_biallelic')
     pipe.pileups_table = list(pipe.tumor_pileups_table)
-    pipeline_steps += pipe.make_chain(step_names=step_names,
-                                      sample=pair_name,
-                                      info=info)
-    pipe.final_bam = pipe.normal_final_bam
-    pipe.pileups_table = list(pipe.normal_pileups_table)
     # =================================
     # Run tumor-only
     # =================================
     step_names.append('calculate_contamination')
     pipe.contamination_table = [pipe.contamination_dir[0] + '/' + info.pair_info[pair_name].tumor + '.contamination.table']
-    pipe.pileups_table = list(pipe.tumor_pileups_table)
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
-                                      new_script_file=False,
                                       info=info)
+    # =================================
+    # Pileups normal
+    # =================================
+    step_names = ['pileup']
+    pipe.final_bam = pipe.normal_final_bam
+    pipe.pileups_table = list(pipe.normal_pileups_table)
     # =================================
     # Run paired
     # =================================
-    step_names = ['calculate_contamination_paired']
+    step_names.append('calculate_contamination_paired')
     pipe.contamination_dir_final = [info.pair_info[pair_name].sample_dir[0] + '/calculate_contamination']
     pipe.contamination_table = [pipe.contamination_dir_final[0] + '/' + pair_name + '.contamination_paired.table']
     pipeline_steps += pipe.make_chain(step_names=step_names,
@@ -136,7 +135,7 @@ def run_pipeline(info):
                                               sample=pair_name,
                                               pipeline_steps=pipeline_steps)
     info.pipeline_steps = pipeline_steps
-    return True
+    return info
 
 
 def main():
