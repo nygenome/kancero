@@ -88,7 +88,7 @@ class Sacct_data():
         results = Popen(['sacct' , '-j', job_id , '--units=G', '--format=' + self.format, '--delimiter=,', '-p'], stdout=PIPE).communicate()
         metrics = results[0].decode()
         if 4 > len(metrics.split('\n')):
-            log.warning('No record of job ' + job_id + '. Job may still be running.')
+            log.warning('No record of job ' + job_id + '. Job may not have started or was killed due to a failed dependency.')
             return False
         return metrics
 

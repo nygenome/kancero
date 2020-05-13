@@ -158,7 +158,19 @@ def layout(results, out_prefix):
     out_file = ''.join([out_prefix + '_resources.png'])
     plt.savefig(out_file, dpi=600)
     out_job_file = out_prefix + '_plot_results.csv'
-    results.to_csv(out_job_file, index=False, quoting=csv.QUOTE_NONE)
+    results = results[['jobname', 'job_id', 'taskid', 'exit_status', 'failed_code', 'failed_message',
+                       'ru_wallclock', 'cpu_eff', 'mem_eff',
+                       'top_mem', 'top_mem_units',  'requested_mem', 'requested_mem_units',
+                       'cpu_time', 'cpu_total', 'end_time',
+                        'maxrss', 'maxrss_units', 'maxvmem', 'maxvmem_units', 'mem_type',
+                        'ncpus', 'queue_time', 'requested_cores', 'start_time',
+                        'workflow', 'queue_weekday',
+                        'wait_time', 'wait_time_m', 'run_time', 'run_time_m',
+                        'wait_run_time', 'wait_run_time_m', 'total_core_hours',
+                        'avg_core_hours', 'components']]
+    results.sort_values(['exit_status', 'failed_code'], ascending=False).to_csv(out_job_file,
+                                                                                index=False,
+                                                                                quoting=csv.QUOTE_NONE)
     return True
 
 
@@ -300,7 +312,6 @@ def main():
     if len(sys.argv) > 3:
         TN_file = sys.argv[3]
         samples = get_samples(TN_file)
-        print(samples)
     run_analysis(results_file, out_prefix, samples)
 
 
