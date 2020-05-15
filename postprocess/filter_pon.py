@@ -230,7 +230,7 @@ def main():
     bed_in_filtered = filter_bed(bed_in, filter_func, key, value, rule)
     # optional_filters
     if args.filter_func[0]:
-        for i, filter in enumerate(args.filter_func[i]):
+        for i in range(len(args.filter_func)):
             filter_func = functions[args.filter_func[i]]
             key = args.key[i]
             rule = args.rule[i]
