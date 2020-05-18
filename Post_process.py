@@ -765,7 +765,9 @@ def merge_callers(info, pipeline_steps, sample):
         #  =================
         #  Filter Panel of Normals (PON)
         #  =================
-        if info.library == 'WGS':
+        if info.pon:
+            pipe.pon_file = [info.pon]
+        elif info.library == 'WGS':
             pipe.pon_file = [info.genome_templates[info.reference]['panel_of_normals']['wgs']]
         elif info.library == 'Exome':
             pipe.pon_file = [info.genome_templates[info.reference]['panel_of_normals']['exome']]

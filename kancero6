@@ -662,6 +662,10 @@ def parse_args():
                                             '(the second column in the metadata file)']),
                               action='store_true',
                               dest='group')
+    pipeline_run.add_argument('--pon',
+                            help=''.join(['Panel of normal file ',
+                                          '(tab delimited and must include CHROM, START, END, TotalUniqueSamples)']),
+                            default=False)
     pipeline_run.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                    action='store_true',
                                    dest='severe')
@@ -757,6 +761,10 @@ def parse_args():
                                           '(the second column in the metadata file)']),
                             action='store_true',
                             dest='group')
+    pipeline_post_process.add_argument('--pon',
+                            help=''.join(['Panel of normal file ',
+                                          '(tab delimited and must include CHROM, START, END, TotalUniqueSamples)']),
+                            default=False)
     pipeline_post_process.add_argument('--severe', help='plot calls with any annotation that suggests a prominent role in cancer',
                                       action='store_true',
                                       dest='severe')
@@ -2051,6 +2059,11 @@ def pipeline_execute(args, about, genomes, pipelines):
             info.pair_info[pair_name].normal_final_bam = caller_info.pair_info[pair_name].normal_final_bam
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.no_filter = args['no_filter']
+        info.pon = args['pon']
+        if info.pon == 'False':
+            info.pon = False
+        if info.pon:
+            assert os.path.isfile(info.pon), 'ERROR: PON file flag used but no file found at ' + info.pon
         info = Post_process.run_pipeline(info)
         info.project_name = args['project_name']
         if info.genome_templates[info.reference]['organism'] != 'Human':
@@ -2112,6 +2125,11 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.genes = args['genes']
         info.group = args['group']
         info.no_filter = args['no_filter']
+        info.pon = args['pon']
+        if info.pon == 'False':
+            info.pon = False
+        if info.pon:
+            assert os.path.isfile(info.pon), 'ERROR: PON file flag used but no file found at ' + info.pon
         info.read_length = str(about.read_length)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info = Post_process.run_pipeline(info)
