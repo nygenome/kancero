@@ -1809,9 +1809,9 @@ def run_pipeline(info):
         info.cores = 8
         info.h_vmem = '64G'
         if not info.high_mem:
-            time='4:00:00'
+            time='6:00:00'
         else:
-            time='24:00:00'
+            time='48:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=manta,
                                              prior_segments=prior_segments,
@@ -2041,7 +2041,7 @@ def run_pipeline(info):
     for normal in set(info.normals):
         info.pipe_name = 'optitype'
         if not info.high_mem:
-            info.cores = 6
+            info.cores = 8
             info.h_vmem = '4G'
             time='10:00:00'
         else:
@@ -2055,7 +2055,7 @@ def run_pipeline(info):
                                              pipeline_steps=pipeline_steps,
                                              time=time)
         info.pipe_name = 'kourami'
-        info.cores = 1
+        info.cores = 8
         if not info.high_mem:
             info.h_vmem = '8G'
             time='0:20:00'
