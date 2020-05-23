@@ -1811,7 +1811,7 @@ def run_pipeline(info):
         if not info.high_mem:
             time='6:00:00'
         else:
-            time='48:00:00'
+            time='96:00:00'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
                                              filenamer=manta,
                                              prior_segments=prior_segments,
