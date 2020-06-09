@@ -25,6 +25,10 @@ class Data():
         self.plot_colors = plot.Colors()
         self.internal = internal
         self.project_info = self.read_json(project_info_file)
+        self.out_dir = self.project_info['out_dir']
+        self.project_name = self.project_info['project_name']
+        self.kind_colors_filename = self.out_dir + '/' + self.project_name + '.v6.kind_colors.json'
+        self.kind_colors_filename_cgc = self.out_dir + '/' + self.project_name + '.v6.cgc.kind_colors.json'
         self.sample_ids = self.project_info['sample_ids'] # dictionary with the pairnames for keys
         self.meta_file = self.project_info['sample_metadata']
         if self.meta_file == 'False':
@@ -130,7 +134,8 @@ class Data():
                                             sv_heatmap,
                                             self.onco_plot_components.sorted_complex_heatmap,
                                             meta_data, patient_meta_data,
-                                            self.onco_plot_components)
+                                            self.onco_plot_components,
+                                            kind_colors_filename=self.kind_colors_filename)
         # make dictionary for main class {'brain' : [sample1, sample2], 'lung' : [sample3, sample5]}
         #  ==================================
         #  CGC oncoplot
@@ -152,7 +157,8 @@ class Data():
                                            sv_heatmap,
                                            self.onco_plot_components_cgc.sorted_complex_heatmap,
                                            meta_data, patient_meta_data,
-                                           self.onco_plot_components_cgc)
+                                           self.onco_plot_components_cgc,
+                                           kind_colors_filename=self.kind_colors_filename_cgc)
         #  ==================================
         #  caller bar plots
         #  ==================================
