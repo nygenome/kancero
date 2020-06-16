@@ -447,7 +447,7 @@ class Onco():
     '''
     
     def __init__(self, meta, sample_ids, rows, main_class=None, primary_level=None, group=False, genes=None,
-                 organism=False, cosmic_census_file=False):
+                 organism=False, cosmic_census_file=False, library='WGS'):
         self.silent_consequences = ['intergenic_variant', 'upstream_gene_variant',
                                     '5_prime_UTR_variant',
                                     'synonymous_variant', 'stop_retained_variant',
@@ -464,6 +464,7 @@ class Onco():
                                     'transcript_amplification',
                                     'transcript_amplification',
                                     'start_retained_variant']
+        self.library = library
         self.main_class = main_class # class from metadata used to organize oncoprint
         self.primary_level = primary_level # level from the main class used to order genes
         self.group = group # whether or not to order genes by level as well as gene burden
@@ -521,7 +522,10 @@ class Onco():
         '''
             join info to create a heatmap column
         '''
-        results = [attribute for attribute in [row.snv_indel, row.cnv, row.sv] if isinstance(attribute, str)]
+        if self.library == 'WGS':
+            results = [attribute for attribute in [row.snv_indel, row.cnv, row.sv] if isinstance(attribute, str)]
+        else:
+            results = [attribute for attribute in [row.snv_indel, row.cnv] if isinstance(attribute, str)]
         return ';'.join(results)
 
     def lookup_cgc_tier(self, gene):
@@ -850,7 +854,8 @@ class Onco_plot_components():
     
     def __init__(self, meta, main_class,
                  sorted_complex_heatmap, full_data,
-                 cgc=False, kind_colors=False):
+                 cgc=False, kind_colors=False, library='WGS'):
+        self.library = library
         self.main_class = main_class
         self.meta = meta.copy()
         self.full_data = full_data
@@ -997,36 +1002,37 @@ class Onco_plot_components():
             This table will be printed as a heatmap
         '''
         svs = {}
-        for sample_id in self.patients:
-            svs[sample_id] = [1.0] * len(self.genes)
-            for i,gene in enumerate(self.genes):
-                vars = self.sorted_complex_heatmap.loc[gene, sample_id].split(';')
-                if any([(var in ['INV', 'TRA', 'DUP', 'SV_DEL']) for var in vars]):
-                    for attribute in vars:
-                        if attribute in ['TRA']:
-                            svs[sample_id][i] = self.onco_types[attribute]['start']
-                        elif attribute in ['INV']:
-                            svs[sample_id][i] = self.onco_types[attribute]['start']
-                        elif attribute in ['SV_DEL']:
-                            svs[sample_id][i] = self.onco_types[attribute]['start']
-                        elif attribute in ['DUP']:
-                            svs[sample_id][i] = self.onco_types[attribute]['start']
-                elif any([(var in ['HIGH']) for var in vars]):
-                    for attribute in vars:
-                        if attribute in ['HIGH']:
-                            svs[sample_id][i] = self.onco_types[attribute]['start']
-                elif any([(var in ['MODERATE']) for var in vars]):
-                    for attribute in vars:
-                        if attribute in ['MODERATE']:
-                            svs[sample_id][i] = self.onco_types[attribute]['start']
-                elif any([(var in ['HIGH AMP','DEEP DEL']) for var in vars]):
-                    for attribute in vars:
-                        if attribute in ['HIGH AMP','DEEP DEL']:
-                            svs[sample_id][i] = self.onco_types[attribute]['start']
-                elif any([(var in ['DEL','AMP']) for var in vars]):
-                    for attribute in vars:
-                        if attribute in ['DEL','AMP']:
-                            svs[sample_id][i] = self.onco_types[attribute]['start']
+        if self.library == 'WGS':
+            for sample_id in self.patients:
+                svs[sample_id] = [1.0] * len(self.genes)
+                for i,gene in enumerate(self.genes):
+                    vars = self.sorted_complex_heatmap.loc[gene, sample_id].split(';')
+                    if any([(var in ['INV', 'TRA', 'DUP', 'SV_DEL']) for var in vars]):
+                        for attribute in vars:
+                            if attribute in ['TRA']:
+                                svs[sample_id][i] = self.onco_types[attribute]['start']
+                            elif attribute in ['INV']:
+                                svs[sample_id][i] = self.onco_types[attribute]['start']
+                            elif attribute in ['SV_DEL']:
+                                svs[sample_id][i] = self.onco_types[attribute]['start']
+                            elif attribute in ['DUP']:
+                                svs[sample_id][i] = self.onco_types[attribute]['start']
+                    elif any([(var in ['HIGH']) for var in vars]):
+                        for attribute in vars:
+                            if attribute in ['HIGH']:
+                                svs[sample_id][i] = self.onco_types[attribute]['start']
+                    elif any([(var in ['MODERATE']) for var in vars]):
+                        for attribute in vars:
+                            if attribute in ['MODERATE']:
+                                svs[sample_id][i] = self.onco_types[attribute]['start']
+                    elif any([(var in ['HIGH AMP','DEEP DEL']) for var in vars]):
+                        for attribute in vars:
+                            if attribute in ['HIGH AMP','DEEP DEL']:
+                                svs[sample_id][i] = self.onco_types[attribute]['start']
+                    elif any([(var in ['DEL','AMP']) for var in vars]):
+                        for attribute in vars:
+                            if attribute in ['DEL','AMP']:
+                                svs[sample_id][i] = self.onco_types[attribute]['start']
         sv_heatmap = pd.DataFrame(svs, index=self.genes)
         return sv_heatmap
 
@@ -1067,18 +1073,32 @@ class Onco_plot_components():
                 cell_data = self.full_data[(self.full_data.gene == gene) &
                                         (self.full_data.sample_id == sample_id)]
                 if not cell_data.empty:
-                    meta_values_dict[sample_id].append(Make_meta(gene=gene,
-                                                                 impact=cell_data.snv_indel.values[0],
-                                                                 tier=cell_data.tier.values[0],
-                                                                 sv=cell_data.sv.values[0],
-                                                                 consequence=cell_data.consequence.values[0],
-                                                                 log2_amp=cell_data.log2_amp.values[0],
-                                                                 log2_del=cell_data.log2_del.values[0],
-                                                                 HGVSp=cell_data.HGVSp.values[0],
-                                                                 oncogene=int(cell_data.oncogene.values[0]),
-                                                                 suppressor=int(cell_data.suppressor.values[0]),
-                                                                 fusion=int(cell_data.fusion.values[0]))
-                                                       )
+                    if self.library == 'WGS':
+                        meta_values_dict[sample_id].append(Make_meta(gene=gene,
+                                                                     impact=cell_data.snv_indel.values[0],
+                                                                     tier=cell_data.tier.values[0],
+                                                                     sv=cell_data.sv.values[0],
+                                                                     consequence=cell_data.consequence.values[0],
+                                                                     log2_amp=cell_data.log2_amp.values[0],
+                                                                     log2_del=cell_data.log2_del.values[0],
+                                                                     HGVSp=cell_data.HGVSp.values[0],
+                                                                     oncogene=int(cell_data.oncogene.values[0]),
+                                                                     suppressor=int(cell_data.suppressor.values[0]),
+                                                                     fusion=int(cell_data.fusion.values[0]))
+                                                           )
+                    else:
+                        meta_values_dict[sample_id].append(Make_meta(gene=gene,
+                                                                     impact=cell_data.snv_indel.values[0],
+                                                                     tier=cell_data.tier.values[0],
+                                                                     sv='',
+                                                                     consequence=cell_data.consequence.values[0],
+                                                                     log2_amp=cell_data.log2_amp.values[0],
+                                                                     log2_del=cell_data.log2_del.values[0],
+                                                                     HGVSp=cell_data.HGVSp.values[0],
+                                                                     oncogene=int(cell_data.oncogene.values[0]),
+                                                                     suppressor=int(cell_data.suppressor.values[0]),
+                                                                     fusion=int(cell_data.fusion.values[0]))
+                                                           )
                 else:
                     meta_values_dict[sample_id].append(Make_meta())
         return meta_values_dict

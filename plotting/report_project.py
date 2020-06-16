@@ -31,6 +31,7 @@ class Data():
         self.kind_colors_filename_cgc = self.out_dir + '/' + self.project_name + '.v6.cgc.kind_colors.json'
         self.sample_ids = self.project_info['sample_ids'] # dictionary with the pairnames for keys
         self.meta_file = self.project_info['sample_metadata']
+        self.library = self.project_info['library']
         if self.meta_file == 'False':
             self.meta_file = False
         try:
@@ -87,7 +88,8 @@ class Data():
                                       group=self.group,
                                       genes=self.genes,
                                       organism=self.organism,
-                                      cosmic_census_file=self.cosmic_census_file)
+                                      cosmic_census_file=self.cosmic_census_file,
+                                      library=self.library)
 #        if self.internal:
         #  ==================================
         #  Prep CNV heatmap
@@ -122,7 +124,8 @@ class Data():
             self.onco_plot_components = prep_reports.Onco_plot_components(self.meta,
                                                                           self.main_class,
                                                                           self.onco.sorted_complex_heatmap.head(rows),
-                                                                          self.onco.full_data)
+                                                                          self.onco.full_data,
+                                                                          self.library)
             # plot oncoplot
             cnv_heatmap = self.onco_plot_components.cnv_heatmap
             sv_heatmap = self.onco_plot_components.sv_heatmap
@@ -135,7 +138,8 @@ class Data():
                                             self.onco_plot_components.sorted_complex_heatmap,
                                             meta_data, patient_meta_data,
                                             self.onco_plot_components,
-                                            kind_colors_filename=self.kind_colors_filename)
+                                            kind_colors_filename=self.kind_colors_filename,
+                                            library=self.library)
         # make dictionary for main class {'brain' : [sample1, sample2], 'lung' : [sample3, sample5]}
         #  ==================================
         #  CGC oncoplot
@@ -145,7 +149,8 @@ class Data():
                                                                           self.main_class,
                                                                           self.onco.sorted_complex_heatmap_cgc.head(rows),
                                                                           self.onco.full_data_cgc,
-                                                                          cgc=True)
+                                                                          cgc=True,
+                                                                          library=self.library)
         # plot oncoplot
         cnv_heatmap = self.onco_plot_components_cgc.cnv_heatmap
         sv_heatmap = self.onco_plot_components_cgc.sv_heatmap
@@ -158,7 +163,8 @@ class Data():
                                            self.onco_plot_components_cgc.sorted_complex_heatmap,
                                            meta_data, patient_meta_data,
                                            self.onco_plot_components_cgc,
-                                           kind_colors_filename=self.kind_colors_filename_cgc)
+                                           kind_colors_filename=self.kind_colors_filename_cgc,
+                                           library=self.library)
         #  ==================================
         #  caller bar plots
         #  ==================================

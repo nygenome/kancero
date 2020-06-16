@@ -571,7 +571,9 @@ def draft_layout(patient_meta_data, onco_plot_components, title='Oncoprint'):
 
 def draft(cnv_heatmap, snv_indel_heatmap,
           sv_heatmap,
-          sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_components, kind_colors_filename=False, title='Oncoprint'):
+          sorted_complex_heatmap, meta_data, patient_meta_data, onco_plot_components,
+          kind_colors_filename=False, title='Oncoprint',
+          library='WGS'):
     '''
         Compose oncoplot
         meta_data include information about each gene in the oncoprint (full data)
@@ -586,8 +588,9 @@ def draft(cnv_heatmap, snv_indel_heatmap,
     genes = cnv_heatmap.columns.tolist()
     heat_map = make_heat_map(cnv_heatmap, onco_plot_components.make_color_range(cnv_heatmap, call='cnv_heatmap'), ys)
     small_heat_map = make_inner_heatmap(snv_indel_heatmap, onco_plot_components.make_color_range(snv_indel_heatmap, call='snv_indel_heatmap'), ys)
-    smallest_heat_map = make_sv_heatmap(sv_heatmap,
-                                        onco_plot_components.make_color_range(sv_heatmap, call='sv_heatmap'), ys)
+    if library == 'WGS':
+        smallest_heat_map = make_sv_heatmap(sv_heatmap,
+                                            onco_plot_components.make_color_range(sv_heatmap, call='sv_heatmap'), ys)
     over_lay_moderate = make_overlay_moderate(onco_plot_components.moderate_coordinates.sample_id,
                                     onco_plot_components.moderate_coordinates.gene, ys,
                                     onco_plot_components.onco_colors['MODERATE'], patients)
@@ -610,7 +613,10 @@ def draft(cnv_heatmap, snv_indel_heatmap,
 #    for var in set(vars):
 #        gene_prevalences.append(make_gene_prevalences(cnv_heatmap, sorted_complex_heatmap, var, onco_plot_components.onco_types, ys))
 #    fig_data = [heat_map, over_lay_moderate, over_lay_high] + mutation_burdens + gene_prevalences
-    fig_data = [heat_map, small_heat_map, smallest_heat_map, over_lay_hover] + mutation_burdens
+    if library == 'WGS':
+        fig_data = [heat_map, small_heat_map, smallest_heat_map, over_lay_hover] + mutation_burdens
+    else:
+        fig_data = [heat_map, small_heat_map, over_lay_hover] + mutation_burdens
 #    fig_data = [heat_map, over_lay_moderate, over_lay_high, over_lay_hover] + mutation_burdens
     #  ===============================
     #  Draw Cancer gene census Tier and Custom tracks
