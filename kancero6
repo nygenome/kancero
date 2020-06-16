@@ -40,7 +40,7 @@ import pysam
 import sys
 import re
 import time
-#import Delivery
+import Deliver
 import Conpair
 import Request
 from util import general
@@ -486,6 +486,8 @@ def parse_args():
     parent_parser_target_info = argparse.ArgumentParser(add_help=False)
     parent_parser_target_info.add_argument('--interval-list',
                                            help='File basename for interval list. If not supplied the default (the SureSelect interval list for your genome) will be used')
+    
+    
     # ====================================
     # Quality control menu
     # ====================================
@@ -657,6 +659,30 @@ def parse_args():
     pipeline_run.add_argument('--no-filter', help='Skip filtering calls for germline or panel of normal calls',
                              action='store_true',
                              dest='no_filter')
+    # ====================================
+    # Run a pipeline delivery
+    # ====================================
+    pipeline_delivery = pipeline_sub.add_parser('delivery',
+                                        help='Deliver files from a v6 pipeline for a project.',
+                                        parents=[parent_parser_project_info])
+    pipeline_delivery.add_argument('--out_dir',
+                                   help='Project directory for output files. The default is the input project directory',
+                                   default=False)
+    pipeline_delivery.add_argument('-c', '--customer-name',
+                                   help='Customer name used for delivery portal',
+                                   dest='customer_name', default=False)
+    pipeline_delivery.add_argument('--project_name',
+                                  help='Project name for report text',
+                                  required=False, dest='project_name')
+    pipeline_delivery.add_argument('--project-manager',
+                                  help='Project name for report text',
+                                  required=False, dest='project_manager')
+    pipeline_delivery.add_argument('--fastq',
+                                  help='Should fastq will be delivered.',
+                                  default='False', dest='fastq')
+    pipeline_delivery.add_argument('--excavator-fastacalls',
+                                   help='NOT currently supported: Should excavator fastacalls will be delivered.',
+                                     default='False', dest='excavator_fastacalls')
     # ====================================
     # Run a post-processing  menu (v6 beta)
     # ====================================
@@ -1296,16 +1322,19 @@ def qc_command(args, about, genomes):
     return(True)
 
 
-def delivery_command(args,about, genomes, all_project_managers):
+def delivery_command(args,about, genomes, pipelines, all_project_managers):
     '''
         Complete arguments dictionary for kancero deliver calls.
     '''
-    if args['delivery_menu'] == 'run':
+    if args['pipeline_menu'] == 'delivery':
         #  ================================
         #  Section missing for new pipeline
         #  ================================
-        pass
-        pairs = about.get_pairs()
+        about.pipeline_name = about.possible_pipelines()
+        # ========================
+        # Genome references
+        # ========================
+        genomes_keys = [genome for genome in genomes.keys() if genome in pipelines[about.pipeline_name]['supported_genomes']]
         about.genome, args = choose(genomes.keys(), args, 'genome',
                               driverless=args['driverless'])
         about.project_manager, args = choose(all_project_managers.keys(),
@@ -1321,16 +1350,6 @@ def delivery_command(args,about, genomes, all_project_managers):
                                                'fastq',
                                                FASTQ_question,
                                                driverless=args['driverless'])
-        if 'rejected' not in args or args['rejected'] == None or about.rejected == '':
-            rejected_options = ['Don\'t deliver rejected '
-                                'calls (standard)',
-                                'Deliver rejected calls?']
-            rejected_question = ['Add rejected calls to the delivery?']
-            about.rejected, args = choose_boolean(rejected_options,
-                                                  args,
-                                                  'rejected',
-                                                  rejected_question,
-                                                  driverless=args['driverless'])
         if 'excavator_fastacalls' not in args or args['excavator_fastacalls'] == None or about.excavator_fastacalls == '':
             if args['library'] == 'Exome':
                 excavator_options = ['Don\'t deliver Excavator '
@@ -1342,10 +1361,6 @@ def delivery_command(args,about, genomes, all_project_managers):
                                                    'excavator_fastacalls',
                                                    excavator_question,
                                                    driverless=args['driverless'])
-
-    elif args['delivery_menu'] == "status":
-#        Delivery.check_delivery_status(about, args)
-        sys.exit(0)
     return(args, about)
 
 
@@ -1359,16 +1374,45 @@ def delivery_execute(args, about, genomes, pipelines,
     #  ================================
     pass
     pairs = about.get_pairs()
-    deliver_args = {'project_dir': args['project'],
-                    'pipe_dict': pipelines[about.pipeline_name],
-                    'ref_genome': genomes[about.genome],
-                    'pairs': pairs,
-                    'project_manager': all_project_managers[about.project_manager],
-                    'fastq' : about.fastq,
-                    'excavator' : about.excavator_fastacalls,
-                    'rejected' : about.rejected,
-                    'library' : about.library}
-#    Delivery.deliver_snv_indel_sv_cnv(**deliver_args)
+#    deliver_args = {'project_dir': args['project'],
+#                    'pipe_dict': pipelines[about.pipeline_name],
+#                    'ref_genome': genomes[about.genome],
+#                    'pairs': pairs,
+#                    'project_manager': all_project_managers[about.project_manager],
+#                    'fastq' : about.fastq,
+#                    'excavator' : about.excavator_fastacalls,
+#                    'rejected' : about.rejected,
+#                    'library' : about.library}
+    run_steps=['delivery_email']
+    info = pipe.Project(pipeline_steps=[],
+                        pipe_name='',
+                        out_dir=about.out_dir,
+                        project=about.project,
+                        alternate_project_dirs=args['other_projects'],
+                        library=about.library,
+                        genome_templates_file='config/dna_genome_references.json',
+                        json_templates_file = 'config/Post_process.json',
+                        interval_list='',
+                        resolve=True, # resolve input BAMs in case from ER
+                        reference=about.genome,
+                        TN_file=about.TN_file,
+                        job_type='array',
+                        parent_dir=parent_dir,
+                        q_project=False,
+                        run_steps=run_steps,
+                        dry_run=False,
+                        testing=False)
+    info.project_name = args['project_name']
+    info.customer_name = args['customer_name']
+    info.project_manager = about.project_manager
+    info.fastq = about.fastq
+    info.excavator_fastacalls = about.excavator_fastacalls
+    if info.excavator_fastacalls:
+        log.error('The option --excavator-fastacalls is not currently supported')
+        sys.exit(1)
+    info.project_manager_email = all_project_managers[about.project_manager]['email']
+    info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
+    info = Deliver.run_pipeline(info)
     return(True)
 
 
@@ -1586,7 +1630,7 @@ def pipeline_command(args, about, genomes, pipelines):
         about.genome, args = choose(genomes_keys, args, 'genome',
                                     driverless=args['driverless'])
     if args['pipeline_menu'] in ['slide_deck', 'run', 'create-reports',
-                                 'post-process']:
+                                 'post-process', 'delivery']:
         about.pipeline_name = about.possible_pipelines()
         # ========================
         # Genome references
@@ -2167,8 +2211,9 @@ def main(args, about, all_flags, store_true_flags):
     # ====================================
     # Delivery
     # ====================================
-    elif 'delivery_menu' in args:
+    elif 'pipeline_menu' in args and args['pipeline_menu'] == 'delivery':
         args, about = delivery_command(args, about, genomes,
+                                       pipelines,
                                        all_project_managers)
         # ========================
         # Sanity check runs

@@ -108,10 +108,10 @@ def submit_job(script, arg_list, logfile="output.txt", cores=1, wait_for=None,
     sbatch = "sbatch"
     if len(wait_for) > 0:
         if pipe_name == 'usage':
-            wait_for = '--depend=afterany:' + ','.join(set(wait_for))
+            wait_for = '--depend=afterany:' + ':'.join(set(wait_for))
             wait_for_flag = ''
         else:
-            wait_for = '--depend=afterok:' + ','.join(set(wait_for))
+            wait_for = '--depend=afterok:' + ':'.join(set(wait_for))
             wait_for_flag = '--kill-on-invalid-dep=yes'
     else:
         wait_for = ''
@@ -240,10 +240,10 @@ def submit_array_job(script, arg_list,
     sbatch = "sbatch"
     if len(wait_for) > 0:
         if pipe_name == 'usage':
-            wait_for = '--depend=afterany:' + ','.join(set(wait_for))
+            wait_for = '--depend=afterany:' + ':'.join(set(wait_for))
             wait_for_flag = ''
         else:
-            wait_for = '--depend=afterok:' + ','.join(set(wait_for))
+            wait_for = '--depend=afterok:' + ':'.join(set(wait_for))
             wait_for_flag = '--kill-on-invalid-dep=yes'
     else:
         wait_for = ''

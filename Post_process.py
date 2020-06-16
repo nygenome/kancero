@@ -327,10 +327,13 @@ class CNV_files():
         self.info = info
         self.pair_name = pair_name
         self.cnv_bed = self.lookup(path_from_pair_dir='/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.final.bed')
+        self.cnv_bed_supp = self.lookup(path_from_pair_dir='/SVAnnotation/CNV/' + pair_name + '.cnv.annotated.v' + info.pipeline_version + '.supplemental.bed')
         if info.library == 'WGS':
             self.sv_final_bed_pe = self.lookup(path_from_pair_dir='/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.final.bedpe')
             self.sv_somatic_final_bed_pe = self.lookup(path_from_pair_dir='/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.final.bedpe')
             self.sv_somatic_high_final_bed_pe = self.lookup(path_from_pair_dir='/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.final.bedpe')
+            self.sv_supp_bed_pe = self.lookup(path_from_pair_dir='/SVAnnotation/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.supplemental.bedpe')
+            self.sv_somatic_supp_bed_pe = self.lookup(path_from_pair_dir='/SVAnnotation/' + pair_name + '.sv.annotated.v' + info.pipeline_version + '.somatic.high_confidence.supplemental.bedpe')
     
     def lookup(self, path_from_pair_dir, steps=['annotate_sv_wgs', 'annotate_cnv_exome']):
         '''Search first in the current project dir and then in the input project dir for
@@ -412,28 +415,6 @@ def deliver(info, pipeline_steps, sample):
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       info=info)
-    return pipeline_steps, len(info.pair_names)
-
-
-def delivery_email(info, pipeline_steps):
-    '''
-    Compose email for file delivery
-    '''
-    all_deliverables = []
-    all_deliverables_copy = []
-    all_deliverables_list = []
-    all_cnv_deliverables = []
-    for pair_name in set(info.pair_names):
-        deliverables, deliverables_copy, deliverables_list, cnv_deliverables = get_deliverables(info, pair_name)
-        all_deliverables.append(deliverables)
-        all_deliverables_copy.append(deliverables_copy)
-        all_deliverables_list.append(deliverables_list)
-        all_cnv_deliverables.append(cnv_deliverables)
-    import pprint
-    pprint.pprint(all_deliverables_copy)
-    print("CNV")
-    pprint.pprint(all_cnv_deliverables)
-    # Print email
     return pipeline_steps, len(info.pair_names)
 
 
@@ -1153,7 +1134,7 @@ def run_pipeline(info):
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipeline_steps = pipeline_steps
-        prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype', 'annotate', 'merge_chroms', 'annotate_sv_cnv', 'deconstructsig', 'merge_callers', 'prep']
+        prior_run_steps=['strelka2', 'lancet',  'lancet_post', 'manta', 'facets', 'excavator2', 'svaba', 'mutect2', 'mutect2_post', 'mantis', 'lumpy', 'svtyper', 'lumpy_post', 'svtyper_filter', 'bicseq2', 'optitype', 'annotate', 'merge_chroms', 'deconstructsig', 'merge_callers', 'prep']
         info.pipe_name = 'deliver'
         info.cores = 1
         info.h_vmem = '4G'
@@ -1163,11 +1144,6 @@ def run_pipeline(info):
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps)
         info.pipeline_steps = pipeline_steps
-    # step drafts email to send an email to delivery (only after manual review of project)
-    pipeline_steps = pipe.make_pipelines(info, pipe_segment='delivery_email',
-                                         filenamer=delivery_email,
-                                         prior_segments=[],
-                                         pipeline_steps=pipeline_steps)
     return info
 
 
