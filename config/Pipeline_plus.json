@@ -468,6 +468,7 @@
             ["'-select-type'", "'SNP'"],
             ["'-select'", "'\\'vc.getGenotype(\"' + normal + '\").isHet()\\''"],
             ["'-R'", "reference_fa[0]"],
+            ["'--exclude-filtered'"],
             ["'-V'", "multiallelic_vcf[0]"],
             ["'-O'", "het_vcf[0]"]],
         "output": [["het_vcf", "vcf_formatless_germ"]]
