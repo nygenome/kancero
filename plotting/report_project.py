@@ -217,6 +217,8 @@ class Data():
         supplemental_vcf = prep.VCF(vcf_file,
                                     cosmic_census_file=self.cosmic_census_file)
         data = prep_reports.prep_data(supplemental_vcf)
+        # filter for PASS or SUPPORT
+        data = data[(data.var_filter.isin(['PASS', 'SUPPORT']))].copy()
         self.onco.add_sample(data, cnv_file, sample_id, supplemental_vcf, sv_bedpe_file)
 #        if self.internal:
         self.cnv.add_sample(cnv_file=cnv_file, sample_id=sample_id)

@@ -89,6 +89,8 @@ class Oncoprint():
         supplemental_vcf = prep.VCF(vcf_file,
                                     cosmic_census_file=self.cosmic_census_file)
         data = prep_reports.prep_data(supplemental_vcf)
+        # filter for PASS or SUPPORT
+        data = data[(data.var_filter.isin(['PASS', 'SUPPORT']))].copy()
         self.onco.add_sample(data, cnv_file, sample_id, supplemental_vcf)
     
     def prep_heatmap(self):
