@@ -345,7 +345,7 @@
             ["'--genotypeFilterExpression'", "'\"GQ < 20.0\"'"],
             ["'--genotypeFilterName'", "'\"DPbelow10\"'"],
             ["'--genotypeFilterExpression'", "'\"DP < 10.0\"'"],
-            ["'|'", "'/gpfs/commons/groups/nygcfaculty/kancero/bin/varfilt_reheader-v0.1/varfilt_reheader_v0.1'"],
+            ["'|'", "'/gpfs/commons/groups/nygcfaculty/kancero/bin/varfilt_reheader/bin/varfilt_reheader'"],
             ["'>'", "haplotypecaller_recal_vcf[0]"]],
         "output": [["haplotypecaller_recal_vcf", "vcf_formatless_germ"]
         ]
