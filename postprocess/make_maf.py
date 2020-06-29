@@ -28,6 +28,7 @@ import pysam
 import itertools
 import mygene
 import argparse
+import pandas as pd
 ##########################################################################
 ##############                  Custom functions              ############
 ##########################################################################
@@ -49,6 +50,20 @@ def ensembl_gene_id_entrez_id(ensembl_gene_id, mg):
 #            sys.stderr.write('WARNING: entrezgene not found for ' + str(ensembl_gene_id) + ' in ' + str(results) + '\n')
     return entrez_id
 
+
+def ensembl_gene_entrez_local(ensembl_gene_id, data):
+    '''
+        Returns entrez id from ensemble.
+        False is used for regions that do not
+        correspond to a gene region or Ensembl ID
+        '''
+    try:
+        entrez_id = data[(data['Gene stable ID'] == ensembl_gene_id)]['NCBI gene (formerly Entrezgene) ID'].values[0]
+    except IndexError:
+        entrez_id = 0
+    if str(entrez_id) == 'nan':
+        entrez_id = 0
+    return int(entrez_id)
 
 def get_csq_columns(bcf_in):
     '''
@@ -280,7 +295,9 @@ def get_HGVSp_Short(HGVSp_string, HGVSc_string, csq_term):
         return HGVSp_Short
     
 def make_row(record, csq_columns, bcf_in, library,
-             normal, tumor, VEP_version='GRCh38'):
+             normal, tumor, VEP_version='GRCh38',
+             mg=False,
+             ensembl_entrez=False):
     '''
         Fill in MAF row
     '''
@@ -295,14 +312,16 @@ def make_row(record, csq_columns, bcf_in, library,
     elif tumor == bcf_in.header.samples[1]:
         normal_index = 0
         tumor_index = 1
-    mg = mygene.MyGeneInfo()
     for i, alt in enumerate(record.alts):
         if csq_dicts[i]['SYMBOL_SOURCE'] == 'HGNC':
             hugo = csq_dicts[i]['SYMBOL']
         else:
             hugo = 'Unknown'
         ensembl_gene_id = csq_dicts[i]['Gene']
-        entrez_id = ensembl_gene_id_entrez_id(ensembl_gene_id, mg) # default '0'
+        if mg:
+            entrez_id = ensembl_gene_id_entrez_id(ensembl_gene_id, mg) # default '0'
+        else:
+            entrez_id = ensembl_gene_entrez_local(ensembl_gene_id, ensembl_entrez)
         center = 'NYGenome'
         ncbi_build = VEP_version
         chrom = record.chrom
@@ -395,17 +414,25 @@ def make_row(record, csq_columns, bcf_in, library,
 
 
 def write_file(bcf_in, out, csq_columns, library,
-               normal, tumor, VEP_version):
+               normal, tumor, VEP_version, ensembl_entrez=False):
     '''
         Write out the header
     '''
+    if ensembl_entrez:
+        data = pd.read_csv(ensembl_entrez)
+        mg = False
+    else:
+        data = False
+        mg = mygene.MyGeneInfo()
     with open(out, 'w') as o:
         header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'HGVSp_Short', 'SYMBOL', 'SYMBOL_SOURCE']
         o.write('\t'.join(header) + '\n')
         for record in bcf_in.fetch():
             if record.info['HighConfidence']:
                 for alt_line in make_row(record, csq_columns, bcf_in, library,
-                                         normal, tumor, VEP_version=VEP_version):
+                                         normal, tumor, VEP_version=VEP_version,
+                                         mg=mg,
+                                         ensembl_entrez=data):
                     o.write(alt_line)
 
 
@@ -444,13 +471,18 @@ def main():
     parser.add_argument('-n', '--normal',
                         dest='normal',
                         help='Normal sample name')
+    parser.add_argument('-e', '--ensembl-entrez',
+                        dest='ensembl_entrez',
+                        default=False,
+                        help='Map of ensembl ids to entrez ids')
     args = parser.parse_args()
     assert os.path.isfile(args.vcf_file), 'Failed to find caller VCF call file :' + args.vcf_file
     assert os.path.isdir(os.path.dirname(args.maf)), 'Failed to find directory for ' + args.maf
     bcf_in = read_vcf(args.vcf_file)
     csq_columns = get_csq_columns(bcf_in)
     write_file(bcf_in, args.maf, csq_columns, args.library,
-               args.normal, args.tumor, args.VEP_version)
+               args.normal, args.tumor, args.VEP_version,
+               args.ensembl_entrez)
 
 
 ##########################################################################

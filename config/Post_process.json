@@ -1003,7 +1003,7 @@
         "inhouse" : "True",
         "dependencies" : ["pysam >= 0.11.2.1"],
         "environment": ["export PATH=/gpfs/commons/groups/nygcfaculty/kancero/envs/miniconda2/envs/kancero/bin:$PATH"],
-        "input_exist": [],
+        "input_exist": [["ensembl_entrez", "txt"]],
         "input_runtime": [["main_vcf", "vcf_annotated"]],
         "program": "make_maf",
         "version": "'0.1'",
@@ -1014,7 +1014,9 @@
                      ["'--library'", "library"],
                      ["'--vep-version'", "VEP_version"],
                      ["'--tumor'", "tumor"],
-                     ["'--normal'", "normal"]],
+                     ["'--normal'", "normal"],
+                     ["'--ensembl-entrez'", "ensembl_entrez[0]"]
+        ],
         "output": [["maf", "txt"]]
     },
     "deconstructsig_prep_38" :{

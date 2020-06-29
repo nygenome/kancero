@@ -929,6 +929,7 @@ def annotate(info, pipeline_steps, sample):
     if info.genome_templates[info.reference]['organism'] == 'Human':
         pipe.make_maf = parent_dir + '/postprocess/make_maf.py'
         pipe.maf = [final_dir + '/' + pair_name + main_indicator + '.v' + info.pipeline_version + '.annotated.maf']
+        pipe.ensembl_entrez = info.genome_templates[info.reference]['ensembl_entrez']
         pipe.library = info.library
         step_names.append('vcf_to_maf')
     pipeline_steps += pipe.make_chain(step_names=step_names,
