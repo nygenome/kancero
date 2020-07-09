@@ -840,9 +840,10 @@ def make_files(results, appendix=False):
                                          name='evidence_in_normal_high',
                                          dir=results.out_dir)
 #    if results.library == 'Exome':
-    cov_by_chrom = Plot_bokeh(results.cov_by_chrom_plot,
-                              name='cov_by_chrom',
-                              dir=results.out_dir)
+    if not isinstance(results.cov_by_chrom_plot, type(None)):
+        cov_by_chrom = Plot_bokeh(results.cov_by_chrom_plot,
+                                  name='cov_by_chrom',
+                                  dir=results.out_dir)
     # CNV
     cnv = Plot_bokeh(gridplot([[results.cnv]],
                               sizing_mode=sizing_mode,
@@ -1212,7 +1213,7 @@ def make_files(results, appendix=False):
         #  =======================
         #  Cov by chrom
         #  =======================
-        if results.internal:
+        if results.internal and not isinstance(results.cov_by_chrom_plot, type(None)):
             all_section_content = ['Density plots of normalized coverage for exome intervals on chromosomes\n']
             lines = contents.add_line(content=all_section_content,
                                       libraries=['Exome'],

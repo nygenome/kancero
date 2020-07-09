@@ -75,6 +75,11 @@ class Data():
         self.meta, self.main_class, self.main_class_types = prep_reports.prep_meta(self.meta_file,
                                                                                    self.pair_names,
                                                                                    main_row=1)
+        if self.main_class != 'default':
+            self.pair_names = self.meta.sort_values(self.main_class).pair_name.values.tolist()
+            self.meta, self.main_class, self.main_class_types = prep_reports.prep_meta(self.meta_file,
+                                                                                       self.pair_names,
+                                                                                       main_row=1)
         # get data needed from each sample
         #  ==================================
         #  oncoprint object for all genes

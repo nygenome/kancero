@@ -1866,6 +1866,8 @@ def prep_cov_by_chrom_wgs(wgs_cov):
     '''
         Load normalized coverage for WGS projects from Binest output.
     '''
+    if wgs_cov == 'NA':
+        return pd.DataFrame({'normalized_coverage' : [], 'chrom' : []})
     data = pd.read_csv(wgs_cov, sep='\t', dtype={'CHROM' : str})
     data.rename(columns={'NORMALIZED_SIZE' : 'normalized_coverage', 'CHROM' : 'chrom'}, inplace=True)
     return data

@@ -97,8 +97,9 @@ class Prep(object):
 #            elif self.library == 'Exome':
             self.cov_by_chrom_n = prep.prep_cov_by_chrom_exome(self.exome_cov_n)
             self.cov_by_chrom_t = prep.prep_cov_by_chrom_exome(self.exome_cov_t)
-        self.density_datasets_n, self.max_density_n = plot.compile_density(self.cov_by_chrom_n, self.chroms)
-        self.density_datasets_t, self.max_density_t = plot.compile_density(self.cov_by_chrom_t, self.chroms)
+        if not self.cov_by_chrom_t.empty and not self.cov_by_chrom_n.empty:
+            self.density_datasets_n, self.max_density_n = plot.compile_density(self.cov_by_chrom_n, self.chroms)
+            self.density_datasets_t, self.max_density_t = plot.compile_density(self.cov_by_chrom_t, self.chroms)
         self.cnv_file = info['cnv_file'][0] # file is like biqsec2 but with annotations
 #        self.knownGene_intervals_bed = '/Users/jshelton/pipelines/somatic/data/interval_lists/knownGene_hg19_exons_padding_5_union.bed'
         if self.cnv_file == 'NA':
@@ -419,12 +420,14 @@ class Prep(object):
         '''
             Plot coverage by chromosome plot.
         '''
-#        if self.library == 'Exome':
-        self.cov_by_chrom_plot = plot.plot_cov_by_chrom(self.density_datasets_n,
-                                                        self.density_datasets_t,
-                                                        self.max_density_n,
-                                                        self.max_density_t,
-                                                        self.chroms)
+        if not self.cov_by_chrom_t.empty and not self.cov_by_chrom_n.empty:
+            self.cov_by_chrom_plot = plot.plot_cov_by_chrom(self.density_datasets_n,
+                                                            self.density_datasets_t,
+                                                            self.max_density_n,
+                                                            self.max_density_t,
+                                                            self.chroms)
+        else:
+            self.cov_by_chrom_plot = None
     
     
     def plot_venn(self):
