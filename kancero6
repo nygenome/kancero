@@ -73,8 +73,6 @@ log.basicConfig(format='%(levelname)s:  %(message)s', level=log.INFO)
 # =============================================================================
 
 
-R = '/data/NYGC/Software/R/R-3.0.2/bin/R'
-
 available_projects = ['compbio', 'ccdg', 'taxi', 'p_pipeline',
                       'mgtl', 'clinical', 'tcga', 'limited']
 

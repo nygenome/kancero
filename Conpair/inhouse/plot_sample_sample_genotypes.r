@@ -1,4 +1,4 @@
-#!/data/NYGC/Software/R/R-3.0.2/bin/Rscript
+#!/nfs/sw/R/R-3.2.1/bin/Rscript
 
 # Plot a "heatmap" of concordance between samples
 #
