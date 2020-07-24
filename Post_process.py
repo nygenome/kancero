@@ -366,8 +366,7 @@ def get_deliverables(info, pair_name):
         bicseq2_png = [bicseq2_txt[0].replace('.txt', '.png')]
         lumpy_vcf = [info.results.final_vcfs['lumpy'][''][pair_name]]
         svaba_sv_vcf = [info.results.final_vcfs['svaba']['sv'][pair_name]]
-    if info.library == 'Exome' and \
-            info.genome_templates[info.reference]['organism'] == 'Human':
+    if info.library == 'Exome':
         facets_txt = [info.results.final_vcfs['facets']['cnv'][pair_name]]
         facets_png = [facets_txt[0].replace('.txt', '.png')]
     lancet_vcf = [info.results.final_vcfs['lancet'][''][pair_name]]
