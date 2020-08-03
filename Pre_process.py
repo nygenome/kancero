@@ -85,7 +85,7 @@ def run_alignment(info):
             else:
                 info.cores = '4'
             if not info.high_mem:
-                info.h_vmem = '70G'
+                info.h_vmem = '80G'
             else:
                 info.h_vmem = '100G' # 60G failed too frequently
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
