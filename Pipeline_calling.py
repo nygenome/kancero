@@ -2058,7 +2058,7 @@ def run_pipeline(info):
         info.cores = 8
         if not info.high_mem:
             info.h_vmem = '8G'
-            time='0:20:00'
+            time='1:00:00'
         else:
             info.h_vmem = '16G'
             time='24:00:00'

@@ -811,7 +811,7 @@ def run_reports(info):
         if not info.high_mem:
             info.h_vmem = '32G'
         else:
-            info.h_vmem = '48G'
+            info.h_vmem = '64G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                              filenamer=create_reports,
                                              prior_segments=prior_segments,
