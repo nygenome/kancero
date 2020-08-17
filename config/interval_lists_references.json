@@ -203,8 +203,8 @@
     },
     "Mouse_GRCm38_mm10" : {
         "knownGene_intervals_bed" : {
-            "interval_list" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/knownGene_mm10_exons_padding_5_union.nochr.sorted.mainchroms.sorted.interval_list",
-            "bed" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/knownGene_mm10_exons_padding_5_union.nochr.sorted.mainchroms.sorted.bed",
+            "interval_list" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mouse_v6_sv_cnv/knownGene_mm10_exons_padding_5_union.nochr.sorted.mainchroms.sorted.interval_list",
+            "bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mouse_v6_sv_cnv/knownGene_mm10_exons_padding_5_union.nochr.sorted.mainchroms.sorted.bed",
             "bed_50" : "",
             "bed_split_prefix" : ""
         },
@@ -221,7 +221,7 @@
                 "bed" : ""
             },
         "random_interval_list" : {
-            "interval_list" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/Mus_musculus.GRCm38.70.dna.interval_list"
+            "interval_list" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mouse_v6_sv_cnv/Mus_musculus.GRCm38.70.dna.interval_list"
             }
         },
         "knownGene_intervals_bed" : {
@@ -242,7 +242,7 @@
                 "bed" : ""
             },
             "random_interval_list" : {
-                "interval_list" : "/gpfs/commons/groups/compbio/mjohnson/test/mouse_v6_sv_cnv/Mus_musculus.GRCm38.70.dna.interval_list"
+                "interval_list" : "/gpfs/commons/groups/nygcfaculty/kancero/data/mouse_v6_sv_cnv/Mus_musculus.GRCm38.70.dna.interval_list"
             }
         }
     },
