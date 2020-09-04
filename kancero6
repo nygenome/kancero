@@ -943,6 +943,10 @@ def parse_args():
     pipeline_pre.add_argument('-high', '--high-mem',
                              help='Run kancero with higher mem and cores requests kancero with where possible. Recommended for high coverage samples.',
                              action='store_true', dest='high_mem')
+    pipeline_pre.add_argument('-cf', '--cf-dna',
+                             help='Run kancero alignment on CF DNA. '
+                             'Runs adapter trimming but not short alignment marking.',
+                             action='store_true', dest='cf_dna')
     pipeline_pre.add_argument('-p', '--port',
                               help='Create a log to using when porting. '
                               'Creates an md file to edit for HTML or a '
@@ -2204,6 +2208,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             port=args['port'],
                             cwl=args['port'],
                             testing=False)
+        info.cf_dna = args['cf_dna']
         info.read_length = str(about.read_length)
         info.read1_substring = args['substr']
         info.use_header = args['header']
