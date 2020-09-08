@@ -231,7 +231,7 @@ def sample_info_gen(info):
                     if read == 'first':
                         if info.cf_dna:
                             suffix = '-trimmed-pair1.fastq.gz'
-                            flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_' + read] = re.sub(re.escape(read1_substring) + r'\.f.*q\.gz',
+                            flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
                                                                                                                           '' ,
                                                                                                                           fastq_dir_kancero_out + '/' + fastq_basename)
                         else:
