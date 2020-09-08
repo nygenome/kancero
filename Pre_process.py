@@ -229,15 +229,29 @@ def sample_info_gen(info):
                 if info.trim or info.cf_dna:
                     fastq_basename = os.path.basename(fastq)
                     if read == 'first':
+                        if info.cf_dna:
+                            suffix = '-trimmed-pair1.fastq.gz'
+                            flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_' + read] = re.sub(re.escape(read1_substring) + r'\.f.*q\.gz',
+                                                                                                                          '' ,
+                                                                                                                          fastq_dir_kancero_out + '/' + fastq_basename)
+                        else:
+                            suffix = '_val_1.fq.gz'
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
-                                                                                            info.read1_substring + '_val_1.fq.gz' ,
+                                                                                            info.read1_substring + suffix ,
                                                                                             fastq_dir_kancero_out + '/' + fastq_basename)
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
                                                                                    info.read1_substring + '_trimmed' + info.read1_substring + '.fastq.gz' ,
                                                                                    fastq_dir_kancero_out + '/' + fastq_basename)
                     elif read == 'second':
+                        if info.cf_dna:
+                            suffix = '-trimmed-pair2.fastq'
+                            flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
+                                                                                                                   '' ,
+                                                                                                                   fastq_dir_kancero_out + '/' + fastq_basename)
+                        else:
+                            suffix = '_val_2.fq.gz'
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
-                                                                                            read2_substring + '_val_2.fq.gz' ,
+                                                                                            read2_substring + suffix ,
                                                                                             fastq_dir_kancero_out + '/' + fastq_basename)
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
                                                                                    read2_substring + '_trimmed' + read2_substring + '.fastq.gz' ,
@@ -256,6 +270,7 @@ def prep_flowcell(pipeline_steps, info, sample):
         prep reads and align each lane of reads.
     '''
     pipe.sample = sample
+    pipe.cores = info.cores
     pipe.reference_fa = info.reference_fa
     for index in info.flowcell_lanes:
         for flowcell in info.flowcell_lanes[index]:
@@ -285,7 +300,12 @@ def prep_flowcell(pipeline_steps, info, sample):
                         pipe.read2_trimmed_auto_out = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_second']]
                         pipe.read1_trimmed = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_first']]
                         pipe.read2_trimmed = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_second']]
-                        step_names.append('trim_adapter')
+                        if info.cf_dna:
+                            pipe.adapters_fa = ['/gpfs/commons/groups/nygcfaculty/kancero/data/skewer/adapters.fa']
+                            pipe.fastq_prefix = flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_first']
+                            step_names.append('skewer')
+                        else:
+                            step_names.append('trim_adapter')
                         pipeline_steps += pipe.make_chain(step_names=step_names,
                                                           sample=pipe.sample,
                                                           shell_id=shell_id,
