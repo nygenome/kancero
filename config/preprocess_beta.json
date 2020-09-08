@@ -28,7 +28,7 @@
             ["'-x'", "adapters_fa[0]"],
             ["'-f'", "'sanger'"],
             ["'-t'", "cores"],
-            ["'-m'", "''pe''"],
+            ["'-m'", "'pe'"],
             ["'-o'", "fastq_prefix"],
             ["read1[0]"],
             ["read2[0]"],
