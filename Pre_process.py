@@ -231,13 +231,15 @@ def sample_info_gen(info):
                     if read == 'first':
                         if info.cf_dna:
                             suffix = '-trimmed-pair1.fastq.gz'
+                            auto_suffix = suffix
                             flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
                                                                                                                           '' ,
                                                                                                                           fastq_dir_kancero_out + '/' + fastq_basename)
                         else:
                             suffix = '_val_1.fq.gz'
+                            auto_suffix = info.read1_substring + suffix
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
-                                                                                            info.read1_substring + suffix ,
+                                                                                            auto_suffix ,
                                                                                             fastq_dir_kancero_out + '/' + fastq_basename)
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
                                                                                    info.read1_substring + '_trimmed' + info.read1_substring + '.fastq.gz' ,
@@ -245,13 +247,15 @@ def sample_info_gen(info):
                     elif read == 'second':
                         if info.cf_dna:
                             suffix = '-trimmed-pair2.fastq'
+                            auto_suffix = suffix
                             flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
                                                                                                                    '' ,
                                                                                                                    fastq_dir_kancero_out + '/' + fastq_basename)
                         else:
                             suffix = '_val_2.fq.gz'
+                            auto_suffix = read2_substring + suffix
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
-                                                                                            read2_substring + suffix ,
+                                                                                            auto_suffix ,
                                                                                             fastq_dir_kancero_out + '/' + fastq_basename)
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
                                                                                    read2_substring + '_trimmed' + read2_substring + '.fastq.gz' ,
