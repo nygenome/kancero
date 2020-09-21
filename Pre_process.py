@@ -304,18 +304,19 @@ def prep_flowcell(pipeline_steps, info, sample):
                         pipe.read2_trimmed_auto_out = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_second']]
                         pipe.read1_trimmed = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_first']]
                         pipe.read2_trimmed = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_second']]
-                        if info.cf_dna:
-                            pipe.adapters_fa = ['/gpfs/commons/groups/nygcfaculty/kancero/data/skewer/adapters.fa']
-                            pipe.fastq_prefix = info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_first']
-                            step_names.append('skewer')
-                        else:
-                            step_names.append('trim_adapter')
-                        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                          sample=pipe.sample,
-                                                          shell_id=shell_id,
-                                                          new_script_file=new_script_file,
-                                                          info=info)
-                        new_script_file = False
+                        if not info.trim_complete:
+                            if info.cf_dna:
+                                pipe.adapters_fa = ['/gpfs/commons/groups/nygcfaculty/kancero/data/skewer/adapters.fa']
+                                pipe.fastq_prefix = info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_first']
+                                step_names.append('skewer')
+                            else:
+                                step_names.append('trim_adapter')
+                            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                                              sample=pipe.sample,
+                                                              shell_id=shell_id,
+                                                              new_script_file=new_script_file,
+                                                              info=info)
+                            new_script_file = False
                     # =================================
                     # Add mouse step
                     # =================================

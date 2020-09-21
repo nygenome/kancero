@@ -611,7 +611,8 @@ def parse_args():
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
-                                            'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'],
+                                            'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap',
+                                            'ichor_prep', 'ichor_cna'],
                                    dest='run_steps',
                                    choices=['strelka2', 'lancet',  'lancet_post',
                                             'manta', 'facets', 'excavator2',
@@ -619,7 +620,8 @@ def parse_args():
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
-                                            'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'])
+                                            'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap',
+                                            'ichor_prep', 'ichor_cna'])
     pipeline_run.add_argument('--post_run_steps',
                                    help='Final steps to run. '
                                        'Leave blank space beside flag to skip all steps. '
@@ -1001,6 +1003,11 @@ def parse_args():
                               'for lane and flowcell information [default="False"]',
                               choices=['True', 'False'],
                               default='False')
+    pipeline_pre.add_argument('--trim-complete',
+                              help='Trim adapters from FASTQ files '
+                              'is required but is also complete '
+                              '"False" by default',
+                              action='store_true', dest='trim_complete')
     pipeline_pre.add_argument('--trim',
                               help='Trim adapters from FASTQ files '
                               '"True" by default for Exomes from Exome',
@@ -1164,9 +1171,9 @@ def parse_args():
     store_true_flags = set(['--driverless', '--recordless', '--spark', '--severe',
                             '--gatk3', '--port', '--pdx', '--concordance_only',
                             '--group', '--not_colorized', '--not-colorized',
-                            '--high-mem', '--primary-level',
+                            '--high-mem', '--primary-level', '--trim-complete',
                             '--report_sort_varcount_by_sample',
-                            '--report_sort_qc_by_sample', '--genes', ])
+                            '--report_sort_qc_by_sample', '--genes'])
     # match store_true_flags with util/general reconstruct_commandline()
     # parent_parser_keys
     for menu in menus:
@@ -2213,6 +2220,7 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.read1_substring = args['substr']
         info.use_header = args['header']
         info.trim = about.trim
+        info.trim_complete = args['trim_complete']
         info.filter_mouse = about.pdx
         info.gatk = gatk
         if args['library'] == 'Exome':
