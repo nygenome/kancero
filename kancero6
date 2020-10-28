@@ -611,8 +611,7 @@ def parse_args():
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
-                                            'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap',
-                                            'ichor_prep', 'ichor_cna', 'ascat'],
+                                            'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'],
                                    dest='run_steps',
                                    choices=['strelka2', 'lancet',  'lancet_post',
                                             'manta', 'facets', 'excavator2',
@@ -645,6 +644,13 @@ def parse_args():
                                       help=''.join(['CSV file with a header line. ',
                                                     'Header line should start with "pair_name" ',
                                                     'and go on to list any other groups that ',
+                                                    'can be used to classify the pairs. '
+                                                    'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
+                                      default=False)
+    pipeline_run.add_argument('--ploidy',
+                                      help=''.join(['CSV file with a header line. ',
+                                                    'Header line should start with "pair_name" ',
+                                                    'and go on to list "ploidy" and "purity" ',
                                                     'can be used to classify the pairs. '
                                                     'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
                                       default=False)
@@ -2026,6 +2032,7 @@ def pipeline_execute(args, about, genomes, pipelines):
                             testing=False)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.read_length = str(about.read_length)
+        info.ploidy = args['ploidy']
         info.padding = '0'
         if info.genome_templates[info.reference]['organism'] != 'Mouse':
             info.run_steps.append('ascat')

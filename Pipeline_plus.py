@@ -50,6 +50,10 @@ def ascat(info, pipeline_steps, sample):
     pair_name = sample
     step_names = []
     pipe.cores = str(info.cores)
+    if info.ploidy:
+        ploidy_data = pd.read_csv(info.ploidy)
+        ploidy = ploidy_data[ploidy_data.pair_name == pair_name].ploidy.values[0]
+        purity = ploidy_data[ploidy_data.pair_name == pair_name].purity.values[0]
     normal = info.pair_info[pair_name].normal
     pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
     pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
@@ -69,7 +73,10 @@ def ascat(info, pipeline_steps, sample):
         pipe.protocol = info.library
     elif info.library == 'Exome':
         pipe.protocol = 'WXS'
-    step_names.append('ascat')
+    if info.ploidy:
+        step_names.append('ascat_custom')
+    else:
+        step_names.append('ascat')
     pipeline_steps += pipe.make_chain(step_names=step_names,
                                       sample=pair_name,
                                       info=info)
