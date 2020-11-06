@@ -449,7 +449,7 @@ class Prep(object):
             self.signatures_table  = plot.make_html_table(signatures_data,
                                              name='mut_sigs_table',
                                              col_widths=['50%','50%'])
-            if self.tumor in self.tri_nuc.columns:
+            if self.tumor in self.tri_nuc.index:
                 mut_sample_id = self.tumor
             else:
                 mut_sample_id = self.sample_id
