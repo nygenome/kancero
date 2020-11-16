@@ -52,8 +52,8 @@ def ascat(info, pipeline_steps, sample):
     pipe.cores = str(info.cores)
     if info.ploidy:
         ploidy_data = pd.read_csv(info.ploidy)
-        pipe.ploidy = ploidy_data[ploidy_data.pair_name == pair_name].ploidy.values[0]
-        pipe.purity = ploidy_data[ploidy_data.pair_name == pair_name].purity.values[0]
+        pipe.ploidy = str(ploidy_data[ploidy_data.pair_name == pair_name].ploidy.values[0])
+        pipe.purity = str(ploidy_data[ploidy_data.pair_name == pair_name].purity.values[0])
     normal = info.pair_info[pair_name].normal
     pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
     pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
