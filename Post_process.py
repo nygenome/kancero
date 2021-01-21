@@ -821,6 +821,21 @@ def merge_chroms(info, pipeline_steps, sample):
     step_name='gatk4_merge_sort_vcf'
     step_names = [step_name]
     final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
+    pipe.dict = [info.genome_templates[info.reference]['dict']]
+    name_vcfs = False
+    try:
+        if not pair_name in info.final_chrom_vcfs:
+            name_vcfs = True
+    except AttributeError:
+        name_vcfs = True
+    if name_vcfs:
+        info.final_chrom_vcfs = {}
+        info.final_chrom_vcfs[pair_name] = []
+        pipe.temp_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + 'merged' + '/tmp']
+        for chrom in info.chroms:
+            pipe.temp_chrom_dir = [pipe.temp_dir[0] + '/' + chrom]
+            pipe.final_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'mnv' + '.' + 'final' + '.v' + info.pipeline_version + '.filtered.vcf']
+            info.final_chrom_vcfs[pair_name].append(pipe.final_chrom_vcf[0])
     pipe.temp_chrom_vcfs = list(info.final_chrom_vcfs[pair_name])
     pipe.sorted_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.pipeline_version + '.vcf']
     pipe.sorted_vcf_idx = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.pipeline_version + '.vcf.idx']
