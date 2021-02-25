@@ -39,7 +39,7 @@ def get_read2_substring(read1_substring):
     '''
         Make the file suffix for the second fastq file in a paired end file.
     '''
-    read2_substring = re.sub('1', '2', read1_substring)
+    read2_substring = re.sub('1', '2', read1_substring, count=1)
     return read2_substring
 
 
@@ -133,6 +133,12 @@ def split_set_number(fastq):
         new_parts = [part for part in os.path.basename(fastq).split('_')][1:] + [fastq] + ['001']
     return new_parts
 
+def get_extension(fastq, read1_substring, read2_substring):
+    if fastq.endswith(read1_substring + '.fastq.gz'):
+        return read1_substring + '.fastq.gz'
+    elif fastq.endswith(read2_substring + '.fastq.gz'):
+        return read2_substring + '.fastq.gz'
+
 
 def sample_info_gen(info):
     '''
@@ -163,18 +169,17 @@ def sample_info_gen(info):
     #            @<instrument>:<run number>:<flowcell ID>:<lane>:<tile>:<x-pos>:<y-pos> <read>:<is filtered>:<control number>:<index sequence>
                 parts_list = []
                 for fastq in fastqs:
+                    extension = get_extension(fastq, info.read1_substring, read2_substring)
                     with gzip.open(fastq, 'r') as fastq_peek:
                         header = next(fastq_peek)
                         set_number='0001' # place holder may need to be gathered or entered manually
                         try:
                             instrument, run_number, flowcell_ID, lane, tile, x_pos, y_pos_read = header.rstrip().split(':')
-                            extension = os.path.basename(fastq).split('_')[-1]
                             index_sequence = 'NNNNNNNN'
                             parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
                         except ValueError:
                             try:
                                 instrument, run_number, flowcell_ID, lane, tile, x_pos, y_pos_read, is_filtered, control_number, index_sequence = header.rstrip().split(':')
-                                extension = os.path.basename(fastq).split('_')[-1]
                                 parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
                             except ValueError:
                                 try:
@@ -182,7 +187,6 @@ def sample_info_gen(info):
                                     instrument, lane, tile, x_pos, y_pos_read = header.rstrip().split(':')
                                     index_sequence = 'NNNNNNNN'
                                     flowcell_ID = instrument
-                                    extension = os.path.basename(fastq).split('_')[-1]
                                     parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
                                 except ValueError:
                                     log.error('header format fails to be ')
