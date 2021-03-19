@@ -167,7 +167,8 @@ def match_cosmic(cosmic_resistance, record, genome,
     #  =======================
     if genome in ['Human_GRCh38_full_analysis_set_plus_decoy_hla',
                   'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
-                  'Human_GRCh38_external']:
+                  'Human_GRCh38_external',
+                  'Human_GRCh38_tcga']:
         genome_column = 'Genome Coordinates (GRCh38)'
     if genome in  ['Human_GRCh37_decoy', 'Human_GRCh37']:
         genome_column = 'Genome Coordinates (GRCh37)'
