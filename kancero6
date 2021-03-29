@@ -620,7 +620,7 @@ def parse_args():
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
                                             'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap',
-                                            'ichor_prep', 'ichor_cna', 'ascat'])
+                                            'ichor_prep', 'ichor_cna', 'ascat', 'gridss'])
     pipeline_run.add_argument('--post_run_steps',
                                    help='Final steps to run. '
                                        'Leave blank space beside flag to skip all steps. '
