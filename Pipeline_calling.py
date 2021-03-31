@@ -322,7 +322,7 @@ def gridss(info, pipeline_steps, sample):
     step_name = 'gridss_preprocess'
     step_names.append(step_name)
     pipeline_steps += pipe.make_chain(step_names=step_names,
-                                          sample=info.pair_info[pair_name].tumor,
+                                          sample=pair_name,
                                           info=info)
     step_name = 'gridss_preprocess'
     step_names = [step_name]
