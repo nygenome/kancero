@@ -111,7 +111,7 @@
             "export LIBHDF5_LIBDIR=/nfs/sw/hdf5/hdf5-1.12.0-fix/lib:$LIBHDF5_LIBDIR",
             "export HDF5_LIBDIR=/nfs/sw/hdf5/hdf5-1.12.0-fix/lib:$HDF5_LIBDIR",
             "export HDF5INCLUDEDIR=/nfs/sw/hdf5/hdf5-1.12.0-fix/include:$HDF5INCLUDEDIR",
-            "export R_LIBS=/gpfs/commons/groups/nygcfaculty/kancero/bin/local/R_libs"],
+            "export R_LIBS=/gpfs/commons/groups/nygcfaculty/kancero/bin/local/R_libs:/gpfs/commons/groups/nygcfaculty/kancero/bin/local/R_libs_4.0.0"],
         "input_exist": [["gridss_jar", "txt"],
             ["gridss_reference_fa", "txt"],
             ["gridss_pondir", "dir"]],
