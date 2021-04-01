@@ -2034,8 +2034,8 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.read_length = str(about.read_length)
         info.ploidy = args['ploidy']
         info.padding = '0'
-        if info.genome_templates[info.reference]['organism'] != 'Mouse':
-            info.run_steps.append('ascat')
+        if info.genome_templates[info.reference]['organism'] == 'Mouse':
+            info.run_steps = [run_step for run_step in list(info.run_steps) if run_step != 'ascat']
         info = Pipeline_calling.run_pipeline(info)
         caller_info = info
         info.json_templates_file = 'config/Pipeline_plus.json'
