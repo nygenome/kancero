@@ -82,7 +82,7 @@ class Conpair_sample(pipe.Project):
                               TN_file=about.TN_file,
                               job_type='array',
                               parent_dir=parent_dir,
-                              q_project=args['q_project'],
+                              q_project=args['account'],
                               run_steps=run_steps,
                               dry_run=False,
                               testing=False)
