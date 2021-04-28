@@ -334,8 +334,8 @@
     "Human_GRCh38_tcga" : {
         "organism" : "Human",
         "production_key": "GRCh38_tcga",
-        "reference" : " /gpfs/commons/projects/TCGA/gdc-awg/DLBC/WGS/bam/additional/compbio/metadata/GRCh38.d1.vd1.fa",
-        "chrom_fasta_dir" : "/gpfs/commons/groups/nygcfaculty/kancero/data/Reference_genomes/Homo_sapiens/GRCh38_full_analysis_set_plus_decoy_hla/chromosomes/",
+        "reference" : "/gpfs/commons/projects/TCGA/gdc-awg/DLBC/WGS/bam/additional/compbio/metadata/GRCh38.d1.vd1.fa",
+        "chrom_fasta_dir" : "/gpfs/commons/groups/nygcfaculty/kancero/data/Reference_genomes/Homo_sapiens/GRCh38_tcga/chromosomes/",
         "reference_2bit" : "/gpfs/commons/projects/TCGA/gdc-awg/DLBC/WGS/bam/additional/compbio/metadata/GRCh38.d1.vd1.2bit",
         "dict" : "/gpfs/commons/projects/TCGA/gdc-awg/DLBC/WGS/bam/additional/compbio/metadata/GRCh38.d1.vd1.dict",
         "ensembl_entrez" : "/gpfs/commons/groups/nygcfaculty/kancero/data/map/homo_sapiens_ensembl_gene_id_entrez_id_map.csv",
