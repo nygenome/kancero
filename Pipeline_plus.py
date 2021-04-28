@@ -130,7 +130,7 @@ def ichor_cna(info, pipeline_steps, sample):
         pipe.chrom_list = ','.join([chrom for chrom in info.chroms])
         pipe.tumor_wig_file = [info.sample_info[sample_id].sample_dir[0] + '/read_count/tmp/' + sample_id + '.' + pipe.bin_size + '.wig']
         pipe.cna = [info.sample_info[sample_id].sample_dir[0] + '/ichorCNA_default/' + sample_id + '.' + pipe.bin_size + '.cna.seg']
-        pipe.libdir = '/gpfs/commons/home/mshah/gitlab/cfdna-research/scripts/ichorCNA/ichorCNA/'
+        pipe.libdir = '/gpfs/commons/groups/nygcfaculty/kancero/bin/ichorCNA/'
         pipe.gc_wig = [info.genome_templates[info.reference]['ichor_gc']]
         pipe.map_wig =[info.genome_templates[info.reference]['ichor_map']]
         pipe.genome_build = info.genome_templates[info.reference]['annotation']['chasmplus_version']

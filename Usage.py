@@ -60,6 +60,11 @@ def usage(info, pipeline_steps):
     pipe.out_prefix = '/'.join([job_ids_file_dir,
                                 job_ids_filename_prefix])
     step_names.append('slurm_resource_summary')
+    if not info.TN_file:
+        TN_file = pipe.out_prefix + 'mock_pairs_file.txt'
+        with open(TN_file, 'w') as tn:
+            tn.write('\t'.join(['mock_tumor', 'mock_normal']) + '\n')
+        info.TN_file = TN_file
     pipe.TN_file = [info.TN_file]
     pipe.slurm_resource_summary = info.parent_dir + '/util/slurm_resource_summary.py'
     pipe.job_ids_results_plots = [info.job_ids_file.replace('_job_ids.txt',
