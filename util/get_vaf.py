@@ -182,7 +182,7 @@ class VCF_compare():
         '''
             Read in first four columns of union "VCF" file.
         '''
-        high_conf = pd.read_csv(vcf_file, sep='\t', comment='#',
+        high_conf = pd.read_csv(vcf_file, sep='\t', comment='#',usecols=[0,1,2,3,4],
                                 names=['CHROM', 'POS', 'REF', 'ALT', 'INFO'])
         return high_conf
     
@@ -210,7 +210,7 @@ class VCF_compare():
             self.ref = row[1].REF
             self.pos = row[1].POS
             self.chrom = row[1].CHROM
-            self.csq = row[1].INFO.replace('CSQ=', '')
+            self.csq = row[1].INFO.split(';')[[idx for idx, s in enumerate(row[1].INFO.split(';')) if s.startswith('CSQ=')][0]].replace('CSQ=', '')
             # search for matching record in VCF
             if not self.is_too_long(self.ref, self.alt):
                 for record in self.bcf_in.fetch(self.chrom, self.pos - 1, self.pos):
@@ -220,17 +220,20 @@ class VCF_compare():
                         self.n_bam.create_record(self.chrom, self.pos, self.ref, self.alt, variant_type)
                         # should this be pos + length?
                         if self.t_bam.vaf > 0:
-                            new_record = self.bcf_out.new_record(contig=self.chrom,
-                                                                 alleles=(self.ref, self.alt),
-                                                                 start=self.pos-1, stop=self.pos,
-                                                                 filter='PASS')
-                            new_record.samples[self.tumor]['DP'] = self.t_bam.dp
-                            new_record.samples[self.normal]['DP'] = self.n_bam.dp
-                            new_record.samples[self.tumor]['AD'] = (self.t_bam.ref_count, self.t_bam.alt_count)
-                            new_record.samples[self.normal]['AD'] = (self.n_bam.ref_count, self.n_bam.alt_count)
-                            new_record.info['TYPE'] = 'ADDED'
-                            new_record.info['CSQ'] = self.csq
-                            self.bcf_out.write(new_record)
+                            try:
+                                new_record = self.bcf_out.new_record(contig=self.chrom,
+                                                                     alleles=(self.ref, self.alt),
+                                                                     start=self.pos-1, stop=self.pos,
+                                                                     filter='PASS')
+                                new_record.samples[self.tumor]['DP'] = self.t_bam.dp
+                                new_record.samples[self.normal]['DP'] = self.n_bam.dp
+                                new_record.samples[self.tumor]['AD'] = (self.t_bam.ref_count, self.t_bam.alt_count)
+                                new_record.samples[self.normal]['AD'] = (self.n_bam.ref_count, self.n_bam.alt_count)
+                                new_record.info['TYPE'] = 'ADDED'
+                                new_record.info['CSQ'] = self.csq
+                                self.bcf_out.write(new_record)
+                            except:
+                                pass
 #                            print(str(new_record))
 #                        alleles=None, id=None, qual=None, filter=None, info=None, samples=None]
 
