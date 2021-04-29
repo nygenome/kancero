@@ -168,7 +168,7 @@ def lookup_signatures(pair_name, sample_id, info):
                          older_dir=info.pair_info[pair_name].sample_dir_in[0],
                          newer_dir=info.pair_info[pair_name].sample_dir[0],
                          path='/' + tool.lower()[:-1],
-                         path_post_tool=['/' + sample_id + '.' + tool + '.v',
+                         path_post_tool=['/' + pair_name + '.' + tool + '.v',
                                          '.signatures.highconfidence.txt'],
                          json_templates_file='config/Post_process.json',
                          steps=['deconstructsig'])
@@ -176,7 +176,7 @@ def lookup_signatures(pair_name, sample_id, info):
                            older_dir=info.pair_info[pair_name].sample_dir_in[0],
                            newer_dir=info.pair_info[pair_name].sample_dir[0],
                            path='/' + tool.lower()[:-1],
-                           path_post_tool=['/' + sample_id + '.' + tool + '.v',
+                           path_post_tool=['/' + pair_name + '.' + tool + '.v',
                                            '.signatures.highconfidence.trinucleotidecounts.txt'],
                            json_templates_file='config/Post_process.json',
                            steps=['deconstructsig'])
@@ -184,7 +184,7 @@ def lookup_signatures(pair_name, sample_id, info):
                             older_dir=info.pair_info[pair_name].sample_dir_in[0],
                             newer_dir=info.pair_info[pair_name].sample_dir[0],
                             path='/' + tool.lower()[:-1],
-                            path_post_tool=['/' + sample_id + '.' + tool + '.v',
+                            path_post_tool=['/' + pair_name + '.' + tool + '.v',
                                             '.signatures.highconfidence.reconstructed.txt'],
                             json_templates_file='config/Post_process.json',
                             steps=['deconstructsig'])
@@ -192,7 +192,7 @@ def lookup_signatures(pair_name, sample_id, info):
                        older_dir=info.pair_info[pair_name].sample_dir_in[0],
                        newer_dir=info.pair_info[pair_name].sample_dir[0],
                        path='/' + tool.lower()[:-1],
-                       path_post_tool=['/' + sample_id + '.' + tool + '.v',
+                       path_post_tool=['/' + pair_name + '.' + tool + '.v',
                                        '.signatures.highconfidence.diff.txt'],
                            json_templates_file='config/Post_process.json',
                                 steps=['deconstructsig'])
@@ -278,10 +278,6 @@ def make_manifest(info, pair_name):
     signatures, tri_nuc_file, reconstructed, diff_txt = lookup_signatures(pair_name,
                                                                           sample_id=pair_name,
                                                                           info=info)
-    if not signatures:
-        signatures, tri_nuc_file, reconstructed, diff_txt = lookup_signatures(pair_name,
-                                                                              sample_id=report_info['tumor'],
-                                                                              info=info)
     report_info['tri_nuc_file'] = [tri_nuc_file]
     report_info['reconstructed'] = [reconstructed]
     report_info['diff_txt'] = [diff_txt]
