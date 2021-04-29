@@ -957,6 +957,7 @@ def deconstructsig(info, pipeline_steps, sample):
         Run DeconstructSig for mutational signatures
     '''
     pair_name = sample
+    pipe.pair_name = pair_name
     tool = 'deconstructsig'
     type = '' # either .snv, .indel or ''
     deconstructsig_version = info.get_software_version('deconstructsig')
