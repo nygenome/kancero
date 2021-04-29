@@ -59,8 +59,12 @@ class Prep(object):
         self.library = info['library']
         self.severe = info['severe']
         self.project_name = info['project_name']
-        self.report_name = self.sample_id + '.v6.final.report.md'
-        self.report_supplemental_name = self.sample_id + '.v6.supplemental.report.md'
+        if info.cosmic_v3:
+            self.report_name = self.sample_id + '.v6.cosmicv3.final.report.md'
+            self.report_supplemental_name = self.sample_id + '.v6.cosmicv3.supplemental.report.md'
+        else:
+            self.report_name = self.sample_id + '.v6.final.report.md'
+            self.report_supplemental_name = self.sample_id + '.v6.supplemental.report.md'
         self.tumor_only = False
         if self.normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
             self.tumor_only = True

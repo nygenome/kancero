@@ -888,6 +888,11 @@ def parse_args():
                                           default=['create_reports', 'create_project_level'],
                                           dest='report_run_steps',
                                           choices=['create_reports', 'create_project_level'])
+    pipeline_create_reports.add_argument('--cosmic_v3', 
+                                         help='use cosmic v3 results. '
+                                         'Default is to use cosmic v2.',
+                                         action='store_true')
+
     # ====================================
     # Create QC reports for the v6 pipeline
     # ====================================
@@ -1179,7 +1184,7 @@ def parse_args():
                             '--group', '--not_colorized', '--not-colorized',
                             '--high-mem', '--primary-level', '--trim-complete',
                             '--report_sort_varcount_by_sample',
-                            '--report_sort_qc_by_sample', '--genes'])
+                            '--report_sort_qc_by_sample', '--genes', '--cosmic_v3'])
     # match store_true_flags with util/general reconstruct_commandline()
     # parent_parser_keys
     for menu in menus:
@@ -1909,7 +1914,9 @@ def pipeline_execute(args, about, genomes, pipelines):
                             run_steps=run_steps,
                             dry_run=False,
                             high_mem=args['high_mem'],
-                            testing=False)
+                            testing=False,
+                            cosmic_v3=args['cosmic_v3']
+                           )
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.meta = args['meta']
         info.primary_level = args['primary_level']

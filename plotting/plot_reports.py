@@ -332,6 +332,7 @@ def plot_signatures(data, sample_ids, count, format):
               "#885200","#424b9b","#ff8d6c",
               "#723d85","#8f3610","#ff8fd8",
               "#aa004d","#de99b5","#ff7486"]
+    colors = colors * 2
     color_discrete_map = dict(zip(data.signature.unique(), colors))
     if format == 'full':
         height = set_height(count=len(data.sample_id.unique()))

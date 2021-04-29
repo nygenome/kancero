@@ -161,10 +161,19 @@ def get_version(step_name, info, json_templates_file='config/Pipeline_calling.js
         return version
     return False
 
-def lookup_signatures(pair_name, sample_id, info):
+def lookup_signatures(pair_name, sample_id, info, cosmicv3 = False):
     '''Check for file using TUMOR.suffix or TUMOR--NORMAL.suffix'''
     tool = 'deconstructSigs'
-    signatures = resolve(info,
+    if cosmicv3:
+        signatures = resolve(info,
+                       older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                       newer_dir=info.pair_info[pair_name].sample_dir[0],
+                       path='/' + tool.lower()[:-1],
+                       path_post_tool=['/' + sample_id + '.' + tool + '.v1.9.0.signatures.highconfidence.cosmicv3.txt'],
+                           json_templates_file='config/Post_process.json',
+                                steps=['deconstructsig'])
+    else:
+        signatures = resolve(info,
                          older_dir=info.pair_info[pair_name].sample_dir_in[0],
                          newer_dir=info.pair_info[pair_name].sample_dir[0],
                          path='/' + tool.lower()[:-1],
@@ -251,6 +260,8 @@ def make_manifest(info, pair_name):
     report_info['VEP_version'] = info.genome_templates[info.reference]['annotation']['VEP_version']
     report_info['pipeline_version'] = info.pipeline_version
     report_info['platform'] = 'platform'
+    # COSMIC v3
+    report_info['cosmic_v3'] = info.cosmic_v3
     # ========================
     # VCF files
     # ========================
@@ -277,11 +288,11 @@ def make_manifest(info, pair_name):
     # Mutational Sigs
     signatures, tri_nuc_file, reconstructed, diff_txt = lookup_signatures(pair_name,
                                                                           sample_id=pair_name,
-                                                                          info=info)
+                                                                          info=info, cosmicv3=info.cosmic_v3)
     if not signatures:
         signatures, tri_nuc_file, reconstructed, diff_txt = lookup_signatures(pair_name,
                                                                               sample_id=report_info['tumor'],
-                                                                              info=info)
+                                                                              info=info, cosmicv3=info.cosmic_v3)
     report_info['tri_nuc_file'] = [tri_nuc_file]
     report_info['reconstructed'] = [reconstructed]
     report_info['diff_txt'] = [diff_txt]
@@ -680,10 +691,16 @@ def create_project_level(info, pipeline_steps):
     report_info['t_n_concordance_file'] = [t_n_concordance_txt]
     write_report_config(report_info, pipe.create_reports_json)
     pipe.report_project = parent_dir + '/plotting/report_project.py'
-    pipe.report_md_external = [reports_tmp_dir + '/' + info.project_name + '.v6.final.report.md']
-    pipe.report_md_internal = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report.md']
-    pipe.report_html_external = [reports_out_dir + '/' + info.project_name + '.v6.final.report.html']
-    pipe.report_html_internal = [reports_out_dir + '/' + info.project_name + '.v6.supplemental.report.html']
+    if info.cosmic_v3:
+        pipe.report_md_external = [reports_tmp_dir + '/' + info.project_name + '.v6.cosmicv3.final.report.md']
+        pipe.report_md_internal = [reports_tmp_dir + '/' + info.project_name + '.v6.cosmicv3.supplemental.report.md']
+        pipe.report_html_external = [reports_out_dir + '/' + info.project_name + '.v6.cosmicv3.final.report.html']
+        pipe.report_html_internal = [reports_out_dir + '/' + info.project_name + '.v6.cosmicv3.supplemental.report.html']
+    else:
+        pipe.report_md_external = [reports_tmp_dir + '/' + info.project_name + '.v6.final.report.md']
+        pipe.report_md_internal = [reports_tmp_dir + '/' + info.project_name + '.v6.supplemental.report.md']
+        pipe.report_html_external = [reports_out_dir + '/' + info.project_name + '.v6.final.report.html']
+        pipe.report_html_internal = [reports_out_dir + '/' + info.project_name + '.v6.supplemental.report.html']
     # ========================
     # Make sample reports
     # ========================
@@ -756,8 +773,12 @@ def create_reports(info, pipeline_steps, sample):
         pipe.sv_bedpe_high = report_info['sv_bedpe_high']
     pipe.cnv_file = report_info['cnv_file']
     pipe.karyotype = report_info['karyotype']
-    pipe.report_md = [reports_tmp_dir + '/' + pair_name + '.v6.final.report.md']
-    pipe.report_md_internal = [reports_tmp_dir + '/' + pair_name + '.v6.supplemental.report.md']
+    if info.cosmic_v3:
+        pipe.report_md = [reports_tmp_dir + '/' + pair_name + '.v6.cosmicv3.final.report.md']
+        pipe.report_md_internal = [reports_tmp_dir + '/' + pair_name + '.v6.cosmicv3.supplemental.report.md']
+    else:
+        pipe.report_md = [reports_tmp_dir + '/' + pair_name + '.v6.final.report.md']
+        pipe.report_md_internal = [reports_tmp_dir + '/' + pair_name + '.v6.supplemental.report.md']
     # ========================
     # Make sample reports
     # ========================
@@ -770,9 +791,12 @@ def create_reports(info, pipeline_steps, sample):
             step_names.append('report_md_external')
             step_names.append('report_md_external_exome')
         pipe.prep_vcf = parent_dir + '/plotting/prep_vcf.py'
-        pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.supplemental.report.html']
-
-        pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.final.report.html']
+        if info.cosmic_v3:
+            pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.cosmicv3.final.report.html']
+            pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.cosmicv3.supplemental.report.html']
+        else:
+            pipe.report_html = [reports_out_dir + '/' + pair_name + '.v6.final.report.html']
+            pipe.report_html_internal = [reports_out_dir + '/' + pair_name + '.v6.supplemental.report.html']
 
         pipe.evidence_in_normal_high = [reports_tmp_dir  + '/' + 'evidence_in_normal_high'  + '.html']
         pipe.cnv = [reports_tmp_dir  + '/' + 'cnv'  + '.html']

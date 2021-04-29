@@ -327,8 +327,16 @@ class Figs(Data):
             os.makedirs(self.out_dir)
         self.project = self.project_info['project']
         self.project_name = self.project_info['project_name']
-        self.report_name = self.project_name + '.v6.final.report.md'
-        self.report_supplemental_name = self.project_name + '.v6.supplemental.report.md'
+        try:
+            self.cosmic_v3 = self.project_info['project_name']
+        except KeyError: 
+            self.cosmic_v3 = False
+        if self.cosmic_v3:
+            self.report_name = self.project_name + '.v6.cosmicv3.final.report.md'
+            self.report_supplemental_name = self.project_name + '.v6.cosmicv3.supplemental.report.md'
+        else:
+            self.report_name = self.project_name + '.v6.final.report.md'
+            self.report_supplemental_name = self.project_name + '.v6.supplemental.report.md'
         if self.internal:
             self.out_md = self.out_dir + '/' + self.report_supplemental_name
         else:

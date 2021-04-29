@@ -1268,17 +1268,13 @@ def prep_signatures(signatures, sample_id):
     signatures_data = signatures_data.loc[:, (signatures_data != 0).any(axis=0)]
     signatures_data = signatures_data.round(2).transpose()
     signatures_data = signatures_data.reset_index()
-    signatures_data = signatures_data.rename(columns={tumor: 'contribution'})
-    try:
-        numeric_tumor = int(tumor)
-        signatures_data = signatures_data.rename(columns={numeric_tumor: 'contribution'})
-    except ValueError:
-        pass
+    signatures_data.columns = ['signature','contribution']
+    if signatures_data['signature'][0] == 'Sample':
+        signatures_data = signatures_data.loc[1:len(signatures_data)]
     signatures_data['contribution'] *= 100
-    signatures_data['index'] = signatures_data['index'].str.replace('Signature.','signature ')
-    signatures_data = signatures_data.rename(columns={'index': 'signature'})
+    signatures_data['signature'] = signatures_data['signature'].str.replace('Signature.','signature ')
+    signatures_data['signature'] = signatures_data['signature'].str.replace('SBS','signature ')
     signatures_data['sample_id'] = [sample_id] * len(signatures_data.index)
-    signatures_data = signatures_data.sort_values(by='signature', ascending=False) # actually plotted by sample_id so not needed
     return signatures_data
 
 
