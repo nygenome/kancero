@@ -41,6 +41,9 @@ class Prep(object):
         self.karyotype = info['karyotype'][0]
         if self.karyotype == '':
             self.karyotype = False
+        self.cosmic_v3 = info['cosmic_v3']
+        if self.cosmic_v3 == '':
+            self.cosmic_v3 = False
         self.resource_versions = prep.get_metadata(info['union_annotated_vaf'][0],
                                                   info['pipeline_version'],
                                                   info['platform'],
@@ -59,7 +62,7 @@ class Prep(object):
         self.library = info['library']
         self.severe = info['severe']
         self.project_name = info['project_name']
-        if info.cosmic_v3:
+        if self.cosmic_v3:
             self.report_name = self.sample_id + '.v6.cosmicv3.final.report.md'
             self.report_supplemental_name = self.sample_id + '.v6.cosmicv3.supplemental.report.md'
         else:

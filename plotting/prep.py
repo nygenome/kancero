@@ -384,7 +384,6 @@ def prep_signatures(signatures):
     signatures_data.columns = ['Signature','Contribution']
     if signatures_data['Signature'][0] == 'Sample':
         signatures_data = signatures_data.loc[1:len(signatures_data)]
-    print(signatures_data)
     return signatures_data.sort_values(by=signatures_data.columns[1], ascending=False)
 
 
