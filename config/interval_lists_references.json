@@ -132,6 +132,51 @@
             }
         }
     },
+    "Human_GRCh38_tcga" : {
+        "organism" : "Human",
+        "production_key": "GRCh38_tcga",
+        "default_interval_list" : {
+            "name" : "SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla",
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list",
+            "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.bed",
+            "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.padding50.bed",
+            "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.excavator.bed",
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.",
+            "deconstructsigs" : {"fasta" : "/gpfs/commons/groups/nygcfaculty/kancero/data/deconstructSigs/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.deconstructSigs.fasta",
+                "bed" : "/gpfs/commons/home/rsanghvi/repositories/staging/pipelines/somatic/postprocess/deconstructSigs/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.bed"
+            }
+        },
+        "knownGene_intervals_bed" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg20_exons_padding_5_union_chr.list",
+            "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg20_exons_padding_5_union_chr.bed",
+            "bed_50" : "",
+            "excavator2_bed" : "",
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/intervals/knownGene_hg20_exons_padding_5_union_chr_bed_splits/knownGene_hg20_exons_padding_5_union_chr."
+        },
+        "random_interval_list" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/wgs_capture_intervals/GRCh38.autosomes.random.interval_list"
+        },
+        "SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla" : {
+            "interval_list" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list",
+            "bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.bed",
+            "bed_50" : "/gpfs/commons/datasets/old-nygc-resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.padding50.bed",
+            "excavator2_bed" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.excavator.bed",
+            "bed_split_prefix" : "/gpfs/commons/datasets/old-nygc-resources/Annotation/exome_capture_intervals/sureselect/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list_bed_splits/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.",
+            "deconstructsigs" : {"fasta" : "/gpfs/commons/groups/nygcfaculty/kancero/data/deconstructSigs/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.deconstructSigs.fasta",
+                "bed" : "/gpfs/commons/home/rsanghvi/repositories/staging/pipelines/somatic/postprocess/deconstructSigs/SureSelect_V6plusCOSMIC.target.GRCh38_full_analysis_set_plus_decoy_hla.interval_list.bed"
+            }
+        },
+        "xGentargets.CrossMap.b38" : {
+            "interval_list" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.CrossMap.b38.interval_list",
+            "bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.CrossMap.b38.bed",
+            "bed_50" : "",
+            "excavator2_bed" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.CrossMap.b38.excavator.bed",
+            "bed_split_prefix" : "/gpfs/commons/groups/nygcfaculty/kancero/data/IDT_CustomIntervalList/xGentargets.CrossMap.b38.interval_list_bed_splits/xGentargets.CrossMap.b38.",
+            "deconstructsigs" : {"fasta" : "",
+                "bed" : ""
+            }
+        }
+    },
     "Human_GRCh38_external" : {
         "organism" : "Human",
         "production_key": "Human_GRCh38_external",

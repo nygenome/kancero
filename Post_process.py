@@ -957,6 +957,7 @@ def deconstructsig(info, pipeline_steps, sample):
         Run DeconstructSig for mutational signatures
     '''
     pair_name = sample
+    pipe.pair_name = pair_name
     tool = 'deconstructsig'
     type = '' # either .snv, .indel or ''
     deconstructsig_version = info.get_software_version('deconstructsig')
@@ -977,14 +978,14 @@ def deconstructsig(info, pipeline_steps, sample):
     final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + 'annotated'
     tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
     pipe.header = [parent_dir + '/mutational_sig/header.txt']
-    pipe.highconfidence = [tool_dir + '/' + pipe.tumor + '.annotated.highconfidence.txt']
-    pipe.diff = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt']
-    pipe.input = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.input.txt']
-    pipe.old = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.old.txt']
-    pipe.trinuc = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt']
-    pipe.highconfidence_png = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.png']
-    pipe.highconfidence_txt = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt']
-    pipe.reconstructed = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt']
+    pipe.highconfidence = [tool_dir + '/' + pair_name + '.annotated.highconfidence.txt']
+    pipe.diff = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt']
+    pipe.input = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.input.txt']
+    pipe.old = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.old.txt']
+    pipe.trinuc = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt']
+    pipe.highconfidence_png = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.png']
+    pipe.highconfidence_txt = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt']
+    pipe.reconstructed = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt']
     VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
     if VEP_version == 'GRCh38':
         step_names = ['deconstructsig_prep_38']
