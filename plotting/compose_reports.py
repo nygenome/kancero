@@ -718,7 +718,7 @@ def make_files(figures):
         #  Section
         #  =======================
         if figures.organism == 'Human' and figures.signatures_data is not None:
-            section_content = 'Mutational profile and <a href="https://cancer.sanger.ac.uk/cosmic/signatures_v2" target="_blank">COSMIC signatures v2</a> for the tumor sample as determined by deconstructSigs\n\n'
+            section_content = 'Mutational profile and <a href="https://cancer.sanger.ac.uk/signatures/sbs/" target="_blank">COSMIC signatures v3</a> for the tumor sample as determined by deconstructSigs\n\n'
             lines = [contents.add_line(content=section_content,
                                                 libraries=['WGS', 'Exome'],
                                                 types=['tumor_only', 'paired'],
