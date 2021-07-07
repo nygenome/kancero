@@ -328,7 +328,7 @@ class Figs(Data):
         self.project = self.project_info['project']
         self.project_name = self.project_info['project_name']
         try:
-            self.cosmic_v3 = self.project_info['project_name']
+            self.cosmic_v3 = self.project_info['cosmic_v3']
         except KeyError: 
             self.cosmic_v3 = False
         if self.cosmic_v3:

@@ -1199,7 +1199,7 @@ def make_files(results, appendix=False):
         #  Mutational Signatures
         #  =======================
         if results.tri_nuc_file:
-            all_section_content = 'Mutational profile and [COSMIC signatures v3](https://cancer.sanger.ac.uk/signatures/sbs/) for the tumor sample as determined by deconstructSigs\n'
+            all_section_content = 'Mutational profile and [COSMIC signatures](https://cancer.sanger.ac.uk/signatures/sbs/) for the tumor sample as determined by deconstructSigs\n'
             all_section_content = contents.add_line(content=all_section_content,
                                                     libraries=['WGS', 'Exome'],
                                                     types=['tumor_only', 'paired'],
