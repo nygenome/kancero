@@ -336,12 +336,18 @@ def prep_kourami(kourami_file):
                               'assembled_allele_length', 'matched_allele_length',
                               'bottleneck_weights_1', 'bottleneck_weights_2',
                               'bottleneck_weights_3'])
-    As = data.allele[0:2].tolist()
-    Bs = data.allele[2:4].tolist()
-    Cs = data.allele[4:6].tolist()
-    dqas = data.allele[6:8].tolist()
-    dqbs = data.allele[8:10].tolist()
-    drbs = data.allele[10:12].tolist()
+    As = [allele for allele in data.allele.tolist() if allele.startswith('A*')]
+    Bs = [allele for allele in data.allele.tolist() if allele.startswith('B*')]
+    Cs = [allele for allele in data.allele.tolist() if allele.startswith('C*')]
+    dqas = [allele for allele in data.allele.tolist() if allele.startswith('DQA1*')]
+    dqbs = [allele for allele in data.allele.tolist() if allele.startswith('DQB1*')]
+    drbs = [allele for allele in data.allele.tolist() if allele.startswith('DRB1*')]
+    for pair in [As, Bs, Cs, dqas, dqbs, drbs]:
+        if len(pair) == 1:
+            pair.append('')
+        if len(pair) == 0:
+            pair.append('')
+            pair.append('')
     kourami_data_table = pd.DataFrame({'HLA-A': As, 'HLA-B': Bs, 'HLA-C': Cs,
                                       'DQA1' : dqas, 'DQB1' : dqbs, 'DRB1' : drbs},
                                       columns=['HLA-A', 'HLA-B', 'HLA-C',
