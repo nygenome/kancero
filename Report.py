@@ -262,6 +262,7 @@ def make_manifest(info, pair_name):
     report_info['platform'] = 'platform'
     # COSMIC v3
     report_info['cosmic_v3'] = info.cosmic_v3
+    report_info['no_circos'] = info.no_circos
     # ========================
     # VCF files
     # ========================

@@ -44,6 +44,9 @@ class Prep(object):
         self.cosmic_v3 = info['cosmic_v3']
         if self.cosmic_v3 == '':
             self.cosmic_v3 = False
+        self.no_circos = info['no_circos']
+        if self.no_circos == '':
+            self.no_circos = False
         self.resource_versions = prep.get_metadata(info['union_annotated_vaf'][0],
                                                   info['pipeline_version'],
                                                   info['platform'],
@@ -696,7 +699,7 @@ def __main__():
     results.plot_mut_sig(internal=internal)
     if results.library == 'WGS':
         results.plot_fusions(linked=True)
-        if results.karyotype:
+        if results.karyotype and not results.no_circos:
             results.plot_circos()
     # make files
     compose_plots.make_files(results, appendix=appendix)

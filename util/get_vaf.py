@@ -182,7 +182,7 @@ class VCF_compare():
         '''
             Read in first four columns of union "VCF" file.
         '''
-        high_conf = pd.read_csv(vcf_file, sep='\t', comment='#',usecols=[0,1,2,3,4],
+        high_conf = pd.read_csv(vcf_file, sep='\t', comment='#',usecols=[0,1,3,4,7],
                                 names=['CHROM', 'POS', 'REF', 'ALT', 'INFO'])
         return high_conf
     

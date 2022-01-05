@@ -1012,7 +1012,7 @@ def make_files(results, appendix=False):
         md_content.update_doc(section_header='Variant Profile',
                               section_content=all_section_content,
                               figures=[(variants_all_plots.script, variants_all_plots.div)])
-        if results.library == 'WGS' and results.karyotype:
+        if results.library == 'WGS' and results.karyotype and not results.no_circos:
             #  =======================
             #  Circos diagram
             #  =======================

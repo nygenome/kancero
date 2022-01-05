@@ -1041,7 +1041,7 @@ class Project(object):
                  script=None, sbatch_commands_file=None, cores=1, h_vmem='16G',
                  resolve=False, alternate_project_dirs=False, dry_run=False, high_mem=False,
                  testing=False, port=False, cwl=False, interval_templates_file=False,
-                 need_bams=True, cosmic_v3=False):
+                 need_bams=True, cosmic_v3=False, no_circos=False):
         self.pipeline_steps = pipeline_steps
         self.pipe_name = pipe_name
         self.chain_name = ''
@@ -1086,6 +1086,7 @@ class Project(object):
         self.cwl = cwl
         self.need_bams = need_bams
         self.cosmic_v3 = cosmic_v3
+        self.no_circos = no_circos
         if not alternate_project_dirs:
             self.alternate_project_dirs = [] # alternate input directories to check
         else:

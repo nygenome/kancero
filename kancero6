@@ -892,6 +892,10 @@ def parse_args():
                                          help='use cosmic v3 results. '
                                          'Default is to use cosmic v2.',
                                          action='store_true')
+    pipeline_create_reports.add_argument('--no_circos', 
+                                         help='exclude circos plot for sample report'
+                                         'Default is to include.',
+                                         action='store_true')                                     
 
     # ====================================
     # Create QC reports for the v6 pipeline
@@ -1184,7 +1188,7 @@ def parse_args():
                             '--group', '--not_colorized', '--not-colorized',
                             '--high-mem', '--primary-level', '--trim-complete',
                             '--report_sort_varcount_by_sample',
-                            '--report_sort_qc_by_sample', '--genes', '--cosmic_v3'])
+                            '--report_sort_qc_by_sample', '--genes', '--cosmic_v3','--no_circos'])
     # match store_true_flags with util/general reconstruct_commandline()
     # parent_parser_keys
     for menu in menus:
@@ -1915,7 +1919,8 @@ def pipeline_execute(args, about, genomes, pipelines):
                             dry_run=False,
                             high_mem=args['high_mem'],
                             testing=False,
-                            cosmic_v3=args['cosmic_v3']
+                            cosmic_v3=args['cosmic_v3'],
+                            no_circos=args['no_circos']
                            )
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.meta = args['meta']
