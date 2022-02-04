@@ -322,7 +322,7 @@ def summary(info, pipeline_steps):
     # summary: write manifest
     # ========================
     samples = [sample for sample in set(info.samples)]
-    samples_w_pileups = [sample for sample in enumerate(set(info.samples)) if pipe.pileups[i]]
+    samples_w_pileups = [sample for i, sample in enumerate(set(info.samples)) if pipe.pileups[i]]
     pileup_data = {'pileup' : pipe.pileups,
                     'sample_id' : samples_w_pileups}
     pileup_manifest = pd.DataFrame(pileup_data)
