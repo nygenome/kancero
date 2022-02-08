@@ -11,8 +11,8 @@
     },
     "Human_GRCh38_canonical_chromosomes" : {
         "organism" : "Human",
-        "reference" : "/gpfs/commons/home/hmgeiger/annotation/Homo_sapiens/GRCh38_canonical_chromosomes_only_primary_assembly.fa",
-        "dict" : "/gpfs/commons/home/hmgeiger/annotation/Homo_sapiens/GRCh38_canonical_chromosomes_only_primary_assembly.dict",
+        "reference" : "/gpfs/commons/home/hmgeiger/annotation/Homo_sapiens/GRCh38_canonical_chromosomes_only.fa",
+        "dict" : "/gpfs/commons/home/hmgeiger/annotation/Homo_sapiens/GRCh38_canonical_chromosomes_only.dict",
         "chrom_lengths" : "/gpfs/commons/resources/GRCh38_full_analysis_set_plus_decoy_hla/internal/chrom_lengths.txt",
         "conpair" : {
             "marker" : "Conpair/data/markers/GRCh38.autosomes.phase3_shapeit2_mvncall_integrated.20130502.SNV.genotype.sselect_v4_MAF_0.4_LD_0.8.liftover.rna.bed",
