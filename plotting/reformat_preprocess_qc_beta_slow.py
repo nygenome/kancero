@@ -111,11 +111,12 @@ def get_hs_metrics_mean(data, samples, type='normalized_coverage'):
         Get 'mean_coverage' or 'normalized_coverage'
         chrom    start    end    length    %gc    CA-0105N-D-E    CA-0105T-D-E    CA-0103T-D-E    CA-0103N-D-E...
     '''
-    hs_metrics_ptc_file = data[(data.sample_id == samples[0])]['hs_metrics_ptc_file'].values[0]
+    sample_list = list(samples)
+    hs_metrics_ptc_file = data[(data.sample_id == sample_list[0])]['hs_metrics_ptc_file'].values[0]
     output = pd.read_csv(hs_metrics_ptc_file, sep='\t')
     output = output.rename(columns={'%gc':'gc'})
     output = output[['chrom', 'start', 'end', 'length', 'gc']].copy()
-    for sample_id in samples:
+    for sample_id in sample_list:
         hs_metrics_ptc_file = data[(data.sample_id == sample_id)]['hs_metrics_ptc_file'].values[0]
         if test_input(hs_metrics_file):
             temp = pd.read_csv(hs_metrics_ptc_file, sep='\t')

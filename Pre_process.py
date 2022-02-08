@@ -152,8 +152,9 @@ def sample_info_gen(info):
         fastq_dir_kancero_out = info.sample_info[sample].sample_dir[0] + '/fastq/'
         alternate_project_er_fastq_dirs = [glob.glob(dir + '/Sample_' + sample + '/fastq/') for dir in info.alternate_project_dirs]
         alternate_project_kancero_fastq_dirs = [glob.glob(dir + '/Sample_' + sample + '/compbio/fastq/') for dir in info.alternate_project_dirs]
-        alternate_project_fastq_dirs = alternate_project_er_fastq_dirs + alternate_project_er_fastq_dirs
+        alternate_project_fastq_dirs = alternate_project_er_fastq_dirs + alternate_project_kancero_fastq_dirs
         alternate_project_fastq_dirs = list(itertools.chain.from_iterable(alternate_project_fastq_dirs))
+        flowcell_lanes = {}
         for fastq_dir in glob.glob(fastq_dir_kancero) + glob.glob(fastq_dir_er) + alternate_project_fastq_dirs:
             fastqs_R1 = set(glob.glob(fastq_dir + '/*' + info.read1_substring + '.fastq.gz')) - set(glob.glob(fastq_dir + '/*trimmed*')) - set(glob.glob(fastq_dir + '/*mmu_filtered*'))
             fastqs_R2 = set(glob.glob(fastq_dir + '/*' + read2_substring + '.fastq.gz')) - set(glob.glob(fastq_dir + '/*trimmed*')) - set(glob.glob(fastq_dir + '/*mmu_filtered*'))
@@ -195,7 +196,6 @@ def sample_info_gen(info):
                                     sys.exit(1)
             else:
                 parts_list = [[sample] + split_set_number(fastq) for fastq in fastqs] # sample name even in in-house fastq can vary
-            flowcell_lanes = {}
             for sample, index, flowcell, lane, extension, fastq, set_number in parts_list:
                 if index in flowcell_lanes:
                     if flowcell in flowcell_lanes[index]:
@@ -265,11 +265,11 @@ def sample_info_gen(info):
                                                                                    read2_substring + '_trimmed' + read2_substring + '.fastq.gz' ,
                                                                                    fastq_dir_kancero_out + '/' + fastq_basename)
 
-            try:
-                if len(fastqs) > 0:
-                    yield(flowcell_lanes, sample)
-            except UnboundLocalError: # skip empty directories
-                break
+        try:
+            if len(fastqs) > 0:
+                yield(flowcell_lanes, sample)
+        except UnboundLocalError: # skip empty directories
+            break
 
 
 def prep_flowcell(pipeline_steps, info, sample):
