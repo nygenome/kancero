@@ -177,7 +177,7 @@ def lookup_signatures(pair_name, sample_id, info, cosmicv3 = False):
                          older_dir=info.pair_info[pair_name].sample_dir_in[0],
                          newer_dir=info.pair_info[pair_name].sample_dir[0],
                          path='/' + tool.lower()[:-1],
-                         path_post_tool=['/' + sample_id + '.' + tool + '.v',
+                         path_post_tool=['/' + pair_name + '.' + tool + '.v',
                                          '.signatures.highconfidence.txt'],
                          json_templates_file='config/Post_process.json',
                          steps=['deconstructsig'])
@@ -185,7 +185,7 @@ def lookup_signatures(pair_name, sample_id, info, cosmicv3 = False):
                            older_dir=info.pair_info[pair_name].sample_dir_in[0],
                            newer_dir=info.pair_info[pair_name].sample_dir[0],
                            path='/' + tool.lower()[:-1],
-                           path_post_tool=['/' + sample_id + '.' + tool + '.v',
+                           path_post_tool=['/' + pair_name + '.' + tool + '.v',
                                            '.signatures.highconfidence.trinucleotidecounts.txt'],
                            json_templates_file='config/Post_process.json',
                            steps=['deconstructsig'])
@@ -193,7 +193,7 @@ def lookup_signatures(pair_name, sample_id, info, cosmicv3 = False):
                             older_dir=info.pair_info[pair_name].sample_dir_in[0],
                             newer_dir=info.pair_info[pair_name].sample_dir[0],
                             path='/' + tool.lower()[:-1],
-                            path_post_tool=['/' + sample_id + '.' + tool + '.v',
+                            path_post_tool=['/' + pair_name + '.' + tool + '.v',
                                             '.signatures.highconfidence.reconstructed.txt'],
                             json_templates_file='config/Post_process.json',
                             steps=['deconstructsig'])
@@ -201,7 +201,7 @@ def lookup_signatures(pair_name, sample_id, info, cosmicv3 = False):
                        older_dir=info.pair_info[pair_name].sample_dir_in[0],
                        newer_dir=info.pair_info[pair_name].sample_dir[0],
                        path='/' + tool.lower()[:-1],
-                       path_post_tool=['/' + sample_id + '.' + tool + '.v',
+                       path_post_tool=['/' + pair_name + '.' + tool + '.v',
                                        '.signatures.highconfidence.diff.txt'],
                            json_templates_file='config/Post_process.json',
                                 steps=['deconstructsig'])

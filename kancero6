@@ -456,6 +456,7 @@ def parse_args():
                                                      'Human_GRCh37_decoy',
                                                      'Human_GRCh37_external',
                                                      'Human_GRCh38_external',
+                                                     'Human_GRCh38_tcga',
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                                      'Mouse_GRCm38_mm10'])
@@ -527,6 +528,7 @@ def parse_args():
                                          'Human_GRCh37_decoy',
                                          'Human_GRCh37_external',
                                          'Human_GRCh38_external',
+                                         'Human_GRCh38_tcga',
                                          'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                          'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                          'Mouse_GRCm38_mm10'])
@@ -556,6 +558,7 @@ def parse_args():
                                      'runs in your out directory.',
                                   choices=['Human_GRCh37',
                                            'Human_GRCh37_decoy',
+                                           'Human_GRCh38_tcga',
                                            'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                            'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                            'Mouse_GRCm38_mm10'])
@@ -922,6 +925,7 @@ def parse_args():
                                                      'Human_GRCh37_decoy',
                                                      'Human_GRCh37_external',
                                                      'Human_GRCh38_external',
+                                                     'Human_GRCh38_tcga',
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                                      'Mouse_GRCm38_mm10',
@@ -986,6 +990,7 @@ def parse_args():
                                                    'Human_GRCh37_external',
                                                    'Human_GRCh38_external',
                                                    'Human_GRCh37_decoy',
+                                                   'Human_GRCh38_tcga',
                                                    'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                                    'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                                    'Mouse_GRCm38_mm10',
@@ -1060,6 +1065,7 @@ def parse_args():
                                        'Human_GRCh37_decoy',
                                        'Human_GRCh37_external',
                                        'Human_GRCh38_external',
+                                       'Human_GRCh38_tcga',
                                        'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                        'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_project.add_argument('--TN_file')
@@ -1087,6 +1093,7 @@ def parse_args():
                                         'Human_GRCh37_decoy',
                                         'Human_GRCh37_external',
                                         'Human_GRCh38_external',
+                                        'Human_GRCh38_tcga',
                                         'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                         'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_summary.add_argument('--TN_file')
@@ -1101,6 +1108,7 @@ def parse_args():
                                          'Human_GRCh37_decoy',
                                          'Human_GRCh37_external',
                                          'Human_GRCh38_external',
+                                         'Human_GRCh38_tcga',
                                          'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                          'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_sample.add_argument('--sample', dest='sample',
@@ -1147,6 +1155,7 @@ def parse_args():
                                      'Human_GRCh37_decoy',
                                      'Human_GRCh37_external',
                                      'Human_GRCh38_external',
+                                     'Human_GRCh38_tcga',
                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_CA.add_argument('--rna_genome')
@@ -1485,7 +1494,7 @@ def conpair_command(args, about, genomes, rna_genomes):
     '''
     about.genome, args = choose(genomes.keys(), args, 'genome',
                                 driverless=args['driverless'])
-    if about.genome not in ["Human_GRCh37", "Human_GRCh37_decoy", "Human_GRCh38_no_alt",  "Human_GRCh38_full_analysis_set_plus_decoy_hla", "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty", "Mouse_GRCm38_mm10"]:
+    if about.genome not in ["Human_GRCh37", "Human_GRCh37_decoy", "Human_GRCh38_no_alt",  'Human_GRCh38_tcga', "Human_GRCh38_full_analysis_set_plus_decoy_hla", "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty", "Mouse_GRCm38_mm10"]:
         log.error('Sorry! This reference genome is not supported yet.\n')
         sys.exit(1)
     args['account'], args = choose(available_projects, args, 'account',
@@ -1778,6 +1787,7 @@ def pipeline_command(args, about, genomes, pipelines):
         # ========================
         about.genome, args = choose(['Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
+                                     'Human_GRCh38_tcga',
                                      'Human_GRCh37_decoy',
                                      'Human_GRCh37_external',
                                      'Human_GRCh38_external',
@@ -2047,7 +2057,8 @@ def pipeline_execute(args, about, genomes, pipelines):
         info.ploidy = args['ploidy']
         info.padding = '0'
         if info.genome_templates[info.reference]['organism'] == 'Mouse':
-            info.run_steps = [run_step for run_step in list(info.run_steps) if run_step != 'ascat']
+            pass
+            #info.run_steps = [run_step for run_step in list(info.run_steps) if run_step != 'ascat']
         info = Pipeline_calling.run_pipeline(info)
         caller_info = info
         info.json_templates_file = 'config/Pipeline_plus.json'

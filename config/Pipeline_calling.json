@@ -296,13 +296,13 @@
         "environment": ["export PATH=/nfs/sw/java/jdk-1.8.0.45/bin:$PATH"],
         "input_exist": [],
         "input_runtime": [["vcf", "vcf"]],
-        "program": "'/nfs/sw/gatk/gatk-4.0.0/gatk'",
-        "version": "'4.0.0'",
+        "program": "'/nfs/sw/gatk/gatk-4.1.8.1/gatk'",
+        "version": "'4.1.8.1'",
         "arguments":[["program"],
                      ["'IndexFeatureFile'"],
                      ["'--java-options'", "'\"-Xmx8g -XX:ParallelGCThreads=4\"'"],
-                     ["'-F'", "vcf[0]"]],
-        "output": [["vcf_index", "txt"]]
+                     ["'--input'", "vcf[0]"]],
+        "output": [["vcf_index", "tbi"]]
     },
     "mv" :{
         "name": "mv",

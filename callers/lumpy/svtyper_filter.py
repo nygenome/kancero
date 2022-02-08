@@ -59,10 +59,14 @@ def write_vcf(vcf_out_file, bcf_in, tumor, normal):
 
 def check_ao(record, sample_name):
     '''
-        Test if AO is equal to 0.
+        Test if AO is equal to 0. Let calls PASS if no genotyping was done 
+        because coverage was too high.
     '''
-    ao = record.samples[sample_name]['AO'][0]
-    if ao == 0:
+    if 'AO' in record.samples[sample_name].keys():
+        ao = record.samples[sample_name]['AO'][0]
+        if ao == 0:
+            return True
+    else:
         return True
     return False
 
