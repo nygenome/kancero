@@ -1268,6 +1268,9 @@ def prep_signatures(signatures, sample_id):
     signatures_data = signatures_data.loc[:, (signatures_data != 0).any(axis=0)]
     signatures_data = signatures_data.round(2).transpose()
     signatures_data = signatures_data.reset_index()
+    signatures_data.columns = ['signature','contribution']
+    if signatures_data['signature'][0] == 'Sample':
+        signatures_data = signatures_data.loc[1:len(signatures_data)]
     if tumor not in signatures_data.columns.tolist() or  \
             str(tumor) not in [str(ind) for ind in signatures_data.columns.tolist()]:
         tumor = sample_id
