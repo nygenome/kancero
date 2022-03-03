@@ -82,7 +82,7 @@ class Conpair_sample(pipe.Project):
                               TN_file=about.TN_file,
                               job_type='array',
                               parent_dir=parent_dir,
-                              q_project=args['q_project'],
+                              q_project=args['account'],
                               run_steps=run_steps,
                               dry_run=False,
                               testing=False)
@@ -305,6 +305,10 @@ def summary(info, pipeline_steps):
     pipe.marker_text_file = [os.path.join(info.parent_dir, marker_txt_prefix)]
     log.info('Checking East River directories...')
     pipe.pileups = [info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + '/analysis/' + sample + '.pileup.conpair-20160318.01.txt'], fast=True) for sample in set(info.samples)]
+    log.info('Checking kancero directories...')
+    pipe.pileups = [info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + '/tmp/pileup_' + pileup_version + '/output/' + sample + '.pileup.conpair-v.' + conpair_version + '.txt'], fast=True)
+                    if not pipe.pileups[i] else pipe.pileups[i]
+                    for i, sample in enumerate(set(info.samples))]
     files_exist = filter(lambda file: file, pipe.pileups)
     pipe.pileups = [file[0] for file in files_exist]
     if len(files_exist) > 0:
@@ -312,24 +316,13 @@ def summary(info, pipeline_steps):
         conpair_suffix =  '.pileup.conpair-20160318.01.txt'
         log.info('files found :' + str(len(files_exist)))
     else:
-        log.info('Checking kancero directories...')
-        pipe.pileups = [info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + '/tmp/pileup_' + pileup_version + '/output/' + sample + '.pileup.conpair-v.' + conpair_version + '.txt'], fast=True) for sample in set(info.samples)]
-        files_exist = filter(lambda file: file, pipe.pileups)
-        pipe.pileups = [file[0] for file in files_exist]
-        if len(files_exist) > 0:
-            conpair_dir = '/tmp/pileup_' + pileup_version + '/output/'
-            conpair_suffix = '.pileup.conpair-v.' + conpair_version + '.txt'
-            log.info('files found :' + str(len(files_exist)))
-        else:
-            log.error('No pileup files found')
-            sys.exit(0)
+        log.error('No pileup files found')
+        sys.exit(0)
     # ========================
     # summary: write manifest
     # ========================
     samples = [sample for sample in set(info.samples)]
-    samples_w_pileups = [sample for sample in set(info.samples) if info.resolve_input_path([info.sample_info[sample].sample_dir_in[0] + conpair_dir + sample + conpair_suffix], fast=True)]
-    print(len(pipe.pileups))
-    print(len(samples_w_pileups))
+    samples_w_pileups = [sample for i, sample in enumerate(set(info.samples)) if pipe.pileups[i]]
     pileup_data = {'pileup' : pipe.pileups,
                     'sample_id' : samples_w_pileups}
     pileup_manifest = pd.DataFrame(pileup_data)

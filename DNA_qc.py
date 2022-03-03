@@ -121,7 +121,7 @@ def sample_qc(pipeline_steps, info, sample):
     pipe.all_alignment_summary_metrics += [MultipleMetrics_base + '.alignment_summary_metrics']
     pipe.base_distribution_by_cycle_metrics = [MultipleMetrics_base + '.base_distribution_by_cycle_metrics']
     pipe.base_distribution_by_cycle_pdf = [MultipleMetrics_base + '.base_distribution_by_cycle.pdf']
-    pipe.insert_size_Histogram_pdf = [MultipleMetrics_base + '.insert_size_Histogram.pdf']
+    pipe.insert_size_Histogram_pdf = [MultipleMetrics_base + '.insert_size_histogram.pdf']
     pipe.insert_size_metrics = [MultipleMetrics_base + '.insert_size_metrics']
     pipe.all_insert_size_metrics += [MultipleMetrics_base + '.insert_size_metrics']
     pipe.quality_by_cycle_metrics = [MultipleMetrics_base + '.quality_by_cycle_metrics']

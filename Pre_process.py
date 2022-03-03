@@ -39,7 +39,7 @@ def get_read2_substring(read1_substring):
     '''
         Make the file suffix for the second fastq file in a paired end file.
     '''
-    read2_substring = re.sub('1', '2', read1_substring)
+    read2_substring = re.sub('1', '2', read1_substring, count=1)
     return read2_substring
 
 
@@ -85,7 +85,7 @@ def run_alignment(info):
             else:
                 info.cores = '4'
             if not info.high_mem:
-                info.h_vmem = '70G'
+                info.h_vmem = '80G'
             else:
                 info.h_vmem = '100G' # 60G failed too frequently
             pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
@@ -133,6 +133,12 @@ def split_set_number(fastq):
         new_parts = [part for part in os.path.basename(fastq).split('_')][1:] + [fastq] + ['001']
     return new_parts
 
+def get_extension(fastq, read1_substring, read2_substring):
+    if fastq.endswith(read1_substring + '.fastq.gz'):
+        return read1_substring + '.fastq.gz'
+    elif fastq.endswith(read2_substring + '.fastq.gz'):
+        return read2_substring + '.fastq.gz'
+
 
 def sample_info_gen(info):
     '''
@@ -143,10 +149,12 @@ def sample_info_gen(info):
         sample_dir = info.sample_info[sample].sample_dir_in[0] # directory for compbio output
         fastq_dir_er =  info.sample_info[sample].sample_dir_in[0].replace('groups/compbio', 'groups/COMPBIO').replace('/compbio', '').replace('/COMPBIO', '/compbio') + '/fastq/' # directory ER reads
         fastq_dir_kancero = sample_dir + '/fastq/' # directory compbio reads
+        fastq_dir_kancero_out = info.sample_info[sample].sample_dir[0] + '/fastq/'
         alternate_project_er_fastq_dirs = [glob.glob(dir + '/Sample_' + sample + '/fastq/') for dir in info.alternate_project_dirs]
         alternate_project_kancero_fastq_dirs = [glob.glob(dir + '/Sample_' + sample + '/compbio/fastq/') for dir in info.alternate_project_dirs]
-        alternate_project_fastq_dirs = alternate_project_er_fastq_dirs + alternate_project_er_fastq_dirs
+        alternate_project_fastq_dirs = alternate_project_er_fastq_dirs + alternate_project_kancero_fastq_dirs
         alternate_project_fastq_dirs = list(itertools.chain.from_iterable(alternate_project_fastq_dirs))
+        flowcell_lanes = {}
         for fastq_dir in glob.glob(fastq_dir_kancero) + glob.glob(fastq_dir_er) + alternate_project_fastq_dirs:
             fastqs_R1 = set(glob.glob(fastq_dir + '/*' + info.read1_substring + '.fastq.gz')) - set(glob.glob(fastq_dir + '/*trimmed*')) - set(glob.glob(fastq_dir + '/*mmu_filtered*'))
             fastqs_R2 = set(glob.glob(fastq_dir + '/*' + read2_substring + '.fastq.gz')) - set(glob.glob(fastq_dir + '/*trimmed*')) - set(glob.glob(fastq_dir + '/*mmu_filtered*'))
@@ -162,18 +170,17 @@ def sample_info_gen(info):
     #            @<instrument>:<run number>:<flowcell ID>:<lane>:<tile>:<x-pos>:<y-pos> <read>:<is filtered>:<control number>:<index sequence>
                 parts_list = []
                 for fastq in fastqs:
+                    extension = get_extension(fastq, info.read1_substring, read2_substring)
                     with gzip.open(fastq, 'r') as fastq_peek:
                         header = next(fastq_peek)
                         set_number='0001' # place holder may need to be gathered or entered manually
                         try:
                             instrument, run_number, flowcell_ID, lane, tile, x_pos, y_pos_read = header.rstrip().split(':')
-                            extension = os.path.basename(fastq).split('_')[-1]
                             index_sequence = 'NNNNNNNN'
                             parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
                         except ValueError:
                             try:
                                 instrument, run_number, flowcell_ID, lane, tile, x_pos, y_pos_read, is_filtered, control_number, index_sequence = header.rstrip().split(':')
-                                extension = os.path.basename(fastq).split('_')[-1]
                                 parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
                             except ValueError:
                                 try:
@@ -181,7 +188,6 @@ def sample_info_gen(info):
                                     instrument, lane, tile, x_pos, y_pos_read = header.rstrip().split(':')
                                     index_sequence = 'NNNNNNNN'
                                     flowcell_ID = instrument
-                                    extension = os.path.basename(fastq).split('_')[-1]
                                     parts_list.append([sample, index_sequence, flowcell_ID, lane, extension, fastq, set_number])
                                 except ValueError:
                                     log.error('header format fails to be ')
@@ -190,7 +196,6 @@ def sample_info_gen(info):
                                     sys.exit(1)
             else:
                 parts_list = [[sample] + split_set_number(fastq) for fastq in fastqs] # sample name even in in-house fastq can vary
-            flowcell_lanes = {}
             for sample, index, flowcell, lane, extension, fastq, set_number in parts_list:
                 if index in flowcell_lanes:
                     if flowcell in flowcell_lanes[index]:
@@ -225,28 +230,46 @@ def sample_info_gen(info):
                         flowcell_lanes[index][flowcell][lane][set_number] = {}
                     flowcell_lanes[index][flowcell][lane][set_number][read] = fastq # add the pair
                         
-                if info.trim:
+                if info.trim or info.cf_dna:
                     fastq_basename = os.path.basename(fastq)
                     if read == 'first':
+                        if info.cf_dna:
+                            suffix = '-trimmed-pair1.fastq.gz'
+                            auto_suffix = suffix
+                            flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
+                                                                                                                          '' ,
+                                                                                                                          fastq_dir_kancero_out + '/' + fastq_basename)
+                        else:
+                            suffix = '_val_1.fq.gz'
+                            auto_suffix = info.read1_substring + suffix
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
-                                                                                            info.read1_substring + '_val_1.fq.gz' ,
-                                                                                            fastq_dir_kancero + '/' + fastq_basename)
+                                                                                            auto_suffix ,
+                                                                                            fastq_dir_kancero_out + '/' + fastq_basename)
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(info.read1_substring) + r'\.f.*q\.gz',
                                                                                    info.read1_substring + '_trimmed' + info.read1_substring + '.fastq.gz' ,
-                                                                                   fastq_dir_kancero + '/' + fastq_basename)
+                                                                                   fastq_dir_kancero_out + '/' + fastq_basename)
                     elif read == 'second':
+                        if info.cf_dna:
+                            suffix = '-trimmed-pair2.fastq.gz'
+                            auto_suffix = suffix
+                            flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
+                                                                                                                   '' ,
+                                                                                                                   fastq_dir_kancero_out + '/' + fastq_basename)
+                        else:
+                            suffix = '_val_2.fq.gz'
+                            auto_suffix = read2_substring + suffix
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
-                                                                                            read2_substring + '_val_2.fq.gz' ,
-                                                                                            fastq_dir_kancero + '/' + fastq_basename)
+                                                                                            auto_suffix ,
+                                                                                            fastq_dir_kancero_out + '/' + fastq_basename)
                         flowcell_lanes[index][flowcell][lane][set_number]['trimmed_' + read] = re.sub(re.escape(read2_substring) + r'\.f.*q\.gz',
                                                                                    read2_substring + '_trimmed' + read2_substring + '.fastq.gz' ,
-                                                                                   fastq_dir_kancero + '/' + fastq_basename)
+                                                                                   fastq_dir_kancero_out + '/' + fastq_basename)
 
-            try:
-                if len(fastqs) > 0:
-                    yield(flowcell_lanes, sample)
-            except UnboundLocalError: # skip empty directories
-                break
+        try:
+            if len(fastqs) > 0:
+                yield(flowcell_lanes, sample)
+        except UnboundLocalError: # skip empty directories
+            break
 
 
 def prep_flowcell(pipeline_steps, info, sample):
@@ -255,6 +278,7 @@ def prep_flowcell(pipeline_steps, info, sample):
         prep reads and align each lane of reads.
     '''
     pipe.sample = sample
+    pipe.cores = info.cores
     pipe.reference_fa = info.reference_fa
     for index in info.flowcell_lanes:
         for flowcell in info.flowcell_lanes[index]:
@@ -279,18 +303,24 @@ def prep_flowcell(pipeline_steps, info, sample):
                     # =================================
                     # Add adapter trim step
                     # =================================
-                    if info.trim:
+                    if info.trim or info.cf_dna:
                         pipe.read1_trimmed_auto_out = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_first']]
                         pipe.read2_trimmed_auto_out = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_second']]
                         pipe.read1_trimmed = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_first']]
                         pipe.read2_trimmed = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_second']]
-                        step_names.append('trim_adapter')
-                        pipeline_steps += pipe.make_chain(step_names=step_names,
-                                                          sample=pipe.sample,
-                                                          shell_id=shell_id,
-                                                          new_script_file=new_script_file,
-                                                          info=info)
-                        new_script_file = False
+                        if not info.trim_complete:
+                            if info.cf_dna:
+                                pipe.adapters_fa = ['/gpfs/commons/groups/nygcfaculty/kancero/data/skewer/adapters.fa']
+                                pipe.fastq_prefix = info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_auto_out_prefix_first']
+                                step_names.append('skewer')
+                            else:
+                                step_names.append('trim_adapter')
+                            pipeline_steps += pipe.make_chain(step_names=step_names,
+                                                              sample=pipe.sample,
+                                                              shell_id=shell_id,
+                                                              new_script_file=new_script_file,
+                                                              info=info)
+                            new_script_file = False
                     # =================================
                     # Add mouse step
                     # =================================
@@ -316,7 +346,7 @@ def prep_flowcell(pipeline_steps, info, sample):
                         pipe.lane_sai_mmu_hsa_list = []
                         pipe.lane_fastq_mmu_hsa_list = []
                         if not info.filter_mouse and \
-                                not info.trim:
+                                not (info.trim or info.cf_dna):
                             new_script_file=True
                         else:
                             new_script_file = False
@@ -370,7 +400,7 @@ def prep_flowcell(pipeline_steps, info, sample):
                     if info.filter_mouse:
                         pipe.read1 = [info.flowcell_lanes[index][flowcell][lane][set_number]['mmu_filtered_first']]
                         pipe.read2 = [info.flowcell_lanes[index][flowcell][lane][set_number]['mmu_filtered_second']]
-                    elif info.trim:
+                    elif info.trim or info.cf_dna:
                         pipe.read1 = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_first']]
                         pipe.read2 = [info.flowcell_lanes[index][flowcell][lane][set_number]['trimmed_second']]
                     else:
@@ -387,9 +417,12 @@ def prep_flowcell(pipeline_steps, info, sample):
                     # =================================
                     # Add short alignment mark step
                     # =================================
-                    pipe.lane_bam_mark = [bam_precursor.replace(base_fastq_suffix,'.readgroup_mark.bam')]
-                    pipe.read_length = info.read_length
-                    step_names += ['short_align_mark']
+                    if not info.cf_dna:
+                        pipe.lane_bam_mark = [bam_precursor.replace(base_fastq_suffix,'.readgroup_mark.bam')]
+                        pipe.read_length = info.read_length
+                        step_names += ['short_align_mark']
+                    else:
+                        pipe.lane_bam_mark = list(pipe.lane_bam)
                     # =================================
                     # Add fixmate step
                     # =================================

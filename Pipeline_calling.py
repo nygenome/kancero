@@ -283,6 +283,96 @@ def make_mappa_source_file(mappa_source_file, info):
 # and organizes output directories
 #######################################
 
+def gridss(info, pipeline_steps, sample):
+    '''
+        Make array jobs for GRIDSS.
+    '''
+    step_names = []
+    pipe.cores = str(info.cores)
+    pipe.threads = str(info.cores)
+    pair_name = sample
+    pipe.gridss_jar = ['/gpfs/commons/home/whooper/software/gridss/gridss-2.10.2/gridss-2.10.2-gridss-jar-with-dependencies.jar']
+    pipe.gridss_reference_fa = info.add_to_pipe('gridss_reference_fa') # only exists for GRCh38 now
+    tool = 'gridss'
+    gridss_version = info.get_software_version('gridss_assemble')
+    if info.port:
+        tool_v = 'gridss'
+    else:
+        tool_v = 'gridss_' + gridss_version
+    pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
+    pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+    pipe.gridss_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + tool_v + '/']
+    pipe.gridss_reference_fa = info.add_to_pipe('gridss_reference_fa')
+    # preprocess
+    pipe.final_bam = list(pipe.tumor_final_bam)
+    bam_base = os.path.basename(pipe.tumor_final_bam[0])
+    grid_file_dir = pipe.gridss_dir[0] + '/' + bam_base + '.gridss.working/'
+    pipe.tumor_sv_bam = [grid_file_dir + '/' + bam_base + '.sv.bam']
+    pipe.tumor_idsv_metrics = [grid_file_dir + '/' + bam_base + '.idsv_metrics']
+    pipe.tumor_insert_size_metrics = [grid_file_dir + '/' + bam_base + '.insert_size_metrics']
+    pipe.tumor_mapq_metrics = [grid_file_dir + '/' + bam_base + '.mapq_metrics']
+    pipe.tumor_tag_metrics = [grid_file_dir + '/' + bam_base + '.tag_metrics']
+    pipe.tumor_cigar_metrics = [grid_file_dir + '/' + bam_base + '.cigar_metrics']
+    pipe.sv_bam = list(pipe.tumor_sv_bam)
+    pipe.idsv_metrics = list(pipe.tumor_idsv_metrics)
+    pipe.insert_size_metrics = list(pipe.tumor_insert_size_metrics)
+    pipe.mapq_metrics = list(pipe.tumor_mapq_metrics)
+    pipe.tag_metrics = list(pipe.tumor_tag_metrics)
+    pipe.cigar_metrics = list(pipe.tumor_cigar_metrics)
+    step_name = 'gridss_preprocess'
+    step_names.append(step_name)
+    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          info=info)
+    step_name = 'gridss_preprocess'
+    step_names = [step_name]
+    pipe.final_bam = list(pipe.normal_final_bam)
+    bam_base = os.path.basename(pipe.normal_final_bam[0])
+    grid_file_dir = pipe.gridss_dir[0] + '/' + bam_base + '.gridss.working/'
+    pipe.normal_sv_bam = [grid_file_dir + '/' + bam_base + '.sv.bam']
+    pipe.normal_idsv_metrics = [grid_file_dir + '/' + bam_base + '.idsv_metrics']
+    pipe.normal_insert_size_metrics = [grid_file_dir + '/' + bam_base + '.insert_size_metrics']
+    pipe.normal_mapq_metrics = [grid_file_dir + '/' + bam_base + '.mapq_metrics']
+    pipe.normal_tag_metrics = [grid_file_dir + '/' + bam_base + '.tag_metrics']
+    pipe.normal_cigar_metrics = [grid_file_dir + '/' + bam_base + '.cigar_metrics']
+    pipe.sv_bam = list(pipe.normal_sv_bam)
+    pipe.idsv_metrics = list(pipe.normal_idsv_metrics)
+    pipe.insert_size_metrics = list(pipe.normal_insert_size_metrics)
+    pipe.mapq_metrics = list(pipe.normal_mapq_metrics)
+    pipe.tag_metrics = list(pipe.normal_tag_metrics)
+    pipe.cigar_metrics = list(pipe.normal_cigar_metrics)
+    # assemble chunks
+    pipe.gridssassembly_bam = [pipe.gridss_dir[0] + '/' +  pair_name + '.gridssassembly.bam']
+    pipe.assemble_chunks = "5"
+    for i in range(int(pipe.assemble_chunks)):
+        step_names.append('gridss_assemble_chunk')
+        pipe.job_index = str(i)
+        gridssassembly_bam_dir = pipe.gridss_dir[0] + '/' +  pair_name + '.gridssassembly.bam.gridss.working/'
+        pipe.excluded = [gridssassembly_bam_dir + pair_name + '.gridssassembly.bam.excluded_' + str(i) + '.bed']
+        pipe.subsetCalled = [gridssassembly_bam_dir + pair_name + '.gridssassembly.bam.subsetCalled_' + str(i) + '.bed']
+        pipe.downsampled = [gridssassembly_bam_dir + pair_name + '.gridssassembly.bam.downsampled_' + str(i) + '.bed']
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+#                                           shell_id=str(i),
+                                          new_script_file=False,
+                                          info=info)
+        step_names = []
+    step_names.append('gridss_assemble')
+    pipe.gridssassembly_sv_bam = [gridssassembly_bam_dir + pair_name + '.gridssassembly.bam.sv.bam']
+    step_names.append('gridss_calling')
+    pipe.gridss_unfiltered_vcf = [pipe.gridss_dir[0] + '/' +  pair_name + '.sv.' + tool + '.v' + gridss_version + '.unfiltered.vcf']
+    step_names.append('gridss_filter')
+    pipe.tumourordinal = '2'
+    pipe.bsgenome = info.add_to_pipe('deconstructsigs_bs')[0]
+    pipe.gridss_pondir = info.add_to_pipe('gridss_pondir')
+    pipe.gridss_filtered_vcf = [pipe.gridss_dir[0] + '/' +  pair_name + '.sv.' + tool + '.v' + gridss_version + '.vcf']
+    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                          sample=pair_name,
+                                          new_script_file=False,
+                                          info=info)
+    return pipeline_steps, len(info.pair_names)
+
+
 def excavator2(info, pipeline_steps, sample):
     '''
         Make array jobs for Excavator2.
@@ -1895,6 +1985,15 @@ def run_pipeline(info):
                                              sample=pair_name,
                                              pipeline_steps=pipeline_steps,
                                              run_validate_pipeline=False)
+        info.pipe_name = 'gridss'
+        info.h_vmem = '32G'
+        info.cores = 8
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                             filenamer=gridss,
+                                             prior_segments=prior_segments,
+                                             sample=pair_name,
+                                             pipeline_steps=pipeline_steps)
+        
         info.pipe_name = 'lumpy'
         if not info.high_mem:
             info.cores = 4
@@ -2058,7 +2157,7 @@ def run_pipeline(info):
         info.cores = 8
         if not info.high_mem:
             info.h_vmem = '8G'
-            time='0:20:00'
+            time='1:00:00'
         else:
             info.h_vmem = '16G'
             time='24:00:00'

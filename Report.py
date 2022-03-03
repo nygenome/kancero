@@ -161,6 +161,42 @@ def get_version(step_name, info, json_templates_file='config/Pipeline_calling.js
         return version
     return False
 
+def lookup_signatures(pair_name, sample_id, info):
+    '''Check for file using TUMOR.suffix or TUMOR--NORMAL.suffix'''
+    tool = 'deconstructSigs'
+    signatures = resolve(info,
+                         older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                         newer_dir=info.pair_info[pair_name].sample_dir[0],
+                         path='/' + tool.lower()[:-1],
+                         path_post_tool=['/' + pair_name + '.' + tool + '.v',
+                                         '.signatures.highconfidence.txt'],
+                         json_templates_file='config/Post_process.json',
+                         steps=['deconstructsig'])
+    tri_nuc_file = resolve(info,
+                           older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                           newer_dir=info.pair_info[pair_name].sample_dir[0],
+                           path='/' + tool.lower()[:-1],
+                           path_post_tool=['/' + pair_name + '.' + tool + '.v',
+                                           '.signatures.highconfidence.trinucleotidecounts.txt'],
+                           json_templates_file='config/Post_process.json',
+                           steps=['deconstructsig'])
+    reconstructed = resolve(info,
+                            older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                            newer_dir=info.pair_info[pair_name].sample_dir[0],
+                            path='/' + tool.lower()[:-1],
+                            path_post_tool=['/' + pair_name + '.' + tool + '.v',
+                                            '.signatures.highconfidence.reconstructed.txt'],
+                            json_templates_file='config/Post_process.json',
+                            steps=['deconstructsig'])
+    diff_txt = resolve(info,
+                       older_dir=info.pair_info[pair_name].sample_dir_in[0],
+                       newer_dir=info.pair_info[pair_name].sample_dir[0],
+                       path='/' + tool.lower()[:-1],
+                       path_post_tool=['/' + pair_name + '.' + tool + '.v',
+                                       '.signatures.highconfidence.diff.txt'],
+                           json_templates_file='config/Post_process.json',
+                                steps=['deconstructsig'])
+    return signatures, tri_nuc_file, reconstructed, diff_txt
 
 def make_manifest(info, pair_name):
     '''
@@ -239,39 +275,9 @@ def make_manifest(info, pair_name):
         log.error('Missing maf ' + maf)
     report_info['maf'] = [maf]
     # Mutational Sigs
-    tool = 'deconstructSigs'
-    signatures = resolve(info,
-                         older_dir=info.pair_info[pair_name].sample_dir_in[0],
-                         newer_dir=info.pair_info[pair_name].sample_dir[0],
-                         path='/' + tool.lower()[:-1],
-                         path_post_tool=['/' + report_info['tumor'] + '.' + tool + '.v',
-                                         '.signatures.highconfidence.txt'],
-                         json_templates_file='config/Post_process.json',
-                         steps=['deconstructsig'])
-    tri_nuc_file = resolve(info,
-                           older_dir=info.pair_info[pair_name].sample_dir_in[0],
-                           newer_dir=info.pair_info[pair_name].sample_dir[0],
-                           path='/' + tool.lower()[:-1],
-                           path_post_tool=['/' + report_info['tumor'] + '.' + tool + '.v',
-                                           '.signatures.highconfidence.trinucleotidecounts.txt'],
-                           json_templates_file='config/Post_process.json',
-                           steps=['deconstructsig'])
-    reconstructed = resolve(info,
-                            older_dir=info.pair_info[pair_name].sample_dir_in[0],
-                            newer_dir=info.pair_info[pair_name].sample_dir[0],
-                            path='/' + tool.lower()[:-1],
-                            path_post_tool=['/' + report_info['tumor'] + '.' + tool + '.v',
-                                            '.signatures.highconfidence.reconstructed.txt'],
-                            json_templates_file='config/Post_process.json',
-                            steps=['deconstructsig'])
-    diff_txt = resolve(info,
-                       older_dir=info.pair_info[pair_name].sample_dir_in[0],
-                       newer_dir=info.pair_info[pair_name].sample_dir[0],
-                       path='/' + tool.lower()[:-1],
-                       path_post_tool=['/' + report_info['tumor'] + '.' + tool + '.v',
-                                       '.signatures.highconfidence.diff.txt'],
-                           json_templates_file='config/Post_process.json',
-                                steps=['deconstructsig'])
+    signatures, tri_nuc_file, reconstructed, diff_txt = lookup_signatures(pair_name,
+                                                                          sample_id=pair_name,
+                                                                          info=info)
     report_info['tri_nuc_file'] = [tri_nuc_file]
     report_info['reconstructed'] = [reconstructed]
     report_info['diff_txt'] = [diff_txt]
@@ -336,10 +342,18 @@ def make_manifest(info, pair_name):
     kourami_file = resolve(info,
                            older_dir=info.sample_info[normal].sample_dir_in[0],
                            newer_dir=info.sample_info[normal].sample_dir[0],
-                           path='/' + tool,
+                           path='/analysis/' + tool,
                            path_post_tool=['/' + normal + '.result'],
                            json_templates_file='config/Pipeline_calling.json',
                            steps=['kourami'])
+    if not kourami_file:
+        kourami_file = resolve(info,
+                               older_dir=info.sample_info[normal].sample_dir_in[0],
+                               newer_dir=info.sample_info[normal].sample_dir[0],
+                               path='/' + tool,
+                               path_post_tool=['/' + normal + '.result'],
+                               json_templates_file='config/Pipeline_calling.json',
+                               steps=['kourami'])
     report_info['kourami_file'] = [kourami_file]
     tool = 'haplotypecaller'
     if normal in ['NA12878', 'C57BL-6J-TruSeqPCRfree-Mouse']:
@@ -811,7 +825,7 @@ def run_reports(info):
         if not info.high_mem:
             info.h_vmem = '32G'
         else:
-            info.h_vmem = '48G'
+            info.h_vmem = '64G'
         pipeline_steps = pipe.make_pipelines(info, pipe_segment='create_reports',
                                              filenamer=create_reports,
                                              prior_segments=prior_segments,

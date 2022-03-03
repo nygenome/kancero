@@ -454,6 +454,7 @@ def parse_args():
                                                      'Human_GRCh37_decoy',
                                                      'Human_GRCh37_external',
                                                      'Human_GRCh38_external',
+                                                     'Human_GRCh38_tcga',
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                                      'Mouse_GRCm38_mm10'])
@@ -525,6 +526,7 @@ def parse_args():
                                          'Human_GRCh37_decoy',
                                          'Human_GRCh37_external',
                                          'Human_GRCh38_external',
+                                         'Human_GRCh38_tcga',
                                          'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                          'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                          'Mouse_GRCm38_mm10'])
@@ -554,6 +556,7 @@ def parse_args():
                                      'runs in your out directory.',
                                   choices=['Human_GRCh37',
                                            'Human_GRCh37_decoy',
+                                           'Human_GRCh38_tcga',
                                            'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                            'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                            'Mouse_GRCm38_mm10'])
@@ -617,7 +620,8 @@ def parse_args():
                                             'svaba', 'mutect2', 'mutect2_post',
                                             'mantis', 'lumpy', 'svtyper', 'lumpy_post',
                                             'svtyper_filter', 'bicseq2', 'optitype', 'kourami',
-                                            'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap'])
+                                            'haplotypecaller', 'haplotypecaller_post', 'baf', 'annotate_hap',
+                                            'ichor_prep', 'ichor_cna', 'ascat', 'gridss'])
     pipeline_run.add_argument('--post_run_steps',
                                    help='Final steps to run. '
                                        'Leave blank space beside flag to skip all steps. '
@@ -641,6 +645,13 @@ def parse_args():
                                       help=''.join(['CSV file with a header line. ',
                                                     'Header line should start with "pair_name" ',
                                                     'and go on to list any other groups that ',
+                                                    'can be used to classify the pairs. '
+                                                    'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
+                                      default=False)
+    pipeline_run.add_argument('--ploidy',
+                                      help=''.join(['CSV file with a header line. ',
+                                                    'Header line should start with "pair_name" ',
+                                                    'and go on to list "ploidy" and "purity" ',
                                                     'can be used to classify the pairs. '
                                                     'An example file is at /gpfs/commons/groups/nygcfaculty/kancero/data/examples/subject_meta.txt.']),
                                       default=False)
@@ -903,6 +914,7 @@ def parse_args():
                                                      'Human_GRCh37_decoy',
                                                      'Human_GRCh37_external',
                                                      'Human_GRCh38_external',
+                                                     'Human_GRCh38_tcga',
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                                      'Mouse_GRCm38_mm10',
@@ -941,6 +953,10 @@ def parse_args():
     pipeline_pre.add_argument('-high', '--high-mem',
                              help='Run kancero with higher mem and cores requests kancero with where possible. Recommended for high coverage samples.',
                              action='store_true', dest='high_mem')
+    pipeline_pre.add_argument('-cf', '--cf-dna',
+                             help='Run kancero alignment on CF DNA. '
+                             'Runs adapter trimming but not short alignment marking.',
+                             action='store_true', dest='cf_dna')
     pipeline_pre.add_argument('-p', '--port',
                               help='Create a log to using when porting. '
                               'Creates an md file to edit for HTML or a '
@@ -963,6 +979,7 @@ def parse_args():
                                                    'Human_GRCh37_external',
                                                    'Human_GRCh38_external',
                                                    'Human_GRCh37_decoy',
+                                                   'Human_GRCh38_tcga',
                                                    'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                                    'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
                                                    'Mouse_GRCm38_mm10',
@@ -995,6 +1012,11 @@ def parse_args():
                               'for lane and flowcell information [default="False"]',
                               choices=['True', 'False'],
                               default='False')
+    pipeline_pre.add_argument('--trim-complete',
+                              help='Trim adapters from FASTQ files '
+                              'is required but is also complete '
+                              '"False" by default',
+                              action='store_true', dest='trim_complete')
     pipeline_pre.add_argument('--trim',
                               help='Trim adapters from FASTQ files '
                               '"True" by default for Exomes from Exome',
@@ -1032,6 +1054,7 @@ def parse_args():
                                        'Human_GRCh37_decoy',
                                        'Human_GRCh37_external',
                                        'Human_GRCh38_external',
+                                       'Human_GRCh38_tcga',
                                        'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                        'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_project.add_argument('--TN_file')
@@ -1059,6 +1082,7 @@ def parse_args():
                                         'Human_GRCh37_decoy',
                                         'Human_GRCh37_external',
                                         'Human_GRCh38_external',
+                                        'Human_GRCh38_tcga',
                                         'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                         'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_summary.add_argument('--TN_file')
@@ -1073,6 +1097,7 @@ def parse_args():
                                          'Human_GRCh37_decoy',
                                          'Human_GRCh37_external',
                                          'Human_GRCh38_external',
+                                         'Human_GRCh38_tcga',
                                          'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                          'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_sample.add_argument('--sample', dest='sample',
@@ -1119,6 +1144,7 @@ def parse_args():
                                      'Human_GRCh37_decoy',
                                      'Human_GRCh37_external',
                                      'Human_GRCh38_external',
+                                     'Human_GRCh38_tcga',
                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty'])
     conpair_CA.add_argument('--rna_genome')
@@ -1158,9 +1184,9 @@ def parse_args():
     store_true_flags = set(['--driverless', '--recordless', '--spark', '--severe',
                             '--gatk3', '--port', '--pdx', '--concordance_only',
                             '--group', '--not_colorized', '--not-colorized',
-                            '--high-mem', '--primary-level',
+                            '--high-mem', '--primary-level', '--trim-complete',
                             '--report_sort_varcount_by_sample',
-                            '--report_sort_qc_by_sample', '--genes', ])
+                            '--report_sort_qc_by_sample', '--genes'])
     # match store_true_flags with util/general reconstruct_commandline()
     # parent_parser_keys
     for menu in menus:
@@ -1457,7 +1483,7 @@ def conpair_command(args, about, genomes, rna_genomes):
     '''
     about.genome, args = choose(genomes.keys(), args, 'genome',
                                 driverless=args['driverless'])
-    if about.genome not in ["Human_GRCh37", "Human_GRCh37_decoy", "Human_GRCh38_no_alt",  "Human_GRCh38_full_analysis_set_plus_decoy_hla", "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty", "Mouse_GRCm38_mm10"]:
+    if about.genome not in ["Human_GRCh37", "Human_GRCh37_decoy", "Human_GRCh38_no_alt",  'Human_GRCh38_tcga', "Human_GRCh38_full_analysis_set_plus_decoy_hla", "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty", "Mouse_GRCm38_mm10"]:
         log.error('Sorry! This reference genome is not supported yet.\n')
         sys.exit(1)
     args['account'], args = choose(available_projects, args, 'account',
@@ -1750,6 +1776,7 @@ def pipeline_command(args, about, genomes, pipelines):
         # ========================
         about.genome, args = choose(['Human_GRCh38_full_analysis_set_plus_decoy_hla',
                                      'Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty',
+                                     'Human_GRCh38_tcga',
                                      'Human_GRCh37_decoy',
                                      'Human_GRCh37_external',
                                      'Human_GRCh38_external',
@@ -2013,7 +2040,11 @@ def pipeline_execute(args, about, genomes, pipelines):
                             testing=False)
         info.pipeline_version = pipelines[about.pipeline_name]['pipeline_version']
         info.read_length = str(about.read_length)
+        info.ploidy = args['ploidy']
         info.padding = '0'
+        if info.genome_templates[info.reference]['organism'] == 'Mouse':
+            pass
+            #info.run_steps = [run_step for run_step in list(info.run_steps) if run_step != 'ascat']
         info = Pipeline_calling.run_pipeline(info)
         caller_info = info
         info.json_templates_file = 'config/Pipeline_plus.json'
@@ -2202,10 +2233,12 @@ def pipeline_execute(args, about, genomes, pipelines):
                             port=args['port'],
                             cwl=args['port'],
                             testing=False)
+        info.cf_dna = args['cf_dna']
         info.read_length = str(about.read_length)
         info.read1_substring = args['substr']
         info.use_header = args['header']
         info.trim = about.trim
+        info.trim_complete = args['trim_complete']
         info.filter_mouse = about.pdx
         info.gatk = gatk
         if args['library'] == 'Exome':

@@ -449,7 +449,11 @@ class Prep(object):
             self.signatures_table  = plot.make_html_table(signatures_data,
                                              name='mut_sigs_table',
                                              col_widths=['50%','50%'])
-            self.mut_sigs = plot.plot_sigs(sample=self.tumor,
+            if self.tumor in self.tri_nuc.index:
+                mut_sample_id = self.tumor
+            else:
+                mut_sample_id = self.sample_id
+            self.mut_sigs = plot.plot_sigs(sample=mut_sample_id,
                                            tri_nuc=self.tri_nuc,
                                            reconstructed_data=self.reconstructed_data,
                                            mp_v_reconstructed_mp=self.mp_v_reconstructed_mp,

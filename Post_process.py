@@ -366,8 +366,7 @@ def get_deliverables(info, pair_name):
         bicseq2_png = [bicseq2_txt[0].replace('.txt', '.png')]
         lumpy_vcf = [info.results.final_vcfs['lumpy'][''][pair_name]]
         svaba_sv_vcf = [info.results.final_vcfs['svaba']['sv'][pair_name]]
-    if info.library == 'Exome' and \
-            info.genome_templates[info.reference]['organism'] == 'Human':
+    if info.library == 'Exome':
         facets_txt = [info.results.final_vcfs['facets']['cnv'][pair_name]]
         facets_png = [facets_txt[0].replace('.txt', '.png')]
     lancet_vcf = [info.results.final_vcfs['lancet'][''][pair_name]]
@@ -822,6 +821,21 @@ def merge_chroms(info, pipeline_steps, sample):
     step_name='gatk4_merge_sort_vcf'
     step_names = [step_name]
     final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool
+    pipe.dict = [info.genome_templates[info.reference]['dict']]
+    name_vcfs = False
+    try:
+        if not pair_name in info.final_chrom_vcfs:
+            name_vcfs = True
+    except AttributeError:
+        name_vcfs = True
+    if name_vcfs:
+        info.final_chrom_vcfs = {}
+        info.final_chrom_vcfs[pair_name] = []
+        pipe.temp_dir = [info.pair_info[pair_name].sample_dir[0] + '/' + 'merged' + '/tmp']
+        for chrom in info.chroms:
+            pipe.temp_chrom_dir = [pipe.temp_dir[0] + '/' + chrom]
+            pipe.final_chrom_vcf = [pipe.temp_chrom_dir[0] + '/' + pair_name + '.' + 'mnv' + '.' + 'final' + '.v' + info.pipeline_version + '.filtered.vcf']
+            info.final_chrom_vcfs[pair_name].append(pipe.final_chrom_vcf[0])
     pipe.temp_chrom_vcfs = list(info.final_chrom_vcfs[pair_name])
     pipe.sorted_vcf = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.pipeline_version + '.vcf']
     pipe.sorted_vcf_idx = [final_dir + '/' + pair_name + '.' + tool + '.v' + info.pipeline_version + '.vcf.idx']
@@ -943,6 +957,7 @@ def deconstructsig(info, pipeline_steps, sample):
         Run DeconstructSig for mutational signatures
     '''
     pair_name = sample
+    pipe.pair_name = pair_name
     tool = 'deconstructsig'
     type = '' # either .snv, .indel or ''
     deconstructsig_version = info.get_software_version('deconstructsig')
@@ -963,14 +978,14 @@ def deconstructsig(info, pipeline_steps, sample):
     final_dir = info.pair_info[pair_name].sample_dir[0] + '/' + 'annotated'
     tool_dir = info.pair_info[pair_name].sample_dir[0] + '/' + tool_v
     pipe.header = [parent_dir + '/mutational_sig/header.txt']
-    pipe.highconfidence = [tool_dir + '/' + pipe.tumor + '.annotated.highconfidence.txt']
-    pipe.diff = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt']
-    pipe.input = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.input.txt']
-    pipe.old = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.old.txt']
-    pipe.trinuc = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt']
-    pipe.highconfidence_png = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.png']
-    pipe.highconfidence_txt = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt']
-    pipe.reconstructed = [tool_dir + '/' + pipe.tumor + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt']
+    pipe.highconfidence = [tool_dir + '/' + pair_name + '.annotated.highconfidence.txt']
+    pipe.diff = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.diff.txt']
+    pipe.input = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.input.txt']
+    pipe.old = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.old.txt']
+    pipe.trinuc = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.trinucleotidecounts.txt']
+    pipe.highconfidence_png = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.png']
+    pipe.highconfidence_txt = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.txt']
+    pipe.reconstructed = [tool_dir + '/' + pair_name + '.deconstructSigs.v' + deconstructsig_version + '.signatures.highconfidence.reconstructed.txt']
     VEP_version = info.genome_templates[info.reference]['annotation']['VEP_version']
     if VEP_version == 'GRCh38':
         step_names = ['deconstructsig_prep_38']

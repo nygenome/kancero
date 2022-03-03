@@ -45,6 +45,114 @@ import numpy as np
 # and organizes output directories
 #######################################
 
+def ascat(info, pipeline_steps, sample):
+    ''' Run AscatNGS'''
+    pair_name = sample
+    step_names = []
+    pipe.cores = str(info.cores)
+    if info.ploidy:
+        ploidy_data = pd.read_csv(info.ploidy)
+        pipe.ploidy = str(ploidy_data[ploidy_data.pair_name == pair_name].ploidy.values[0])
+        pipe.purity = str(ploidy_data[ploidy_data.pair_name == pair_name].purity.values[0])
+    normal = info.pair_info[pair_name].normal
+    pipe.normal_final_bam = info.pair_info[pair_name].normal_final_bam
+    pipe.tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
+    tool = 'ascat'
+    ascat_version = info.get_software_version('ascat')
+    tmp_out_prefix = info.pair_info[pair_name].sample_dir[0] + '/ascat' + ascat_version + '/tmp'
+    pipe.markers = [info.genome_templates[info.reference]['ascat_markers']]
+#     pipe.gender_loci = [tmp_out_prefix + '/tmp/' + pair_name + '.gender.loci']
+#     step_names.append('build_gender')
+    pipe.gender_chrom = info.y
+    pipe.out_dir = info.pair_info[pair_name].sample_dir[0] + '/ascat' + ascat_version + '/'
+    pipe.gender_loci = [info.genome_templates[info.reference]['ascat_gender_loci']]
+    pipe.ascat_fasta = info.reference_fa
+    pipe.organism = info.genome_templates[info.reference]['organism']
+    pipe.production_key = info.genome_templates[info.reference]['production_key']
+    if info.library == 'WGS':
+        pipe.protocol = info.library
+    elif info.library == 'Exome':
+        pipe.protocol = 'WXS'
+    if info.ploidy:
+        step_names.append('ascat_custom')
+    else:
+        step_names.append('ascat')
+    pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      sample=pair_name,
+                                      info=info)
+    return pipeline_steps, len(info.pairs)
+
+def ichor_prep(info, pipeline_steps, sample):
+    '''Run cfDNA prep pipeline on each tumor sample
+        Only supports GRCh37_decoy at the moment'''
+    if info.genome_templates[info.reference]['organism'] in ['Human']:
+        pipe.chroms = '\"c(' + ','.join([chrom for chrom in info.chroms]) + ')\"'
+        pipe.chrom_list = ','.join([chrom for chrom in info.chroms])
+        pipe.autosomes = '\"c(' + ','.join([chrom for chrom in info.chroms if (not 'x' in chrom.lower()) and (not 'y' in chrom.lower())]) + ')\"'
+        sample_id = sample
+        step_names = []
+        pipe.final_bam = info.sample_info[sample_id].final_bam
+        # read counter
+#        pipe.bin_size = '1000000'
+#        pipe.tumor_wig_file = [info.sample_info[sample_id].sample_dir[0] + '/read_count/tmp/' + sample_id + '.' + pipe.bin_size + '.wig']
+#        step_names = ['read_counter']
+        pipe.bin_size = '1000000'
+        pipe.chrom_lengths = [info.genome_templates[info.reference]['chrom_lengths']]
+        pipe.interval_bed = [info.sample_info[sample_id].sample_dir[0] + '/read_count/tmp/' + sample_id + '.intervals.' + pipe.bin_size + '.bed']
+        step_names = ['get_intervals']
+        pipe.get_wig = info.parent_dir + '/ichor/get_wig.py'
+        pipe.tumor_wig_file = [info.sample_info[sample_id].sample_dir[0] + '/read_count/tmp/' + sample_id + '.' + pipe.bin_size + '.wig']
+        step_names.append('get_wig')
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                  sample=sample_id,
+                                  info=info)
+    return pipeline_steps, len(info.tumors)
+
+            
+def ichor_cna(info, pipeline_steps, sample):
+    '''Run cfDNA prep pipeline on each tumor sample
+        Only supports GRCh37_decoy at the moment
+        HD_ULP_PoN_1Mb_median_normAutosome_mapScoreFiltered_median.chrpre.rds
+        '''
+    if info.genome_templates[info.reference]['organism'] in ['Human']:
+        # ichor CNA at 50%
+        step_names = []
+        step_names.append('ichor_cna')
+        sample_id = sample
+        pipe.sample_id = sample_id
+        pipe.bin_size = '1000000'
+        if not info.chroms[0].startswith('chr'):
+            pipe.chroms = '\"c(' + ','.join(['\'' + 'chr' + chrom + '\'' for chrom in info.chroms]) + ')\"'
+            pipe.autosomes = '\"c(' + ','.join(['\'' + 'chr' + chrom + '\''for chrom in info.chroms if (not 'x' in chrom.lower()) and (not 'y' in chrom.lower())]) + ')\"'
+        else:
+            pipe.chroms = '\"c(' + ','.join(['\'' + chrom + '\'' for chrom in info.chroms]) + ')\"'
+            pipe.autosomes = '\"c(' + ','.join(['\'' + chrom + '\'' for chrom in info.chroms if (not 'x' in chrom.lower()) and (not 'y' in chrom.lower())]) + ')\"'
+        pipe.chrom_list = ','.join([chrom for chrom in info.chroms])
+        pipe.tumor_wig_file = [info.sample_info[sample_id].sample_dir[0] + '/read_count/tmp/' + sample_id + '.' + pipe.bin_size + '.wig']
+        pipe.cna = [info.sample_info[sample_id].sample_dir[0] + '/ichorCNA_default/' + sample_id + '.' + pipe.bin_size + '.cna.seg']
+        pipe.libdir = '/gpfs/commons/groups/nygcfaculty/kancero/bin/ichorCNA/'
+        pipe.gc_wig = [info.genome_templates[info.reference]['ichor_gc']]
+        pipe.map_wig =[info.genome_templates[info.reference]['ichor_map']]
+        pipe.genome_build = info.genome_templates[info.reference]['annotation']['chasmplus_version']
+        # resource file hard coded in Rscript!
+        # ichor CNA at 50%
+        pipe.centromere = [info.genome_templates[info.reference]['ichor_centromere']]
+        pipe.estimateNormal_panel = [info.genome_templates[info.reference]['ichor_pon']]
+        pipe.tumor_fraction = '0.5'
+        pipe.out_dir = [info.sample_info[sample_id].sample_dir[0] + '/ichorCNA_default/']
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      sample=sample_id,
+                                      info=info)
+        # ichor CNA at 99%
+        step_names = ['ichor_cna']
+        pipe.tumor_fraction = '0.99'
+        pipe.out_dir = [info.sample_info[sample_id].sample_dir[0] + '/ichorCNA_low_tf/']
+        pipe.cna = [info.sample_info[sample_id].sample_dir[0] + '/ichorCNA_low_tf/' + sample_id + '.' + pipe.bin_size + '.cna.seg']
+        pipeline_steps += pipe.make_chain(step_names=step_names,
+                                      sample=sample_id,
+                                      new_script_file=False,
+                                      info=info)
+    return pipeline_steps, len(info.tumors)
 
 def baf(info, pipeline_steps, sample):
     '''
@@ -390,6 +498,32 @@ def run_pipeline(info):
     prior_segments = ['prep_flowcell', 'dna_qc']
     #    prior_segments = ['prep_flowcell', 'merge', 'dna_qc'] # merge can be confused with later merges
     info.vcfs_to_merge = {}
+    info.tumors = [tumor for tumor, normal in info.pairs]
+    for tumor in info.tumors:
+        info.pipe_name = 'ichor_prep'
+        if not info.high_mem:
+            info.cores = 2
+            info.h_vmem = '12G'
+        else:
+            info.cores = 2
+            info.h_vmem = '32G'
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                             filenamer=ichor_prep,
+                                             prior_segments=prior_segments,
+                                             sample=tumor,
+                                             pipeline_steps=pipeline_steps)
+        info.pipe_name = 'ichor_cna'
+        if not info.high_mem:
+            info.cores = 2
+            info.h_vmem = '12G'
+        else:
+            info.cores = 2
+            info.h_vmem = '32G'
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                             filenamer=ichor_cna,
+                                             prior_segments=prior_segments + ['ichor_prep'],
+                                             sample=tumor,
+                                             pipeline_steps=pipeline_steps)
     info.normals = [normal for tumor, normal in info.pairs]
     for normal in set(info.normals):
         info.pipe_name = 'haplotypecaller'
@@ -441,6 +575,19 @@ def run_pipeline(info):
                                            pipeline_steps=pipeline_steps)
     for pair_name in set(info.pair_names):
 #        if info.genome_templates[info.reference]['organism'] == 'Human':
+        info.pipe_name = 'ascat'
+        info.cores = 2
+        if not info.high_mem:
+            info.h_vmem = '12G'
+        else:
+            info.h_vmem = '24G'
+        prior_run_steps = prior_segments
+        pipeline_steps = pipe.make_pipelines(info, pipe_segment=info.pipe_name,
+                                             filenamer=ascat,
+                                             prior_segments=prior_run_steps,
+                                             sample=pair_name,
+                                             pipeline_steps=pipeline_steps)
+        
         info.pipe_name = 'baf'
         info.cores = 1
         if not info.high_mem:

@@ -40,6 +40,7 @@ import argparse
 import logging as log
 import pandas as pd
 import csv
+from collections import Counter
 log.basicConfig(format='%(levelname)s:  %(message)s', level=log.DEBUG)
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -104,6 +105,55 @@ def reformat_hs_metrics(hs_metrics_out, sample, reformatted):
         reformatted.append(values)
     return(reformatted)
 
+def get_hs_metrics_mean(data, samples, type='normalized_coverage'):
+    '''
+        Join mean coverage dictionary.
+        Get 'mean_coverage' or 'normalized_coverage'
+        chrom    start    end    length    %gc    CA-0105N-D-E    CA-0105T-D-E    CA-0103T-D-E    CA-0103N-D-E...
+    '''
+    sample_list = list(samples)
+    hs_metrics_ptc_file = data[(data.sample_id == sample_list[0])]['hs_metrics_ptc_file'].values[0]
+    output = pd.read_csv(hs_metrics_ptc_file, sep='\t')
+    output = output.rename(columns={'%gc':'gc'})
+    output = output[['chrom', 'start', 'end', 'length', 'gc']].copy()
+    for sample_id in sample_list:
+        hs_metrics_ptc_file = data[(data.sample_id == sample_id)]['hs_metrics_ptc_file'].values[0]
+        if test_input(hs_metrics_file):
+            temp = pd.read_csv(hs_metrics_ptc_file, sep='\t')
+            temp = temp.rename(columns={'%gc':'gc'})
+            output[sample_id] = temp[type]
+    return output
+
+def get_hs_metrics_mean_hist(data, samples):
+    '''
+        Join mean coverage histogram.
+        Get 'mean_coverage' or 'normalized_coverage'
+        chrom    start    end    length    %gc    CA-0105N-D-E    CA-0105T-D-E    CA-0103T-D-E    CA-0103N-D-E...
+    '''
+    results = {}
+    maximum = 0
+    for sample_id in samples:
+        hs_metrics_ptc_file = data[(data.sample_id == sample_id)]['hs_metrics_ptc_file'].values[0]
+        if test_input(hs_metrics_file):
+            temp = pd.read_csv(hs_metrics_ptc_file, sep='\t')
+            temp = temp.rename(columns={'%gc':'gc'})
+            temp['mean_coverage_round'] = temp.apply(lambda row: int(round(float(row.mean_coverage))),  axis=1)
+            bins = temp['mean_coverage_round'].max()
+            if bins > maximum:
+                maximum = bins
+            hist_data = pd.DataFrame(Counter(temp['mean_coverage_round']).items())
+            hist_data.columns = ['READ_DEPTH', sample_id]
+            hist_data = hist_data.sort_values(['READ_DEPTH']).reset_index(drop=True)
+            results[sample_id] = hist_data
+    final = pd.DataFrame({'READ_DEPTH' : [i+1 for i in range(maximum)]})
+    final = final.set_index('READ_DEPTH')
+    for sample_id in samples:
+        hs_metrics_ptc_file = data[(data.sample_id == sample_id)]['hs_metrics_ptc_file'].values[0]
+        if test_input(hs_metrics_file):
+            final = final.join(results[sample_id].set_index('READ_DEPTH'))
+    return final.fillna(0)
+
+
 
 def reformat_hs_metrics_ptc(samples, mean_coverage, targets):
     '''
@@ -165,8 +215,8 @@ def get_hs_metrics_ptc(hs_metrics_ptc_out, sample, mean_coverages,
         mean_coverage = hs_metrics_ptc_out[(hs_metrics_ptc_out.key_id == key)]['mean_coverage'].values[0]
         mean_coverages[key][sample] = mean_coverage
         print('get normalized_coverage...')
-        normalized_coverage = hs_metrics_ptc_out[(hs_metrics_ptc_out.key_id == key)]['normalized_coverage'].values[0]
-        normalized_coverages[key][sample] = normalized_coverage
+#        normalized_coverage = hs_metrics_ptc_out[(hs_metrics_ptc_out.key_id == key)]['normalized_coverage'].values[0]
+#        normalized_coverages[key][sample] = normalized_coverage
         # populate histogram
         round_coverage = int(round(float(mean_coverage)))
         if round_coverage not in mean_coverage_histogram:
@@ -273,30 +323,36 @@ def run_reformatting(data, samples,
         normalized_coverage = dict()
         targets = list()
         reformatted = False
-        for sample_id in samples:
-            hs_metrics_ptc_file = data[(data.sample_id == sample_id)]['hs_metrics_ptc_file'].values[0]
-            if test_input(hs_metrics_ptc_file):
-#                hs_metrics_ptc_out = read_file(hs_metrics_ptc_file)
-                hs_metrics_ptc_out = read_data(hs_metrics_ptc_file)
-                mean_coverage, mean_coverage_histogram, normalized_coverage, targets = get_hs_metrics_ptc(hs_metrics_ptc_out,
-                                                                                                          sample_id,
-                                                                                                          mean_coverage,
-                                                                                                          mean_coverage_histogram,
-                                                                                                          normalized_coverage,
-                                                                                                          targets)
-        reformatted = reformat_hs_metrics_ptc(samples,
-                                              mean_coverage,
-                                              targets)
+#        for sample_id in samples:
+#            hs_metrics_ptc_file = data[(data.sample_id == sample_id)]['hs_metrics_ptc_file'].values[0]
+#            if test_input(hs_metrics_ptc_file):
+##                hs_metrics_ptc_out = read_file(hs_metrics_ptc_file)
+#                hs_metrics_ptc_out = read_data(hs_metrics_ptc_file)
+#                print('hs_metrics_ptc_file', hs_metrics_ptc_file)
+#                import sys
+#                sys.exit(0)
+#                mean_coverage, mean_coverage_histogram, normalized_coverage, targets = get_hs_metrics_ptc(hs_metrics_ptc_out,
+#                                                                                                          sample_id,
+#                                                                                                          mean_coverage,
+#                                                                                                          mean_coverage_histogram,
+#                                                                                                          normalized_coverage,
+#                                                                                                          targets)
+#        reformatted = reformat_hs_metrics_ptc(samples,
+#                                              mean_coverage,
+#                                              targets)
+        reformatted = get_hs_metrics_mean(data, samples, type='mean_coverage')
         yield((reformatted, manifest['hs_metrics_ptc_file_reformatted']))
 
-        reformatted = reformat_hs_metrics_hist_ptc(samples,
-                                                   mean_coverage_histogram,
-                                                   targets)
+#        reformatted = reformat_hs_metrics_hist_ptc(samples,
+#                                                   mean_coverage_histogram,
+#                                                   targets)
+        reformatted = get_hs_metrics_mean_hist(data, samples)
         yield((reformatted, manifest['hs_metrics_hist_file_reformatted']))
 
-        reformatted = reformat_hs_metrics_norm_ptc(samples,
-                                                   normalized_coverage,
-                                                   targets)
+#        reformatted = reformat_hs_metrics_norm_ptc(samples,
+#                                                   normalized_coverage,
+#                                                   targets)
+        reformatted = get_hs_metrics_mean(data, samples, type='normalized_coverage')
         yield((reformatted, manifest['hs_metrics_norm_file_reformatted']))
 
 
@@ -339,7 +395,7 @@ def main():
     #########################
     out_prefix = args.out_prefix
     if not os.path.isdir(os.path.dirname(out_prefix)):
-        os.makedirs(os.path.dirname(out_prefix), 0770)
+        os.makedirs(os.path.dirname(out_prefix), '0770')
     log.info('=================================================================')
     log.info('Merge metrics...')
     log.info('=================================================================')

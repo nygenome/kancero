@@ -7,6 +7,7 @@
                                "Human_GRCh38_full_analysis_set_plus_decoy_hla",
                                "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty",
                                "Human_GRCh37_external",
+                               "Human_GRCh38_tcga",
                                "Human_GRCh38_external",
                                "Mouse_GRCm38_mm10"]
     },
@@ -15,6 +16,7 @@
         "pipeline_version" : "6",
         "supported_genomes" : ["Human_GRCh37",
                                 "Human_GRCh37_decoy",
+                                "Human_GRCh38_tcga",
                                 "Human_GRCh38_full_analysis_set_plus_decoy_hla",
                                 "Human_GRCh38_full_analysis_set_plus_decoy_hla_faculty",
                                 "Mouse_GRCm38_mm10"],
