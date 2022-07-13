@@ -34,10 +34,12 @@ def get_deliverables(info, pair_name):
     #  =================
     sample_dir = list(info.pair_info[pair_name].sample_dir)
     sample_dir_in = list(info.pair_info[pair_name].sample_dir_in)
-    tumor_final_bam = info.pair_info[pair_name].tumor_final_bam
-    normal_final_bam = info.pair_info[pair_name].normal_final_bam
+    tumor_final_bam = info.pair_info[pair_name].tumor_final_bam[0]
+    normal_final_bam = info.pair_info[pair_name].normal_final_bam[0]
     normal = info.pair_info[pair_name].normal
-    bams = [tumor_final_bam[0], normal_final_bam[0]]
+    tumor_final_bai = tumor_final_bam + '.bai'
+    normal_final_bai = normal_final_bam + '.bai'
+    bams = [tumor_final_bam, normal_final_bam, tumor_final_bai, normal_final_bai]
     if info.library == 'WGS':
         manta_vcf = [info.results.final_vcfs['manta'][''][pair_name]] # should be manta filtered for delivery
         bicseq2_txt = [info.results.final_vcfs['bicseq2'][''][pair_name]]
@@ -130,7 +132,7 @@ def summarize_files(info, all_files, all_pair_names):
         file_abbrv = [file.replace(project_dir, '') for file in file_abbrv]
     file_abbrv = [file.replace(normal, '*') for file in file_abbrv]
     file_abbrv = [file.replace(tumor, '*') for file in file_abbrv]
-    return file_abbrv
+    return sorted(list(set(file_abbrv)))
 
 def check_email():
     log.info('Above there is a preview of the delivery email you are about to send. Are you ok with it?')
