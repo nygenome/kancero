@@ -37,18 +37,9 @@ def get_samples(TN_file):
     if not os.path.exists(TN_file):
         log.error('Tumor-normal file {0} cannot be found.\n'.format(TN_file))
         sys.exit(1)
-    samples = list()
     with open(TN_file) as TN:
-        for line in TN:
-            if not '#'==line[0]:
-                toks = line.strip().split()
-                tumor = toks[0]
-                try:
-                    normal = toks[1]
-                except:
-                    continue
-                samples.append(tumor)
-                samples.append(normal)
+        df = pd.read_table(TN, names=['Tumor', 'Normal'], sep='\s+', comment='#')
+    samples = df['Tumor'].tolist() + df['Normal'].tolist()
     return set(samples)
 
 

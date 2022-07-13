@@ -22,6 +22,7 @@ from util import general
 import re
 import getpass
 import pipe
+import pandas as pd
 ##########################################################################
 ##############                  Kancero Classes               ############
 ##########################################################################
@@ -223,13 +224,8 @@ class Kancero(object):
             and comments preceeded by #.
         '''
         with open(self.TN_file) as tn:
-            self.pairs = [] # Tumor/Normal samples without the Sample_
-            for line in tn:
-                if line.rstrip() != '':
-                    if not comment_pattern.match(line):
-                        pair = re.split('\t', line.rstrip())
-                        (tumor,normal) = pair[0],pair[1]
-                        self.pairs.append([tumor, normal])
+            df = pd.read_table(tn, names=['Tumor', 'Normal'], sep='\s+', comment='#')
+        self.pairs = df.values.tolist()
         return self.pairs
 
 
@@ -239,14 +235,8 @@ class Kancero(object):
             and comments preceeded by #.
         '''
         with open(self.TN_file) as tn:
-            self.samples = [] # Tumor/Normal samples without the Sample_
-            for line in tn:
-                if line.rstrip() != '':
-                    if not comment_pattern.match(line):
-                        pair = line.rstrip().split()
-                        (tumor,normal) = pair[0],pair[1]
-                        self.samples.append(tumor)
-                        self.samples.append(normal)
+            df = pd.read_table(tn, names=['Tumor', 'Normal'], sep='\s+', comment='#')
+            self.samples = df['Tumor'].tolist() + df['Normal'].tolist()
         return self.samples
 
 
