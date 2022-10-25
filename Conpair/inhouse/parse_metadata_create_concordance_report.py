@@ -157,35 +157,36 @@ f = open('{0}/Concordance_{1}.tex'.format(out_dir, PROJECT_NAME), 'w')
 l = Latex.import_packages()
 f.write(l)
 
-user = getpass.getuser()
-if user == 'akemde':
-    user = 'Anne-Katrin Emde'
-if user == 'avabhyankar':
-    user = 'Avinash Abhyankar'
-elif user == 'egrabowska':
-    user = 'Ewa Grabowska'
-elif user == 'karora':
-    user = 'Kanika Arora'
-elif user == 'kwrzeszczynski':
-    user = 'Kazimierz Wrzeszczynski'
-elif user == 'mshah':
-    user = 'Minita Shah'
-elif user == 'nctoussaint':
-    user = 'Nora Toussaint'
-elif user == 'jshelton':
-    user = 'Jennifer Shelton'
-elif user == 'mjohnson':
-    user = 'Molly Johnson'
-elif user == 'hmgeiger':
-    user = 'Heather Geiger'
-elif user == 'rsanghvi':
-    user = 'Rashesh Sanghvi'
-elif user == 'dlin':
-    user = 'David Lin'
-else:
-    user = 'Kanika Arora'
+# user = getpass.getuser()
+# if user == 'akemde':
+#    user = 'Anne-Katrin Emde'
+# if user == 'avabhyankar':
+#    user = 'Avinash Abhyankar'
+# elif user == 'egrabowska':
+#    user = 'Ewa Grabowska'
+# elif user == 'karora':
+#    user = 'Kanika Arora'
+# elif user == 'kwrzeszczynski':
+#    user = 'Kazimierz Wrzeszczynski'
+# elif user == 'mshah':
+#    user = 'Minita Shah'
+# elif user == 'nctoussaint':
+#    user = 'Nora Toussaint'
+# elif user == 'jshelton':
+#    user = 'Jennifer Shelton'
+# elif user == 'mjohnson':
+#    user = 'Molly Johnson'
+# elif user == 'hmgeiger':
+#    user = 'Heather Geiger'
+# elif user == 'rsanghvi':
+#    user = 'Rashesh Sanghvi'
+# elif user == 'dlin':
+#    user = 'David Lin'
 
-l = Latex.generate_title_slide("Concordance report " + PROJECT_NAME, user)
+# else:
+#    user = 'Temp'
+
+l = Latex.generate_title_slide("Concordance report " + PROJECT_NAME)
 f.write(l)
 
 slide_title = "TUMOR-NORMAL CONCORDANCE"
