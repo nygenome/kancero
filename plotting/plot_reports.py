@@ -540,8 +540,11 @@ def plot_concordance(data, columns):
     '''
         Plot tumor tumor or tumor normal concordance plots.
     '''
+    print('plot_concordance...')
     plot_colors = plot.Colors()
     # color_continuous_scale = ['#AED6F1', plot_colors.overall],
+    data["first_sample"] = data["first_sample"].astype(str)
+    data["second_sample"] = data["second_sample"].astype(str)
     fig = px.scatter(data, x="second_sample", y="first_sample",
                      template='plotly_white',
                      size="concordance",
@@ -559,6 +562,8 @@ def plot_concordance(data, columns):
     fig = style_hover(fig, hovermode='closest', template=template)
     height = set_height(count=(len(data.first_sample.unique())))
     fig.update_layout(height=height)
+    fig.update_xaxes(type='category')
+    fig.update_yaxes(type='category')
     # manually set?
 #    fig.layout['coloraxis'].colorscale = ((0.0, '#C3E4ED'), (1.0, '#0080ff'))
     return(fig)

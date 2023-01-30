@@ -490,6 +490,8 @@ class Figs(Data):
                                                         yaxes=[[True, False]],
                                                         showlegends=[[False, False]])
             # manually reset colorscale
+            concordance_fig_join.update_xaxes(type='category')
+            concordance_fig_join.update_yaxes(type='category')
             concordance_fig_join.layout['coloraxis'].colorscale = ((0.0, '#C3E4ED'), (1.0, '#0080ff'))
             self.concordance_fig = Fig(concordance_fig_join)
             # QUAL, Insert, Contamination etc QC arrangement

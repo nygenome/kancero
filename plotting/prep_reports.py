@@ -1337,7 +1337,9 @@ def prep_concordance(concordance_file, sample_list):
         return None
     else:
         data = pd.read_csv(concordance_file, sep='\t')
+        data.columns = [str(col) for col in data.columns]
         data = data.rename(columns={ data.columns[0]: 'first_sample' })
+        data['first_sample'] = [str(val) for val in data['first_sample'].tolist()]
         data = pd.melt(data, id_vars=['first_sample'], value_vars=data.columns.tolist()[1:],
                        var_name='second_sample', value_name='concordance')
         data = data[data['first_sample'].isin(sample_list)]
