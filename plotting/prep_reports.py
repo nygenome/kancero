@@ -1436,7 +1436,7 @@ def prep_contamination(contamination, tumor, normal, sample_id):
         return None
     else:
         contamination_data = pd.read_csv(contamination, sep='\t')
-        if contamination_data.columns[0] == 'level':
+        if contamination_data.columns[0] in ('sample', 'level'):
             t_contamination = contamination_data.contamination.values[0] * 100
             n_contamination = np.nan
         else:
