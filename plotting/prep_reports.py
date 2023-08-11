@@ -1404,6 +1404,8 @@ def prep_mantis(mantis, sample_id):
     if mantis == 'NA':
         return None
     mantis_data = pd.read_csv(mantis, sep='\t')
+    if len(mantis_data) == 0:
+        return None
     mantis_data = pd.DataFrame(mantis_data.iloc[0])
     mantis_data = mantis_data.T
     mantis_data['sample_id'] = sample_id
