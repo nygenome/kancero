@@ -95,9 +95,9 @@ for sample in UniqueSamples:
 
 if args.outfile != "-":
     outfile = open(args.outfile, 'w')
-    outfile.write("chr\tpos\t" + "\t".join(UniqueSamples) + "\n")
+    outfile.write("chr\tpos\t" + "\t".join(str(e) for e in UniqueSamples) + "\n")
 else:
-    print("chr\tpos\t" + "\t".join(UniqueSamples))
+    print("chr\tpos\t" + "\t".join(str(e) for e in UniqueSamples))
 
 G = ['0/0', '0/1', '1/1']
 

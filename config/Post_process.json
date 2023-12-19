@@ -86,7 +86,7 @@
             ["svaba_sv_vcf", "txt"],
             ["manta_vcf", "txt"],
             ["SVAnnotation_dir", "dir"]],
-        "program": "'/gpfs/commons/groups/nygcfaculty/kancero/bin/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/annotation_pipeline_somatic.pl'",
+        "program": "'/gpfs/commons/home/tchu/tools/benchmark/SV_scripts/sv_calling_and_annotation/annotation_bedpe_v6/annotation_pipeline_somatic.pl'",
         "version": "'2.0'",
         "arguments":[["'/nfs/sw/perl/perl-5.26.0/bin/perl'"],
             ["program"],

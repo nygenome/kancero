@@ -202,6 +202,7 @@ def match_cosmic(cosmic_resistance, record, genome,
                 record_coord = record.contig.replace('chr', '') + ':' + str(record.pos) + '..' + str(record.pos + len(alt))
             if record_coord in list(cosmic_resistance[genome_column]):
                 # CDS Mutation
+                region_cosmic_resistance = cosmic_resistance[(cosmic_resistance[genome_column] == record_coord)]
                 CDSMutations = list(region_cosmic_resistance['CDS Mutation'])
                 match_CDSMutation = parse_HGVSc(csq_dicts[i]['HGVSc'], CDSMutations)
         #  =======================

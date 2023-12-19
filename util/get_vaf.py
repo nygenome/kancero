@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/nfs/sw/python/python-3.7.1/bin/python
 import pysam
 import argparse
 import pandas as pd
@@ -199,9 +199,9 @@ class VCF_compare():
         '''write existing records'''
         for record in self.bcf_in.fetch():
             if record.info['HighConfidence']:
-                if not self.is_too_long(record.ref, record.alts[0]):
-                    if 'AD' in record.samples[self.normal].keys():
-                        self.bcf_out.write(record)
+            #if not self.is_too_long(record.ref, record.alts[0]):
+                if 'AD' in record.samples[self.normal].keys():
+                    self.bcf_out.write(record)
 
     def discover_missing(self):
         '''add missing records'''

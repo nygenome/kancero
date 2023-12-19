@@ -1296,7 +1296,7 @@ def prep_insert_size(insert_size, sample_id, sample_type):
         insert_size_data['All_Reads.fr_count'] = insert_size_data['All_Reads.fr_count'] / insert_size_data['All_Reads.fr_count'].sum()
         insert_size_data['sample_id'] = sample_id
         insert_size_data['sample_type'] = sample_type
-        insert_size_data['median'] = pd.read_csv(insert_size, sep = '\t', comment='#', usecols=[0])['MEDIAN_INSERT_SIZE'].iloc[0]
+        insert_size_data['median'] = pd.read_csv(insert_size, sep = '\t', comment='#', usecols=[0], engine='python')['MEDIAN_INSERT_SIZE'].iloc[0]
         return insert_size_data
     
 
@@ -1438,7 +1438,7 @@ def prep_contamination(contamination, tumor, normal, sample_id):
         return None
     else:
         contamination_data = pd.read_csv(contamination, sep='\t')
-        if contamination_data.columns[0] == 'level':
+        if contamination_data.columns[0] == 'sample':
             t_contamination = contamination_data.contamination.values[0] * 100
             n_contamination = np.nan
         else:
