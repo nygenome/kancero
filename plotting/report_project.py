@@ -227,7 +227,8 @@ class Data():
         self.onco.add_sample(data, cnv_file, sample_id, supplemental_vcf, sv_bedpe_file)
 #        if self.internal:
         self.cnv.add_sample(cnv_file=cnv_file, sample_id=sample_id)
-        self.vaf_cols[sample_id] = prep_reports.prep_vafs(data, sample_id)
+        self.high_confidence_data = prep.filter_low_confidence(self.data)
+        self.vaf_cols[sample_id] = prep_reports.prep_vafs(self.high_confidence_data, sample_id)
         self.confidence_cols_sv[sample_id] = prep_reports.prep_sv(sv_bedpe_file, sv_bedpe_high_file,
                                                                   sample_id, library=self.project_info['library'])
         self.confidence_cols_snv[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_type = 'SNV')
