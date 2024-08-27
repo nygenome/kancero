@@ -195,13 +195,29 @@ class Variant(Naming):
     def reduce_samples(self, samples):
         '''
             Find all keys with a value for any sample. Return '.' for missing values.
+            Step collapses strelka SNV and INDEL calls but should use Lancet primary call before
+            Lancet confirm call (in the rare event that Lancet makes a confirm call just over the line
+            in Exonic regions for a site with multiple MNVs).
         '''
+        seen_lancet = False
+        skip_lancet_confirm = False
         uniq_keys = self.get_uniq_keys()
         sample_result = []
         for sample_name in samples:
             tool = sample_name.split('_')[0]
             tool = tool.split(':')[-1]
-            sample_result.append(':'.join([self.replace_empty(self.record.samples[sample_name][self.deuniqify_gt(key, sample_name)], self.deuniqify_gt(key, sample_name)) for key in uniq_keys if tool == key.split('_')[0]]))
+            fill = [self.replace_empty(self.record.samples[sample_name][self.deuniqify_gt(key, sample_name)],
+                                       self.deuniqify_gt(key, sample_name))
+                    for key in uniq_keys if tool == key.split('_')[0]]
+            if seen_lancet and tool == 'lancet' and not any([f in ['', '.'] for f in fill]):
+                # skip lancet confirm calls to accept original lancet calls
+                skip_lancet_confirm = True
+            elif tool == 'lancet' and not any([f in ['', '.'] for f in fill]):
+                seen_lancet = True
+            if tool == 'lancet' and skip_lancet_confirm:
+                pass
+            else:
+                sample_result.append(':'.join(fill))
         return ':'.join(sample_result)
 
     
