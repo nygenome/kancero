@@ -414,7 +414,7 @@ def make_row(record, csq_columns, bcf_in, library,
 
 
 def write_file(bcf_in, out, csq_columns, library,
-               normal, tumor, VEP_version, ensembl_entrez=False):
+               normal, tumor, VEP_version, ensembl_entrez=False, high_conf=False):
     '''
         Write out the header
     '''
@@ -428,7 +428,14 @@ def write_file(bcf_in, out, csq_columns, library,
         header = ['Hugo_Symbol', 'Entrez_Gene_Id', 'Center', 'NCBI_Build', 'Chromosome', 'Start_Position', 'End_Position', 'Strand', 'Variant_Classification', 'Variant_Type', 'Reference_Allele', 'Tumor_Seq_Allele1', 'Tumor_Seq_Allele2', 'dbSNP_RS', 'dbSNP_Val_Status', 'Tumor_Sample_Barcode', 'Matched_Norm_Sample_Barcode', 'Match_Norm_Seq_Allele1', 'Match_Norm_Seq_Allele2', 'Tumor_Validation_Allele1', 'Tumor_Validation_Allele2', 'Match_Norm_Validation_Allele1', 'Match_Norm_Validation_Allele2', 'Verification_Status', 'Validation_Status', 'Mutation_Status', 'Sequencing_Phase', 'Sequence_Source', 'Validation_Method', 'Score', 'BAM_file', 'Sequencer', 't_alt_count', 't_ref_count', 'n_alt_count', 'n_ref_count', 'HGVSc', 'HGVSp', 'HGVSp_Short', 'SYMBOL', 'SYMBOL_SOURCE','IMPACT']
         o.write('\t'.join(header) + '\n')
         for record in bcf_in.fetch():
-            if record.info['HighConfidence']:
+            if high_conf:
+                if record.info['HighConfidence']:
+                    for alt_line in make_row(record, csq_columns, bcf_in, library,
+                                            normal, tumor, VEP_version=VEP_version,
+                                            mg=mg,
+                                            ensembl_entrez=data):
+                        o.write(alt_line)
+            else:
                 for alt_line in make_row(record, csq_columns, bcf_in, library,
                                          normal, tumor, VEP_version=VEP_version,
                                          mg=mg,
@@ -473,8 +480,12 @@ def main():
                         help='Normal sample name')
     parser.add_argument('-e', '--ensembl-entrez',
                         dest='ensembl_entrez',
-                        default=False,
-                        help='Map of ensembl ids to entrez ids')
+                        default='/gpfs/commons/groups/nygcfaculty/kancero/data/map/homo_sapiens_ensembl_gene_id_entrez_id_map.csv',
+                        help='Map of ensembl ids to entrez ids ')
+    parser.add_argument('--high_conf',
+                        dest='high_conf',
+                        action='store_true',
+                        help="filter output for HighConfidence variants only")
     args = parser.parse_args()
     assert os.path.isfile(args.vcf_file), 'Failed to find caller VCF call file :' + args.vcf_file
     assert os.path.isdir(os.path.dirname(args.maf)), 'Failed to find directory for ' + args.maf
@@ -482,7 +493,7 @@ def main():
     csq_columns = get_csq_columns(bcf_in)
     write_file(bcf_in, args.maf, csq_columns, args.library,
                args.normal, args.tumor, args.VEP_version,
-               args.ensembl_entrez)
+               args.ensembl_entrez, args.high_conf)
 
 
 ##########################################################################
