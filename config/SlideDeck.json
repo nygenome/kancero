@@ -2,7 +2,7 @@
     "slide_deck" :{
         "name": "slide_deck",
         "libraries" : ["WGS"],
-        "environment": ["export PATH=/data/NYGC/software/java/jre1.7.0_25/bin/:$PATH"],
+        "environment": ["export PATH=/nfs/sw/java/jdk-1.7.0.79/bin/:$PATH"],
         "input_exist": [["chrom_lengths", "txt"],
                         ["genome_templates_file", "txt"]],
         "input_runtime": [["slide_manifest", "txt"],

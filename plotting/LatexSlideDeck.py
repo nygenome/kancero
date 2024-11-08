@@ -31,12 +31,13 @@ class SlideDeck:
     
         return(R)
     
-    def generate_title_slide(self, project_name, user):
+    def generate_title_slide(self, project_name):
         R = '\\begin{frame}\n'
         R += '\\begin{center}\n'
         R += '\includegraphics[width=2in]{/gpfs/commons/datasets/old-nygc-resources/Somatic_Pipelines/shared/NYGC_square.jpg}\\\\\n'
         R += '\\Large{{{0}}}\\\\\n'.format(re.sub('_', '\_', project_name))
         R += '\\vspace{0.25in}\n'
+        # R += '\\small ' + user + '\\\\\n'
         R += '\\today\n'
         R += '\\end{center}\n'
         R += '\end{frame}\n'

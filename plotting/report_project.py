@@ -227,7 +227,8 @@ class Data():
         self.onco.add_sample(data, cnv_file, sample_id, supplemental_vcf, sv_bedpe_file)
 #        if self.internal:
         self.cnv.add_sample(cnv_file=cnv_file, sample_id=sample_id)
-        self.vaf_cols[sample_id] = prep_reports.prep_vafs(data, sample_id)
+        self.high_confidence_data = prep.filter_low_confidence(data)
+        self.vaf_cols[sample_id] = prep_reports.prep_vafs(self.high_confidence_data, sample_id)
         self.confidence_cols_sv[sample_id] = prep_reports.prep_sv(sv_bedpe_file, sv_bedpe_high_file,
                                                                   sample_id, library=self.project_info['library'])
         self.confidence_cols_snv[sample_id] = prep_reports.prep_confidenceplots(data, sample_id, call_type = 'SNV')
@@ -498,6 +499,8 @@ class Figs(Data):
                                                         yaxes=[[True, False]],
                                                         showlegends=[[False, False]])
             # manually reset colorscale
+            concordance_fig_join.update_xaxes(type='category')
+            concordance_fig_join.update_yaxes(type='category')
             concordance_fig_join.layout['coloraxis'].colorscale = ((0.0, '#C3E4ED'), (1.0, '#0080ff'))
             self.concordance_fig = Fig(concordance_fig_join)
             # QUAL, Insert, Contamination etc QC arrangement

@@ -1334,6 +1334,7 @@ def mutect2(info, pipeline_steps, sample, filenames=False):
         #  ========================================
         step_names = ['mutect2_wgs']
         pipe.mutect2_chrom_raw_vcf = [pipe.mutect2_dir[0] + '/' + str(chrom) + '/' + pair_name + '_' + str(chrom) + '.' + tool +  '.v' + mutect2_version + '.raw.vcf']
+        pipe.mutect2_chrom_raw_vcf_stats = [pipe.mutect2_dir[0] + '/' + str(chrom) + '/' + pair_name + '_' + str(chrom) + '.' + tool +  '.v' + mutect2_version + '.raw.vcf.stats']
         #  ========================================
         #  Run Mutect2 exome
         #  ========================================
