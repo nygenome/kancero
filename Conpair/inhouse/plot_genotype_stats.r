@@ -1,4 +1,4 @@
-#!/data/NYGC/Software/R/R-3.0.2/bin/Rscript
+#!/nfs/sw/R/R-4.0.0/bin/Rscript
 
 # Plot a "heatmap" of genotypes across all the samples
 #
