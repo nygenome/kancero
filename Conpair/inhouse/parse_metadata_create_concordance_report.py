@@ -32,7 +32,7 @@ parser.add_option('-R', '--repository', help='REPOSITORY [cwd by default]', type
 (opts, args) = parser.parse_args()
 
 
-R = '/data/NYGC/Software/R/R-3.0.2/bin/R'
+R = '/nfs/sw/R/R-4.0.0/bin/R'
 
 if not opts.project_dir or not opts.input_dir:
     parser.print_help()
