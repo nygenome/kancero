@@ -582,7 +582,7 @@ def plot_mantis(data, pair_ids):
                  color='MSI_Status',
                  hover_name='sample_id',
                  color_discrete_map={'Stable': plot_colors.non_msi,
-                 'Unstable': plot_colors.msi},
+                 'Unstable': plot_colors.msi, 'Unstable': plot_colors.msi_unknown},
                  labels={'sample_id': '', 'MSI_Score':'Instability score'}
                  )
     fig = style_hover(fig, hovermode='closest', template='%{y}')

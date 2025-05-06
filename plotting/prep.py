@@ -367,9 +367,14 @@ def prep_mantis(mantis, normal):
         0.4 to 0.62)
     '''
     mantis_data = pd.read_csv(mantis, sep='\t')
-    mantis_data = pd.DataFrame(mantis_data.iloc[0])
-    mantis_data = mantis_data.T
-    mantis_data.columns = ['MSI Status', 'MSI Score', 'Threshold']
+    if mantis_data.empty:
+        mantis_data = pd.DataFrame({'MSI Status' : ['Unknown'], 
+            'MSI Score' : [''], 
+            'Threshold' : [0.4]})
+    else:
+        mantis_data = pd.DataFrame(mantis_data.iloc[0])
+        mantis_data = mantis_data.T
+        mantis_data.columns = ['MSI Status', 'MSI Score', 'Threshold']
     return mantis_data
 
 

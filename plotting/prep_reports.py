@@ -1406,11 +1406,19 @@ def prep_mantis(mantis, sample_id):
     if mantis == 'NA':
         return None
     mantis_data = pd.read_csv(mantis, sep='\t')
-    mantis_data = pd.DataFrame(mantis_data.iloc[0])
-    mantis_data = mantis_data.T
-    mantis_data['sample_id'] = sample_id
-    #set all values to 1, only differentiate by color
-    mantis_data['filler'] = 1 
+    if mantis_data.empty:
+        mantis_data = pd.DataFrame({
+                'MSI_Status' : ['Unknown'],
+                'MSI_Score' : [np.nan],
+                'Threshold' : [0.4],
+                'filler' : [1]
+            })
+    elif not mantis_data.empty:
+        mantis_data = pd.DataFrame(mantis_data.iloc[0])
+        mantis_data = mantis_data.T
+        mantis_data['sample_id'] = sample_id
+        #set all values to 1, only differentiate by color
+        mantis_data['filler'] = 1 
     return mantis_data
 
 def prep_autocorr(autocorr, sample_id, sample_type, library):
