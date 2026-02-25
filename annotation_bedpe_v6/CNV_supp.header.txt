@@ -1,0 +1,5 @@
+#INFO: 1000G => 1000 Genomes Project call set
+#INFO: DGV => Database of Genomic Variants
+#INFO: COSMIC => COSMIC v86
+#INFO: Cancer_census => Cancer Census COSMIC v86
+#chr	start	end	type	log2	log2_tool	tool	tumor--normal	info	mappability	simple_repeats	segmental_duplications	focal	cytoband
