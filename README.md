@@ -1,6 +1,8 @@
  sampleMANUAL
  ============
 
+ For the most detailed pipeline manual (with diagrams and specs for each command in the pipeline) see [somaticpipelinespecsv6](https://bitbucket.nygenome.org/projects/COMPBIO/repos/somaticpipelinespecsv6/browse)
+
 Table of Contents  
 =================
   * [Quick start](#quick-start) 
